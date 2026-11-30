@@ -52,7 +52,7 @@ extension RadioCapabilitiesDatabase {
         requiresModeFilter: false
     )
 
-    /// Ten-Tec Orion II (TT-599) — updated flagship with improved IF DSP
+    /// Ten-Tec Orion II (TT-566) — updated flagship with improved IF DSP
     public static let tenTecOrionII = RigCapabilities(
         hasVFOB: true,
         hasSplit: true,

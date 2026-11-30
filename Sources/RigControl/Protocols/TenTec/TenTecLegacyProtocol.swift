@@ -52,6 +52,8 @@ public actor TenTecLegacyProtocol:
 
     let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
+    let supportsLocalTuningStep: Bool
+    var localTuningStep = 100
 
     /// Command terminator (CR = 0x0D)
     private static let cr: UInt8 = 0x0D
@@ -80,9 +82,11 @@ public actor TenTecLegacyProtocol:
     /// - Parameters:
     ///   - transport: Serial transport to communicate over.
     ///   - capabilities: Capability set for the chosen model.
-    public init(transport: any SerialTransport, capabilities: RigCapabilities) {
+    ///   - supportsLocalTuningStep: Enables Pegasus's local software increment, matching Hamlib TT-550.
+    public init(transport: any SerialTransport, capabilities: RigCapabilities, supportsLocalTuningStep: Bool = false) {
         self.transport = transport
         self.capabilities = capabilities
+        self.supportsLocalTuningStep = supportsLocalTuningStep
     }
 
     // MARK: - Connection

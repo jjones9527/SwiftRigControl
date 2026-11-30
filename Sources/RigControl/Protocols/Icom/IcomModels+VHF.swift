@@ -331,7 +331,7 @@ extension RadioDefinition.Icom {
     /// Icom ID-52A/E / ID-52A Plus2 dual-band V/U D-STAR
     /// handheld (2020 / 2024).
     ///
-    /// - Parameter civAddress: CI-V bus address (default: 0xB4)
+    /// - Parameter civAddress: CI-V bus address (default: 0xA6 for the original ID-52).
     /// - Returns: RadioDefinition for ID-52
     public static func id52(civAddress: UInt8? = nil) -> RadioDefinition {
         RadioDefinition(

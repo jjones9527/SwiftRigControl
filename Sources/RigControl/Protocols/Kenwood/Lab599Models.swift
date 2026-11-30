@@ -26,7 +26,9 @@ extension RadioDefinition.Lab599 {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Lab599.tx500,
-                levelProfile: .tx500
+                receiverSettingsModel: .tx500,
+                levelProfile: .tx500,
+                dcdProfile: .single
             )
         }
     )

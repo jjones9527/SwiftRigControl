@@ -147,7 +147,7 @@ public actor YaesuFT100CAT: CATProtocol {
     /// Flushes stale input, sends a query frame and reads a
     /// fixed-length block, as Hamlib `ft100_read_status` /
     /// `ft100_read_flags` do (`ft100.c:534-592`).
-    private func readBlock(opcodeFrame: [UInt8], length: Int) async throws -> Data {
+    func readBlock(opcodeFrame: [UInt8], length: Int) async throws -> Data {
         try await transport.flush()
         try await transport.write(Data(opcodeFrame))
         return try await transport.readExact(count: length, timeout: responseTimeout)

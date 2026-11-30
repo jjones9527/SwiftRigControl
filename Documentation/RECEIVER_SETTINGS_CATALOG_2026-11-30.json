@@ -1,0 +1,965 @@
+{
+  "reference": "Hamlib 49d0aeb and manufacturer manuals cited in RECEIVER_SETTINGS_PARITY_2026-11-30.md",
+  "measurement": "Declared Swift model-specific mappings; not hardware validation",
+  "radios": [
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC ID-1",
+      "read": ["rptr_offs"],
+      "write": ["rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-2730",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7000",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-703",
+      "read": ["rptr_offs"],
+      "write": ["rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-705",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-706",
+      "read": [],
+      "write": ["rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-706MKII",
+      "read": [],
+      "write": ["rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-706MKIIG",
+      "read": ["rptr_offs"],
+      "write": ["rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7100",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-718",
+      "read": [],
+      "write": ["ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7200",
+      "read": [],
+      "write": ["ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7300",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7300MK2",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-735",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7400",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7410",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-746",
+      "read": ["rptr_offs", "rptr_shift", "ts"],
+      "write": ["rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-746PRO",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-751",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-756",
+      "read": ["ts"],
+      "write": ["ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-756PRO",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-756PROII",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-756PROIII",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7600",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7610",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7700",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7760",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7800",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7850",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-7851",
+      "read": ["ctcss_sql", "ctcss_tone", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-820H",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-905",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-9100",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-910H",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-92D",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-970",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-9700",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-F8101",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-R20",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-R30",
+      "read": ["ctcss_sql", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-R6",
+      "read": ["ctcss_sql", "dcs_sql"],
+      "write": ["ctcss_sql", "dcs_sql"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-R7100",
+      "read": ["ts"],
+      "write": ["ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-R75",
+      "read": [],
+      "write": ["ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-R8600",
+      "read": ["ctcss_sql", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-R9500",
+      "read": ["ctcss_sql", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom IC-RX7",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom ID-31",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom ID-4100",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom ID-51",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom ID-5100",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom ID-52",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Icom ID-52 PLUS",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuFT100CAT",
+      "radio": "Yaesu FT-100",
+      "read": ["ctcss_tone", "dcs_code", "rptr_shift"],
+      "write": ["ctcss_tone", "dcs_code", "rptr_shift"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuFT1000MPCAT",
+      "radio": "Yaesu FT-1000MP",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuFT1000MPCAT",
+      "radio": "Yaesu FT-1000MP MARK-V",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuFT1000MPCAT",
+      "radio": "Yaesu FT-1000MP MARK-V Field",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FT-2000",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FT-450",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FT-450D",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FT-710",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuPortableCAT",
+      "radio": "Yaesu FT-817",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuPortableCAT",
+      "radio": "Yaesu FT-818",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuFT847CAT",
+      "radio": "Yaesu FT-847",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuFT847CAT",
+      "radio": "Yaesu FT-847UNI",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuPortableCAT",
+      "radio": "Yaesu FT-857",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuPortableCAT",
+      "radio": "Yaesu FT-857D",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FT-891",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuPortableCAT",
+      "radio": "Yaesu FT-897",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuPortableCAT",
+      "radio": "Yaesu FT-897D",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuFT1000MPCAT",
+      "radio": "Yaesu FT-920",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FT-950",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FT-991",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FT-991A",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FTDX-10",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FTDX-101D",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FTDX-101MP",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FTDX-1200",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FTDX-3000",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FTDX-5000",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FTDX-9000",
+      "read": ["ctcss_sql", "ctcss_tone", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuCATProtocol",
+      "radio": "Yaesu FTX-1",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "YaesuFT847CAT",
+      "radio": "Yaesu mcHF QRP",
+      "read": [],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift"]
+    },
+    {
+      "dcd": true,
+      "protocol": "THD72Protocol",
+      "radio": "Kenwood TH-D72",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "THD72Protocol",
+      "radio": "Kenwood TH-D72A",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "THD72Protocol",
+      "radio": "Kenwood TH-D74",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "THD72Protocol",
+      "radio": "Kenwood TH-D75",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "THFamilyCAT",
+      "radio": "Kenwood TH-F6A",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "THFamilyCAT",
+      "radio": "Kenwood TH-F7E",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "TMFamilyCAT",
+      "radio": "Kenwood TM-D710(G)",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "TMFamilyCAT",
+      "radio": "Kenwood TM-V71(A)",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift", "ts"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_sql", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-2000",
+      "read": ["ctcss_sql", "ctcss_tone"],
+      "write": ["ctcss_sql", "ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-450S",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-480HX",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-480SAT",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-570D",
+      "read": ["ctcss_tone"],
+      "write": ["ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-570S",
+      "read": ["ctcss_tone"],
+      "write": ["ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-590S",
+      "read": ["ctcss_tone"],
+      "write": ["ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-590SG",
+      "read": ["ctcss_tone"],
+      "write": ["ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-690S",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-850S",
+      "read": ["ctcss_tone"],
+      "write": ["ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-870S",
+      "read": ["ctcss_tone"],
+      "write": ["ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-890S",
+      "read": ["ctcss_sql", "ctcss_tone"],
+      "write": ["ctcss_sql", "ctcss_tone"]
+    },
+    {
+      "dcd": false,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-940S",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-950S",
+      "read": ["ctcss_tone"],
+      "write": ["ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-950SDX",
+      "read": ["ctcss_tone"],
+      "write": ["ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Kenwood TS-990S",
+      "read": ["ctcss_sql", "ctcss_tone"],
+      "write": ["ctcss_sql", "ctcss_tone"]
+    },
+    {
+      "dcd": true,
+      "protocol": "ElecraftProtocol",
+      "radio": "Elecraft K2",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "ElecraftProtocol",
+      "radio": "Elecraft K3",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "ElecraftProtocol",
+      "radio": "Elecraft K3S",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "ElecraftProtocol",
+      "radio": "Elecraft K4",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "ElecraftProtocol",
+      "radio": "Elecraft KX2",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "ElecraftProtocol",
+      "radio": "Elecraft KX3",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Xiegu G90",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Xiegu X6100",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": true,
+      "protocol": "IcomCIVProtocol",
+      "radio": "Xiegu X6200",
+      "read": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs"],
+      "write": ["ctcss_sql", "ctcss_tone", "dcs_code", "rptr_offs", "rptr_shift", "ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "KenwoodProtocol",
+      "radio": "FlexRadio 6000-series",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "FlexRadio PiHPSDR",
+      "read": ["ctcss_sql", "ctcss_tone"],
+      "write": ["ctcss_sql", "ctcss_tone"]
+    },
+    {
+      "dcd": false,
+      "protocol": "KenwoodProtocol",
+      "radio": "FlexRadio PowerSDR",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "KenwoodProtocol",
+      "radio": "FlexRadio SDR-Console",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "FlexSmartSDRProtocol",
+      "radio": "FlexRadio SmartSDR Slice A",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "FlexSmartSDRProtocol",
+      "radio": "FlexRadio SmartSDR Slice B",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "FlexSmartSDRProtocol",
+      "radio": "FlexRadio SmartSDR Slice C",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "FlexSmartSDRProtocol",
+      "radio": "FlexRadio SmartSDR Slice D",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "FlexSmartSDRProtocol",
+      "radio": "FlexRadio SmartSDR Slice E",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "FlexSmartSDRProtocol",
+      "radio": "FlexRadio SmartSDR Slice F",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "FlexSmartSDRProtocol",
+      "radio": "FlexRadio SmartSDR Slice G",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "FlexSmartSDRProtocol",
+      "radio": "FlexRadio SmartSDR Slice H",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "KenwoodProtocol",
+      "radio": "FlexRadio Thetis",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "TenTecOrionProtocol",
+      "radio": "Ten-Tec Eagle",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "TenTecLegacyProtocol",
+      "radio": "Ten-Tec Jupiter (TT-538)",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "TenTecOrionProtocol",
+      "radio": "Ten-Tec Orion (TT-565)",
+      "read": ["ts"],
+      "write": ["ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "TenTecOrionProtocol",
+      "radio": "Ten-Tec Orion II (TT-566)",
+      "read": ["ts"],
+      "write": ["ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "TenTecLegacyProtocol",
+      "radio": "Ten-Tec Pegasus (TT-550)",
+      "read": ["ts"],
+      "write": ["ts"]
+    },
+    {
+      "dcd": false,
+      "protocol": "TenTecLegacyProtocol",
+      "radio": "Ten-Tec RX-320",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": true,
+      "protocol": "KenwoodProtocol",
+      "radio": "Lab599 TX-500",
+      "read": ["ctcss_sql", "ctcss_tone"],
+      "write": ["ctcss_sql", "ctcss_tone"]
+    },
+    {
+      "dcd": false,
+      "protocol": "QRPLabsQMXProtocol",
+      "radio": "QRP Labs QMX",
+      "read": [],
+      "write": []
+    },
+    {
+      "dcd": false,
+      "protocol": "HamgeekUSDXProtocol",
+      "radio": "Hamgeek uSDX",
+      "read": [],
+      "write": []
+    }
+  ]
+}

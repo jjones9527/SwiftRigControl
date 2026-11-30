@@ -159,6 +159,14 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Get PTT (t or \get_ptt)
     case getPTT
 
+    /// Read DCD/carrier status (`\get_dcd`), independent of PTT.
+    case getDCD
+
+    /// Write a receiver setting in its rigctld integer units.
+    case setReceiverSetting(ReceiverSetting, value: Int, vfo: VFO)
+    /// Query a receiver setting on an explicitly addressed receiver.
+    case getReceiverSetting(ReceiverSetting, vfo: VFO)
+
     // MARK: - Split Operation
 
     /// Set split VFO (S or \set_split_vfo)
@@ -301,6 +309,9 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getVFO: return "get_vfo"
         case .setPTT: return "set_ptt"
         case .getPTT: return "get_ptt"
+        case .getDCD: return "get_dcd"
+        case .setReceiverSetting(let setting, _, _): return "set_" + setting.rawValue
+        case .getReceiverSetting(let setting, _): return "get_" + setting.rawValue
         case .setSplitVFO: return "set_split_vfo"
         case .getSplitVFO: return "get_split_vfo"
         case .setRIT: return "set_rit"

@@ -51,6 +51,9 @@ public actor YaesuCATProtocol:
     /// its `FT` VFO-selection command expects.
     public let quirks: Quirks
 
+    /// Explicit model identity used for receiver-setting command tables.
+    public let receiverSettingsModel: YaesuReceiverSettingsModel?
+
     /// Default timeout for radio responses
     private let responseTimeout: TimeInterval = 1.0
 
@@ -74,14 +77,17 @@ public actor YaesuCATProtocol:
     ///   - quirks: Per-model quirks (defaults to `.classic` for
     ///     source-compatibility with the pre-quirks factory
     ///     signature).
+    ///   - receiverSettingsModel: Verified setting profile; omitted for custom/unmapped adapters.
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
+        receiverSettingsModel: YaesuReceiverSettingsModel? = nil,
         quirks: Quirks = .classic
     ) {
         self.transport = transport
         self.capabilities = capabilities
         self.quirks = quirks
+        self.receiverSettingsModel = receiverSettingsModel
     }
 
     // MARK: - Connection

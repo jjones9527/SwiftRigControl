@@ -237,7 +237,9 @@ extension RadioDefinition.Flex {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Flex.pihpsdr,
-                levelProfile: .piHPSDR
+                receiverSettingsModel: .pihpsdr,
+                levelProfile: .piHPSDR,
+                dcdProfile: .single
             )
         },
         hostRequirement: .linuxCompanion(app: "PiHPSDR")

@@ -74,7 +74,7 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
 
     /// Current satellite-mode state. Toggling this changes which
     /// opcode nibble the get-freq / set-freq commands emit.
-    private var satelliteModeEnabled: Bool = false
+    var satelliteModeEnabled: Bool = false
 
     /// How long to wait for a status response. Sat mode changes take
     /// a moment to settle on some units — 1 second is comfortable.
@@ -373,7 +373,7 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
         .unsupportedOperation("FT-847 does not expose a distinct \(name) meter")
     }
 
-    private func sendStatusCommand(opcode: UInt8,
+    func sendStatusCommand(opcode: UInt8,
                                     expectedLength: Int) async throws -> Data {
         let frame = Data([0x00, 0x00, 0x00, 0x00, opcode])
         // A failed read can leave part of an unframed status block queued.

@@ -13,9 +13,15 @@ Each item is classified:
 
   yes      RPRT 0: we accepted it and wrote to the radio
   attempt  we wrote to the radio, then failed waiting for a real reply
-           (the fake radio only ACKs). Implemented, not wire-checked.
+           (the fake radio only ACKs). A path exists; success is unverified.
   no       RPRT -11 / -4, or an error before anything was written
   bridge   the library has no rigctld command for it at all
+  local    accepted without writing to the radio (for example cached state)
+
+Use --directions to add core getters, level/function getters and declared
+parameter gaps. --inventory-json includes all catalog mappings and operation
+plans, including SmartSDR slices which are not exercised by this serial harness.
+The report covers the command categories listed below, not every Hamlib API.
 
 This measures coverage, not wire correctness: hamlib-diff-audit.py and
 hamlib-set-matrix.py compare the bytes. SmartSDR slices are skipped
@@ -88,10 +94,13 @@ MODEL_MAP = {
     "FlexRadio Thetis": 2054,
     "Ten-Tec Eagle": 16013,
     "Ten-Tec Jupiter (TT-538)": 16002,
-    "Ten-Tec Orion (TT-565)": 16008, "Ten-Tec Orion II (TT-599)": 16008,  # TT-565/566 Orion I/II
+    "Ten-Tec Orion (TT-565)": 16008, "Ten-Tec Orion II (TT-566)": 16008,
+    "Ten-Tec Orion II (TT-599)": 16008,  # Legacy catalog alias; Orion II is TT-566.
     "Ten-Tec Pegasus (TT-550)": 16001, "Ten-Tec RX-320": 16003,
     "Lab599 TX-500": 2050, "QRP Labs QMX": 2057, "Hamgeek uSDX": 2058,
 }
+MODEL_MAP.update({f"FlexRadio SmartSDR Slice {letter}": 23005 + index
+                  for index, letter in enumerate("ABCDEFGH")})
 
 FRAMING = {
     "IcomCIVProtocol": "civ",
@@ -113,21 +122,37 @@ CORE = [
     ("Can set Ant", "set_ant", ["Y 1"]),
     ("Can send Morse", "send_morse", ["b CQ"]),
     ("Can set Power Stat", "set_powerstat", ["\\set_powerstat 1"]),
-    ("Can set Tuning Step", "set_ts", None),
-    ("Can set CTCSS", "set_ctcss_tone", None),
-    ("Can set CTCSS Squelch", "set_ctcss_sql", None),
-    ("Can set DCS", "set_dcs_code", None),
-    ("Can set DCS Squelch", "set_dcs_sql", None),
-    ("Can set Repeater Duplex", "set_rptr_shift", None),
-    ("Can set Repeater Offset", "set_rptr_offs", None),
+    ("Can set Tuning Step", "set_ts", ["N 5000", "N 10"]),
+    ("Can set CTCSS", "set_ctcss_tone", ["C 885"]),
+    ("Can set CTCSS Squelch", "set_ctcss_sql", ["\\set_ctcss_sql 885"]),
+    ("Can set DCS", "set_dcs_code", ["D 23"]),
+    ("Can set DCS Squelch", "set_dcs_sql", ["\\set_dcs_sql 23"]),
+    ("Can set Repeater Duplex", "set_rptr_shift", ["R +"]),
+    ("Can set Repeater Offset", "set_rptr_offs", ["O 600000"]),
     ("Can set Mem", "set_mem", None),
     ("Can set Channel", "set_channel", None),
-    ("Can get DCD", "get_dcd", None),
+    ("Can get DCD", "get_dcd", ["\\get_dcd"]),
     ("Can send DTMF", "send_dtmf", None),
     ("Can send Voice", "send_voice_mem", None),
 ]
 
 SCOPE_ITEMS = re.compile(r"^(SPECTRUM|SCOPE|USB_AF|TRANSCEIVE|OVF_STATUS)")
+
+# Additional read directions. Keep the historical set-oriented run available
+# for comparison; --directions adds these independently from their setters.
+CORE_GET = [
+    ("Frequency", "freq", ["f"]), ("Mode", "mode", ["m"]),
+    ("VFO", "vfo", ["v"]), ("PTT", "ptt", ["t"]),
+    ("Split VFO", "split_vfo", ["s"]), ("Split Freq", "split_freq", ["i"]),
+    ("Split Mode", "split_mode", ["x"]), ("RIT", "rit", ["j"]),
+    ("XIT", "xit", ["z"]), ("Ant", "ant", ["y 1"]),
+    ("Power Stat", "powerstat", ["\\get_powerstat"]),
+    ("Tuning Step", "ts", ["n"]), ("CTCSS", "ctcss_tone", ["c"]),
+    ("CTCSS Squelch", "ctcss_sql", ["\\get_ctcss_sql"]), ("DCS", "dcs_code", ["d"]),
+    ("DCS Squelch", "dcs_sql", ["\\get_dcs_sql"]), ("Repeater Duplex", "rptr_shift", ["r"]),
+    ("Repeater Offset", "rptr_offs", ["o"]), ("Mem", "mem", None),
+    ("Channel", "channel", None),
+]
 
 
 class Radio(matrix.AckRadio):
@@ -136,20 +161,25 @@ class Radio(matrix.AckRadio):
 
     def reply(self, frame):
         if self.framing == "cr":
+            if frame in (b"BY 0\r", b"BY 1\r"):
+                return frame[:-1] + b",0\r"
             return frame
         return super().reply(frame)
 
 
 def hamlib_caps(model):
     out = subprocess.run([audit.RIGCTL, "-m", str(model), "-u"], capture_output=True,
-                         text=True, errors="replace", timeout=30).stdout
+                         text=True, errors="replace", timeout=30, check=True).stdout
     caps = {"can": {}, "modes": [], "set_levels": {}, "get_levels": [], "set_funcs": [],
+            "get_funcs": [], "set_params": [], "get_params": [],
             "vfo_ops": [], "scan_ops": [], "att": [], "preamp": []}
     for line in out.splitlines():
         key, _, value = line.partition(":")
         value = value.strip()
         if key.startswith("Can "):
             caps["can"][key.strip()] = value.startswith(("Y", "E"))
+        elif key in ("Model name", "Mfg name", "Hamlib version", "Backend version"):
+            caps[key] = value
         elif key == "Mode list" and not caps["modes"]:
             caps["modes"] = value.split()
         elif key == "Set level":
@@ -159,6 +189,12 @@ def hamlib_caps(model):
             caps["get_levels"] = re.findall(r"(\w+)\(", value)
         elif key == "Set functions":
             caps["set_funcs"] = value.split()
+        elif key == "Get functions":
+            caps["get_funcs"] = value.split()
+        elif key == "Set parameters":
+            caps["set_params"] = re.findall(r"(\w+)\(", value)
+        elif key == "Get parameters":
+            caps["get_params"] = re.findall(r"(\w+)\(", value)
         elif key == "VFO Ops":
             caps["vfo_ops"] = value.split()
         elif key == "Scan Ops":
@@ -167,6 +203,8 @@ def hamlib_caps(model):
             caps["att"] = [int(v) for v in re.findall(r"(\d+)dB", value)]
         elif key == "Preamp":
             caps["preamp"] = [int(v) for v in re.findall(r"(\d+)dB", value)]
+    if not caps.get("Model name"):
+        raise RuntimeError(f"Hamlib returned no model capabilities for {model}")
     return caps
 
 
@@ -183,7 +221,7 @@ def level_value(name, low, high, caps):
     return str(int(middle)) if float(int(low)) == low and float(int(high)) == high else f"{middle:.3f}"
 
 
-def items(caps):
+def items(caps, directions=False):
     """[(category, item, [command alternatives] or None)] for one model."""
     out = []
     for flag, name, commands in CORE:
@@ -203,6 +241,19 @@ def items(caps):
     for op in caps["scan_ops"]:
         if op != "STOP":
             out.append(("scan", op, [f"g {op} 0"]))
+    if directions:
+        for flag, name, commands in CORE_GET:
+            if caps["can"].get(f"Can get {flag}"):
+                out.append(("core_get", f"get_{name}", commands))
+        for name in caps["get_levels"]:
+            if name in caps["set_levels"]:
+                out.append(("level_get", name, [f"l {name}"]))
+        for name in caps["get_funcs"]:
+            out.append(("func_get", name, [f"u {name}"]))
+        for name in caps["set_params"]:
+            out.append(("param_set", name, None))
+        for name in caps["get_params"]:
+            out.append(("param_get", name, None))
     return out
 
 
@@ -210,17 +261,17 @@ def classify(result):
     sent = any(d == "TX" for d, _ in result["exchanges"])
     error = result["error"]
     if error is None:
-        return "yes"
+        return "yes" if sent else "local"
     code = error.split()[1] if error.startswith("RPRT") else ""
     if code in ("-11", "-4"):
         return "no"
     return "attempt" if sent else "no"
 
 
-def probe(name, protocol, model):
+def probe(name, protocol, model, directions=False):
     framing = FRAMING.get(protocol, "text")
     caps = hamlib_caps(model)
-    plan = items(caps)
+    plan = items(caps, directions)
     radio = Radio(framing)
     radio.start()
     results = []
@@ -256,14 +307,17 @@ def summarize(row):
         scope = "scope" if SCOPE_ITEMS.match(item) else category
         counts.setdefault(scope, {"total": 0, "covered": 0})
         counts[scope]["total"] += 1
-        if verdict in ("yes", "attempt"):
+        if verdict in ("yes", "attempt", "local"):
             counts[scope]["covered"] += 1
     return counts
 
 
 def markdown(rows):
     categories = ["core", "mode", "level", "meter", "func", "vfo_op", "scan"]
-    lines = ["| Radio | Protocol | " + " | ".join(categories) + " | Overall (excl. scope) |",
+    if any(category.endswith(("_get", "_set")) for row in rows
+           for category, _, _, _ in row["items"]):
+        categories += ["core_get", "level_get", "func_get", "param_set", "param_get"]
+    lines = ["| Radio | Protocol | " + " | ".join(categories) + " | Accepted/attempted (excl. scope) |",
              "| --- | --- | " + " | ".join("---:" for _ in categories) + " | ---: |"]
     for row in rows:
         if row.get("connect_error"):
@@ -285,16 +339,49 @@ def markdown(rows):
     return "\n".join(lines) + "\n"
 
 
+def inventory(catalog):
+    """Map every entry, retaining TCP exclusions and uncertain aliases."""
+    rows = []
+    for name, protocol in catalog:
+        model = MODEL_MAP[name]
+        caps = hamlib_caps(model)
+        notes = []
+        if name == "Icom ID-52":
+            notes.append("Comparison proxy only: Hamlib exposes PLUS; original is independently mapped to Icom's ID-52 CI-V guide (address A6, not PLUS B4)")
+        if name == "Ten-Tec Orion II (TT-599)":
+            notes.append("Catalog label needs review: Hamlib identifies Orion II as TT-566")
+        rows.append({"radio": name, "protocol": protocol, "model": model,
+                     "hamlib_name": caps["Model name"], "hamlib_manufacturer": caps["Mfg name"],
+                     "backend_version": caps.get("Backend version"), "notes": notes,
+                     "probe_status": "not-probed-tcp" if protocol == "FlexSmartSDRProtocol" else "serial-probe-planned",
+                     "operations": items(caps, directions=True)})
+    version = subprocess.run([audit.RIGCTL, "--version"], capture_output=True,
+                             text=True, check=True).stdout.strip()
+    return {"reference": version,
+            "measurement": "Declared operation plans; not wire or hardware validation",
+            "radios": rows}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--radio", action="append", default=[])
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--json")
     parser.add_argument("--markdown")
+    parser.add_argument("--directions", action="store_true", help="also probe read directions and list parameter gaps")
+    parser.add_argument("--inventory-json", help="write all catalog mappings, including unprobed TCP slices")
     args = parser.parse_args()
 
-    listing = subprocess.run([audit.CLIENT, "--list", "--power"], capture_output=True, text=True).stdout
+    listing = subprocess.run([audit.CLIENT, "--list", "--power"], capture_output=True,
+                             text=True, check=True).stdout
     catalog = [line.split("\t")[:2] for line in listing.splitlines()]
+    if not catalog:
+        sys.exit("the audit client returned an empty catalog")
+    if args.inventory_json:
+        with open(args.inventory_json, "w") as f:
+            json.dump(inventory(catalog), f, indent=1)
+        if not args.json and not args.markdown:
+            return
     todo = [(n, p) for n, p in catalog
             if (not args.radio or n in args.radio) and p != "FlexSmartSDRProtocol"]
     missing = [n for n, _ in todo if n not in MODEL_MAP]
@@ -303,7 +390,7 @@ def main():
 
     rows = []
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        futures = {pool.submit(probe, n, p, MODEL_MAP[n]): n for n, p in todo}
+        futures = {pool.submit(probe, n, p, MODEL_MAP[n], args.directions): n for n, p in todo}
         for future in concurrent.futures.as_completed(futures):
             row = future.result()
             rows.append(row)

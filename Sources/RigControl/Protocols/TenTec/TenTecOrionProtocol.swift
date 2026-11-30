@@ -38,7 +38,7 @@ public actor TenTecOrionProtocol:
     public let capabilities: RigCapabilities
 
     /// The radio model (determines dual-receiver capability)
-    private let radioModel: TenTecModel
+    let radioModel: TenTecModel
 
     /// Command terminator (CR)
     private static let cr: UInt8 = 0x0D
@@ -268,7 +268,7 @@ public actor TenTecOrionProtocol:
     // MARK: - Private Helpers
 
     /// Send a set command: `*` + payload + CR
-    private func sendSet(_ payload: [UInt8]) async throws {
+    func sendSet(_ payload: [UInt8]) async throws {
         var bytes: [UInt8] = [0x2A]  // '*'
         bytes.append(contentsOf: payload)
         bytes.append(Self.cr)
@@ -276,7 +276,7 @@ public actor TenTecOrionProtocol:
     }
 
     /// Send a query command: `?` + payload + CR
-    private func sendQuery(_ payload: [UInt8]) async throws {
+    func sendQuery(_ payload: [UInt8]) async throws {
         var bytes: [UInt8] = [0x3F]  // '?'
         bytes.append(contentsOf: payload)
         bytes.append(Self.cr)
@@ -284,7 +284,7 @@ public actor TenTecOrionProtocol:
     }
 
     /// Read a response terminated by CR. Strips the leading `@` marker and the trailing CR.
-    private func readResponse() async throws -> [UInt8] {
+    func readResponse() async throws -> [UInt8] {
         let data = try await transport.readUntil(terminator: Self.cr, timeout: responseTimeout)
         var bytes = [UInt8](data)
 

@@ -26,17 +26,17 @@ the reason and required evidence visible until the gap is resolved.
 
 | ID | Work | Completion evidence | Current status |
 | --- | --- | --- | --- |
-| P01 | Refresh the catalog-to-Hamlib model mapping, aliases and firmware variants | Every catalog entry maps to a precise backend or has an explicit manufacturer-only reference | Existing coverage tooling; refresh pending |
-| P02 | Generate a current model/operation gap matrix | Separate Swift API, rigctld, wire and hardware coverage; preserve unsupported-direction distinctions | Existing coverage report is historical; rerun pending |
+| P01 | Refresh the catalog-to-Hamlib model mapping, aliases and firmware variants | Every catalog entry maps to a precise backend or has an explicit manufacturer-only reference | 137 entries mapped against 49d0aeb; original ID-52 address/value commands independently checked and Orion II label corrected; other shared-variant/manual audits remain |
+| P02 | Generate a current model/operation gap matrix | Separate Swift API, rigctld, wire and hardware coverage; preserve unsupported-direction distinctions | Refreshed 129 serial entries and 10,637 operation-directions excluding scope; 8 TCP slices inventoried but unprobed; independent Swift API/wire/hardware evidence still pending |
 | P03 | Serialize direct library CAT operations | Ordinary reads/writes cannot interrupt split, mode/filter, antenna-option or meter transactions; cancellation and failures release ownership | Implemented and concurrency-tested across all 16 current physical protocol actors; per-model operation audits remain separate |
 | P04 | Complete split targeting | Honor requested RX/TX VFOs, query actual routing, restore temporary selections on success/failure, reject replies for the wrong receiver | Partial; audit all families after P03 |
 | P05 | Finish level/function capability manifests | Model-specific read/write sets, correct preamp/attenuator stages and scaling, no undocumented writes | Partial; Icom/Xiegu audit pending |
 | P06 | Resolve missing AGC mappings | Manufacturer-backed tables for IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75, IC-R9500, X6100 and X6200 | Awaiting verified manuals; no-write tests exist |
 | P07 | Complete antenna routing | Model/band restrictions, RX option preservation, receiver selection and optional antenna hardware | Partial across Icom, Kenwood and Elecraft |
-| P08 | Add tuning-step API and bridge | Per-mode/per-model Hz-to-wire tables, advertised-step validation, rigctld set/get tests | Raw Icom commands exist; common API missing |
-| P09 | Add repeater shift and offset API and bridge | Separate shift direction and offset magnitude, validated model-specific encoding and bounds | Missing common API |
-| P10 | Add CTCSS/DCS value API and bridge | Encode/decode tone and squelch values independently, polarity where supported, exact allowed lists | Toggles exist; common value API missing |
-| P11 | Add DCD/squelch-status API and bridge | Correct status sources and unsupported behavior per model | Missing common API |
+| P08 | Add tuning-step API and bridge | Per-mode/per-model Hz-to-wire tables, advertised-step validation, rigctld set/get tests | Implemented common API/bridge and mapped CI-V, packed Kenwood, Yaesu and Ten-Tec paths; IC-718 read and IC-F8101 tables remain evidence exceptions |
+| P09 | Add repeater shift and offset API and bridge | Separate shift direction and offset magnitude, validated model-specific encoding and bounds | Implemented with model/band units, target checks and packed-field preservation; UNI offset remains explicitly unavailable |
+| P10 | Add CTCSS/DCS value API and bridge | Encode/decode tone and squelch values independently, polarity where supported, exact allowed lists | Scalar value API/bridge implemented with model tables and enable semantics; IC-7200 null-list hooks remain evidence exceptions; polarity selection is not in the scalar Hamlib-compatible API |
+| P11 | Add DCD/squelch-status API and bridge | Correct status sources and unsupported behavior per model | Model/link mappings for 87 catalog entries; strict payload and receiver checks, controller discovery and bridge framing implemented; hardware pending |
 | P12 | Audit memory layouts and add rigctld channel operations | Per-model memory encoding, channel limits, empty-channel handling, safe read/write/clear and bridge fixtures | Existing generic layouts require audit first |
 | P13 | Complete DSP and secondary levels | PBT input/output, notch frequency, AGC time, IF filtering, scan settings and remaining applicable Hamlib levels | Partial |
 | P14 | Complete parameters and control operations | Menu settings, remote power, clocks and remaining applicable functions/VFO/scan operations | Compare each model's Hamlib masks; fill gaps in measured order |
@@ -60,6 +60,14 @@ protocol instances sharing a transport. P01–P02 are the next measurement pass,
 followed by model-specific P04–P07 repairs and the missing common APIs.
 
 ## Family execution order
+
+The [2026-11-30 catalog and operation refresh](HAMLIB_COVERAGE_2026-11-30.md)
+records the current mapping exceptions, direction-aware outcomes and next
+implementation order. The first common-API slice, DCD/squelch status, is now
+implemented across the mapped receiver-status paths. Common receiver settings
+now cover all families with documented mappings. The [receiver-setting report](RECEIVER_SETTINGS_PARITY_2026-11-30.md)
+records exact availability, exceptions and the next execution sequence. This
+does not remove the per-family audits below.
 
 1. **Yaesu newcat:** finish transaction coverage and split regressions, then
    tuning/repeater/tone tables and antenna/meter restrictions.
@@ -104,6 +112,29 @@ all radios in a family implement a command just because one does.
   their changes have been ported or evaluated.
 
 ## Validation and reporting
+
+The DCD slice adds an opt-in trait and uncached, band-targeted controller API.
+The rigctld command queries band A, accepts Hamlib netrigctl's optional VFOA
+compatibility token, and rejects a VFOB argument. Successful default responses
+contain only the status digit/newline; extended responses use the DCD field
+label, matching a direct check against pinned Hamlib's dummy daemon. The broader
+receiver-setting pass adds strict per-family wire fixtures and model/link
+discovery, including 87 DCD mappings and packed-record concurrency/rejection
+tests. Full suite: 1,491 tests in 114 suites passing; hardware suites skipped.
+Seven offline audit regressions pass. The [implementation report](RECEIVER_SETTINGS_PARITY_2026-11-30.md)
+and its catalog/differential snapshots record precise current coverage and
+remaining manufacturer-evidence exceptions.
+
+The current catalog/operation report uses a freshly built Hamlib `49d0aeb`,
+not the previously installed `91e7b97` binary. All 137 entries have declared
+operation plans; the serial harness measured 129 with no connection failures.
+It separately records 4,388 accepted-with-I/O, 2,856 failed attempts, 96 local
+successes, 1,887 unsupported/invalid/no-I/O failures and 1,410 bridge gaps
+(excluding scope). These are path outcomes, not working-parity percentages.
+Six offline audit-tool regressions pass and now run in CI. Native TCP probing,
+exact wire comparisons and hardware validation remain separate work.
+Those totals and six-test count describe the preserved pre-DCD baseline;
+the DCD slice and its seventh audit regression are recorded above.
 
 Use [the coverage tool](../Scripts/hamlib-coverage.py) to find missing surface,
 [the set matrix](../Scripts/hamlib-set-matrix.py) for command bytes, and

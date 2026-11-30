@@ -45,13 +45,13 @@ extension RadioDefinition.TenTec {
         }
     )
 
-    /// Ten-Tec Orion II (TT-599) — updated Orion with improved IF DSP.
+    /// Ten-Tec Orion II (TT-566) — updated Orion with improved IF DSP.
     ///
     /// Serial: 57600 baud, 8-N-1, RTS/CTS handshake per Hamlib
     /// `rigs/tentec/orion.h:443-448`.
     public static let orionII = RadioDefinition(
         manufacturer: .tentec,
-        model: "Orion II (TT-599)",
+        model: "Orion II (TT-566)",
         defaultBaudRate: 57600,
         capabilities: RadioCapabilitiesDatabase.tenTecOrionII,
         serialDefaults: .tentecModern,
@@ -119,7 +119,8 @@ extension RadioDefinition.TenTec {
         protocolFactory: { transport in
             TenTecLegacyProtocol(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.tenTecPegasus
+                capabilities: RadioCapabilitiesDatabase.tenTecPegasus,
+                supportsLocalTuningStep: true
             )
         }
     )

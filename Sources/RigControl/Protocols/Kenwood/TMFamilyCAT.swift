@@ -245,13 +245,13 @@ public actor TMFamilyCAT:
         return parts
     }
 
-    private func sendCommand(_ command: String) async throws {
+    func sendCommand(_ command: String) async throws {
         var data = command.data(using: .ascii) ?? Data()
         data.append(Self.terminator)
         try await transport.write(data)
     }
 
-    private func receiveResponse() async throws -> String {
+    func receiveResponse() async throws -> String {
         let data = try await transport.readUntil(
             terminator: Self.terminator,
             timeout: responseTimeout

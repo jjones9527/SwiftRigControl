@@ -1796,9 +1796,10 @@ jjones9527/SwiftRigControl#46–#51.
       validating `AN0` readback. Its configured number of antenna ports
       may be lower than four; test radio rejection and band behavior with
       hardware feedback.
-- [ ] New library APIs from the coverage report's "no API" list: CTCSS /
-      DCS tone values, repeater shift / offset, tuning step, memory via
-      rigctld (`E` / `\set_channel`), DCD.
+- [x] Common APIs and rigctld commands for CTCSS/DCS values, repeater
+      shift/offset, tuning step and DCD, with explicit model/direction exceptions.
+- [ ] Memory via rigctld (`E` / `\set_channel`) and the remaining
+      manufacturer-evidence exceptions in the receiver-setting report.
 - [x] Hamlib `AM-D` / PKTAM: `Mode.dataAM`, on Icom (AM + DATA flag)
       and TS-590S/SG (`MD5` + `DA1`).
 - [ ] Hardware: `.dataAM` on an IC-7100 / IC-7600 (verified radios).
@@ -1958,6 +1959,19 @@ reports 1,429 tests in 106 suites passing; hardware suites remain skipped.
 This completes the transaction-boundary implementation pass for all 16
 current physical protocol actors. Per-model wire behavior, controller-level
 composition and hardware verification remain separate parity work.
+
+The 2026-11-30 catalog refresh now maps all 137 entries against freshly built
+Hamlib `49d0aeb` and measures 10,637 operation-directions on 129 serial entries,
+with the eight native SmartSDR TCP slices explicitly unprobed. Read/write
+directions and local/attempted/accepted paths remain distinct. Original ID-52
+defaults/value commands and the Orion II catalog identity are now independently
+corrected. The common receiver-setting API/bridge and model-specific DCD paths
+cover Icom/Xiegu, Kenwood/Elecraft, Yaesu text/binary and Ten-Tec adapters.
+The full Swift suite passes 1,491 tests in 114 suites; hardware remains pending.
+See the [receiver-setting implementation and remaining work](Documentation/RECEIVER_SETTINGS_PARITY_2026-11-30.md)
+and [per-model catalog](Documentation/RECEIVER_SETTINGS_CATALOG_2026-11-30.json).
+The preserved operation audit remains a pre-implementation baseline, not a
+current parity percentage.
 
 The upstream digest now detects added C files in every Hamlib radio vendor
 directory and model registrations inside existing source files. Offline

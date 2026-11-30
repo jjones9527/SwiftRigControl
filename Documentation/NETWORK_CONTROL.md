@@ -1,6 +1,14 @@
 # Network Control (rigctld Protocol)
 
-SwiftRigControl includes a complete implementation of the Hamlib rigctld protocol, enabling remote control of amateur radio transceivers over TCP/IP networks.
+SwiftRigControl provides a rigctld-compatible server for its implemented radio operations over TCP/IP networks. Command availability depends on the model, direction and transport; the catalog-wide parity work is ongoing.
+
+Unreleased receiver-setting commands include tuning steps (`N/n`), repeater
+direction/offset (`R/r`, `O/o`), CTCSS/DCS values (`C/c`, `D/d`, and long SQL
+commands) and DCD (`\get_dcd`). Explicit setting VFO tokens are retained.
+See [receiver-setting units, availability and exceptions](RECEIVER_SETTINGS_PARITY_2026-11-30.md)
+before choosing tone-enable or receiver-targeting behavior. Successful setting
+getters return only their value in the default protocol; extended replies
+include the field label and RPRT status.
 
 ## Table of Contents
 - [Overview](#overview)

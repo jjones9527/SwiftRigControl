@@ -290,7 +290,8 @@ public enum IcomRadioModel: String, Sendable, CaseIterable {
         case .id4100: return 0x9A
         case .id31:   return 0xA0
         case .id51:   return 0x86
-        case .id52, .id52Plus: return 0xB4
+        case .id52: return 0xA6 // Icom original ID-52 CI-V guide, page 4.
+        case .id52Plus: return 0xB4
         case .ic92d:  return 0x01
 
         // Receivers

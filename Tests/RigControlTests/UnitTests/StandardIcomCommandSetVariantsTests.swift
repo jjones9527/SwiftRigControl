@@ -95,7 +95,7 @@ import Testing
         // D-STAR handhelds
         IcomVariantSpec(name: "id31",    make: { .id31 },    expectedAddress: 0xA0, expectedEchoesCommands: false, hamlibReference: "id31.c"),
         IcomVariantSpec(name: "id51",    make: { .id51 },    expectedAddress: 0x86, expectedEchoesCommands: false, hamlibReference: "id51.c"),
-        IcomVariantSpec(name: "id52",    make: { .id52 },    expectedAddress: 0xB4, expectedEchoesCommands: false, hamlibReference: "id52plus.c"),
+        IcomVariantSpec(name: "id52",    make: { .id52 },    expectedAddress: 0xA6, expectedEchoesCommands: false, hamlibReference: "Icom original ID-52 CI-V guide page 4"),
         IcomVariantSpec(name: "id52Plus", make: { .id52Plus }, expectedAddress: 0xB4, expectedEchoesCommands: false, hamlibReference: "id52plus.c"),
         IcomVariantSpec(name: "ic92d",   make: { .ic92d },   expectedAddress: 0x01, expectedEchoesCommands: false, hamlibReference: "ic92d.c (shared with ID-1)"),
 

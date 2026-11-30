@@ -17,6 +17,17 @@ Unreleased work includes transaction protection across all 16 current physical
 protocol engines, including native SmartSDR, QMX, uSDX and Ten-Tec. Model-specific
 operation audits and hardware verification remain tracked in that plan.
 
+The [current catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-11-30.md)
+maps all 137 entries and records read/write outcomes for 129 serial entries;
+the eight native SmartSDR TCP slices remain unprobed by that harness.
+
+Unreleased receiver-setting APIs cover tuning steps, repeater direction/offset,
+and CTCSS/DCS values with model-specific read/write availability. DCD exposes
+carrier/squelch status through `rig.dcd(vfo:)` and `\get_dcd` for 87 catalog
+entries. Check `rig.readableReceiverSettings`, `rig.writableReceiverSettings`
+and `rig.supportsDCD` before use. See the [implementation and exceptions](Documentation/RECEIVER_SETTINGS_PARITY_2026-11-30.md)
+for units, receiver targeting, manufacturer-backed corrections and verification limits.
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

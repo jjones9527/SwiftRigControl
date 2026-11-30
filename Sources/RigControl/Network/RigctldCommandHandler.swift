@@ -111,6 +111,20 @@ public actor RigctldCommandHandler {
             let ptt = try await rigController.isPTTEnabled()
             return .ptt(ptt, command: command)
 
+        case .getDCD:
+            let active = try await rigController.dcd(vfo: .a)
+            return RigctldResponse(data: [active ? "1" : "0"], command: command,
+                                   suppressRPRTTrailer: true)
+
+        case .setReceiverSetting(let setting, let value, let vfo):
+            try await rigController.setReceiverSetting(setting, value: value, vfo: vfo)
+            return .ok(command: command)
+
+        case .getReceiverSetting(let setting, let vfo):
+            let value = try await rigController.receiverSetting(setting, vfo: vfo)
+            let text = setting == .repeaterShift ? (value == 0 ? "None" : value < 0 ? "-" : "+") : String(value)
+            return RigctldResponse(data: [text], command: command, suppressRPRTTrailer: true)
+
         // Split operation
         case .setSplitVFO(let enabled, _):
             let caps = await rigController.capabilities

@@ -61,6 +61,12 @@ public actor KenwoodProtocol:
     /// ``KenwoodLevelProfile``.
     public let levelProfile: KenwoodLevelProfile
 
+    /// Verified busy-status wire layout, or nil for an unmapped model.
+    public let dcdProfile: KenwoodDCDProfile?
+
+    /// Explicit model identity for verified receiver-setting tables.
+    public let receiverSettingsModel: KenwoodReceiverSettingsModel?
+
     /// Maximum number of unrelated replies (for example unsolicited
     /// `FA` / `FB` auto-information) skipped while waiting for the
     /// `ID;` verification reply after a set command.
@@ -71,22 +77,28 @@ public actor KenwoodProtocol:
     /// - Parameters:
     ///   - transport: The serial transport to use
     ///   - capabilities: The capabilities of this radio model
+    ///   - receiverSettingsModel: Optional model-specific tone table and wire layout.
     ///   - modeStyle: How the radio selects modes, especially DATA
     ///     modes. Defaults to ``KenwoodModeCommandStyle/standard``,
     ///     which rejects DATA modes.
     ///   - levelProfile: Per-model level formats. Defaults to
     ///     ``KenwoodLevelProfile/generic``; the `RadioDefinition.Kenwood`
     ///     factories pass the model's profile.
+    ///   - dcdProfile: Verified busy-status layout; nil leaves DCD unavailable.
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
+        receiverSettingsModel: KenwoodReceiverSettingsModel? = nil,
         modeStyle: KenwoodModeCommandStyle = .standard,
-        levelProfile: KenwoodLevelProfile = .generic
+        levelProfile: KenwoodLevelProfile = .generic,
+        dcdProfile: KenwoodDCDProfile? = nil
     ) {
         self.transport = transport
         self.capabilities = capabilities
         self.modeStyle = modeStyle
         self.levelProfile = levelProfile
+        self.dcdProfile = dcdProfile
+        self.receiverSettingsModel = receiverSettingsModel
     }
 
     /// Last PowerSDR SWR value, retained while receiving (Hamlib starts at zero).

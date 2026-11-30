@@ -182,6 +182,15 @@ public struct RigctldCommandParser {
         }
         var args = parts.dropFirst().map(String.init)
 
+        let receiverShortForms: [Character: String] = [
+            "N": "set_ts", "n": "get_ts", "R": "set_rptr_shift", "r": "get_rptr_shift",
+            "O": "set_rptr_offs", "o": "get_rptr_offs", "C": "set_ctcss_tone", "c": "get_ctcss_tone",
+            "D": "set_dcs_code", "d": "get_dcs_code",
+        ]
+        if let name = receiverShortForms[char], let command = try parseReceiverSetting(name, args: args) {
+            return command
+        }
+
         // Strip a leading canonical VFO name for every command whose
         // Hamlib table entry does NOT set `ARG_NOVFO`
         // (`tests/rigctl_parse.c` command table, lines ~287-352).
@@ -420,6 +429,8 @@ public struct RigctldCommandParser {
 
         var args = parts.dropFirst().map(String.init)
 
+        if let command = try parseReceiverSetting(String(commandName), args: args) { return command }
+
         // Same VFO-strip logic as the short-form parser — real
         // Hamlib rigctld accepts `\set_ptt VFOA 1` etc. under
         // `vfo_opt=1`.
@@ -474,6 +485,16 @@ public struct RigctldCommandParser {
 
         case "get_ptt":
             return .getPTT
+
+        case "get_dcd":
+            // Hamlib rigctl_parse.c:392 declares ARG_NOVFO.
+            // Its netrigctl_get_dcd nevertheless appends VFOA when vfo_opt
+            // is enabled (netrigctl.c:1393-1410). Accept that compatibility
+            // token without silently treating a request for B as band A.
+            guard args.isEmpty || args == ["VFOA"] else {
+                throw ParseError.invalidParameter("get_dcd arguments", value: args.joined(separator: " "))
+            }
+            return .getDCD
 
         // Split control
         case "set_split_vfo":

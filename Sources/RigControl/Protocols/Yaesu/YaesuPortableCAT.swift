@@ -101,6 +101,7 @@ public actor YaesuPortableCAT:
     public let transport: any SerialTransport
 
     let transactionGate = CATTransactionGate()
+    let dcsCodeEnablesEncoder: Bool
     public let capabilities: RigCapabilities
 
     /// How long to wait for the ACK byte after a set command, or the
@@ -118,9 +119,11 @@ public actor YaesuPortableCAT:
     ///   - capabilities: Radio capability set. Usually one of the
     ///     ``RadioCapabilitiesDatabase/Yaesu/ft817`` /
     ///     ``RadioCapabilitiesDatabase/Yaesu/ft857`` etc. entries.
-    public init(transport: any SerialTransport, capabilities: RigCapabilities) {
+    /// - Parameter dcsCodeEnablesEncoder: True for FT-857/897 variants; FT-817/818 store the code without enabling an encoder.
+    public init(transport: any SerialTransport, capabilities: RigCapabilities, dcsCodeEnablesEncoder: Bool = false) {
         self.transport = transport
         self.capabilities = capabilities
+        self.dcsCodeEnablesEncoder = dcsCodeEnablesEncoder
     }
 
     // MARK: - Frequency
@@ -274,7 +277,7 @@ public actor YaesuPortableCAT:
     /// Hamlib solves this the same way: `rig_flush(rp)` is called
     /// before every command write in `rigs/yaesu/ft817.c` (lines 793,
     /// 1422).  releases#49 on macwinlink-releases.
-    private func writeCommandFrame(_ frame: Data) async throws {
+    func writeCommandFrame(_ frame: Data) async throws {
         try await transport.flush()
         try await transport.write(frame)
     }
@@ -291,7 +294,7 @@ public actor YaesuPortableCAT:
     /// baud transports (4800 baud on FT-857/897) can accumulate the
     /// response across multiple OS reads — a single ~2 ms `Darwin.read`
     /// commonly returns 1–3 bytes of a 5-byte frame at that speed.
-    private func sendStatusCommand(opcode: UInt8,
+    func sendStatusCommand(opcode: UInt8,
                                     expectedLength: Int) async throws -> Data {
         let frame = Data([0x00, 0x00, 0x00, 0x00, opcode])
         try await writeCommandFrame(frame)
@@ -306,7 +309,7 @@ public actor YaesuPortableCAT:
     /// non-zero ACKs are "not documented — none observed"; we
     /// accept any byte as success.
     @discardableResult
-    private func readAckByte() async throws -> UInt8 {
+    func readAckByte() async throws -> UInt8 {
         let response = try await transport.readExact(count: 1,
                                                      timeout: responseTimeout)
         return response[response.startIndex]

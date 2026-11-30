@@ -23,6 +23,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Common receiver-setting API and rigctld commands for tuning steps, repeater
+  direction/offset, and CTCSS/DCS values. Per-model direction manifests cover
+  Icom/Xiegu, Kenwood HF/handheld/mobile, Yaesu text/binary and Ten-Tec tuning
+  paths. Packed record writes retain unrelated fields and transaction ownership;
+  units, tone/code lists and receiver targeting are validated before writes.
+  Pegasus's software increment is explicitly local. See the
+  [implementation report](Documentation/RECEIVER_SETTINGS_PARITY_2026-11-30.md)
+  for exact model availability, remaining exceptions and hardware limits.
+- DCD/carrier-status trait, uncached controller API and rigctld `get_dcd`
+  command with model/link availability for 87 catalog entries. CI-V, BY,
+  binary RX status and FTX-1 RI layouts are independently validated. Unsupported
+  models fail without I/O; handheld busy parsing checks the exact band and 0/1
+  flag with bounded unsolicited-line handling. Default and extended bridge
+  response framing follow Hamlib, including netrigctl's optional VFOA token.
+- Pinned receiver-setting differential harness and complete catalog inventory
+  of the new read/write declarations. Existing audit commands now probe these
+  setting directions. Hardware verification remains pending.
+
+- Refreshed catalog and declared-operation audit against freshly built Hamlib
+  `49d0aeb`: all 137 catalog entries mapped, 129 serial entries measured,
+  eight native SmartSDR TCP slices explicitly unprobed. The direction-aware
+  matrix records 10,637 operation-directions excluding scope, distinguishing
+  accepted wire I/O, failed attempts, local successes, unsupported failures
+  and bridge gaps. Original ID-52 proxy and Orion II label exceptions remain
+  visible. Six offline reporting regressions now run in CI; these measurements
+  do not establish wire correctness or hardware parity.
+
 - Native SmartSDR, QMX, uSDX and both Ten-Tec engines now serialize complete
   public operations and connection lifecycle calls. SmartSDR retains ownership
   of sequenced replies across its PTT command sequence; QMX raw meters and
@@ -106,6 +133,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hardware verification remains pending.
 
 ### Fixed
+
+- Original ID-52A/E defaults to CI-V address A6; ID-52 PLUS retains B4.
+  The original's receiver value commands use independently verified manual lists.
+- Orion II catalog label correctly identifies TT-566. Its old enum raw string
+  remains available for compatibility with stored values.
+- Manufacturer-backed FT-100/FT-847 tone tables correct legacy Hamlib duplicate
+  or extra entries; FT-991A squelch tones include both required CN selectors.
+  FT-710/FTDX-10 tuning steps use documented EX menus instead of unavailable FS.
+
 
 - IC-7610 mode operations address main/sub directly with CI-V `26`,
   avoiding receiver-selection changes during split-mode reads and writes.

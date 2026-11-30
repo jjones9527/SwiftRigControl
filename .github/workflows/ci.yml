@@ -59,6 +59,9 @@ jobs:
         # build/test steps.
         run: python3 Scripts/check-public-docs.py
 
+      - name: Test parity audit reporting
+        run: python3 Scripts/test_hamlib_coverage.py
+
       - name: Build (library only, warnings as errors)
         # Hardware-validator executables and debug tools build cleanly
         # too, but the library is what consumers depend on — gate on it

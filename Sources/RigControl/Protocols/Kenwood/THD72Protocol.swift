@@ -32,7 +32,8 @@ public actor THD72Protocol:
     CATProtocol,
     SupportsPower,
     SupportsSplit,
-    SupportsSignalStrength
+    SupportsSignalStrength,
+    SupportsDCD
 {
 
     public let transport: any SerialTransport
@@ -428,6 +429,16 @@ public actor THD72Protocol:
         }
     }
 
+    /// Reads the selected band's busy flag as DCD receive status.
+    /// - Parameter vfo: A/Main for band A, B/Sub for band B.
+    /// - Returns: True when the selected band reports carrier/squelch open.
+    /// - Throws: A transport error or malformed/rejected response error.
+    public func getDCD(vfo: VFO) async throws -> Bool {
+        try await withCATTransaction {
+            try await getBusyInTransaction(vfo: vfo)
+        }
+    }
+
     func getBusyInTransaction(vfo: VFO) async throws -> Bool {
         let bandChar = vfoCharacter(vfo)
         try await sendCommand("BY \(bandChar)")
@@ -436,11 +447,18 @@ public actor THD72Protocol:
         // actual `BY n,m` frame.
         for _ in 0..<32 {
             let response = try await receiveResponse()
-            if let range = response.range(of: "BY \(bandChar),") {
-                let after = response[range.upperBound...]
-                let flag = after.prefix(while: { $0.isASCII && $0.isNumber })
-                if let value = Int(flag) {
-                    return value != 0
+            if response == "?" || response == "N" {
+                throw RigError.commandFailed("Radio rejected BY \(bandChar)")
+            }
+            let prefix = "BY \(bandChar),"
+            if response.hasPrefix(prefix) {
+                // Hamlib th.c:1850-1872 and thd74.c:1536-1565 accept
+                // a single 0/1 status digit; never treat arbitrary numbers
+                // or trailing garbage as an asserted carrier indication.
+                switch response.dropFirst(prefix.count) {
+                case "0": return false
+                case "1": return true
+                default: throw RigError.invalidResponse
                 }
             }
         }

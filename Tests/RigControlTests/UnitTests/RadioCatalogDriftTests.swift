@@ -100,7 +100,7 @@ import Testing
             "Eagle",
             "Jupiter (TT-538)",
             "Orion (TT-565)",
-            "Orion II (TT-599)",
+            "Orion II (TT-566)",
             "Pegasus (TT-550)",
             // v1.2.0 Group J — Ten-Tec receivers
             "RX-320",
