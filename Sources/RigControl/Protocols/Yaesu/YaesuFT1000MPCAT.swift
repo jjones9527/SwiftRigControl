@@ -82,6 +82,8 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     }
 
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     /// The mode-table family this instance encodes for.
@@ -107,6 +109,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     // MARK: - Frequency
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         let tenHzUnits = hz / 10
         let bcd = YaesuBinaryFrame.encodeBCDLittleEndian8(tenHzUnits)
         // Opcode picks VFO: 0x0A for A, 0x8A for B.
@@ -118,6 +126,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let status = try await readVFOStatus()
         return try Self.frequency(fromStatus: status, vfo: vfo, family: family)
     }
@@ -125,6 +139,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     // MARK: - Mode
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         let selector = try Self.modeSelector(for: mode, vfo: vfo, family: family)
         // Frame layout: mode selector in byte 3 (P4), opcode 0x0C
         // in byte 4. Bytes 0-2 are zero.
@@ -139,6 +159,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         let status = try await readVFOStatus()
         return try Self.mode(fromStatus: status, vfo: vfo, family: family)
     }
@@ -146,6 +172,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     // MARK: - PTT
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         // Per ncmd table entries 39 (PTT OFF) and 40 (PTT ON):
         //   [_,_,_,0x00,0x0F] = PTT off
         //   [_,_,_,0x01,0x0F] = PTT on
@@ -155,6 +187,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         guard family == .ft920 else {
             // Hamlib deliberately does not advertise get_ptt for the
             // FT-1000MP family even though its status flags contain an
@@ -170,10 +208,22 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     // MARK: - Split
 
     public func setSplit(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSplitInTransaction(enabled)
+        }
+    }
+
+    func setSplitInTransaction(_ enabled: Bool) async throws {
         try await transport.write(Data([0x00, 0x00, 0x00, enabled ? 0x01 : 0x00, 0x01]))
     }
 
     public func getSplit() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSplitInTransaction()
+        }
+    }
+
+    func getSplitInTransaction() async throws -> Bool {
         let flags = try await readFlags()
         return flags[flags.startIndex] & 0x03 != 0
     }
@@ -181,6 +231,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     // MARK: - Clarifier (RIT / XIT)
 
     public func setRIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setRITInTransaction(state)
+        }
+    }
+
+    func setRITInTransaction(_ state: RITXITState) async throws {
         try validateClarifierOffset(state.offset)
         let offset = state.enabled ? state.offset : 0
         try await setClarifierEnabled(state.enabled, transmit: false)
@@ -188,6 +244,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     }
 
     public func getRIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getRITInTransaction()
+        }
+    }
+
+    func getRITInTransaction() async throws -> RITXITState {
         let status = try await readVFOStatus()
         let offset = try Self.clarifierOffset(fromStatus: status, family: family)
         let enabled = family == .ft1000mp
@@ -197,6 +259,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     }
 
     public func setXIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setXITInTransaction(state)
+        }
+    }
+
+    func setXITInTransaction(_ state: RITXITState) async throws {
         try validateClarifierOffset(state.offset)
         let offset = state.enabled ? state.offset : 0
         try await setClarifierEnabled(state.enabled, transmit: true)
@@ -204,6 +272,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     }
 
     public func getXIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getXITInTransaction()
+        }
+    }
+
+    func getXITInTransaction() async throws -> RITXITState {
         let status = try await readVFOStatus()
         let offset = try Self.clarifierOffset(fromStatus: status, family: family)
         let enabled = family == .ft1000mp
@@ -215,6 +289,12 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     // MARK: - Metering
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         let raw = try await readMeter(selector: 0x00)
         let dBRelativeToS9 = Self.signalDBRelativeToS9(raw: raw)
         if dBRelativeToS9 > 0 {
@@ -227,186 +307,74 @@ public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, Supports
     }
 
     public func getRFPowerOut() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getRFPowerOutInTransaction()
+        }
+    }
+
+    func getRFPowerOutInTransaction() async throws -> MeterReading {
         try await relativeMeter(selector: 0x80, kind: .rfPower)
     }
 
     public func getALC() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getALCInTransaction()
+        }
+    }
+
+    func getALCInTransaction() async throws -> MeterReading {
         try await relativeMeter(selector: 0x81, kind: .alc)
     }
 
     public func getComp() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCompInTransaction()
+        }
+    }
+
+    func getCompInTransaction() async throws -> MeterReading {
         try await relativeMeter(selector: 0x83, kind: .comp)
     }
 
     public func getSWR() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getSWRInTransaction()
+        }
+    }
+
+    func getSWRInTransaction() async throws -> MeterReading {
         try await relativeMeter(selector: 0x85, kind: .swr)
     }
 
     public func getVoltage() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getVoltageInTransaction()
+        }
+    }
+
+    func getVoltageInTransaction() async throws -> MeterReading {
         throw RigError.unsupportedOperation("Voltage meter not supported by FT-1000MP CAT")
     }
 
     public func getCurrent() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCurrentInTransaction()
+        }
+    }
+
+    func getCurrentInTransaction() async throws -> MeterReading {
         throw RigError.unsupportedOperation("Current meter not supported by FT-1000MP CAT")
-    }
-
-    private func relativeMeter(selector: UInt8,
-                               kind: MeterReading.Kind) async throws -> MeterReading {
-        let raw = try await readMeter(selector: selector)
-        return MeterReading(kind: kind, raw: raw, normalized: Double(raw) / 255.0)
-    }
-
-    private func readMeter(selector: UInt8) async throws -> Int {
-        guard family == .ft1000mp else {
-            throw RigError.unsupportedOperation("FT-920 CAT does not expose this meter")
-        }
-        let response = try await readBlock(
-            frame: [selector, selector, selector, selector, 0xF7],
-            length: 5
-        )
-        return Int(response[response.startIndex])
-    }
-
-    private func validateClarifierOffset(_ offset: Int) throws {
-        guard (-9_999...9_999).contains(offset) else {
-            throw RigError.invalidParameter("RIT/XIT offset must be between -9999 and +9999 Hz")
-        }
-    }
-
-    private func setClarifierEnabled(_ enabled: Bool, transmit: Bool) async throws {
-        let selector: UInt8
-        if transmit {
-            selector = enabled ? 0x81 : 0x80
-        } else {
-            selector = enabled ? 0x01 : 0x00
-        }
-        try await transport.write(Data([0x00, 0x00, 0x00, selector, 0x09]))
-    }
-
-    private func setClarifierOffset(_ offset: Int) async throws {
-        let magnitude = abs(offset)
-        let tens = magnitude % 1_000 / 10
-        let kilohertz = magnitude / 1_000
-        let lowBCD = UInt8((tens / 10) << 4 | (tens % 10))
-        let highBCD = UInt8((kilohertz / 10) << 4 | (kilohertz % 10))
-        let sign: UInt8 = offset < 0 ? 0xFF : 0x00
-        try await transport.write(Data([lowBCD, highBCD, sign, 0xFF, 0x09]))
-    }
-
-    // MARK: - Status decoding
-
-    private func readVFOStatus() async throws -> Data {
-        let length = family == .ft920 ? 28 : 32
-        return try await readBlock(frame: [0x00, 0x00, 0x00, 0x03, 0x10], length: length)
-    }
-
-    private func readFlags() async throws -> Data {
-        let parameter: UInt8 = family == .ft920 ? 0x01 : 0x00
-        let length = family == .ft920 ? 8 : 5
-        return try await readBlock(frame: [0x00, 0x00, 0x00, parameter, 0xFA], length: length)
-    }
-
-    private func readBlock(frame: [UInt8], length: Int) async throws -> Data {
-        try await transport.flush()
-        try await transport.write(Data(frame))
-        return try await transport.readExact(count: length, timeout: Self.responseTimeout)
-    }
-
-    internal static func frequency(fromStatus status: Data, vfo: VFO,
-                                   family: Family) throws -> UInt64 {
-        let offset: Int
-        switch (family, vfo) {
-        case (.ft1000mp, .b), (.ft1000mp, .sub): offset = 0x11
-        case (.ft1000mp, _): offset = 0x01
-        case (.ft920, .b), (.ft920, .sub): offset = 0x0F
-        case (.ft920, _): offset = 0x01
-        }
-        guard status.count >= offset + 4 else { throw RigError.invalidResponse }
-        var raw: UInt64 = 0
-        for byte in status[offset..<(offset + 4)] {
-            raw = (raw << 8) | UInt64(byte)
-        }
-        return family == .ft1000mp ? raw * 10 / 16 : raw
-    }
-
-    internal static func mode(fromStatus status: Data, vfo: VFO,
-                              family: Family) throws -> Mode {
-        let modeOffset: Int
-        switch (family, vfo) {
-        case (.ft1000mp, .b), (.ft1000mp, .sub): modeOffset = 0x17
-        case (.ft1000mp, _): modeOffset = 0x07
-        case (.ft920, .b), (.ft920, .sub): modeOffset = 0x15
-        case (.ft920, _): modeOffset = 0x07
-        }
-        guard status.count > modeOffset else { throw RigError.invalidResponse }
-        if family == .ft920 {
-            switch status[modeOffset] & 0x7F {
-            case 0x00: return .lsb
-            case 0x40: return .usb
-            case 0x01: return .cwR
-            case 0x41: return .cw
-            case 0x02: return .am
-            case 0x03: return .fm
-            case 0x04: return .dataLSB
-            case 0x05: return .dataUSB
-            case 0x06: return .dataFM
-            default: throw RigError.invalidResponse
-            }
-        }
-
-        guard status.count > modeOffset + 1 else { throw RigError.invalidResponse }
-        let extended = status[modeOffset + 1] & 0x80 != 0
-        switch status[modeOffset] & 0x07 {
-        case 0x00: return .lsb
-        case 0x01: return .usb
-        case 0x02: return extended ? .cw : .cwR
-        case 0x03: return .am
-        case 0x04: return .fm
-        case 0x05: return extended ? .rttyR : .rtty
-        case 0x06: return extended ? .dataFM : .dataLSB
-        default: throw RigError.invalidResponse
-        }
-    }
-
-    internal static func clarifierOffset(fromStatus status: Data,
-                                         family: Family) throws -> Int {
-        guard status.count >= 7 else { throw RigError.invalidResponse }
-        let raw = UInt16(status[5]) << 8 | UInt16(status[6])
-        if family == .ft920 {
-            return Int(Int16(bitPattern: raw))
-        }
-        return Int(Int16(bitPattern: raw)) * 10 / 16
-    }
-
-    internal static func clarifierEnabled(fromStatus status: Data,
-                                          transmit: Bool) throws -> Bool {
-        guard status.count > 9 else { throw RigError.invalidResponse }
-        let mask: UInt8 = transmit ? 0x01 : 0x02
-        return status[9] & mask != 0
-    }
-
-    /// Piecewise-linear interpolation of Hamlib's `FT1000MP_STR_CAL` table.
-    internal static func signalDBRelativeToS9(raw: Int) -> Double {
-        let points: [(raw: Int, dB: Double)] = [
-            (0, -60), (17, -54), (17, -48), (34, -42), (51, -36),
-            (68, -30), (85, -24), (102, -18), (119, -12),
-            (136, -6), (160, 0), (255, 60),
-        ]
-        let value = max(0, min(255, raw))
-        guard value > points[0].raw else { return points[0].dB }
-        for index in 1..<points.count where value <= points[index].raw {
-            let lower = points[index - 1]
-            let upper = points[index]
-            guard upper.raw != lower.raw else { return upper.dB }
-            let fraction = Double(value - lower.raw) / Double(upper.raw - lower.raw)
-            return lower.dB + fraction * (upper.dB - lower.dB)
-        }
-        return points[points.count - 1].dB
     }
 
     // MARK: - VFO
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // Per ncmd table entries 4 (VFO A) and 5 (VFO B):
         //   [_,_,_,0x00,0x05] = select A
         //   [_,_,_,0x01,0x05] = select B

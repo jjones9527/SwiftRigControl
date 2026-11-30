@@ -13,7 +13,7 @@ for remaining work, verification requirements and new-radio intake. This is
 an implementation goal; individual model capabilities and hardware verification
 status still apply.
 
-Unreleased work includes transaction protection for Yaesu newcat, the
+Unreleased work includes transaction protection for Yaesu newcat and binary CAT, the
 shared Icom/Xiegu CI-V engine, Kenwood desktop/handheld/mobile adapters and
 ElecraftProtocol; remaining adapters are tracked in that plan.
 

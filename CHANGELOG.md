@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Yaesu portable, FT-100, FT-847 and FT-1000MP/FT-920 adapters now serialize
+  complete CAT operations and connection lifecycle calls. Protection covers
+  partial status reads, portable ACKs, satellite routing state, FT-920
+  mode/filter writes and paired clarifier writes. FT-847 status queries now
+  discard stale bytes left by failed reads before sending the next query.
+  Eight concurrency tests cover 30 scenarios. Full suite: 1,411 tests in
+  103 suites passing; hardware suites skipped without configured serial ports.
+
 - Kenwood TH-D72/TH-D74-family, TH-F6A/TH-F7E and TM-D710/TM-V71
   protocol actors now serialize complete CAT operations and connection
   lifecycle calls. Packed-record edits retain frequency, mode and unrelated

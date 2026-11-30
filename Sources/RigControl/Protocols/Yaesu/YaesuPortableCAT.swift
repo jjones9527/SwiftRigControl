@@ -99,6 +99,8 @@ public actor YaesuPortableCAT:
 {
 
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     /// How long to wait for the ACK byte after a set command, or the
@@ -124,6 +126,12 @@ public actor YaesuPortableCAT:
     // MARK: - Frequency
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         // FT-817 family has no per-VFO set-freq addressing on the
         // wire — the command always targets the currently-selected
         // VFO. `vfo` is accepted for CATProtocol conformance but
@@ -136,6 +144,12 @@ public actor YaesuPortableCAT:
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let response = try await sendStatusCommand(opcode: 0x03,
                                                     expectedLength: 5)
         // bytes 0-3: BCD-BE frequency in 10-Hz units.
@@ -146,6 +160,12 @@ public actor YaesuPortableCAT:
     // MARK: - Mode
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         let selector = try Self.modeSelector(for: mode)
         let frame = Data([selector, 0x00, 0x00, 0x00, 0x07])
         try await writeCommandFrame(frame)
@@ -153,6 +173,12 @@ public actor YaesuPortableCAT:
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         let response = try await sendStatusCommand(opcode: 0x03,
                                                     expectedLength: 5)
         // byte 4: mode selector. Bit 7 = narrow flag; bits 0-6 = mode.
@@ -163,6 +189,12 @@ public actor YaesuPortableCAT:
     // MARK: - PTT
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         let opcode: UInt8 = enabled ? 0x08 : 0x88
         let frame = Data([0x00, 0x00, 0x00, 0x00, opcode])
         try await writeCommandFrame(frame)
@@ -170,6 +202,12 @@ public actor YaesuPortableCAT:
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         let response = try await sendStatusCommand(opcode: 0xF7,
                                                     expectedLength: 1)
         // 0xFF = not transmitting; anything else = transmitting.
@@ -179,6 +217,12 @@ public actor YaesuPortableCAT:
     // MARK: - VFO
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // The FT-817 family only exposes a toggle (opcode 0x81),
         // not a "select A" / "select B" command. Without querying
         // the current VFO first we cannot honour a specific target
@@ -191,6 +235,12 @@ public actor YaesuPortableCAT:
     // MARK: - SupportsSignalStrength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // Get RX status = opcode 0xE7; byte 0 low nibble = S-meter
         // in 0-9 units (>9 = over S9). Cross-checked against Hamlib
         // `ft817_get_level()` for RIG_LEVEL_STRENGTH.

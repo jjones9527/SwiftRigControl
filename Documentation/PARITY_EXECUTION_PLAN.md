@@ -28,7 +28,7 @@ the reason and required evidence visible until the gap is resolved.
 | --- | --- | --- | --- |
 | P01 | Refresh the catalog-to-Hamlib model mapping, aliases and firmware variants | Every catalog entry maps to a precise backend or has an explicit manufacturer-only reference | Existing coverage tooling; refresh pending |
 | P02 | Generate a current model/operation gap matrix | Separate Swift API, rigctld, wire and hardware coverage; preserve unsupported-direction distinctions | Existing coverage report is historical; rerun pending |
-| P03 | Serialize direct library CAT operations | Ordinary reads/writes cannot interrupt split, mode/filter, antenna-option or meter transactions; cancellation and failures release ownership | Yaesu newcat, shared Icom/Xiegu engine, Kenwood desktop/handheld/mobile actors and ElecraftProtocol implemented and concurrency-tested; other adapters pending |
+| P03 | Serialize direct library CAT operations | Ordinary reads/writes cannot interrupt split, mode/filter, antenna-option or meter transactions; cancellation and failures release ownership | Yaesu newcat and binary adapters, shared Icom/Xiegu engine, Kenwood desktop/handheld/mobile actors and ElecraftProtocol implemented and concurrency-tested; other adapters pending |
 | P04 | Complete split targeting | Honor requested RX/TX VFOs, query actual routing, restore temporary selections on success/failure, reject replies for the wrong receiver | Partial; audit all families after P03 |
 | P05 | Finish level/function capability manifests | Model-specific read/write sets, correct preamp/attenuator stages and scaling, no undocumented writes | Partial; Icom/Xiegu audit pending |
 | P06 | Resolve missing AGC mappings | Manufacturer-backed tables for IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75, IC-R9500, X6100 and X6200 | Awaiting verified manuals; no-write tests exist |
@@ -43,7 +43,7 @@ the reason and required evidence visible until the gap is resolved.
 | P15 | Complete meters and keyer operations | Correct receive/transmit conditions, calibration, units, text boundaries and firmware restrictions | Most current slices wire-tested; remaining models and hardware pending |
 | P16 | Complete protocol response and bridge semantics | Current-VFO reporting, requested TX VFO, passband arguments, capability masks, response codes and framing match observed behavior | Partial; include in fresh differential audit |
 | P17 | Validate transport variants | Serial framing/baud/flow control, TCP bridges and native SmartSDR remain distinct test targets | Partial; hardware/network checks pending |
-| P18 | Extend concurrency protection to every adapter | Icom, Kenwood, Elecraft, portable/binary Yaesu, handheld/mobile, Flex, Ten-Tec, Lab599, QMX and uSDX entry points | Shared Icom/Xiegu, Kenwood desktop/handheld/mobile actors and ElecraftProtocol complete; portable/binary Yaesu next |
+| P18 | Extend concurrency protection to every adapter | Icom, Kenwood, Elecraft, portable/binary Yaesu, handheld/mobile, Flex, Ten-Tec, Lab599, QMX and uSDX entry points | Shared Icom/Xiegu, Kenwood desktop/handheld/mobile actors, ElecraftProtocol and Yaesu binary adapters complete; native SmartSDR and other distinct adapters pending |
 | P19 | Run differential checks per family and catalog-wide | Compare set bytes, read decoding and bridge replies against pinned references; investigate every mismatch | Existing harnesses; fresh run pending |
 | P20 | Execute hardware matrix and publish limits | Set/readback, front-panel confirmation, rejection and restore behavior recorded for each available model | Requires radios or field reports |
 | P21 | Maintain new-radio intake | Detect candidates, find official CAT manuals, map variants, implement, wire-test, document and request field verification | Digest now covers all vendor source additions and model registrations |
@@ -102,15 +102,25 @@ Use [the coverage tool](../Scripts/hamlib-coverage.py) to find missing surface,
 These tools exercise different properties; a coverage percentage is not a
 wire-correctness or hardware-verification percentage.
 
-Latest validation for P03: the full Swift run reports 1,403 tests in
-102 suites passing, with hardware suites skipped without configured serial
-ports. THD72Protocol's 14, THFamilyCAT's nine and TMFamilyCAT's nine public
+Latest validation for P03: the full Swift run reports 1,411 tests in
+103 suites passing, with hardware suites skipped without configured serial
+ports. YaesuPortableCAT, YaesuFT100CAT, YaesuFT847CAT and YaesuFT1000MPCAT
+now gate all 52 public command entry points, their four connect calls and
+four disconnect calls. Eight concurrency tests cover 30 scenarios using
+fragmented replies and paused writes: input-flush ordering, portable ACKs,
+satellite state/routing, FT-920 mode/filter writes, RIT/XIT enable and offset
+writes, failure recovery, queued cancellation and connection lifecycle.
+The tests exposed FT-847 stale input after partial-read failure; its status
+queries now flush under the gate before writing. Existing EEPROM opt-in and
+unsupported-operation boundaries remain in place. Native SmartSDR and the
+remaining distinct adapters still require their own transaction audits.
+
+THD72Protocol's 14, THFamilyCAT's nine and TMFamilyCAT's nine public
 throwing entry points now acquire the gate, as do their disconnect calls.
 Nine concurrency tests cover 28 parameterized scenarios: packed-record
 frequency/mode edit preservation, ordinary reply ordering, malformed/wrong-band
 records and read errors, TH-D74 separate mode selection, PTT/split band setup,
 unsolicited busy-status lines, queued cancellation and connection lifecycle.
-Portable/binary Yaesu and other distinct adapters remain pending.
 
 KenwoodProtocol's 77 and ElecraftProtocol's 73 public throwing entry
 points now acquire the gate, as do their disconnect calls. Eleven new

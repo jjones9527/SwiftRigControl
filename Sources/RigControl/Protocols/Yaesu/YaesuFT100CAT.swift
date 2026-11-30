@@ -24,6 +24,8 @@ import Foundation
 public actor YaesuFT100CAT: CATProtocol {
 
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     /// Time to wait for a status or flags block. At 4800 baud the
@@ -52,6 +54,12 @@ public actor YaesuFT100CAT: CATProtocol {
     // MARK: - Frequency
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         // The FT-100 has one set-frequency opcode, which targets the
         // current VFO (ft100.c:594-611); `vfo` is accepted for
         // CATProtocol conformance.
@@ -60,6 +68,12 @@ public actor YaesuFT100CAT: CATProtocol {
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let status = try await readBlock(opcodeFrame: [0x00, 0x00, 0x00, 0x00, 0x10],
                                          length: Self.statusLength)
         return Self.frequency(fromStatus: status)
@@ -68,11 +82,23 @@ public actor YaesuFT100CAT: CATProtocol {
     // MARK: - Mode
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         let selector = try Self.modeSelector(for: mode)
         try await transport.write(Data([0x00, 0x00, 0x00, selector, 0x0C]))
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         let status = try await readBlock(opcodeFrame: [0x00, 0x00, 0x00, 0x00, 0x10],
                                          length: Self.statusLength)
         return try Self.mode(fromStatus: status)
@@ -81,10 +107,22 @@ public actor YaesuFT100CAT: CATProtocol {
     // MARK: - PTT
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         try await transport.write(Data([0x00, 0x00, 0x00, enabled ? 0x01 : 0x00, 0x0F]))
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         // Flags byte 0 bit 7 = transmitting (ft100.c:953-972).
         let flags = try await readBlock(opcodeFrame: [0x00, 0x00, 0x00, 0x01, 0xFA],
                                         length: Self.flagsLength)
@@ -94,6 +132,12 @@ public actor YaesuFT100CAT: CATProtocol {
     // MARK: - VFO
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         let selector: UInt8 = (vfo == .b || vfo == .sub) ? 0x01 : 0x00
         try await transport.write(Data([0x00, 0x00, 0x00, selector, 0x05]))
     }

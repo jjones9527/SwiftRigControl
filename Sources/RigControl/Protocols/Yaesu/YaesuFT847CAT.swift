@@ -62,6 +62,8 @@ import Foundation
 public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, SupportsTXMeters {
 
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     /// `true` when this instance targets an FT-847UNI (or FT-650)
@@ -97,6 +99,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     /// the sat-RX and sat-TX VFOs instead of the main VFO. Callers
     /// generally don't need to touch this — the default is sat off.
     public func setSatelliteMode(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSatelliteModeInTransaction(enabled)
+        }
+    }
+
+    func setSatelliteModeInTransaction(_ enabled: Bool) async throws {
         let opcode: UInt8 = enabled ? 0x4E : 0x8E
         let frame = Data([0x00, 0x00, 0x00, 0x00, opcode])
         try await transport.write(frame)
@@ -111,6 +119,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     // MARK: - Frequency
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         let tenHzUnits = hz / 10
         let bcd = YaesuBinaryFrame.encodeBCDBigEndian8(tenHzUnits)
         // Non-sat: 0x01. Sat RX: 0x11. Sat TX: 0x21.
@@ -121,6 +135,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         try requireBidirectional()
         // Non-sat: 0x03. Sat RX: 0x13. Sat TX: 0x23.
         let opcode = getFreqOpcode(vfo: vfo)
@@ -135,6 +155,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     // MARK: - Mode
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         let selector = try Self.modeSelector(for: mode)
         // Mode selector in byte 0 (P1). In satellite mode Hamlib's
         // `opcode_vfo()` routes RX to 0x17 and TX to 0x27.
@@ -144,6 +170,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         try requireBidirectional()
         let opcode = getFreqOpcode(vfo: vfo)
         let response = try await sendStatusCommand(opcode: opcode,
@@ -155,6 +187,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     // MARK: - PTT
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         // Per ncmd table lines 240-241:
         //   [_,_,_,_,0x08] = PTT on
         //   [_,_,_,0x01,0x88] = PTT off  (P4 = 0x01, unusual)
@@ -168,6 +206,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         try requireBidirectional()
         // Get TX status = 0xF7 → 1-byte response. Per Hamlib
         // `ft847_get_ptt()` (ft847.c line 1673):
@@ -183,10 +227,22 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     // MARK: - Split / satellite operation
 
     public func setSplit(_ enabled: Bool) async throws {
-        try await setSatelliteMode(enabled)
+        try await withCATTransaction {
+            try await setSplitInTransaction(enabled)
+        }
+    }
+
+    func setSplitInTransaction(_ enabled: Bool) async throws {
+        try await setSatelliteModeInTransaction(enabled)
     }
 
     public func getSplit() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSplitInTransaction()
+        }
+    }
+
+    func getSplitInTransaction() async throws -> Bool {
         // The FT-847 has no CAT query for satellite mode. Hamlib likewise
         // returns the state cached after its most recent set command.
         satelliteModeEnabled
@@ -195,6 +251,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     // MARK: - Signal strength and ALC
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         try requireBidirectional()
         let response = try await sendStatusCommand(opcode: 0xE7,
                                                     expectedLength: 1)
@@ -220,6 +282,12 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     }
 
     public func getALC() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getALCInTransaction()
+        }
+    }
+
+    func getALCInTransaction() async throws -> MeterReading {
         try requireBidirectional()
         guard capabilities.supportsALCMeter else {
             throw RigError.unsupportedOperation("ALC meter not supported by this radio")
@@ -231,15 +299,51 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
                             normalized: Double(raw) / 31.0)
     }
 
-    public func getRFPowerOut() async throws -> MeterReading { throw unsupportedMeter("RF power") }
-    public func getSWR() async throws -> MeterReading { throw unsupportedMeter("SWR") }
-    public func getComp() async throws -> MeterReading { throw unsupportedMeter("compression") }
-    public func getVoltage() async throws -> MeterReading { throw unsupportedMeter("voltage") }
-    public func getCurrent() async throws -> MeterReading { throw unsupportedMeter("current") }
+    public func getRFPowerOut() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getRFPowerOutInTransaction()
+        }
+    }
+
+    func getRFPowerOutInTransaction() async throws -> MeterReading { throw unsupportedMeter("RF power") }
+    public func getSWR() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getSWRInTransaction()
+        }
+    }
+
+    func getSWRInTransaction() async throws -> MeterReading { throw unsupportedMeter("SWR") }
+    public func getComp() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCompInTransaction()
+        }
+    }
+
+    func getCompInTransaction() async throws -> MeterReading { throw unsupportedMeter("compression") }
+    public func getVoltage() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getVoltageInTransaction()
+        }
+    }
+
+    func getVoltageInTransaction() async throws -> MeterReading { throw unsupportedMeter("voltage") }
+    public func getCurrent() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCurrentInTransaction()
+        }
+    }
+
+    func getCurrentInTransaction() async throws -> MeterReading { throw unsupportedMeter("current") }
 
     // MARK: - VFO
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // FT-847 has no explicit "select VFO" — main / sub are picked
         // by which get / set command opcode you send. Treat this as
         // a no-op; the VFO parameter to setFrequency / getFrequency
@@ -272,6 +376,10 @@ public actor YaesuFT847CAT: CATProtocol, SupportsSplit, SupportsSignalStrength, 
     private func sendStatusCommand(opcode: UInt8,
                                     expectedLength: Int) async throws -> Data {
         let frame = Data([0x00, 0x00, 0x00, 0x00, opcode])
+        // A failed read can leave part of an unframed status block queued.
+        // Discard it before issuing the next query; the CAT gate prevents
+        // this flush from interrupting another operation's pending reply.
+        try await transport.flush()
         try await transport.write(frame)
         return try await transport.readExact(count: expectedLength,
                                              timeout: responseTimeout)

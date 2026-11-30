@@ -1941,7 +1941,14 @@ cover 28 scenarios, including packed-record preservation, ordinary reply
 ordering, band selection, busy-status draining, failures, cancellation and
 lifecycle calls. The latest full suite reports 1,403 tests in 102 suites
 passing; hardware suites remain skipped without configured serial ports.
-Portable/binary Yaesu adapters are next in this work item.
+The portable, FT-100, FT-847 and FT-1000MP/FT-920 Yaesu adapters now also
+gate all 52 public command entry points and their connection lifecycle
+calls. Eight concurrency tests cover 30 scenarios, including fragmented
+status replies, ACKs, satellite routing, mode/filter and clarifier writes,
+cancellation and recovery. FT-847 queries now flush stale input after failed
+reads under the same gate. The latest full suite reports 1,411 tests in
+103 suites passing; hardware suites remain skipped. Native SmartSDR and
+other distinct adapters remain in the transaction audit backlog.
 
 The upstream digest now detects added C files in every Hamlib radio vendor
 directory and model registrations inside existing source files. Offline
@@ -1951,9 +1958,9 @@ separate review task for products without a Hamlib backend.
 The remaining parity work is ordered so that mock-testable protocol
 changes land before hardware sessions:
 
-1. **Protect CAT transactions.** Continue from Yaesu newcat, shared
+1. **Protect CAT transactions.** Continue from Yaesu newcat/binary, shared
    Icom/Xiegu, Kenwood desktop/handheld/mobile and ElecraftProtocol to the
-   portable/binary Yaesu and remaining adapters. Add concurrency tests that prove
+   native SmartSDR and remaining distinct adapters. Add concurrency tests that prove
    a second operation cannot interleave between a command and its reply.
 2. **Close capability boundaries.** Finish the per-model Icom level
    manifest, verify preamp and antenna claims against each Hamlib model
