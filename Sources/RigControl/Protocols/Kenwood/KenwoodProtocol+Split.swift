@@ -8,7 +8,8 @@ extension KenwoodProtocol {
     /// TS-990 selects Main receive before enabling Sub transmit; disabling
     /// it preserves the receive selection. Verified FR/FT models select A receive
     /// before setting B transmit (on) or A transmit (off). TS-570 split off
-    /// ends after receive selection. Unmapped profiles retain
+    /// ends after receive selection. TS-940 uses its SP split toggle.
+    /// Unmapped profiles retain
     /// their legacy FT path pending a model-specific routing audit.
     /// - Parameter enabled: Whether split should be enabled.
     /// - Throws: Unsupported, command-rejection or transport errors.
@@ -21,6 +22,13 @@ extension KenwoodProtocol {
     func setSplitInTransaction(_ enabled: Bool) async throws {
         guard capabilities.hasSplit else {
             throw RigError.unsupportedOperation("Split operation not supported")
+        }
+
+        if splitProfile == .sp {
+            // Hamlib 49d0aeb ts940.c:178 registers kenwood_set_split;
+            // kenwood.c:2270-2300 toggles split with SP, not FT.
+            try await sendSetCommand(enabled ? "SP1" : "SP0")
+            return
         }
 
         if splitProfile == .ts990 {

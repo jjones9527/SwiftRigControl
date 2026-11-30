@@ -3,7 +3,25 @@ import Testing
 @testable import RigControl
 
 @Suite struct KenwoodElecraftTransactionTests {
-    @Test(arguments: [RadioDefinition.Kenwood.ts480SAT, .Kenwood.ts480HX, .Kenwood.ts570D, .Kenwood.ts570S],
+    @Test(arguments: [false, true], [false, true])
+    func ts940ToggleDrainsBeforeQueuedRead(enabled: Bool, rejected: Bool) async throws {
+        let replies = rejected ? ["ID;": [["?;", "ID019;"]]] : [:]
+        let transport = PausedTextCATTransport(pauseOn: rejected ? "?;" : "ID019;", replies: replies)
+        let radio = try #require(RadioDefinition.Kenwood.ts940S.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.setSplit(enabled) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if rejected { #expect(throws: RigError.self) { try results.0.get() } }
+        else { try results.0.get() }
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == [enabled ? "SP1;" : "SP0;", "ID;", "FA;"])
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.ts480SAT, .Kenwood.ts480HX, .Kenwood.ts570D, .Kenwood.ts570S,
+                      .Kenwood.ts450S, .Kenwood.ts690S],
           [(true, -1), (true, 0), (true, 1), (false, -1), (false, 0)])
     func remainingKenwoodSplitSettersKeepTransaction(definition: RadioDefinition, request: (Bool, Int)) async throws {
         let (enabled, failureStage) = request

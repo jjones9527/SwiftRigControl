@@ -321,7 +321,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts450S,
                 levelProfile: .noAttenuator,
-                dcdProfile: .single
+                dcdProfile: .single,
+                splitProfile: .frFT
             )
         }
     )
@@ -342,7 +343,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts690S,
                 levelProfile: .noAttenuator,
-                dcdProfile: .single
+                dcdProfile: .single,
+                splitProfile: .frFT
             )
         }
     )
@@ -363,7 +365,8 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts940S,
-                levelProfile: .noAttenuator
+                levelProfile: .noAttenuator,
+                splitProfile: .sp
             )
         }
     )

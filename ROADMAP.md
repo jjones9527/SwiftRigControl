@@ -1789,6 +1789,10 @@ jjones9527/SwiftRigControl#46–#51.
       with stateful requests and queued rejection/drain coverage. Additive
       `KenwoodSplitProfile` separates routing from tone/meter identity and
       supports explicit custom-adapter mapping. Hardware remains pending.
+- [x] TS-450S/690S explicit FR/FT split profiles and TS-940S SP toggles,
+      with stateful, bridge and queued rejection/drain regressions. TS-950S/SDX
+      split hooks are absent from pinned Hamlib; manufacturer evidence and
+      capability reconciliation remain open.
 - [x] TS-990 split setter uses CB0/TB1 and TB0, with queued-read and
       rejection/drain regressions for both stages. Bridge requests reject
       unimplemented reverse targets/receive prefixes instead of discarding

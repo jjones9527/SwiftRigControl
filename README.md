@@ -43,10 +43,13 @@ routing now reads actual FT selection where required and preserves verified
 Main/Sub split routes.
 TS-990 split writes now use its CB/TB path, and split bridge requests reject
 unimplemented explicit routing instead of silently discarding those targets.
-Eight verified Kenwood factories now select receive A before transmit B/A;
+Ten verified Kenwood factories now select receive A before transmit B/A;
 TS-890S reads transmit and split state independently through FT/TB.
-TS-570D/S use their dedicated FR-only disable path. Split profiles can now
+TS-570D/S use their dedicated FR-only disable path; TS-940S uses SP toggles. Split profiles can now
 be selected independently of tone tables and level formats.
+
+See the [current parity status](Documentation/PARITY_STATUS_2026-11-30.md)
+for completed slices, evidence limits and the remaining work.
 
 ## What's new in v1.4.1
 

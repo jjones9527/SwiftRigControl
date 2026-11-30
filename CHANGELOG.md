@@ -155,6 +155,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- TS-450S/TS-690S split setters select FR0 before FT1/FT0 using explicit
+  profiles. TS-940S uses its dedicated SP1/SP0 split toggle instead of FT.
+  Stateful, bridge and queued rejection/drain tests cover the audited paths;
+  TS-950S/SDX split behavior still requires manufacturer evidence.
+
 - TS-480SAT/HX split setters select FR0 before FT1/FT0. TS-570D/S follow
   their dedicated backend: FR0 clears split and only enable adds FT1.
   Stateful enable/disable and queued rejection/drain tests cover the four

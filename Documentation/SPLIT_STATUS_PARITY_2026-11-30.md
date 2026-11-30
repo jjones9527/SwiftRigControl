@@ -210,6 +210,31 @@ warnings; documentation checks, seven offline audit tests and the parity
 client build pass. Evidence remains pinned source and Swift fixtures,
 without a new Hamlib differential or hardware parity claim.
 
+## TS-450S / TS-690S / TS-940S legacy audit
+
+TS-450S and TS-690S now explicitly select the FR/FT profile, following
+[ts450s.c:245](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts450s.c#L245) and
+[ts690.c:181](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts690.c#L181).
+Ten factory entries now use verified FR0 then FT1/FT0 default setters.
+
+TS-940S instead registers `kenwood_set_split` in
+[ts940.c:178](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts940.c#L178).
+That [dedicated path](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/kenwood.c#L2270)
+sends SP1/SP0, not FT. Its explicit `sp` split profile retains IF status
+readback; the setter does not select a requested RX/TX VFO. This does not
+complete the TS-940 routing getter or explicit bridge target audit.
+
+Three new tests add ten cases for legacy bridge commands and TS-940 state
+and rejection/drain behavior. Expanded existing tests add sixteen cases for
+TS-450S/690S state transitions, queued operations and custom adapters sharing
+level settings. The latest suite passes **1,540 tests in 122 suites** without
+compiler warnings; documentation checks, seven offline audit tests and the
+parity client build pass. No new hardware or differential claim is made.
+
+TS-950S/SDX have no split hooks in pinned `ts950.c`; their current legacy
+Swift path is not promoted to verified parity. Manufacturer evidence and
+capability reconciliation remain open for those entries.
+
 ## Remaining P04/P16 work
 
 Requested TX-VFO setters, bridge current-VFO tracking, split-frequency/mode

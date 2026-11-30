@@ -8,6 +8,8 @@ public enum KenwoodSplitProfile: Sendable, Equatable {
     case legacyFT
     /// FR0 then FT1/FT0 setters, with IF status readback.
     case frFT
+    /// TS-940S: SP1/SP0 split toggles, with IF status readback.
+    case sp
     /// TS-570D/S: FR0 clears split; enabling additionally sends FT1.
     case ts570
     /// TS-890S: FR/FT setters and independent FT/TB status readback.
