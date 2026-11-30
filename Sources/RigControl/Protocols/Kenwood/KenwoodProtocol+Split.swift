@@ -7,7 +7,8 @@ extension KenwoodProtocol {
     ///
     /// TS-990 selects Main receive before enabling Sub transmit; disabling
     /// it preserves the receive selection. Verified FR/FT models select A receive
-    /// before setting B transmit (on) or A transmit (off). Other profiles retain
+    /// before setting B transmit (on) or A transmit (off). TS-570 split off
+    /// ends after receive selection. Unmapped profiles retain
     /// their legacy FT path pending a model-specific routing audit.
     /// - Parameter enabled: Whether split should be enabled.
     /// - Throws: Unsupported, command-rejection or transport errors.
@@ -22,7 +23,7 @@ extension KenwoodProtocol {
             throw RigError.unsupportedOperation("Split operation not supported")
         }
 
-        if levelProfile.txMeterStyle == .ts990 {
+        if splitProfile == .ts990 {
             // Hamlib kenwood_set_split_vfo: TS-990 permits Main RX/Sub TX.
             // Select Main before TB1; disabling split must preserve selection.
             if enabled { try await selectReceiveVFO(.main) }
@@ -32,10 +33,15 @@ extension KenwoodProtocol {
 
         // Hamlib 49d0aeb kenwood.c:2107-2195 selects FR before FT;
         // FR itself can clear split, so FT must be sent last. Apply this
-        // only to factories verified to register kenwood_set_split_vfo.
-        switch receiverSettingsModel {
-        case .ts590s, .ts590sg, .ts890s, .ts2000, .ts850s, .ts870s:
+        // only to verified profiles, independently of meter formats.
+        switch splitProfile {
+        case .frFT, .ts890:
             try await selectReceiveVFO(.a)
+        case .ts570:
+            // ts570.c:571-674: an explicit FR selects RX and clears split.
+            // Split off needs no FT; split on applies FT only after FR.
+            try await selectReceiveVFO(.a)
+            if !enabled { return }
         default: break
         }
         let command = enabled ? "FT1" : "FT0"
@@ -67,7 +73,7 @@ extension KenwoodProtocol {
     }
 
     func getSplitRoutingInTransaction() async throws -> (enabled: Bool, txVFO: VFO) {
-        if receiverSettingsModel == .ts890s {
+        if splitProfile == .ts890 {
             // Hamlib 49d0aeb ts890s.c:474-513 uses FT for TX, TB for split.
             try await sendCommand("FT")
             let selector = try await receiveResponse()
@@ -87,7 +93,7 @@ extension KenwoodProtocol {
             return (status == "TB1", transmit)
         }
 
-        if levelProfile.txMeterStyle == .ts990 {
+        if splitProfile == .ts990 {
             let receive = try await receiveVFO()
 
             try await sendCommand("TB")
@@ -193,7 +199,7 @@ extension KenwoodProtocol {
     }
 
     private func receiveVFO() async throws -> VFO {
-        if levelProfile.txMeterStyle == .ts990 {
+        if splitProfile == .ts990 {
             try await sendCommand("CB")
             let response = try await receiveResponse()
             guard response.count == 3, response.hasPrefix("CB") else {
@@ -220,7 +226,7 @@ extension KenwoodProtocol {
     }
 
     private func selectReceiveVFO(_ vfo: VFO) async throws {
-        if levelProfile.txMeterStyle == .ts990 {
+        if splitProfile == .ts990 {
             let digit = (vfo == .b || vfo == .sub) ? "1" : "0"
             try await sendSetCommand("CB\(digit)")
         } else {

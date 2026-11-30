@@ -78,7 +78,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts480SAT,
                 levelProfile: .ts480,
-                dcdProfile: .mainOfTwo
+                dcdProfile: .mainOfTwo,
+                splitProfile: .frFT
             )
         }
     )
@@ -147,7 +148,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts480HX,
                 levelProfile: .ts480,
-                dcdProfile: .mainOfTwo
+                dcdProfile: .mainOfTwo,
+                splitProfile: .frFT
             )
         }
     )

@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `KenwoodSplitProfile` and an optional protocol initializer argument for
+  independently verified split command/status paths. Existing mapped and
+  unmapped adapter defaults remain available without inheriting routing
+  merely from a shared meter profile.
+
 - `AGCSpeed.superfast` and IC-R75 CI-V/rigctld read/write mapping, distinct
   from ordinary FAST. **Migration:** exhaustive switches over `AGCSpeed`
   need the new case; existing Codable raw values are unchanged. Generic
@@ -149,6 +154,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hardware verification remains pending.
 
 ### Fixed
+
+- TS-480SAT/HX split setters select FR0 before FT1/FT0. TS-570D/S follow
+  their dedicated backend: FR0 clears split and only enable adds FT1.
+  Stateful enable/disable and queued rejection/drain tests cover the four
+  factories. Hardware verification remains pending.
 
 - TS-590S/SG, TS-890S, TS-2000, TS-850S and TS-870S default split setters
   select receive A before transmit B/A, preventing RX B/TX B from being

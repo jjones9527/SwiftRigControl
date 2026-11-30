@@ -67,6 +67,9 @@ public actor KenwoodProtocol:
     /// Explicit model identity for verified receiver-setting tables.
     public let receiverSettingsModel: KenwoodReceiverSettingsModel?
 
+    /// Verified split command and status paths, independent of level formats.
+    public let splitProfile: KenwoodSplitProfile
+
     /// Maximum number of unrelated replies (for example unsolicited
     /// `FA` / `FB` auto-information) skipped while waiting for the
     /// `ID;` verification reply after a set command.
@@ -85,13 +88,16 @@ public actor KenwoodProtocol:
     ///     ``KenwoodLevelProfile/generic``; the `RadioDefinition.Kenwood`
     ///     factories pass the model's profile.
     ///   - dcdProfile: Verified busy-status layout; nil leaves DCD unavailable.
+    ///   - splitProfile: Verified split path. Nil preserves model-derived defaults
+    ///     and the legacy FT-only path for unmapped adapters.
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
         receiverSettingsModel: KenwoodReceiverSettingsModel? = nil,
         modeStyle: KenwoodModeCommandStyle = .standard,
         levelProfile: KenwoodLevelProfile = .generic,
-        dcdProfile: KenwoodDCDProfile? = nil
+        dcdProfile: KenwoodDCDProfile? = nil,
+        splitProfile: KenwoodSplitProfile? = nil
     ) {
         self.transport = transport
         self.capabilities = capabilities
@@ -99,6 +105,7 @@ public actor KenwoodProtocol:
         self.levelProfile = levelProfile
         self.dcdProfile = dcdProfile
         self.receiverSettingsModel = receiverSettingsModel
+        self.splitProfile = splitProfile ?? .inferred(model: receiverSettingsModel, levels: levelProfile)
     }
 
     /// Last PowerSDR SWR value, retained while receiving (Hamlib starts at zero).

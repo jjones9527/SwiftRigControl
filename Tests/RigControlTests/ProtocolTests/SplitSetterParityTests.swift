@@ -4,20 +4,66 @@ import Testing
 
 @Suite struct SplitSetterParityTests {
     @Test(arguments: [RadioDefinition.Kenwood.ts590S, .Kenwood.ts590SG,
-                      .Kenwood.ts890S, .Kenwood.ts2000, .Kenwood.ts850S, .Kenwood.ts870S],
+                      .Kenwood.ts890S, .Kenwood.ts2000, .Kenwood.ts850S, .Kenwood.ts870S,
+                      .Kenwood.ts480SAT, .Kenwood.ts480HX],
           [false, true])
     func verifiedKenwoodSettersSelectReceiveBeforeTransmit(definition: RadioDefinition, enabled: Bool) async throws {
-        let transport = KenwoodSplitStateTransport()
+        let transport = KenwoodSplitStateTransport(transmitB: enabled)
         let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
         try await radio.connect()
         await transport.resetWrites()
-        // The radio begins with RX B/TX B. FR clears split in this fixture,
-        // reproducing the backend's warning that FT must follow FR.
+        // Begin on RX B, with split opposite to the requested state.
+        // FR clears split, reproducing the backend's warning that FT must follow FR.
         try await radio.setSplit(enabled)
         #expect(await transport.writes == ["FR0;", "ID;", enabled ? "FT1;" : "FT0;", "ID;"])
         #expect(await transport.receiveB == false)
         #expect(await transport.transmitB == enabled)
         #expect(try await radio.getSplit() == enabled)
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.ts570D, .Kenwood.ts570S], [false, true])
+    func ts570UsesFRToClearSplit(definition: RadioDefinition, enabled: Bool) async throws {
+        let transport = KenwoodSplitStateTransport(transmitB: enabled)
+        let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        try await radio.setSplit(enabled)
+        let expected = enabled ? ["FR0;", "ID;", "FT1;", "ID;"] : ["FR0;", "ID;"]
+        #expect(await transport.writes == expected)
+        #expect(await transport.receiveB == false)
+        #expect(await transport.transmitB == enabled)
+        #expect(try await radio.getSplit() == enabled)
+    }
+
+    @Test(arguments: [false, true])
+    func sharingTS480LevelsDoesNotImplicitlyEnableRouting(optIn: Bool) async throws {
+        let transport = KenwoodSplitStateTransport()
+        let radio = KenwoodProtocol(transport: transport, capabilities: .full,
+                                    levelProfile: .ts480, splitProfile: optIn ? .frFT : nil)
+        try await radio.connect()
+        await transport.resetWrites()
+        try await radio.setSplit(true)
+        #expect(await transport.writes == (optIn ? ["FR0;", "ID;", "FT1;", "ID;"] : ["FT1;", "ID;"]))
+        #expect(try await radio.getSplit() == optIn)
+    }
+
+    @Test(arguments: [KenwoodSplitProfile.ts890, .ts990])
+    func explicitSplitProfileDoesNotRequireToneOrMeterIdentity(profile: KenwoodSplitProfile) async throws {
+        let mock = MockTransport()
+        let radio = KenwoodProtocol(transport: mock, capabilities: .full, splitProfile: profile)
+        try await radio.connect()
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID019;".utf8))
+        try await radio.setSplit(true)
+        let expected = profile == .ts990 ? ["CB0;", "ID;", "TB1;", "ID;"] : ["FR0;", "ID;", "FT1;", "ID;"]
+        #expect(await mock.recordedWrites == expected.map { Data($0.utf8) })
+        await mock.reset()
+        await mock.setResponse(for: Data("FT;".utf8), response: Data("FT1;".utf8))
+        await mock.setResponse(for: Data("CB;".utf8), response: Data("CB0;".utf8))
+        await mock.setResponse(for: Data("TB;".utf8), response: Data("TB1;".utf8))
+        let routing = try await radio.getSplitRouting()
+        #expect(routing.enabled && routing.txVFO == (profile == .ts990 ? .sub : .b))
+        #expect(await mock.recordedWrites == [profile == .ts990 ? "CB;" : "FT;", "TB;"].map { Data($0.utf8) })
     }
 
     private func ts990() async throws -> (KenwoodProtocol, MockTransport) {
@@ -100,6 +146,7 @@ private actor KenwoodSplitStateTransport: SerialTransport {
     var writes: [String] = []
     var receiveB = true
     var transmitB = true
+    init(transmitB: Bool = true) { self.transmitB = transmitB }
     func open() { isOpen = true }
     func close() { isOpen = false }
     func flush() {}

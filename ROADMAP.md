@@ -1785,6 +1785,10 @@ jjones9527/SwiftRigControl#46–#51.
       setters select FR0 before FT1/FT0. Stateful RX B/TX B and queued
       rejection/drain tests cover both stages. TS-890 FT/TB readback is
       model-specific; current/reverse/memory routing remains open.
+- [x] TS-480SAT/HX FR/FT setters and TS-570D/S dedicated FR-only disable,
+      with stateful requests and queued rejection/drain coverage. Additive
+      `KenwoodSplitProfile` separates routing from tone/meter identity and
+      supports explicit custom-adapter mapping. Hardware remains pending.
 - [x] TS-990 split setter uses CB0/TB1 and TB0, with queued-read and
       rejection/drain regressions for both stages. Bridge requests reject
       unimplemented reverse targets/receive prefixes instead of discarding

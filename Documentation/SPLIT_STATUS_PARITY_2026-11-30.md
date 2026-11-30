@@ -180,6 +180,36 @@ checks, seven offline audit tests and the differential client build pass.
 This is pinned-source and controlled Swift fixture evidence; no new hardware
 or Hamlib differential comparison is claimed.
 
+## TS-480 / TS-570 and independent split profiles
+
+TS-480SAT and TS-480HX now explicitly select the FR0 then FT1/FT0 path.
+The pinned TS-480 backend registers
+[kenwood_set_split_vfo](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts480.c#L1661).
+TS-570D/S follow their
+[dedicated setter](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts570.c#L571):
+explicit receive A selects FR0; enabling additionally sends FT1, while
+split off ends after FR0. The backend relies on receive selection clearing
+split, which the stateful fixture models; hardware verification is pending.
+
+`KenwoodSplitProfile` separates these commands from tone-table identity and
+meter wire formats. It provides legacy FT, FR/FT, TS-570, TS-890 and TS-990
+paths. The optional initializer argument permits a custom adapter to select
+an independently verified profile. Nil retains the mapped model defaults
+and the pre-existing TS-990 meter-profile compatibility default; an unmapped
+adapter sharing TS-480 level settings does not gain FR/FT behavior implicitly.
+Split setters, routing getters and temporary split-mode receive selection
+use the same resolved profile. Other mode/level formats remain separate.
+
+Four new tests cover 28 cases, with four additional TS-480 cases in the
+existing stateful setter test. Fixtures start with RX B and the opposite
+split state to the request, including active split before disable. Coverage
+includes TS-570's FR-only disable, queued reads, rejection/drain at each
+applicable stage, and custom profiles independent of tone/meter identity.
+The latest full suite passes **1,537 tests in 122 suites**, without compiler
+warnings; documentation checks, seven offline audit tests and the parity
+client build pass. Evidence remains pinned source and Swift fixtures,
+without a new Hamlib differential or hardware parity claim.
+
 ## Remaining P04/P16 work
 
 Requested TX-VFO setters, bridge current-VFO tracking, split-frequency/mode

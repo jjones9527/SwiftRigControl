@@ -3,6 +3,30 @@ import Testing
 @testable import RigControl
 
 @Suite struct KenwoodElecraftTransactionTests {
+    @Test(arguments: [RadioDefinition.Kenwood.ts480SAT, .Kenwood.ts480HX, .Kenwood.ts570D, .Kenwood.ts570S],
+          [(true, -1), (true, 0), (true, 1), (false, -1), (false, 0)])
+    func remainingKenwoodSplitSettersKeepTransaction(definition: RadioDefinition, request: (Bool, Int)) async throws {
+        let (enabled, failureStage) = request
+        var replies: [String: [[String]]] = [:]
+        if failureStage == 0 { replies["ID;"] = [["?;", "ID019;"]] }
+        if failureStage == 1 { replies["ID;"] = [["ID019;"], ["?;", "ID019;"]] }
+        let transport = PausedTextCATTransport(pauseOn: failureStage < 0 ? "ID019;" : "?;", replies: replies)
+        let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.setSplit(enabled) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if failureStage < 0 { try results.0.get() }
+        else { #expect(throws: RigError.self) { try results.0.get() } }
+        #expect(try results.1.get() == 14_074_000)
+        let isTS570 = definition.model == "TS-570D" || definition.model == "TS-570S"
+        let needsFT = failureStage != 0 && (enabled || !isTS570)
+        let expected = ["FR0;", "ID;"] + (needsFT ? [enabled ? "FT1;" : "FT0;", "ID;"] : []) + ["FA;"]
+        #expect(await transport.writes == expected)
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
     @Test(arguments: ["TB0;", "TB1;", "TB9;"])
     func ts890RoutingRetainsOwnershipThroughTB(status: String) async throws {
         let transport = PausedTextCATTransport(pauseOn: status, replies: [
