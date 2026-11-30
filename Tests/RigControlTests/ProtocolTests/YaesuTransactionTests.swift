@@ -139,6 +139,29 @@ import Testing
         #expect(await transport.writes == ["AN0;", "FA;"])
     }
 
+    @Test(arguments: ["EX0321;", "EX0323;", "timeout"])
+    func antennaMenuRetainsOwnershipThroughReplyOrFailure(menuReply: String) async throws {
+        let transport = PausedYaesuTransport(reply: "AN030;", modeReply: menuReply, pauseCommand: "EX032;")
+        let radio = try #require(RadioDefinition.Yaesu.ftdx3000.createProtocol(transport: transport) as? YaesuCATProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let route = Task { try await radio.ftdx3000AntennaRouting() }
+        try #require(await transport.waitForPausedRead())
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        #expect(await transport.writes == ["AN0;", "EX032;"])
+        await transport.resumeRead()
+        if menuReply == "EX0321;" {
+            let result = try await route.value
+            #expect(result.current == 1 && result.tx == 1 && result.rx == 3)
+        } else {
+            await #expect(throws: RigError.self) { _ = try await route.value }
+        }
+        #expect(queued)
+        #expect(try await frequency.value == 14_074_000)
+        #expect(await transport.writes == ["AN0;", "EX032;", "FA;"])
+    }
+
     private func makeRadio(reply: String = "ST0;") async throws
         -> (YaesuCATProtocol, PausedYaesuTransport) {
         let transport = PausedYaesuTransport(reply: reply, pauseCommand: "ST;")
@@ -198,6 +221,9 @@ private actor PausedYaesuTransport: SerialTransport {
         }
         guard isOpen else { throw RigError.notConnected }
         switch command {
+        case "EX032;":
+            if modeReply == "timeout" { throw RigError.timeout }
+            return Data(modeReply.utf8)
         case "AN0;": return Data(reply.utf8)
         case "VS;": return Data(reply.utf8)
         case "ST;": return Data(reply.utf8)

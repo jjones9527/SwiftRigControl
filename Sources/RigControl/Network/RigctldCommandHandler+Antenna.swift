@@ -12,6 +12,11 @@ extension RigctldCommandHandler {
             let line = "\(routing.index)\n\(routing.option)\n\(routing.index)\n\(Int(routing.option) + 1)"
             return RigctldResponse(value: line, command: command)
         }
+        if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol,
+           yaesu.receiverSettingsModel == .ftdx3000 {
+            let routing = try await rigController.yaesuFTDX3000AntennaRouting()
+            return RigctldResponse(value: "ANT\(routing.current)\n0\nANT\(routing.tx)\nANT\(routing.rx)", command: command)
+        }
         let ant = try await rigController.antenna()
         if await rigController.rawProtocol is KenwoodProtocol {
             // kenwood_get_ant sets only ant_curr; rig_get_ant initializes

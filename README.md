@@ -61,6 +61,9 @@ Kenwood bridge antenna replies preserve ANTn and ANT_UNKNOWN fields; see the
 FT-950 and FTDX-1200 now provide antenna selection/readback and matching
 rigctld ANTn replies; see the [Yaesu evidence and remaining work](Documentation/YAESU_ANTENNA_PARITY_2026-11-30.md).
 
+FTDX-3000 adds three antenna choices and menu-aware TX/RX bridge readback;
+[documented Hamlib differences and validation limits](Documentation/FTDX3000_ANTENNA_PARITY_2026-11-30.md) remain explicit.
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

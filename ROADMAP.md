@@ -1802,6 +1802,10 @@ jjones9527/SwiftRigControl#46–#51.
       reads and no FT query in memory RX. The 12-case differential follow-up
       preserves query/value differences from pinned Hamlib's shared IF path;
       older-model interpretation and hardware verification remain open.
+- [x] FTDX-3000 three-antenna paths and conditional menu-032 routing,
+      with strict/concurrency fixtures. Nine reference read differences and
+      three no-echo setter timeouts are retained, not counted as parity; see
+      [evidence](Documentation/FTDX3000_ANTENNA_PARITY_2026-11-30.md).
 - [x] FT-950/FTDX-1200 two-antenna selection/readback and bridge metadata;
       eight measured cases agree. Other Yaesu receiver/RX-only paths remain
       open; see [Yaesu antenna evidence](Documentation/YAESU_ANTENNA_PARITY_2026-11-30.md).

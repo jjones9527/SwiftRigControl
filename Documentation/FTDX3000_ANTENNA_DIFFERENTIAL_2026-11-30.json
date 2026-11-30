@@ -1,0 +1,589 @@
+{
+  "reference": "49d0aeb3d6c6f2dd78623f973e057869ee8fa374",
+  "version": "rigctl Hamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit",
+  "fixture": "Explicit Yaesu AN0n0, conditional EX032 and startup replies; cache_timeout=0; pause=1s; no RF/hardware validation",
+  "results": [
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 1,
+      "initial_menu": 0
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 1,
+      "initial_menu": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 1,
+      "initial_menu": 2
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "AN020;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 2,
+      "initial_menu": 0
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "AN020;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 2,
+      "initial_menu": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "AN020;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 2,
+      "initial_menu": 2
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;",
+        "EX032;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;",
+        "EX032;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT3",
+        "0",
+        "ANT3",
+        "ANT3"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN030;"
+      ],
+      "ours_rx": [
+        "AN030;",
+        "EX0320;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 3,
+      "initial_menu": 0
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;",
+        "EX032;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;",
+        "EX032;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT3"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN030;"
+      ],
+      "ours_rx": [
+        "AN030;",
+        "EX0321;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 3,
+      "initial_menu": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;",
+        "EX032;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;",
+        "EX032;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT_UNKNOWN",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT3"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN030;"
+      ],
+      "ours_rx": [
+        "AN030;",
+        "EX0322;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 3,
+      "initial_menu": 2
+    },
+    {
+      "command": "\\set_ant 1 0",
+      "status": "SIM-NO-REPLY",
+      "hamlib_tx": [
+        "AN01;",
+        "AN01;",
+        "PS;"
+      ],
+      "ours_tx": [
+        "AN01;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN01;",
+        "AN01;"
+      ],
+      "ours_set": [
+        "AN01;"
+      ],
+      "hamlib_query": [
+        "PS;"
+      ],
+      "ours_query": [],
+      "hamlib_verify": [],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [
+        "error = 0000    41 4e 30 31 3b                                      AN01;",
+        "read_string_generic called, rxmax=129 direct=1, expected_len=1",
+        "read_string_generic(1378): retrying read timeout 1/1 timeout=400",
+        "read_string_generic(): Timed out 0.817 seconds after 0 chars, direct=1",
+        "read_string_generic called, rxmax=4095 direct=1, expected_len=1",
+        "cmd_str = AN01;",
+        "write_block(): TX 5 bytes",
+        "0000    41 4e 30 31 3b                                      AN01;",
+        "read_string_generic called, rxmax=129 direct=1, expected_len=1",
+        "read_string_generic(1378): retrying read timeout 1/1 timeout=400",
+        "read_string_generic(): Timed out 0.822 seconds after 0 chars, direct=1",
+        "***3:newcat.c(10578):newcat_get_cmd returning(-5) Communication timed out",
+        "**2:ft3000.c(183):ft3000_set_ant returning(-5) Communication timed out",
+        "*1:rig.c(6814):rig_set_ant returning(-5) Communication timed out",
+        "rigctl_parse.c(5528):rigctl_set_ant returning2(-5) Communication timed out",
+        "Communication timed out"
+      ],
+      "ours_values": [],
+      "hamlib_error": "Reference exit=0: Opened rig model 1037, 'FTDX-3000'\nerror = 0000    41 4e 30 31 3b                                      AN01;           \nread_string_generic called, rxmax=129 direct=1, expected_len=1\nread_string_generic(1378): retrying read timeout 1/1 timeout=400\nread_string_generic(): Timed out 0.817 seconds after 0 chars, direct=1\nread_string_generic called, rxmax=4095 direct=1, expected_len=1\ncmd_str = AN01;\nwrite_block(): TX 5 bytes\n0000    41 4e 30 31 3b                                      AN01;           \nread_string_generic called, rxmax=129 direct=1, expected_len=1\nread_string_generic(1378): retrying read timeout 1/1 timeout=400\nread_string_generic(): Timed out 0.822 seconds after 0 chars, direct=1\n***3:newcat.c(10578):newcat_get_cmd returning(-5) Communication timed out\n\n**2:ft3000.c(183):ft3000_set_ant returning(-5) Communication timed out\n\n*1:rig.c(6814):rig_set_ant returning(-5) Communication timed out\n\nrigctl_parse.c(5528):rigctl_set_ant returning2(-5) Communication timed out\n\nCommunication timed out",
+      "ours_error": null,
+      "hamlib_rx": [
+        "PS1;"
+      ],
+      "ours_rx": [
+        "ID0462;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 1,
+      "initial_menu": 0
+    },
+    {
+      "command": "\\set_ant 2 0",
+      "status": "SIM-NO-REPLY",
+      "hamlib_tx": [
+        "AN02;",
+        "AN02;",
+        "PS;"
+      ],
+      "ours_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN02;",
+        "AN02;"
+      ],
+      "ours_set": [
+        "AN02;"
+      ],
+      "hamlib_query": [
+        "PS;"
+      ],
+      "ours_query": [],
+      "hamlib_verify": [],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [
+        "error = 0000    41 4e 30 32 3b                                      AN02;",
+        "read_string_generic called, rxmax=129 direct=1, expected_len=1",
+        "read_string_generic(1378): retrying read timeout 1/1 timeout=400",
+        "read_string_generic(): Timed out 0.817 seconds after 0 chars, direct=1",
+        "read_string_generic called, rxmax=4095 direct=1, expected_len=1",
+        "cmd_str = AN02;",
+        "write_block(): TX 5 bytes",
+        "0000    41 4e 30 32 3b                                      AN02;",
+        "read_string_generic called, rxmax=129 direct=1, expected_len=1",
+        "read_string_generic(1378): retrying read timeout 1/1 timeout=400",
+        "read_string_generic(): Timed out 0.816 seconds after 0 chars, direct=1",
+        "***3:newcat.c(10578):newcat_get_cmd returning(-5) Communication timed out",
+        "**2:ft3000.c(183):ft3000_set_ant returning(-5) Communication timed out",
+        "*1:rig.c(6814):rig_set_ant returning(-5) Communication timed out",
+        "rigctl_parse.c(5528):rigctl_set_ant returning2(-5) Communication timed out",
+        "Communication timed out"
+      ],
+      "ours_values": [],
+      "hamlib_error": "Reference exit=0: Opened rig model 1037, 'FTDX-3000'\nerror = 0000    41 4e 30 32 3b                                      AN02;           \nread_string_generic called, rxmax=129 direct=1, expected_len=1\nread_string_generic(1378): retrying read timeout 1/1 timeout=400\nread_string_generic(): Timed out 0.817 seconds after 0 chars, direct=1\nread_string_generic called, rxmax=4095 direct=1, expected_len=1\ncmd_str = AN02;\nwrite_block(): TX 5 bytes\n0000    41 4e 30 32 3b                                      AN02;           \nread_string_generic called, rxmax=129 direct=1, expected_len=1\nread_string_generic(1378): retrying read timeout 1/1 timeout=400\nread_string_generic(): Timed out 0.816 seconds after 0 chars, direct=1\n***3:newcat.c(10578):newcat_get_cmd returning(-5) Communication timed out\n\n**2:ft3000.c(183):ft3000_set_ant returning(-5) Communication timed out\n\n*1:rig.c(6814):rig_set_ant returning(-5) Communication timed out\n\nrigctl_parse.c(5528):rigctl_set_ant returning2(-5) Communication timed out\n\nCommunication timed out",
+      "ours_error": null,
+      "hamlib_rx": [
+        "PS1;"
+      ],
+      "ours_rx": [
+        "ID0462;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 1,
+      "initial_menu": 0
+    },
+    {
+      "command": "\\set_ant 3 0",
+      "status": "SIM-NO-REPLY",
+      "hamlib_tx": [
+        "AN03;",
+        "AN03;",
+        "PS;"
+      ],
+      "ours_tx": [
+        "AN03;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN03;",
+        "AN03;"
+      ],
+      "ours_set": [
+        "AN03;"
+      ],
+      "hamlib_query": [
+        "PS;"
+      ],
+      "ours_query": [],
+      "hamlib_verify": [],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [
+        "error = 0000    41 4e 30 33 3b                                      AN03;",
+        "read_string_generic called, rxmax=129 direct=1, expected_len=1",
+        "read_string_generic(1378): retrying read timeout 1/1 timeout=400",
+        "read_string_generic(): Timed out 0.816 seconds after 0 chars, direct=1",
+        "read_string_generic called, rxmax=4095 direct=1, expected_len=1",
+        "cmd_str = AN03;",
+        "write_block(): TX 5 bytes",
+        "0000    41 4e 30 33 3b                                      AN03;",
+        "read_string_generic called, rxmax=129 direct=1, expected_len=1",
+        "read_string_generic(1378): retrying read timeout 1/1 timeout=400",
+        "read_string_generic(): Timed out 0.822 seconds after 0 chars, direct=1",
+        "***3:newcat.c(10578):newcat_get_cmd returning(-5) Communication timed out",
+        "**2:ft3000.c(183):ft3000_set_ant returning(-5) Communication timed out",
+        "*1:rig.c(6814):rig_set_ant returning(-5) Communication timed out",
+        "rigctl_parse.c(5528):rigctl_set_ant returning2(-5) Communication timed out",
+        "Communication timed out"
+      ],
+      "ours_values": [],
+      "hamlib_error": "Reference exit=0: Opened rig model 1037, 'FTDX-3000'\nerror = 0000    41 4e 30 33 3b                                      AN03;           \nread_string_generic called, rxmax=129 direct=1, expected_len=1\nread_string_generic(1378): retrying read timeout 1/1 timeout=400\nread_string_generic(): Timed out 0.816 seconds after 0 chars, direct=1\nread_string_generic called, rxmax=4095 direct=1, expected_len=1\ncmd_str = AN03;\nwrite_block(): TX 5 bytes\n0000    41 4e 30 33 3b                                      AN03;           \nread_string_generic called, rxmax=129 direct=1, expected_len=1\nread_string_generic(1378): retrying read timeout 1/1 timeout=400\nread_string_generic(): Timed out 0.822 seconds after 0 chars, direct=1\n***3:newcat.c(10578):newcat_get_cmd returning(-5) Communication timed out\n\n**2:ft3000.c(183):ft3000_set_ant returning(-5) Communication timed out\n\n*1:rig.c(6814):rig_set_ant returning(-5) Communication timed out\n\nrigctl_parse.c(5528):rigctl_set_ant returning2(-5) Communication timed out\n\nCommunication timed out",
+      "ours_error": null,
+      "hamlib_rx": [
+        "PS1;"
+      ],
+      "ours_rx": [
+        "ID0462;"
+      ],
+      "radio": "Yaesu FTDX-3000",
+      "model": 1037,
+      "initial_antenna": 1,
+      "initial_menu": 0
+    }
+  ]
+}

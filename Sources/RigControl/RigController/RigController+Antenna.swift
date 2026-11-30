@@ -47,7 +47,17 @@ extension RigController {
         return (routing.index, option)
     }
 
+    func yaesuFTDX3000AntennaRouting() async throws -> (current: Int, tx: Int, rx: Int) {
+        try requireConnected()
+        guard let yaesu = proto as? YaesuCATProtocol else {
+            throw RigError.unsupportedOperation("Yaesu antenna routing is not supported")
+        }
+        return try await yaesu.ftdx3000AntennaRouting()
+    }
+
     /// Reads the currently-selected antenna.
+    /// FTDX-3000 returns the AN selection (1–3); ANT3 menu routing can
+    /// direct transmission to a different connector.
     ///
     /// - Returns: Antenna number (1-based).
     /// - Throws: ``RigError/notConnected``,

@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- FTDX-3000 three-antenna control and conditional menu-032 TX/RX bridge
+  routing. Strict replies and transaction ownership are mock-tested;
+  documented pinned-Hamlib differences remain visible in differential evidence.
+
 - FT-950 and FTDX-1200 antenna selection/readback, strict AN0n0 reply
   validation and rigctld ANTn metadata. Setters preserve routing menus.
   Eight differential cases agree with pinned Hamlib; hardware checks remain pending.

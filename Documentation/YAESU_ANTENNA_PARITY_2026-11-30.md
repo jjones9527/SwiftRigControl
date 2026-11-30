@@ -1,7 +1,7 @@
 # Yaesu antenna parity — 2026-11-30
 
 FT-950 and FTDX-1200 now expose two-antenna selection/readback through the
-Swift controller and rigctld bridge. Other Yaesu models remain explicitly
+Swift controller and rigctld bridge. The [FTDX-3000 follow-up](FTDX3000_ANTENNA_PARITY_2026-11-30.md) adds a third model. Other Yaesu models remain explicitly
 unmapped for this feature; capability counts alone never enable family inheritance.
 
 ## Evidence
@@ -45,7 +45,7 @@ No hardware was exercised.
 
 | Models | Next evidence and implementation work |
 | --- | --- |
-| FTDX-3000 | Audit its dedicated ft3000_set_ant/get_ant paths, three choices and receive-route semantics; do not inherit the shared getter. |
+| FTDX-3000 | Implemented in the [follow-up](FTDX3000_ANTENNA_PARITY_2026-11-30.md), including menu-aware routes and explicit reference differences; hardware pending. |
 | FT-2000 | Separate two TX choices from RX-only choice 5; represent valid indices and decode the manufacturer reply. |
 | FTDX-5000/9000 | Map receiver targeting, four TX choices and RX-only choice 5. Preserve receiver selection and menu settings. |
 | FTDX-101D/MP | Verify each variant and firmware-dependent ANT3/menu routing; the shared backend marks antennas targetable. |

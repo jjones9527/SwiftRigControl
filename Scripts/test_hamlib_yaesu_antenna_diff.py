@@ -29,6 +29,21 @@ class AntennaFixtureTests(unittest.TestCase):
         self.assertEqual(self.radio.reply(b"VS;"), b"VS0;")
         self.assertEqual(self.radio.reply(b"ZZ;"), b"")
 
+    def test_ftdx3000_three_choices_preserve_menu_without_set_echo(self):
+        radio = antenna_diff.AntennaRadio(b"0462", 1, 2)
+        radio.start()
+        self.addCleanup(radio.stop)
+        for choice in (1, 2, 3):
+            self.assertEqual(radio.reply(f"AN0{choice};".encode()), b"")
+            self.assertEqual(radio.reply(b"AN0;"), f"AN0{choice}0;".encode())
+            self.assertEqual(radio.reply(b"EX032;"), b"EX0322;")
+        self.assertEqual(radio.reply(b"ID;"), b"ID0462;")
+
+    def test_third_choice_is_not_inherited_by_two_antenna_fixture(self):
+        self.assertEqual(self.radio.reply(b"AN03;"), b"")
+        self.assertEqual(self.radio.reply(b"AN0;"), b"AN010;")
+        self.assertEqual(self.radio.reply(b"EX032;"), b"")
+
 
 if __name__ == "__main__":
     unittest.main()
