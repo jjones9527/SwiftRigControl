@@ -19,7 +19,7 @@ import Testing
     private func expected(_ model: IcomRadioModel) -> [(AGCSpeed, UInt8, Int)] {
         switch model {
         case .ic703, .ic706mkiig: [(.fast, 1, 2), (.slow, 2, 3)]
-        case .icr75: [(.off, 0, 0), (.fast, 2, 2), (.slow, 3, 3)]
+        case .icr75: [(.off, 0, 0), (.superfast, 1, 1), (.fast, 2, 2), (.slow, 3, 3)]
         default: [(.off, 0, 0), (.fast, 1, 2), (.medium, 2, 5), (.slow, 3, 3)]
         }
     }
@@ -82,7 +82,7 @@ import Testing
     @Test func r75SuperfastReadIsNotMislabeledAsFast() async throws {
         let (radio, mock) = try await make(.icr75)
         await mock.setResponse(for: request(.icr75, [0x16, 0x12]), response: reply(.icr75, [0x16, 0x12, 1]))
-        await #expect(throws: RigError.self) { _ = try await radio.getAGC() }
+        #expect(try await radio.getAGC() == .superfast)
     }
 
     @Test(arguments: models)
@@ -105,8 +105,13 @@ import Testing
         for value in ["1", "SUPERFAST"] {
             let before = await mock.recordedWrites.count
             let response = await handler.handle(try parser.parse("L AGC \(value)"))
-            #expect(response.formatDefault() != "RPRT 0\n")
-            #expect(await mock.recordedWrites.count == before)
+            if model == .icr75 {
+                #expect(response.formatDefault() == "RPRT 0\n")
+                #expect(await mock.recordedWrites.last == request(model, [0x16, 0x12, 1]))
+            } else {
+                #expect(response.formatDefault() != "RPRT 0\n")
+                #expect(await mock.recordedWrites.count == before)
+            }
         }
         await rig.disconnect()
     }

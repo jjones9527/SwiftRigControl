@@ -212,10 +212,12 @@ T 1                 # Enable PTT
 
 **Supported Levels:**
 - **AGC**: Automatic Gain Control speed
-  - Hamlib enum values: 0=OFF, 2=FAST, 3=SLOW, 5=MID, 6=AUTO
+  - Hamlib enum values: 0=OFF, 1=SUPERFAST, 2=FAST, 3=SLOW, 5=MID, 6=AUTO
   - Availability is model-specific; IC-703/IC-706MKIIG accept FAST/SLOW only.
-  - Superfast (1) and USER (4) are not represented by the current public API
-    and are rejected. Superfast is not an alias for FAST.
+  - Superfast (1) maps independently on IC-R75; unsupported models reject it.
+    USER (4) is not represented by the public API and is rejected.
+  - X6200 supports OFF/FAST/SLOW/AUTO. X6100 currently accepts OFF/FAST only;
+    its conflicting published codes 2/3 remain unavailable.
 
 - **NB**: Noise Blanker (impulse noise suppression)
   - Values: 0=OFF, 1-255=enabled with level

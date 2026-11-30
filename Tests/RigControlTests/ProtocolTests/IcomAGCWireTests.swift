@@ -154,17 +154,11 @@ import Testing
         }
     }
 
-    @Test(arguments: [
-        IcomRadioModel.xieguX6100,
-        .xieguX6200,
-    ])
-    func modelsWithoutCrossCheckedAGCTableRejectWithoutWriting(model: IcomRadioModel) async throws {
-        // Hamlib currently exposes AGC for these models through its generic
-        // D_AGC_* path, but does not provide a model-specific agc_levels
-        // table. Their CI-V manuals still need to establish the wire bytes;
-        // sending the public RIG_AGC_* enum values would be unsafe.
-        #expect(IcomCIVProtocol.agcTable(for: model) == nil)
-
+    @Test(arguments: [AGCSpeed.medium, .slow, .auto, .superfast])
+    func x6100AmbiguousSpeedsRejectWithoutWriting(speed: AGCSpeed) async throws {
+        // The v1.1.8 manual's wire table and front-panel list disagree on
+        // codes 2/3. Only the unambiguous OFF/FAST mapping is enabled.
+        let model = IcomRadioModel.xieguX6100
         let mock = MockTransport()
         let proto = IcomCIVProtocol(
             transport: mock,
@@ -179,10 +173,7 @@ import Testing
         try await proto.connect()
 
         await #expect(throws: RigError.self) {
-            try await proto.setAGC(.fast)
-        }
-        await #expect(throws: RigError.self) {
-            _ = try await proto.getAGC()
+            try await proto.setAGC(speed)
         }
         #expect(await mock.recordedWrites.isEmpty)
     }

@@ -320,6 +320,8 @@ extension YaesuCATProtocol {
         case .medium: code = 2
         case .slow:   code = 3
         case .auto:   code = 4
+        case .superfast:
+            throw RigError.unsupportedOperation("Superfast AGC is not mapped for this Yaesu model")
         }
         let command = String(format: "GT%02d", code)
         try await sendSetCommand(command)

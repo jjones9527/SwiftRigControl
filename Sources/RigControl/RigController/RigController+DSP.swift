@@ -36,6 +36,8 @@ extension RigController {
     /// - IC-9700, IC-7610, IC-7300, IC-7600, IC-7100, IC-705
     /// - IC-7851, IC-7800, IC-7700, IC-905, IC-9100
     /// - IC-703, IC-706MKIIG, IC-R75, IC-R9500 (model-specific speeds)
+    /// - X6200: OFF/FAST/SLOW/AUTO; X6100: verified OFF/FAST only
+    /// - IC-R75 also supports SUPERFAST, distinct from FAST
     ///
     /// IC-7600, IC-7610, IC-7100, IC-905 and IC-9100 reject AGC OFF
     /// through this speed command. Availability is model-specific.

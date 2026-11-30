@@ -1782,12 +1782,15 @@ jjones9527/SwiftRigControl#46–#51.
 - [x] Manufacturer-backed AGC tables for IC-703 / IC-706MKIIG (FAST/SLOW),
       IC-R75 (OFF/FAST/SLOW) and IC-R9500 (OFF/FAST/MID/SLOW).
       Wire, malformed-response and bridge enum tests cover these factories.
-- [ ] Add public superfast AGC representation for IC-R75. Its wire value 1
-      is distinct from FAST=2; bridge requests now fail without I/O instead
-      of silently choosing FAST. Hardware validation remains pending.
-- [ ] AGC on X6100, X6200: Hamlib has no table (generic `D_AGC_*` bytes); needs
-      the CI-V manuals. `IcomAGCWireTests` now locks these models to
-      unsupported/no-write behavior until their wire bytes are verified.
+- [x] Public `AGCSpeed.superfast` and IC-R75 wire/bridge mapping. Its value 1
+      is distinct from FAST=2; unmapped families reject without I/O.
+      Hardware validation remains pending.
+- [x] X6200 OFF/FAST/SLOW/AUTO verified against Radioddity's V1.0.6 CI-V guide;
+      X6100's unambiguous OFF/FAST entries verified against its v1.1.8 guide.
+      Factory, malformed-reply, rejection and bridge tests pass.
+- [ ] Resolve X6100 wire codes 2/3: the command table says MID/SLOW, while
+      front-panel instructions list SLOW/AUTO. Require a firmware-specific
+      trace or corrected primary reference; keep ambiguous speeds rejected.
 - [ ] Antenna selection (`Y`) on Icom and Kenwood HF: check each model
       and band rather than treating physical connector counts as selectable
       antennas. The IC-7100's two band-assigned connectors are no longer
@@ -1999,9 +2002,9 @@ changes land before hardware sessions:
 2. **Close capability boundaries.** Finish the per-model Icom level
    manifest, verify preamp and antenna claims against each Hamlib model
    and manual, and keep unverified controls rejected before writing.
-   X6100/X6200 AGC still require manufacturer evidence; six Icom models
-   now have verified mappings and software wire tests. IC-R75 superfast
-   remains an explicit public API gap.
+   Seven AGC tables now have verified mappings, including R75 superfast
+   and X6200. X6100 OFF/FAST are implemented; its conflicting code 2/3
+   documentation still needs a firmware-specific trace or correction.
 3. **Add the missing common APIs.** Implement tuning-step access,
    repeater shift and offset, CTCSS/DCS values, DCD, and rigctld memory
    operations behind capability traits. Each vendor slice gets wire

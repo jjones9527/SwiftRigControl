@@ -82,12 +82,9 @@ other production revisions have not been independently checked in this pass.
 The 706MKIIG mapping is checked specifically against its Japanese model
 manual, not inferred from a different IC-706 variant.
 
-IC-703/706MKIIG reject OFF/MID/AUTO. R75 rejects MID/AUTO; its separate
-S-FAST wire value 1 cannot be expressed by the current `AGCSpeed` enum and
-is rejected on read rather than mislabeled FAST. The bridge now rejects
-`L AGC 1` and `L AGC SUPERFAST` without writing on all models. Previously
-these requests silently selected FAST. Adding a public superfast case and
-model availability is still required before claiming complete R75 AGC parity.
+IC-703/706MKIIG reject OFF/MID/AUTO. R75 rejects MID/AUTO. This batch
+initially left its separate S-FAST state unavailable; the completion pass
+below now represents it explicitly and implements both directions.
 
 All supported speeds are exercised through real factories in wire and bridge
 tests. Unmapped reply codes, unsupported speeds, malformed data and subsequent
@@ -107,9 +104,55 @@ These compare ACKed outgoing frames, not RF behavior or reference readback.
 Reproduce with the set-matrix command above using model IDs 3055/3011
 (AGC enum requests 2/3), 3039 (0/2/3), and 3066 (0/2/5/3).
 
-## Next work
+## Superfast and Xiegu completion pass
 
-X6100/X6200 P06 mappings still require manufacturer evidence and retain their
-no-write guards. IC-R75 superfast remains an explicit API gap. Continue
-catalog-wide receiver-setting comparisons and P04/P05/P07 targeting, level
-and antenna audits in the [execution plan](PARITY_EXECUTION_PLAN.md).
+`AGCSpeed.superfast` now has the stable Codable raw string `SUPERFAST`.
+IC-R75 maps it to wire byte 1 and rigctld enum 1, distinct from FAST's
+wire/enum 2. Numeric and named bridge requests round-trip. Yaesu, Kenwood,
+Elecraft and other mapped CI-V models reject the new speed unless explicitly
+listed in their model table. Existing Codable strings are unchanged;
+applications with exhaustive `AGCSpeed` switches must add the new case.
+The existing integer timing-estimate properties return 0 (unspecified) for
+SUPERFAST; no generic millisecond time constant is claimed for that state.
+
+| Model | Primary-author evidence | Current mapping |
+| --- | --- | --- |
+| X6200 | [Radioddity firmware V1.0.6 CI-V implementation](https://radioddity.s3.amazonaws.com/2025-06-20_Xiegu_X6200_CI-V_Implementation_of_Firmware_V1.0.6.pdf), pp.7–8 | OFF=0, FAST=1, SLOW=2, AUTO=3; read and write tables agree. MID/SUPERFAST rejected. Other firmware has not been independently hardware-tested. |
+| X6100 | [Radioddity Extended Manual v1.1.8](https://radioddity.s3.amazonaws.com/2024-09-09_Extended_manual_for_Xiegu_X6100_-_V1.1.8.pdf), pp.33/119 | OFF=0 and FAST=1 enabled. Page 119 labels 2/3 MID/SLOW, while p.33 lists OFF/FAST/SLOW/AUTO. No assumption that X6200 or G90 bytes apply to X6100. |
+
+X6100 MID/SLOW/AUTO writes and replies 2/3 remain unavailable. This is a
+specific conflicting-reference exception, not a completed AGC mapping or a
+claim that those modes are absent from the radio. Resolve it with a corrected
+primary table or a trace tied to firmware version, front-panel label and
+raw CI-V reply. A safe capture changes modes on the front panel and sends
+only `FE FE A4 E0 16 12 FD` (substitute the configured CI-V address); record
+the full reply for OFF, FAST, SLOW and AUTO plus APP/BASE versions. Do not
+test ambiguous set bytes as a substitute for identifying the query response.
+
+The final software suite passes **1,509 tests in 119 suites**. Tests cover
+all enabled states through factories and the bridge, unmapped speeds,
+strict malformed replies, rejected writes and subsequent successful queries,
+SUPERFAST Codable stability and rejection on eight other model/family
+representatives. Hardware suites skip without configured devices.
+
+Seven additional setter comparisons produce three exact matches (R75
+SUPERFAST, X6200 OFF, X6100 OFF) and four deliberate corrections (X6200
+FAST/SLOW/AUTO and X6100 FAST). Hamlib's generic fallback emits 2/3/6 for
+X6200 FAST/SLOW/AUTO; the primary table specifies 1/2/3. Captured frames:
+
+- [R75 superfast](ICOM_R75_SUPERFAST_SET_MATRIX_2026-11-30.json)
+- [X6200](XIEGU_X6200_AGC_SET_MATRIX_2026-11-30.json)
+- [X6100 verified subset](XIEGU_X6100_AGC_SET_MATRIX_2026-11-30.json)
+
+These ACK fixtures compare outgoing frames only. Manufacturer-reply Swift
+tests validate decoding. No simulated success is a hardware-verification
+claim.
+
+## Remaining boundaries
+
+Seven of the eight P06 model tables are implemented for their documented
+speed states. X6100's ambiguous pair and all new hardware-validation claims
+remain open. Continue catalog-wide receiver-setting comparisons and
+P04/P05/P07 targeting, level and antenna audits in the
+[execution plan](PARITY_EXECUTION_PLAN.md). Completing this AGC pass does
+not complete the catalog-wide parity plan.

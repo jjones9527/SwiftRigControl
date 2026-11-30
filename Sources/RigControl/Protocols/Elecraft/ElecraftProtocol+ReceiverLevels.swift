@@ -195,6 +195,7 @@ extension ElecraftProtocol {
             switch speed {
             case .fast, .auto:          code = 0
             case .medium, .slow, .off:  code = 1
+            case .superfast: throw RigError.unsupportedOperation("Superfast AGC is not mapped")
             }
         } else {
             switch speed {
@@ -203,6 +204,7 @@ extension ElecraftProtocol {
             case .medium, .slow:   code = 4
             case .auto:
                 throw RigError.unsupportedOperation("Elecraft K3-family radios have no automatic AGC")
+            case .superfast: throw RigError.unsupportedOperation("Superfast AGC is not mapped")
             }
         }
         let command = String(format: "GT%03d", code)

@@ -23,11 +23,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `AGCSpeed.superfast` and IC-R75 CI-V/rigctld read/write mapping, distinct
+  from ordinary FAST. **Migration:** exhaustive switches over `AGCSpeed`
+  need the new case; existing Codable raw values are unchanged. Generic
+  timing estimates return 0 (unspecified) for the new model-dependent speed.
+- X6200 AGC OFF/FAST/SLOW/AUTO from Radioddity's firmware V1.0.6 CI-V guide.
+  X6100 enables only unambiguous OFF/FAST: the v1.1.8 guide conflicts on
+  codes 2/3, which remain unavailable pending a firmware-specific trace.
 - Manufacturer-backed AGC reads/writes for IC-703/IC-706MKIIG (FAST/SLOW),
   IC-R75 (OFF/FAST/SLOW) and IC-R9500 (OFF/FAST/MID/SLOW), with factory,
   malformed-response, unsupported-speed and rigctld translation tests.
-  Superfast AGC remains outside the public speed enum; bridge requests for
-  it now fail without I/O instead of silently selecting ordinary FAST.
+  Unmapped speeds reject before I/O; superfast requests are never silently
+  converted to ordinary FAST.
 - IC-905 and IC-9100 AGC speed control/readback using manufacturer-verified
   FAST/MID/SLOW byte mappings, with rigctld enum translation tests. Strict
   CI-V function reply widths reject trailing data. IC-7200 tone and IC-F8101

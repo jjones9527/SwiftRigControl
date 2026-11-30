@@ -32,7 +32,7 @@ import Testing
         #expect(try await radio.getAGC() == value.0)
     }
 
-    @Test(arguments: [IcomRadioModel.ic905, .ic9100], [AGCSpeed.off, .auto])
+    @Test(arguments: [IcomRadioModel.ic905, .ic9100], [AGCSpeed.off, .auto, .superfast])
     func unsupportedSpeedsIssueNoCommands(model: IcomRadioModel, speed: AGCSpeed) async throws {
         let (radio, mock) = try await make(model)
         let before = await mock.recordedWrites.count

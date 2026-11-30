@@ -31,8 +31,10 @@ for units, receiver targeting, manufacturer-backed corrections and verification 
 IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75 and IC-R9500 AGC reads/writes
 now use manufacturer-verified speed mappings. See the
 [AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md) for wire tests,
-deliberate differences from Hamlib, IC-R75's remaining superfast API gap
-and hardware limits.
+deliberate differences from Hamlib and hardware limits. IC-R75 now includes
+`AGCSpeed.superfast`; exhaustive switches need that new case. X6200 adds
+OFF/FAST/SLOW/AUTO; X6100 currently exposes only OFF/FAST because its
+published command table conflicts with its operating instructions.
 
 ## What's new in v1.4.1
 

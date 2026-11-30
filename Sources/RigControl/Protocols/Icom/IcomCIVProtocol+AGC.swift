@@ -119,9 +119,8 @@ extension IcomCIVProtocol {
 
         case .icr75:
             // IC-R75 Instruction Manual revision 5, p.41: OFF=0,
-            // S-FAST=1/FAST=2/SLOW=3. AGCSpeed has no S-FAST case;
-            // do not mislabel that reply as FAST or MEDIUM.
-            return [(.off, 0x00), (.fast, 0x02), (.slow, 0x03)]
+            // S-FAST=1/FAST=2/SLOW=3; superfast is distinct from FAST.
+            return [(.off, 0x00), (.superfast, 0x01), (.fast, 0x02), (.slow, 0x03)]
 
         case .ic7410:
             // ic7410.c:102+ — order is reversed: SLOW=1, MID=2, FAST=3.
@@ -137,10 +136,19 @@ extension IcomCIVProtocol {
             // icr8600_priv_caps: FAST/MID/SLOW, no OFF.
             return [(.fast, 0x01), (.medium, 0x02), (.slow, 0x03)]
 
-        case .xieguG90:
+        case .xieguG90, .xieguX6200:
             // xiegu.c g90_priv_caps (upstream 5ac54e5b): OFF/FAST/SLOW/AUTO,
             // no MID.
+            // X6200: Radioddity's firmware V1.0.6 CI-V guide, pp.7–8,
+            // explicitly documents the same mapping for reads and writes.
             return [(.off, 0x00), (.fast, 0x01), (.slow, 0x02), (.auto, 0x03)]
+
+        case .xieguX6100:
+            // Radioddity Extended Manual v1.1.8, p.119: OFF=0/FAST=1.
+            // Codes 2/3 are called MID/SLOW there, but p.33 lists only
+            // OFF/FAST/SLOW/AUTO. Keep the ambiguous values unavailable
+            // until a firmware-specific trace or corrected table resolves it.
+            return [(.off, 0x00), (.fast, 0x01)]
 
         default:
             // The remaining models have no `agc_levels` in Hamlib, which
