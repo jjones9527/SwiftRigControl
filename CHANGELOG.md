@@ -23,6 +23,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Native SmartSDR, QMX, uSDX and both Ten-Tec engines now serialize complete
+  public operations and connection lifecycle calls. SmartSDR retains ownership
+  of sequenced replies across its PTT command sequence; QMX raw meters and
+  the power-scale probe share a gate with delegated Kenwood commands. Legacy
+  Ten-Tec frequency writes wait for mode-cache updates to commit. Eighteen
+  concurrency tests cover 35 scenarios, including reply/status ordering,
+  failures, cancellation and lifecycle operations. Full suite: 1,429 tests
+  in 106 suites passing; hardware suites skipped without configured ports.
+  All 16 current physical protocol actors now have transaction boundaries;
+  per-model wire correctness and hardware parity remain separate audits.
+
 - Yaesu portable, FT-100, FT-847 and FT-1000MP/FT-920 adapters now serialize
   complete CAT operations and connection lifecycle calls. Protection covers
   partial status reads, portable ACKs, satellite routing state, FT-920

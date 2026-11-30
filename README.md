@@ -13,9 +13,9 @@ for remaining work, verification requirements and new-radio intake. This is
 an implementation goal; individual model capabilities and hardware verification
 status still apply.
 
-Unreleased work includes transaction protection for Yaesu newcat and binary CAT, the
-shared Icom/Xiegu CI-V engine, Kenwood desktop/handheld/mobile adapters and
-ElecraftProtocol; remaining adapters are tracked in that plan.
+Unreleased work includes transaction protection across all 16 current physical
+protocol engines, including native SmartSDR, QMX, uSDX and Ten-Tec. Model-specific
+operation audits and hardware verification remain tracked in that plan.
 
 ## What's new in v1.4.1
 

@@ -1947,8 +1947,17 @@ calls. Eight concurrency tests cover 30 scenarios, including fragmented
 status replies, ACKs, satellite routing, mode/filter and clarifier writes,
 cancellation and recovery. FT-847 queries now flush stale input after failed
 reads under the same gate. The latest full suite reports 1,411 tests in
-103 suites passing; hardware suites remain skipped. Native SmartSDR and
-other distinct adapters remain in the transaction audit backlog.
+103 suites passing; hardware suites remain skipped.
+
+Native SmartSDR, QMX, uSDX and both Ten-Tec actors now also gate their 54
+public throwing entry points and disconnect calls. Eighteen concurrency tests
+cover 35 scenarios, including sequenced reply/status ownership, QMX delegated
+commands versus meters/probes, uSDX release replies, legacy mode-cache/tuning
+dependencies, failures, cancellation and lifecycle operations. The full suite
+reports 1,429 tests in 106 suites passing; hardware suites remain skipped.
+This completes the transaction-boundary implementation pass for all 16
+current physical protocol actors. Per-model wire behavior, controller-level
+composition and hardware verification remain separate parity work.
 
 The upstream digest now detects added C files in every Hamlib radio vendor
 directory and model registrations inside existing source files. Offline
@@ -1958,10 +1967,11 @@ separate review task for products without a Hamlib backend.
 The remaining parity work is ordered so that mock-testable protocol
 changes land before hardware sessions:
 
-1. **Protect CAT transactions.** Continue from Yaesu newcat/binary, shared
-   Icom/Xiegu, Kenwood desktop/handheld/mobile and ElecraftProtocol to the
-   native SmartSDR and remaining distinct adapters. Add concurrency tests that prove
-   a second operation cannot interleave between a command and its reply.
+1. **Refresh measured coverage.** Re-run the catalog-to-Hamlib mapping and
+   model/operation matrix now that all current physical engines have CAT
+   transaction boundaries. Use the refreshed gaps to prioritize remaining
+   targeting, capability and controller-composition fixes; require equivalent
+   transaction ownership and regressions for newly added protocol engines.
 2. **Close capability boundaries.** Finish the per-model Icom level
    manifest, verify preamp and antenna claims against each Hamlib model
    and manual, and keep unverified controls rejected before writing.

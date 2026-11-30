@@ -28,7 +28,7 @@ the reason and required evidence visible until the gap is resolved.
 | --- | --- | --- | --- |
 | P01 | Refresh the catalog-to-Hamlib model mapping, aliases and firmware variants | Every catalog entry maps to a precise backend or has an explicit manufacturer-only reference | Existing coverage tooling; refresh pending |
 | P02 | Generate a current model/operation gap matrix | Separate Swift API, rigctld, wire and hardware coverage; preserve unsupported-direction distinctions | Existing coverage report is historical; rerun pending |
-| P03 | Serialize direct library CAT operations | Ordinary reads/writes cannot interrupt split, mode/filter, antenna-option or meter transactions; cancellation and failures release ownership | Yaesu newcat and binary adapters, shared Icom/Xiegu engine, Kenwood desktop/handheld/mobile actors and ElecraftProtocol implemented and concurrency-tested; other adapters pending |
+| P03 | Serialize direct library CAT operations | Ordinary reads/writes cannot interrupt split, mode/filter, antenna-option or meter transactions; cancellation and failures release ownership | Implemented and concurrency-tested across all 16 current physical protocol actors; per-model operation audits remain separate |
 | P04 | Complete split targeting | Honor requested RX/TX VFOs, query actual routing, restore temporary selections on success/failure, reject replies for the wrong receiver | Partial; audit all families after P03 |
 | P05 | Finish level/function capability manifests | Model-specific read/write sets, correct preamp/attenuator stages and scaling, no undocumented writes | Partial; Icom/Xiegu audit pending |
 | P06 | Resolve missing AGC mappings | Manufacturer-backed tables for IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75, IC-R9500, X6100 and X6200 | Awaiting verified manuals; no-write tests exist |
@@ -43,7 +43,7 @@ the reason and required evidence visible until the gap is resolved.
 | P15 | Complete meters and keyer operations | Correct receive/transmit conditions, calibration, units, text boundaries and firmware restrictions | Most current slices wire-tested; remaining models and hardware pending |
 | P16 | Complete protocol response and bridge semantics | Current-VFO reporting, requested TX VFO, passband arguments, capability masks, response codes and framing match observed behavior | Partial; include in fresh differential audit |
 | P17 | Validate transport variants | Serial framing/baud/flow control, TCP bridges and native SmartSDR remain distinct test targets | Partial; hardware/network checks pending |
-| P18 | Extend concurrency protection to every adapter | Icom, Kenwood, Elecraft, portable/binary Yaesu, handheld/mobile, Flex, Ten-Tec, Lab599, QMX and uSDX entry points | Shared Icom/Xiegu, Kenwood desktop/handheld/mobile actors, ElecraftProtocol and Yaesu binary adapters complete; native SmartSDR and other distinct adapters pending |
+| P18 | Extend concurrency protection to every adapter | Icom, Kenwood, Elecraft, portable/binary Yaesu, handheld/mobile, Flex, Ten-Tec, Lab599, QMX and uSDX entry points | Implemented for all current physical engines, including native SmartSDR, QMX, uSDX and both Ten-Tec actors; new engines must meet the same boundary/test requirements |
 | P19 | Run differential checks per family and catalog-wide | Compare set bytes, read decoding and bridge replies against pinned references; investigate every mismatch | Existing harnesses; fresh run pending |
 | P20 | Execute hardware matrix and publish limits | Set/readback, front-panel confirmation, rejection and restore behavior recorded for each available model | Requires radios or field reports |
 | P21 | Maintain new-radio intake | Detect candidates, find official CAT manuals, map variants, implement, wire-test, document and request field verification | Digest now covers all vendor source additions and model registrations |
@@ -52,6 +52,12 @@ P01–P02 establish the measured backlog. P03–P07 repair correctness boundarie
 needed by later features. P08–P17 can then proceed by family, with P18 and P19
 repeated as each family is updated. P20 and P21 run continuously alongside
 software work; neither is a prerequisite for continuing independent tasks.
+
+The P03/P18 implementation pass now covers all 16 current physical protocol
+actors. The in-memory Dummy engine has no shared CAT reply stream. This does
+not establish command correctness for every model or serialize independent
+protocol instances sharing a transport. P01–P02 are the next measurement pass,
+followed by model-specific P04–P07 repairs and the missing common APIs.
 
 ## Family execution order
 
@@ -88,6 +94,9 @@ all radios in a family implement a command just because one does.
 - Implement the actual command set and capability profile, add the model to
   catalog and audit mappings, and cover every advertised operation with wire
   fixtures. A compatible-looking model number is not sufficient evidence.
+- A new protocol engine must preserve complete transaction ownership across
+  command sequences, ordinary competing calls and connection lifecycle;
+  include cancellation, failure and concurrency regressions at intake.
 - Publish new definitions with honest verification status; keep missing
   documentation and field-validation requests in the operation matrix.
 - Distinguish the digest's **notification watermark** from the last
@@ -102,9 +111,20 @@ Use [the coverage tool](../Scripts/hamlib-coverage.py) to find missing surface,
 These tools exercise different properties; a coverage percentage is not a
 wire-correctness or hardware-verification percentage.
 
-Latest validation for P03: the full Swift run reports 1,411 tests in
-103 suites passing, with hardware suites skipped without configured serial
-ports. YaesuPortableCAT, YaesuFT100CAT, YaesuFT847CAT and YaesuFT1000MPCAT
+Latest validation for P03: the full Swift run reports 1,429 tests in
+106 suites passing, with hardware suites skipped without configured serial
+ports. Native SmartSDR's ten, QMX's 16, uSDX's eight, legacy Ten-Tec's nine
+and Orion's 11 public throwing entry points now acquire the gate, as do their
+disconnect calls. Eighteen concurrency tests cover 35 scenarios: SmartSDR
+sequence/status ownership and PTT composition, QMX raw/delegated command
+ordering and power-scale initialization, uSDX release replies, legacy Ten-Tec
+mode-dependent tuning/cache commits, Orion query/set ordering, failures,
+queued cancellation and connection lifecycle. SmartSDR's pure status decoder
+remains outside gate acquisition so it can run within the reply loop.
+QMX's private Kenwood engine retains its own gate underneath the adapter gate;
+every raw and delegated operation first acquires the adapter's gate.
+
+YaesuPortableCAT, YaesuFT100CAT, YaesuFT847CAT and YaesuFT1000MPCAT
 now gate all 52 public command entry points, their four connect calls and
 four disconnect calls. Eight concurrency tests cover 30 scenarios using
 fragmented replies and paused writes: input-flush ordering, portable ACKs,
@@ -112,8 +132,7 @@ satellite state/routing, FT-920 mode/filter writes, RIT/XIT enable and offset
 writes, failure recovery, queued cancellation and connection lifecycle.
 The tests exposed FT-847 stale input after partial-read failure; its status
 queries now flush under the gate before writing. Existing EEPROM opt-in and
-unsupported-operation boundaries remain in place. Native SmartSDR and the
-remaining distinct adapters still require their own transaction audits.
+unsupported-operation boundaries remain in place.
 
 THD72Protocol's 14, THFamilyCAT's nine and TMFamilyCAT's nine public
 throwing entry points now acquire the gate, as do their disconnect calls.
@@ -139,8 +158,8 @@ complete during a transaction.
 
 The preceding Yaesu slice added five concurrency tests including parameterized
 success/failure restoration cases. P21's offline new-radio watch fixtures and
-shell syntax checks passed. These results do not close P03 for other protocol
-families or refresh the catalog-wide differential coverage baseline.
+shell syntax checks passed. These results do not refresh the catalog-wide
+differential coverage baseline or establish hardware parity.
 
 Run focused Swift tests for each change, then the full suite for completed
 protocol slices. Run the offline new-radio digest fixture test when modifying

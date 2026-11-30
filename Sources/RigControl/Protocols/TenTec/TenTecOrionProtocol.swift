@@ -33,6 +33,8 @@ public actor TenTecOrionProtocol:
     SupportsSignalStrength
 {
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     /// The radio model (determines dual-receiver capability)
@@ -62,17 +64,31 @@ public actor TenTecOrionProtocol:
     // MARK: - Connection
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await transport.open()
         try await transport.flush()
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
     // MARK: - Frequency Control
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         let vfoChar: UInt8 = vfoSelector(vfo)
         // 4 bytes big-endian, clamped to UInt32 range (all HF freqs fit easily)
         let freq = UInt32(min(hz, UInt64(UInt32.max)))
@@ -90,6 +106,12 @@ public actor TenTecOrionProtocol:
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let vfoChar: UInt8 = vfoSelector(vfo)
         try await sendQuery([0x3F, vfoChar])  // '?' + VFO
 
@@ -108,6 +130,12 @@ public actor TenTecOrionProtocol:
     // MARK: - Mode Control
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         let receiver: UInt8 = receiverSelector(vfo)
         guard let modeChar = orionModeCode(mode) else {
             throw RigError.unsupportedOperation("Mode \(mode) not supported by Ten-Tec Orion")
@@ -117,6 +145,12 @@ public actor TenTecOrionProtocol:
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         let receiver: UInt8 = receiverSelector(vfo)
         // ?R<M|S>M\r
         try await sendQuery([0x52, receiver, 0x4D])
@@ -135,12 +169,24 @@ public actor TenTecOrionProtocol:
     // MARK: - PTT Control
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         // *TK\r = TX on, *TU\r = TX off
         let keyChar: UInt8 = enabled ? 0x4B : 0x55  // 'K' or 'U'
         try await sendSet([0x54, keyChar])  // 'T', keyChar
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         try await sendQuery([0x54])  // 'T'
         let response = try await readResponse()
         guard response.count >= 2, response[0] == 0x54 else {
@@ -152,18 +198,36 @@ public actor TenTecOrionProtocol:
     // MARK: - VFO Control
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // Orion doesn't have a standalone VFO select command — VFO is embedded in each command
     }
 
     // MARK: - Split
 
     public func setSplit(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSplitInTransaction(enabled)
+        }
+    }
+
+    func setSplitInTransaction(_ enabled: Bool) async throws {
         // *ES\r = split on, *EX\r = split off (S=Sub, X=off — toggle sub receiver routing)
         let code: UInt8 = enabled ? 0x53 : 0x58  // 'S' or 'X'
         try await sendSet([0x45, code])  // 'E', code
     }
 
     public func getSplit() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSplitInTransaction()
+        }
+    }
+
+    func getSplitInTransaction() async throws -> Bool {
         try await sendQuery([0x45])
         let response = try await readResponse()
         guard response.count >= 2, response[0] == 0x45 else {
@@ -175,6 +239,12 @@ public actor TenTecOrionProtocol:
     // MARK: - Signal Strength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // ?S\r — query S-meter on main receiver
         try await sendQuery([0x53])  // 'S'
         let response = try await readResponse()
