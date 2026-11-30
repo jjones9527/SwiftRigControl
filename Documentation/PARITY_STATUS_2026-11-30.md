@@ -16,8 +16,8 @@ does not claim that revision is the current upstream head.
 | Transaction ownership | All 16 current physical protocol actors have implemented and concurrency-tested operation boundaries. That does not establish command correctness for every model or coordinate separate instances sharing a transport. |
 | Receiver APIs | Common tuning-step, repeater, CTCSS/DCS value and DCD APIs/bridge paths exist with model-specific mappings. DCD mappings cover 87 entries. Documented exclusions remain. |
 | AGC | Seven completed speed tables in the outstanding eight-model Icom/Xiegu slice, including R75 superfast and X6200. X6100 exposes only unambiguous OFF/FAST; codes 2/3 require firmware evidence. |
-| Split corrections | Fourteen Kenwood factory entries now have source-backed default setter paths, including FR/FT, TS-570 FR-only disable, TS-940 SP and TS-990 CB/TB. TS-890 FT/TB, TS-990 TB, TS-570 FR/FT and Yaesu ST/FT readback corrections have fixtures; Main/Sub bridge identities are preserved. Requested/current/reverse/memory routing remains incomplete. |
-| Latest validation | 1,548 Swift tests in 124 suites pass without compiler warnings. Public documentation checks, eight split-fixture checks, seven offline audit regressions and the parity client build pass. This is software validation, not hardware parity. |
+| Split corrections | Fourteen Kenwood factory entries now have source-backed default setter paths, including FR/FT, TS-570 FR-only disable, TS-940 SP and TS-990 CB/TB. TS-890 FT/TB, TS-990 TB, TS-570/480 FR/FT and Yaesu ST/FT readback corrections have fixtures; Main/Sub bridge identities are preserved. Requested/current/reverse/memory routing remains incomplete. |
+| Latest validation | 1,552 Swift tests in 125 suites pass without compiler warnings. Public documentation checks, eight split-fixture checks, seven offline audit regressions and the parity client build pass. This is software validation, not hardware parity. |
 
 See the [baseline coverage report](HAMLIB_COVERAGE_2026-11-30.md),
 [receiver-setting evidence](RECEIVER_SETTINGS_PARITY_2026-11-30.md),
@@ -36,7 +36,9 @@ See the [baseline coverage report](HAMLIB_COVERAGE_2026-11-30.md),
   model-specific fixtures. A six-model split slice now has a
   [measured report](SPLIT_DIFFERENTIAL_2026-11-30.md): 36 complete cases,
   12/12 agreeing setter cases and 21/24 agreeing reads. Three RX-B/split-off
-  value differences remain for manufacturer review. A permissive ACK endpoint is insufficient.
+  value differences remain for manufacturer review. A separate
+  [TS-480 follow-up](TS480_SPLIT_STATUS_2026-11-30.md) records 12 additional
+  cases and the manufacturer-backed query/value differences without hiding them. A permissive ACK endpoint is insufficient.
 - **P20:** hardware checks and field reports, including failure/restoration
   behavior. No hardware was exercised by the recent split batches.
 - **P21:** ongoing new-radio intake and upstream change review. Each candidate

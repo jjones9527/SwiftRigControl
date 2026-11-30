@@ -3,12 +3,13 @@ import Testing
 @testable import RigControl
 
 @Suite struct KenwoodElecraftTransactionTests {
-    @Test(arguments: [("FR0;", "FT1;", "FR0;"), ("FR0;", "FT1;", "FT1;"), ("FR0;", "FT9;", "FT9;")])
-    func ts570RoutingKeepsBothSelectorsTogether(replies: (String, String, String)) async throws {
+    @Test(arguments: [RadioDefinition.Kenwood.ts570D, .Kenwood.ts480SAT, .Kenwood.ts480HX],
+          [("FR0;", "FT1;", "FR0;"), ("FR0;", "FT1;", "FT1;"), ("FR0;", "FT9;", "FT9;")])
+    func routingKeepsBothSelectorsTogether(definition: RadioDefinition, replies: (String, String, String)) async throws {
         let transport = PausedTextCATTransport(pauseOn: replies.2, replies: [
             "FR;": [[replies.0]], "FT;": [[replies.1]]
         ])
-        let radio = try #require(RadioDefinition.Kenwood.ts570D.createProtocol(transport: transport) as? KenwoodProtocol)
+        let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
         try await radio.connect()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,

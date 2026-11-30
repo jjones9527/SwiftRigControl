@@ -158,6 +158,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- TS-480SAT/HX routing reads documented FR/FT selectors, including reverse
+  split. IF's independent split flag supports Boolean memory-state reads;
+  routing in memory RX stops before the invalid FT query. Dedicated fixtures
+  retain differences from pinned Hamlib's shared IF path rather than hiding them.
+
 - TS-990 split routing uses its dedicated TB path and fixed Main/Sub result.
   TS-890 Boolean split reads work with memory TX via TB. TS-570D/S compare
   FR/FT for status, correctly identifying reverse split and memory Boolean

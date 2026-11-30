@@ -88,5 +88,8 @@ HAMLIB_BUILD="$PWD/.build/HamlibParityReference" python3 Scripts/hamlib-split-di
 python3 Scripts/test_hamlib_split_diff.py
 ```
 
-Use `--radio 'Kenwood TS-990S'` to focus the run. The configured reference
+Use `--radio 'Kenwood TS-990S'` to focus the run. The harness now also
+includes the [TS-480 follow-up](TS480_SPLIT_STATUS_2026-11-30.md); an unfiltered
+run therefore includes those extra variants, outside this report's original
+36-case totals. The configured reference
 folder must contain the pinned source/build and its `tests/rigctl` executable.

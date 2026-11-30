@@ -24,6 +24,8 @@ audit = matrix.audit
 PIN = "49d0aeb3d6c6f2dd78623f973e057869ee8fa374"
 # IDs from kenwood.c:100-127; registrations from each pinned model's caps.
 MODELS = {
+    "Kenwood TS-480SAT": (2028, b"020", "fr_ft"),
+    "Kenwood TS-480HX": (2028, b"020", "fr_ft"),
     "Kenwood TS-990S": (2039, b"022", "tb"),
     "Kenwood TS-890S": (2041, b"024", "ft_tb"),
     "Kenwood TS-940S": (2011, b"001", "sp"),

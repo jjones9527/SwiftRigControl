@@ -43,7 +43,7 @@ extension KenwoodProtocol {
         // FR itself can clear split, so FT must be sent last. Apply this
         // only to verified profiles, independently of meter formats.
         switch splitProfile {
-        case .frFT, .ts890:
+        case .frFT, .ts480, .ts890:
             try await selectReceiveVFO(.a)
         case .ts570:
             // ts570.c:571-674: an explicit FR selects RX and clears split.
@@ -61,6 +61,7 @@ extension KenwoodProtocol {
     /// TS-890 TB can report split even when FT selects memory, which the
     /// current VFO type cannot represent in ``getSplitRouting()``.
     /// TS-570 compares FR/FT and also supports Boolean memory-state reads.
+    /// TS-480 reads IF's split flag without querying FT in memory RX mode.
     public func getSplit() async throws -> Bool {
         try await withCATTransaction {
             try await getSplitInTransaction()
@@ -70,6 +71,7 @@ extension KenwoodProtocol {
     func getSplitInTransaction() async throws -> Bool {
         if splitProfile == .ts890 { return try await splitStatusTB() }
         if splitProfile == .ts570 { return try await ts570SplitStatus().enabled }
+        if splitProfile == .ts480 { return try await ts480SplitFlag() }
         // FT selects the transmitter, not the split flag. Use IF[32] or
         // the model's dedicated TB status even when receive B is active.
         return try await getSplitRoutingInTransaction().enabled
@@ -78,7 +80,8 @@ extension KenwoodProtocol {
     /// Reads split state and the transmit VFO using the radio's status data.
     ///
     /// Hamlib derives this from `IF` for ordinary Kenwood radios; TS-890S
-    /// uses FT/TB. The TS-990S reports its split state with `TB` and only
+    /// uses FT/TB, while TS-570 and TS-480 use explicit FR/FT selectors.
+    /// The TS-990S reports its split state with `TB` and only
     /// supports Main receive / Sub transmit split operation. TS-890S memory
     /// transmit routing is unsupported by the current VFO value type.
     public func getSplitRouting() async throws -> (enabled: Bool, txVFO: VFO) {
@@ -88,6 +91,7 @@ extension KenwoodProtocol {
     }
 
     func getSplitRoutingInTransaction() async throws -> (enabled: Bool, txVFO: VFO) {
+        if splitProfile == .ts480 { return try await ts480SplitRouting() }
         if splitProfile == .ts570 {
             let status = try await ts570SplitStatus()
             switch status.transmitCode {

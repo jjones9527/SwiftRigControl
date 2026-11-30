@@ -265,6 +265,16 @@ routing and queued FR/FT reads. The latest full suite passes **1,548 tests in
 seven existing audit regressions, documentation checks and the client build
 pass. Hardware validation remains pending.
 
+## TS-480 manufacturer follow-up
+
+TS-480SAT/HX now read explicit FR/FT selection, avoiding shared IF inference
+for routing and reverse split. IF's separate split flag supports Boolean
+memory-state reads; memory RX rejects routing before the invalid FT query.
+The [TS-480 report](TS480_SPLIT_STATUS_2026-11-30.md) cites the command guide,
+records 12 controlled differential cases and preserves four value differences.
+The original older-model differences remain open; they do not inherit this
+mapping. Latest validation: 1,552 Swift tests in 125 suites, no compiler warnings.
+
 ## Remaining P04/P16 work
 
 Requested TX-VFO setters, bridge current-VFO tracking, split-frequency/mode
