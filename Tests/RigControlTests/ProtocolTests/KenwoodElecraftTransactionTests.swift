@@ -3,6 +3,26 @@ import Testing
 @testable import RigControl
 
 @Suite struct KenwoodElecraftTransactionTests {
+    @Test(arguments: [-1, 0, 1])
+    func ts990SplitSelectionAndEnableStayTogether(failureStage: Int) async throws {
+        var replies: [String: [[String]]] = ["ID;": [["ID022;"]]]
+        if failureStage == 0 { replies["ID;"] = [["?;", "ID022;"]] }
+        if failureStage == 1 { replies["ID;"] = [["ID022;"], ["?;", "ID022;"]] }
+        let transport = PausedTextCATTransport(pauseOn: failureStage < 0 ? "ID022;" : "?;", replies: replies)
+        let radio = try #require(RadioDefinition.Kenwood.ts990S.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.setSplit(true) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if failureStage < 0 { try results.0.get() }
+        else { #expect(throws: RigError.self) { try results.0.get() } }
+        #expect(try results.1.get() == 14_074_000)
+        let commands = failureStage == 0 ? ["CB0;", "ID;", "FA;"] : ["CB0;", "ID;", "TB1;", "ID;", "FA;"]
+        #expect(await transport.writes == commands)
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
     @Test(arguments: ["MD2;", "MDx;"])
     func kenwoodRestoresReceiverBeforeQueuedRead(modeReply: String) async throws {
         var status = Array(repeating: Character("0"), count: 37)

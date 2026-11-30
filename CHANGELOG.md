@@ -150,6 +150,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- TS-990 split writes use Main selection (`CB0`) and `TB1`/`TB0`, rather
+  than generic `FT` commands. The selection and enable stages share a CAT
+  transaction, stop on rejection and drain verification replies.
+- Split bridge requests reject unimplemented reverse TX targets, unknown
+  target names, unsupported receive prefixes and unused trailing arguments
+  before changing the radio. Disabling split validates the TX token but
+  rejoins RX/TX through the model's existing path, as Hamlib does.
 - Kenwood direct split-state reads now use IF's split flag or TS-990 TB,
   rather than treating transmit VFO B as split. Yaesu FT-based reads compare
   transmit and receive selections when VS is available. ST/FT replies reject

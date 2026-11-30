@@ -1777,6 +1777,10 @@ jjones9527/SwiftRigControl#46–#51.
       Strict ST/FT status parsing retains FT-891 ST2 only through its
       explicit preset quirk. See [split status audit](Documentation/SPLIT_STATUS_PARITY_2026-11-30.md).
       Requested TX routing, remaining families and hardware remain open.
+- [x] TS-990 split setter uses CB0/TB1 and TB0, with queued-read and
+      rejection/drain regressions for both stages. Bridge requests reject
+      unimplemented reverse targets/receive prefixes instead of discarding
+      them; complete routing parity still requires the model-specific audit.
 - [x] Icom AGC tables for the IC-746 / 746PRO / 7400 / 756 family /
       R8600 / 7850 from Hamlib `agc_levels`.
 - [x] IC-905 / IC-9100 AGC FAST/MID/SLOW mappings verified against

@@ -126,7 +126,16 @@ public actor RigctldCommandHandler {
             return RigctldResponse(data: [text], command: command, suppressRPRTTrailer: true)
 
         // Split operation
-        case .setSplitVFO(let enabled, _):
+        case .setSplitVFO(let enabled, let requestedTX):
+            if let requestedTX {
+                let target = try parseVFO(requestedTX)
+                // The current bridge exposes the legacy A/Main RX, B/Sub TX
+                // split path. Reverse split is not implemented. Hamlib ignores
+                // the TX argument when disabling split (RX and TX are joined).
+                if enabled && target != .b && target != .sub {
+                    throw RigError.unsupportedOperation("Requested split TX VFO is not implemented")
+                }
+            }
             let caps = await rigController.capabilities
             if caps.hasSplit {
                 try await rigController.setSplit(enabled)

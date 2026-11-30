@@ -3,6 +3,12 @@ import Foundation
 extension KenwoodProtocol {
     // MARK: - Split Operation
 
+    /// Enables or disables the model's default split operation.
+    ///
+    /// TS-990 selects Main receive before enabling Sub transmit; disabling
+    /// it preserves the receive selection. Other profiles use their legacy FT path.
+    /// - Parameter enabled: Whether split should be enabled.
+    /// - Throws: Unsupported, command-rejection or transport errors.
     public func setSplit(_ enabled: Bool) async throws {
         try await withCATTransaction {
             try await setSplitInTransaction(enabled)
@@ -12,6 +18,14 @@ extension KenwoodProtocol {
     func setSplitInTransaction(_ enabled: Bool) async throws {
         guard capabilities.hasSplit else {
             throw RigError.unsupportedOperation("Split operation not supported")
+        }
+
+        if levelProfile.txMeterStyle == .ts990 {
+            // Hamlib kenwood_set_split_vfo: TS-990 permits Main RX/Sub TX.
+            // Select Main before TB1; disabling split must preserve selection.
+            if enabled { try await selectReceiveVFO(.main) }
+            try await sendSetCommand(enabled ? "TB1" : "TB0")
+            return
         }
 
         // Kenwood uses FT1 for split on, FT0 for split off

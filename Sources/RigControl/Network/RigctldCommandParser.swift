@@ -206,7 +206,10 @@ public struct RigctldCommandParser {
         //   G (vfo_op), and no short forms exist for the
         //   dump_*/set_powerstat/power2mW/mW2power family.
         if Self.shortFormsAcceptingLeadingVFO.contains(char) {
-            _ = Self.stripLeadingVFO(&args)
+            let receive = Self.stripLeadingVFO(&args)
+            if char == "S", let receive, receive != "VFOA" && receive != "Main" {
+                throw ParseError.invalidParameter("unimplemented split receive VFO", value: receive)
+            }
         }
 
         switch char {
@@ -262,6 +265,7 @@ public struct RigctldCommandParser {
             guard args.count >= 1 else {
                 throw ParseError.missingParameter("split")
             }
+            guard args.count <= 2 else { throw ParseError.malformedCommand("Unexpected split arguments") }
             guard let split = Int(args[0]) else {
                 throw ParseError.invalidParameter("split", value: args[0])
             }
@@ -435,7 +439,10 @@ public struct RigctldCommandParser {
         // Hamlib rigctld accepts `\set_ptt VFOA 1` etc. under
         // `vfo_opt=1`.
         if Self.longFormsAcceptingLeadingVFO.contains(String(commandName)) {
-            _ = Self.stripLeadingVFO(&args)
+            let receive = Self.stripLeadingVFO(&args)
+            if commandName == "set_split_vfo", let receive, receive != "VFOA" && receive != "Main" {
+                throw ParseError.invalidParameter("unimplemented split receive VFO", value: receive)
+            }
         }
 
         switch commandName {
@@ -501,6 +508,7 @@ public struct RigctldCommandParser {
             guard args.count >= 1 else {
                 throw ParseError.missingParameter("split")
             }
+            guard args.count <= 2 else { throw ParseError.malformedCommand("Unexpected split arguments") }
             guard let split = Int(args[0]) else {
                 throw ParseError.invalidParameter("split", value: args[0])
             }

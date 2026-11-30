@@ -266,6 +266,15 @@ the FT-891 alone enables its documented ST2 (+5 kHz split) status through
 the preset's offset-split quirk. Explicit TX-target handling remains part
 of the [ongoing split audit](SPLIT_STATUS_PARITY_2026-11-30.md).
 
+The current split setter accepts an omitted TX argument or B/Sub when
+enabling the legacy route; explicit A/Main reverse split is not implemented
+and returns an error before I/O. Under `vfo_opt=1`, only A/Main receive
+prefixes are accepted for this setter; other prefixes, including `currVFO`,
+are rejected rather than discarded. Disabling split validates a supplied
+TX name but rejoins RX/TX through the model's existing path. TS-990 uses
+`CB0; TB1;` to enable and `TB0;` to disable, preserving receive selection
+on disable. This does not establish model-wide RX/TX targeting parity.
+
 | Command | Short | Long | Parameters | Description |
 |---------|-------|------|------------|-------------|
 | Get Split | `s` | `\get_split_vfo` | None | Returns split state and TX VFO |

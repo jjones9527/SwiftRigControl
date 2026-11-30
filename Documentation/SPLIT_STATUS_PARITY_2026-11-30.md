@@ -71,11 +71,56 @@ swift test --filter 'Split|KenwoodProtocolTests|QRPLabs'
 swift test
 ```
 
+## TS-990 setter and bridge request follow-up
+
+The TS-990's split setter now follows the dedicated branch in pinned
+[`kenwood_set_split_vfo`](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/kenwood.c#L2114):
+select Main with CB0 before enabling TB1; disable with TB0 while preserving
+receive selection. Swift retains its existing ID verification after each
+set command. Generic FT commands were incorrect for this model.
+
+Both stages execute under the existing CAT gate. Tests pause a successful
+verification or a rejection, queue a frequency read, and confirm it runs
+only after the split sequence completes or fails. Rejection of Main
+selection stops before TB1. Rejection at either stage drains the pending
+ID reply before releasing ownership. If TB1 fails after successful CB0,
+Main may remain selected: transaction serialization does not provide
+hardware-state rollback.
+
+The bridge now validates explicit split target names before calling a radio:
+
+- Enable accepts B/Sub for its existing split route. A/Main reverse split
+  returns unsupported instead of acknowledging a discarded target.
+- Disable validates the supplied TX name, then uses the model's existing
+  split-off path to join RX/TX, matching Hamlib's handling of that argument.
+- For `vfo_opt=1` split setters, only A/Main receive prefixes are accepted.
+  B/Sub, `currVFO`, memory and other unimplemented prefixes fail parsing
+  rather than being discarded.
+- Extra trailing arguments fail in both short and long forms.
+
+These are explicit validation boundaries around the legacy routing API.
+Accepting B/Sub does not certify every model's receive selection, reverse
+split, or current-VFO behavior. Other families retain their existing default
+setter paths and still require the model-specific routing audit.
+
+Seven additional tests cover 37 scenarios: enable/disable wire commands,
+unsupported/unknown TX targets across four families, parser prefixes and
+trailing arguments, bridge framing, and successful/rejected TS-990
+transactions with queued reads. The latest full suite passes **1,523 tests
+in 121 suites**, with no warnings. Hardware validation remains pending.
+
+The generic ACK-radio differential attempt did not establish a reference
+comparison: it uses ID000 and has no TS-990 CB startup-query reply, so no
+Hamlib set frames were captured. No match count or wire-parity claim is
+derived from that attempt. The evidence for this setter is the dedicated
+pinned backend branch plus controlled Swift wire/transaction tests. A
+model-specific reference fixture remains P19 work.
+
 ## Remaining P04/P16 work
 
 Requested TX-VFO setters, bridge current-VFO tracking, split-frequency/mode
 targeting across all families, ST-model TX routing, and restoration after
-failed temporary selections remain separate audits. This change does not
-alter those setters or certify every existing routing getter. Hardware
+failed temporary selections remain separate audits. The TS-990 setter
+correction above does not certify other setters or every routing getter. Hardware
 validation remains pending, and the pinned catalog baseline is unchanged.
 See the [catalog-wide execution plan](PARITY_EXECUTION_PLAN.md).
