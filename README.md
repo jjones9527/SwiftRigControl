@@ -58,6 +58,9 @@ TS-2000/870S/570D/570S antenna selection now has mapped short AN commands.
 Kenwood bridge antenna replies preserve ANTn and ANT_UNKNOWN fields; see the
 [antenna evidence](Documentation/KENWOOD_ANTENNA_PARITY_2026-11-30.md).
 
+FT-950 and FTDX-1200 now provide antenna selection/readback and matching
+rigctld ANTn replies; see the [Yaesu evidence and remaining work](Documentation/YAESU_ANTENNA_PARITY_2026-11-30.md).
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

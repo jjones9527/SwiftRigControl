@@ -1,0 +1,335 @@
+{
+  "reference": "49d0aeb3d6c6f2dd78623f973e057869ee8fa374",
+  "version": "rigctl Hamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit",
+  "fixture": "Explicit Yaesu AN0n0 and startup replies; cache_timeout=0; pause=1s; no RF/hardware validation",
+  "results": [
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FT-950",
+      "model": 1028,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "AN020;"
+      ],
+      "radio": "Yaesu FT-950",
+      "model": 1028,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 1 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN01;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN01;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN01;"
+      ],
+      "ours_set": [
+        "AN01;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0310;"
+      ],
+      "ours_rx": [
+        "ID0310;"
+      ],
+      "radio": "Yaesu FT-950",
+      "model": 1028,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN02;"
+      ],
+      "ours_set": [
+        "AN02;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0310;"
+      ],
+      "ours_rx": [
+        "ID0310;"
+      ],
+      "radio": "Yaesu FT-950",
+      "model": 1028,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FTDX-1200",
+      "model": 1034,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "AN020;"
+      ],
+      "radio": "Yaesu FTDX-1200",
+      "model": 1034,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 1 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN01;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN01;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN01;"
+      ],
+      "ours_set": [
+        "AN01;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0583;"
+      ],
+      "ours_rx": [
+        "ID0583;"
+      ],
+      "radio": "Yaesu FTDX-1200",
+      "model": 1034,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN02;"
+      ],
+      "ours_set": [
+        "AN02;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0583;"
+      ],
+      "ours_rx": [
+        "ID0583;"
+      ],
+      "radio": "Yaesu FTDX-1200",
+      "model": 1034,
+      "initial_antenna": 1
+    }
+  ]
+}

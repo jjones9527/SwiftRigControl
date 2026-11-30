@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- FT-950 and FTDX-1200 antenna selection/readback, strict AN0n0 reply
+  validation and rigctld ANTn metadata. Setters preserve routing menus.
+  Eight differential cases agree with pinned Hamlib; hardware checks remain pending.
+
 - TS-2000, TS-870S, TS-570D and TS-570S two-antenna capability and short AN
   selection/readback, verified against pinned backend masks and command paths.
   TS-2000's fixed-band AN0 reply maps to logical antenna 1 only on that model.

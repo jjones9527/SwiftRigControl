@@ -117,6 +117,28 @@ import Testing
         #expect(await transport.writes == ["ST;", "FT;", "FA;"])
     }
 
+    @Test(arguments: ["AN010;", "AN011;"])
+    func antennaReadRetainsOwnershipAndReleasesAfterFailure(reply: String) async throws {
+        let transport = PausedYaesuTransport(reply: reply, pauseCommand: "AN0;")
+        let radio = try #require(RadioDefinition.Yaesu.ft950.createProtocol(transport: transport) as? YaesuCATProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let antenna = Task { try await radio.getAntenna() }
+        try #require(await transport.waitForPausedRead())
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        #expect(await transport.writes == ["AN0;"])
+        await transport.resumeRead()
+        if reply == "AN010;" {
+            #expect(try await antenna.value == 1)
+        } else {
+            await #expect(throws: RigError.self) { _ = try await antenna.value }
+        }
+        #expect(queued)
+        #expect(try await frequency.value == 14_074_000)
+        #expect(await transport.writes == ["AN0;", "FA;"])
+    }
+
     private func makeRadio(reply: String = "ST0;") async throws
         -> (YaesuCATProtocol, PausedYaesuTransport) {
         let transport = PausedYaesuTransport(reply: reply, pauseCommand: "ST;")
@@ -176,6 +198,7 @@ private actor PausedYaesuTransport: SerialTransport {
         }
         guard isOpen else { throw RigError.notConnected }
         switch command {
+        case "AN0;": return Data(reply.utf8)
         case "VS;": return Data(reply.utf8)
         case "ST;": return Data(reply.utf8)
         case "FT;": return Data(txReply.utf8)

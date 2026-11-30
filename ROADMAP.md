@@ -1802,6 +1802,9 @@ jjones9527/SwiftRigControl#46–#51.
       reads and no FT query in memory RX. The 12-case differential follow-up
       preserves query/value differences from pinned Hamlib's shared IF path;
       older-model interpretation and hardware verification remain open.
+- [x] FT-950/FTDX-1200 two-antenna selection/readback and bridge metadata;
+      eight measured cases agree. Other Yaesu receiver/RX-only paths remain
+      open; see [Yaesu antenna evidence](Documentation/YAESU_ANTENNA_PARITY_2026-11-30.md).
 - [x] TS-2000/870S/570D/570S two-antenna paths and TS-2000 AN0 readback,
       with Kenwood ANTn/unknown bridge metadata. All 17 controlled differential
       cases agree; full band/optional-hardware restrictions and hardware checks
