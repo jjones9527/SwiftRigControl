@@ -6,7 +6,7 @@ import Foundation
 /// Hamlib's `RIG_AGC_*` enum (`OFF=0, FAST=2, SLOW=3, MEDIUM=5`) and
 /// not the generic `D_AGC_*` defaults in `icom_defs.h`. Mappings come
 /// from model-specific Hamlib tables or verified manufacturer commands
-/// (IC-9100). Hamlib translates its model-specific tables on both
+/// (including legacy models). Hamlib translates its model-specific tables on both
 /// set (`icom.c` `RIG_LEVEL_AGC` in `icom_set_level`) and get
 /// (`icom_get_level`, rejecting unknown bytes with `-RIG_EPROTO`).
 ///
@@ -94,11 +94,13 @@ extension IcomCIVProtocol {
             return [(.fast, 0x01), (.medium, 0x02), (.slow, 0x03)]
 
         case .ic7300, .ic7300mk2, .ic9700, .ic705,
-             .ic7700, .ic7800, .ic7851, .ic7850:
+             .ic7700, .ic7800, .ic7851, .ic7850, .icr9500:
             // ic7300.c:454-460 (IC-7300), :563-569 (MK2), :670-676
             // (IC-9700), :726-732 (IC-705); ic7700.c:125+,
             // ic7800.c:137+, ic785x.c:156-162 (the
             // IC-7850 and IC-7851 share it; the IC-7850 was missing).
+            // IC-R9500: Instruction Manual revision 03, p.13-4, 16/12:
+            // OFF=0/FAST=1/MID=2/SLOW=3, unlike generic Hamlib fallback.
             // Hamlib notes that on the IC-7300 family OFF is really
             // driven by the AGC time constant, but still maps it to
             // 0x00 here — we match that for parity.
@@ -107,6 +109,19 @@ extension IcomCIVProtocol {
         case .ic7200:
             // ic7200.c:106+ — no MID; SLOW is 0x02.
             return [(.off, 0x00), (.fast, 0x01), (.slow, 0x02)]
+
+        case .ic703, .ic706mkiig:
+            // IC-703 Instruction Manual, p.72, 16/12: FAST=1/SLOW=2.
+            // IC-706MKIIG Japanese Instruction Manual revision 7a, p.72, 16/12,
+            // also explicitly specifies 1=FAST/2=SLOW.
+            // No OFF or MID value is documented for this command.
+            return [(.fast, 0x01), (.slow, 0x02)]
+
+        case .icr75:
+            // IC-R75 Instruction Manual revision 5, p.41: OFF=0,
+            // S-FAST=1/FAST=2/SLOW=3. AGCSpeed has no S-FAST case;
+            // do not mislabel that reply as FAST or MEDIUM.
+            return [(.off, 0x00), (.fast, 0x02), (.slow, 0x03)]
 
         case .ic7410:
             // ic7410.c:102+ — order is reversed: SLOW=1, MID=2, FAST=3.

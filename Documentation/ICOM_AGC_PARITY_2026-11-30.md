@@ -66,9 +66,50 @@ No-I/O regressions cover these excluded directions using actual factories.
 This classification is not a hardware probe or a claim about undocumented
 commands or other firmware revisions.
 
+## Legacy-model follow-up
+
+The next P06 batch enables four further models using their individual manuals:
+
+| Model | Manufacturer command-table evidence | Supported public speed → wire byte |
+| --- | --- | --- |
+| IC-703 | [Instruction Manual](https://www.icomamerica.com/support/manual/2848/), p.72, `16 12` | FAST → 1, SLOW → 2 |
+| IC-706MKIIG | [Japanese Instruction Manual, revision 7a](https://www.icom.co.jp/support/manual/2471/), p.72, `16 12` | FAST → 1, SLOW → 2 |
+| IC-R75 | [Instruction Manual, revision 5](https://www.icomjapan.com/support/manual/2920/), p.41, `16 12` | OFF → 0, FAST → 2, SLOW → 3 |
+| IC-R9500 | [Instruction Manual, revision 03](https://www.icomjapan.com/support/manual/1402/), p.13-4, `16 12` | OFF → 0, FAST → 1, MID → 2, SLOW → 3 |
+
+The R75 download page identifies serial ranges 120XXXX, 180XXXX and 190XXXX;
+other production revisions have not been independently checked in this pass.
+The 706MKIIG mapping is checked specifically against its Japanese model
+manual, not inferred from a different IC-706 variant.
+
+IC-703/706MKIIG reject OFF/MID/AUTO. R75 rejects MID/AUTO; its separate
+S-FAST wire value 1 cannot be expressed by the current `AGCSpeed` enum and
+is rejected on read rather than mislabeled FAST. The bridge now rejects
+`L AGC 1` and `L AGC SUPERFAST` without writing on all models. Previously
+these requests silently selected FAST. Adding a public superfast case and
+model availability is still required before claiming complete R75 AGC parity.
+
+All supported speeds are exercised through real factories in wire and bridge
+tests. Unmapped reply codes, unsupported speeds, malformed data and subsequent
+successful queries are covered. The latest full suite passes **1,502 tests in
+117 suites**, with no build warnings. Hardware remains unverified.
+
+The 11 additional valid setter comparisons produce five exact matches
+(R75 OFF/FAST/SLOW and R9500 OFF/SLOW) and six deliberate corrections:
+703/706MKIIG FAST/SLOW use 1/2 instead of Hamlib's generic 2/3; R9500
+FAST/MID use 1/2 instead of 2/5. Captured matrices preserve both sides:
+
+- [IC-703/IC-706MKIIG](ICOM_TWO_SPEED_AGC_SET_MATRIX_2026-11-30.json)
+- [IC-R75](ICOM_R75_AGC_SET_MATRIX_2026-11-30.json)
+- [IC-R9500](ICOM_R9500_AGC_SET_MATRIX_2026-11-30.json)
+
+These compare ACKed outgoing frames, not RF behavior or reference readback.
+Reproduce with the set-matrix command above using model IDs 3055/3011
+(AGC enum requests 2/3), 3039 (0/2/3), and 3066 (0/2/5/3).
+
 ## Next work
 
-Six P06 mappings still need primary evidence: IC-703, IC-706MKIIG, IC-R75,
-IC-R9500, X6100 and X6200. Their no-write guards remain in place. Continue
-the catalog-wide receiver-setting comparisons and P04/P05/P07 targeting,
-level and antenna audits in the [execution plan](PARITY_EXECUTION_PLAN.md).
+X6100/X6200 P06 mappings still require manufacturer evidence and retain their
+no-write guards. IC-R75 superfast remains an explicit API gap. Continue
+catalog-wide receiver-setting comparisons and P04/P05/P07 targeting, level
+and antenna audits in the [execution plan](PARITY_EXECUTION_PLAN.md).

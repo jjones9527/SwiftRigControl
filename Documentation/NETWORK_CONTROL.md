@@ -212,8 +212,10 @@ T 1                 # Enable PTT
 
 **Supported Levels:**
 - **AGC**: Automatic Gain Control speed
-  - Values: 0=OFF, 1=FAST, 2=MEDIUM, 3=SLOW, 4=AUTO
-  - Not all radios support all values (IC-7600/7300/7610 lack OFF)
+  - Hamlib enum values: 0=OFF, 2=FAST, 3=SLOW, 5=MID, 6=AUTO
+  - Availability is model-specific; IC-703/IC-706MKIIG accept FAST/SLOW only.
+  - Superfast (1) and USER (4) are not represented by the current public API
+    and are rejected. Superfast is not an alias for FAST.
 
 - **NB**: Noise Blanker (impulse noise suppression)
   - Values: 0=OFF, 1-255=enabled with level
@@ -231,9 +233,9 @@ T 1                 # Enable PTT
 
 **Examples:**
 ```
-l AGC               # Get current AGC: 1
-L AGC 1             # Set fast AGC
-L AGC 2             # Set medium AGC
+l AGC               # Get current AGC: 2 means FAST
+L AGC 2             # Set fast AGC
+L AGC 5             # Set medium AGC, if supported
 \get_level AGC      # Get AGC (long form)
 
 l NB                # Get NB state: 0 (off) or 1-255 (level)

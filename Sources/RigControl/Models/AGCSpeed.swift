@@ -17,6 +17,9 @@ import Foundation
 /// Not all radios support all AGC speeds:
 /// - IC-7600, IC-7610, IC-7100, IC-905, IC-9100: Fast, Medium, Slow
 /// - IC-7300, IC-9700, IC-705: Off, Fast, Medium, Slow
+/// - IC-703, IC-706MKIIG: Fast, Slow
+/// - IC-R75: Off, Fast, Slow; its superfast state is not represented
+/// - IC-R9500: Off, Fast, Medium, Slow
 /// - FTDX-10, FTDX-101: Off, Fast, Medium, Slow, Auto
 /// - TS-890S: Off, Fast, Medium, Slow
 ///

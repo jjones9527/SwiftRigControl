@@ -1779,8 +1779,13 @@ jjones9527/SwiftRigControl#46–#51.
       private table; IC-9100 deliberately corrects the generic backend bytes.
       Factory, malformed-reply, rejection and bridge enum tests added.
       See [AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md); hardware pending.
-- [ ] AGC on the IC-703, IC-706MKIIG, IC-R75, IC-R9500,
-      X6100, X6200: Hamlib has no table (generic `D_AGC_*` bytes); needs
+- [x] Manufacturer-backed AGC tables for IC-703 / IC-706MKIIG (FAST/SLOW),
+      IC-R75 (OFF/FAST/SLOW) and IC-R9500 (OFF/FAST/MID/SLOW).
+      Wire, malformed-response and bridge enum tests cover these factories.
+- [ ] Add public superfast AGC representation for IC-R75. Its wire value 1
+      is distinct from FAST=2; bridge requests now fail without I/O instead
+      of silently choosing FAST. Hardware validation remains pending.
+- [ ] AGC on X6100, X6200: Hamlib has no table (generic `D_AGC_*` bytes); needs
       the CI-V manuals. `IcomAGCWireTests` now locks these models to
       unsupported/no-write behavior until their wire bytes are verified.
 - [ ] Antenna selection (`Y`) on Icom and Kenwood HF: check each model
@@ -1994,8 +1999,9 @@ changes land before hardware sessions:
 2. **Close capability boundaries.** Finish the per-model Icom level
    manifest, verify preamp and antenna claims against each Hamlib model
    and manual, and keep unverified controls rejected before writing.
-   Six unresolved Icom/Xiegu AGC models still require manufacturer evidence;
-   IC-905 and IC-9100 now have verified mappings and software wire tests.
+   X6100/X6200 AGC still require manufacturer evidence; six Icom models
+   now have verified mappings and software wire tests. IC-R75 superfast
+   remains an explicit public API gap.
 3. **Add the missing common APIs.** Implement tuning-step access,
    repeater shift and offset, CTCSS/DCS values, DCD, and rigctld memory
    operations behind capability traits. Each vendor slice gets wire

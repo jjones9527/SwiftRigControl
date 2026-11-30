@@ -100,7 +100,9 @@ extension RigctldCommandHandler {
             switch value {
             case "0", "OFF":
                 agcSpeed = .off
-            case "1", "SUPERFAST", "2", "FAST":
+            case "1", "SUPERFAST":
+                throw RigError.unsupportedOperation("Superfast AGC is not represented by AGCSpeed")
+            case "2", "FAST":
                 agcSpeed = .fast
             case "3", "SLOW":
                 agcSpeed = .slow

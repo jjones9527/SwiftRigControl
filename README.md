@@ -28,9 +28,11 @@ entries. Check `rig.readableReceiverSettings`, `rig.writableReceiverSettings`
 and `rig.supportsDCD` before use. See the [implementation and exceptions](Documentation/RECEIVER_SETTINGS_PARITY_2026-11-30.md)
 for units, receiver targeting, manufacturer-backed corrections and verification limits.
 
-IC-905 and IC-9100 AGC speed reads/writes now use manufacturer-verified
-FAST/MID/SLOW mappings. See the [AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md)
-for wire tests, deliberate IC-9100 differences from Hamlib and hardware limits.
+IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75 and IC-R9500 AGC reads/writes
+now use manufacturer-verified speed mappings. See the
+[AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md) for wire tests,
+deliberate differences from Hamlib, IC-R75's remaining superfast API gap
+and hardware limits.
 
 ## What's new in v1.4.1
 

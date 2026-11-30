@@ -155,11 +155,7 @@ import Testing
     }
 
     @Test(arguments: [
-        IcomRadioModel.ic703,
-        .ic706mkiig,
-        .icr75,
-        .icr9500,
-        .xieguX6100,
+        IcomRadioModel.xieguX6100,
         .xieguX6200,
     ])
     func modelsWithoutCrossCheckedAGCTableRejectWithoutWriting(model: IcomRadioModel) async throws {

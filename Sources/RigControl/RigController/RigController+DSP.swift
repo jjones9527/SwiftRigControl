@@ -35,6 +35,7 @@ extension RigController {
     /// AGC control is supported on most modern Icom radios:
     /// - IC-9700, IC-7610, IC-7300, IC-7600, IC-7100, IC-705
     /// - IC-7851, IC-7800, IC-7700, IC-905, IC-9100
+    /// - IC-703, IC-706MKIIG, IC-R75, IC-R9500 (model-specific speeds)
     ///
     /// IC-7600, IC-7610, IC-7100, IC-905 and IC-9100 reject AGC OFF
     /// through this speed command. Availability is model-specific.
