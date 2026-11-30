@@ -1802,6 +1802,9 @@ jjones9527/SwiftRigControl#46–#51.
       reads and no FT query in memory RX. The 12-case differential follow-up
       preserves query/value differences from pinned Hamlib's shared IF path;
       older-model interpretation and hardware verification remain open.
+- [x] FT-2000 TX1/2 antenna paths and RX-input-aware readback; four measured
+      matches and two intentional RX metadata differences. Sparse RX-only
+      setters remain open; see [evidence](Documentation/FT2000_ANTENNA_PARITY_2026-11-30.md).
 - [x] FTDX-3000 three-antenna paths and conditional menu-032 routing,
       with strict/concurrency fixtures. Nine reference read differences and
       three no-echo setter timeouts are retained, not counted as parity; see

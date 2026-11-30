@@ -44,6 +44,19 @@ class AntennaFixtureTests(unittest.TestCase):
         self.assertEqual(self.radio.reply(b"AN0;"), b"AN010;")
         self.assertEqual(self.radio.reply(b"EX032;"), b"")
 
+    def test_ft2000_reply_has_independent_rx_flag(self):
+        radio = antenna_diff.AntennaRadio(b"0251", 2, rx_only=True)
+        radio.start()
+        self.addCleanup(radio.stop)
+        self.assertEqual(radio.reply(b"ID;"), b"ID0251;")
+        self.assertEqual(radio.reply(b"AN0;"), b"AN021;")
+        self.assertEqual(radio.reply(b"EX029;"), b"EX0291;")
+        radio.rx_only = False
+        self.assertEqual(radio.reply(b"AN0;"), b"AN020;")
+        # No assumed RX-on setter transition; differential setters use RX off.
+        self.assertEqual(radio.reply(b"AN01;"), b"")
+        self.assertEqual(radio.reply(b"AN0;"), b"AN010;")
+
 
 if __name__ == "__main__":
     unittest.main()

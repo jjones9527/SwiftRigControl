@@ -64,6 +64,9 @@ rigctld ANTn replies; see the [Yaesu evidence and remaining work](Documentation/
 FTDX-3000 adds three antenna choices and menu-aware TX/RX bridge readback;
 [documented Hamlib differences and validation limits](Documentation/FTDX3000_ANTENNA_PARITY_2026-11-30.md) remain explicit.
 
+FT-2000 adds two transmit antenna choices and dedicated RX-input readback;
+see [mapping and remaining RX setter work](Documentation/FT2000_ANTENNA_PARITY_2026-11-30.md).
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

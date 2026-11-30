@@ -162,6 +162,30 @@ import Testing
         #expect(await transport.writes == ["AN0;", "EX032;", "FA;"])
     }
 
+    @Test(arguments: ["AN011;", "AN021;", "AN012;"])
+    func ft2000RoutingReadRetainsOwnership(reply: String) async throws {
+        let transport = PausedYaesuTransport(reply: reply, pauseCommand: "AN0;")
+        let radio = try #require(RadioDefinition.Yaesu.ft2000.createProtocol(transport: transport) as? YaesuCATProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let route = Task { try await radio.ft2000AntennaRouting() }
+        try #require(await transport.waitForPausedRead())
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        #expect(await transport.writes == ["AN0;"])
+        await transport.resumeRead()
+        if reply == "AN012;" {
+            await #expect(throws: RigError.self) { _ = try await route.value }
+        } else {
+            let result = try await route.value
+            #expect(result.current == (reply == "AN011;" ? 1 : 2))
+            #expect(result.tx == result.current && result.rx == 5)
+        }
+        #expect(queued)
+        #expect(try await frequency.value == 14_074_000)
+        #expect(await transport.writes == ["AN0;", "FA;"])
+    }
+
     private func makeRadio(reply: String = "ST0;") async throws
         -> (YaesuCATProtocol, PausedYaesuTransport) {
         let transport = PausedYaesuTransport(reply: reply, pauseCommand: "ST;")

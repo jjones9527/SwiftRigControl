@@ -17,6 +17,7 @@ spec = importlib.util.spec_from_file_location("split_fixture", HERE / "hamlib-sp
 split = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(split)
 MODELS = {
+    "Yaesu FT-2000": (1029, b"0251"),
     "Yaesu FTDX-3000": (1037, b"0462"),
     "Yaesu FT-950": (1028, b"0310"),
     "Yaesu FTDX-1200": (1034, b"0583"),
@@ -24,15 +25,17 @@ MODELS = {
 
 
 class AntennaRadio(split.matrix.AckRadio):
-    def __init__(self, identity, antenna, menu=0):
+    def __init__(self, identity, antenna, menu=0, rx_only=False):
         super().__init__("text")
         self.identity = identity
         self.antenna = antenna
         self.menu = menu
+        self.rx_only = rx_only
 
     def reply(self, frame):
         if frame == b"AN0;":
-            return b"AN0" + str(self.antenna).encode() + b"0;"
+            flag = int(self.rx_only) if self.identity == b"0251" else 0
+            return f"AN0{self.antenna}{flag};".encode()
         if frame == b"EX032;" and self.identity == b"0462":
             return b"EX032" + str(self.menu).encode() + b";"
         choices = (b"AN01;", b"AN02;", b"AN03;") if self.identity == b"0462" else (b"AN01;", b"AN02;")
@@ -42,19 +45,19 @@ class AntennaRadio(split.matrix.AckRadio):
         queries = {b"ID;": b"ID" + self.identity + b";",
                    b"AI;": b"AI0;", b"PS;": b"PS1;", b"VS;": b"VS0;", b"FT;": b"FT0;", b"MD0;": b"MD02;",
                    b"FA;": b"FA014074000;", b"FB;": b"FB014074000;",
-                   b"EX027;": b"EX0271;"}
+                   b"EX027;": b"EX0271;", b"EX029;": b"EX0291;"}
         return queries.get(frame, b"")
 
 
-def run_case(name, command, initial, menu=0):
+def run_case(name, command, initial, menu=0, rx_only=False):
     model, identity = MODELS[name]
-    reference = AntennaRadio(identity, initial, menu)
+    reference = AntennaRadio(identity, initial, menu, rx_only)
     reference.start()
     try:
         hamlib = split.run_reference(model, reference.port, command.removeprefix("\\"))
     finally:
         reference.stop()
-    radio = AntennaRadio(identity, initial, menu)
+    radio = AntennaRadio(identity, initial, menu, rx_only)
     radio.start()
     try:
         client = split.audit.SwiftClient(name, radio.port, radio)
@@ -65,8 +68,8 @@ def run_case(name, command, initial, menu=0):
     finally:
         radio.stop()
     report = split.compare_results(command, hamlib, ours)
-    report.update(radio=name, model=model, initial_antenna=initial, initial_menu=menu)
-    print(f"{name}: AN={initial} menu={menu} {command}: {report['status']}", flush=True)
+    report.update(radio=name, model=model, initial_antenna=initial, initial_menu=menu, initial_rx_only=rx_only)
+    print(f"{name}: AN={initial} menu={menu} rx_only={rx_only} {command}: {report['status']}", flush=True)
     return report
 
 
@@ -83,15 +86,18 @@ def main():
         parser.error("Reference source/build is not the pinned Hamlib revision")
     results = []
     for name in args.radio or MODELS:
-        if name == "Yaesu FTDX-3000":
-            cases = [("\\get_ant 0", antenna, menu) for antenna in (1, 2, 3) for menu in (0, 1, 2)]
-            cases += [(f"\\set_ant {antenna} 0", 1, 0) for antenna in (1, 2, 3)]
+        if name == "Yaesu FT-2000":
+            cases = [("\\get_ant 0", antenna, 0, flag) for antenna in (1, 2) for flag in (False, True)]
+            cases += [(f"\\set_ant {antenna} 0", 3 - antenna, 0, False) for antenna in (1, 2)]
+        elif name == "Yaesu FTDX-3000":
+            cases = [("\\get_ant 0", antenna, menu, False) for antenna in (1, 2, 3) for menu in (0, 1, 2)]
+            cases += [(f"\\set_ant {antenna} 0", 1, 0, False) for antenna in (1, 2, 3)]
         else:
-            cases = [("\\get_ant 0", 1, 0), ("\\get_ant 0", 2, 0),
-                     ("\\set_ant 1 0", 2, 0), ("\\set_ant 2 0", 1, 0)]
-        results += [run_case(name, command, initial, menu) for command, initial, menu in cases]
+            cases = [("\\get_ant 0", 1, 0, False), ("\\get_ant 0", 2, 0, False),
+                     ("\\set_ant 1 0", 2, 0, False), ("\\set_ant 2 0", 1, 0, False)]
+        results += [run_case(name, command, initial, menu, flag) for command, initial, menu, flag in cases]
     Path(args.json).write_text(json.dumps({"reference": head, "version": version,
-        "fixture": "Explicit Yaesu AN0n0, conditional EX032 and startup replies; cache_timeout=0; pause=1s; no RF/hardware validation",
+        "fixture": "Explicit Yaesu AN0 replies, FT-2000 RX flag, conditional EX032 and startup replies; cache_timeout=0; pause=1s; no RF/hardware validation",
         "results": results}, indent=2) + "\n")
 
 

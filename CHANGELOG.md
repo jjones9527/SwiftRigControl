@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- FT-2000 two-antenna control and RX-input-aware rigctld readback. The RX
+  flag maps to ANT5 independently of TX1/2; sparse RX-only setters remain
+  unmapped. Six measured cases retain two intentional Hamlib RX differences.
+
 - FTDX-3000 three-antenna control and conditional menu-032 TX/RX bridge
   routing. Strict replies and transaction ownership are mock-tested;
   documented pinned-Hamlib differences remain visible in differential evidence.
