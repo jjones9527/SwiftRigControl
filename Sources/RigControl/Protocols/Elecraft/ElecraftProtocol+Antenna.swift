@@ -8,9 +8,8 @@ import Foundation
 //
 //   K2  with KAT-2 / K2/100 with external tuner:  `AN<n>;` /
 //   `AN;` for query. `<n>` is the ASCII digit '1' or '2'.
-//   K3/K3S/K4: `AN<n>99;` (same prefix, longer payload —
-//   currently we ship the short K2 form since the K2 is our
-//   only hardware-verified Elecraft).
+//   K3/K3S: `AN<n>;` for ANT 1 or 2.
+//   K4: `AN<n>;` for ANT 1 through 3 when the KAT4 is installed.
 //
 // The KAT-2 internal tuner (K2) and the KAT100 external tuner
 // (K2/100) are required for antenna selection on the K2.
@@ -24,6 +23,12 @@ import Foundation
 extension ElecraftProtocol {
 
     public func selectAntenna(_ index: Int) async throws {
+        try await withCATTransaction {
+            try await selectAntennaInTransaction(index)
+        }
+    }
+
+    func selectAntennaInTransaction(_ index: Int) async throws {
         guard capabilities.antennaCount > 1 else {
             throw RigError.unsupportedOperation("Antenna selection not supported by this radio")
         }
@@ -32,22 +37,26 @@ extension ElecraftProtocol {
                 "Antenna index \(index) out of range (1...\(capabilities.antennaCount))"
             )
         }
-        // K2: `AN<n>;`. Longer forms used by K3/K4 are not yet
-        // ship-supported because we don't have hardware to verify
-        // against; when added, branch on `family`.
+        // K2, K3/K3S and K4 all use the short AN form.
         let command = "AN\(index)"
         try await sendSetCommand(command)
     }
 
     public func getAntenna() async throws -> Int {
+        try await withCATTransaction {
+            try await getAntennaInTransaction()
+        }
+    }
+
+    func getAntennaInTransaction() async throws -> Int {
         guard capabilities.antennaCount > 1 else {
             throw RigError.unsupportedOperation("Antenna selection not supported by this radio")
         }
         try await sendCommand("AN")
         let response = try await receiveResponse()
         // Response: `AN<n>;`. Strip the prefix; parse one ASCII digit.
-        guard response.hasPrefix("AN"),
-              let antChar = response.dropFirst(2).first,
+        guard response.hasPrefix("AN"), response.count == 3,
+              let antChar = response.dropFirst(2).first, antChar.isASCII,
               let antDigit = antChar.wholeNumberValue,
               (1...capabilities.antennaCount).contains(antDigit) else {
             throw RigError.invalidResponse

@@ -13,6 +13,12 @@ extension IcomCIVProtocol {
     /// Turn OFF the transceiver (IC-9700)
     /// Command: 0x18 0x00
     public func powerOffIC9700() async throws {
+        try await withCATTransaction {
+            try await powerOffIC9700InTransaction()
+        }
+    }
+
+    func powerOffIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("powerOffIC9700 is only available on IC-9700")
         }
@@ -31,6 +37,12 @@ extension IcomCIVProtocol {
     /// Turn ON the transceiver (IC-9700)
     /// Command: Multiple 0xFE preambles + 0x18 0x01
     public func powerOnIC9700() async throws {
+        try await withCATTransaction {
+            try await powerOnIC9700InTransaction()
+        }
+    }
+
+    func powerOnIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("powerOnIC9700 is only available on IC-9700")
         }
@@ -50,6 +62,12 @@ extension IcomCIVProtocol {
     /// Command: 0x16 0x5A [SAT code]
     /// Codes: 0x00=OFF, 0x01=ON
     public func setSatelliteModeIC9700(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSatelliteModeIC9700InTransaction(enabled)
+        }
+    }
+
+    func setSatelliteModeIC9700InTransaction(_ enabled: Bool) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setSatelliteModeIC9700 is only available on IC-9700")
         }
@@ -72,6 +90,12 @@ extension IcomCIVProtocol {
     /// prefix (only 0x14/0x15/0x1C are in that list), so the split
     /// is `command=[0x16], data=[0x5A, value]`.
     public func getSatelliteModeIC9700() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSatelliteModeIC9700InTransaction()
+        }
+    }
+
+    func getSatelliteModeIC9700InTransaction() async throws -> Bool {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getSatelliteModeIC9700 is only available on IC-9700")
         }
@@ -96,6 +120,12 @@ extension IcomCIVProtocol {
     /// Exchange main/sub bands (IC-9700)
     /// Command: 0x07 0xB0
     public func exchangeBandsIC9700() async throws {
+        try await withCATTransaction {
+            try await exchangeBandsIC9700InTransaction()
+        }
+    }
+
+    func exchangeBandsIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("exchangeBandsIC9700 is only available on IC-9700")
         }
@@ -114,6 +144,12 @@ extension IcomCIVProtocol {
     /// Equalize main/sub bands (IC-9700)
     /// Command: 0x07 0xB1
     public func equalizeBandsIC9700() async throws {
+        try await withCATTransaction {
+            try await equalizeBandsIC9700InTransaction()
+        }
+    }
+
+    func equalizeBandsIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("equalizeBandsIC9700 is only available on IC-9700")
         }
@@ -140,6 +176,12 @@ extension IcomCIVProtocol {
     /// testing 2026-05-29 confirms the old form NAKs, the new form
     /// ACKs.
     public func setDualwatchIC9700(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setDualwatchIC9700InTransaction(enabled)
+        }
+    }
+
+    func setDualwatchIC9700InTransaction(_ enabled: Bool) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setDualwatchIC9700 is only available on IC-9700")
         }
@@ -162,6 +204,12 @@ extension IcomCIVProtocol {
     /// data=[0x59, value]` because 0x16 is not in the parser's
     /// hasSubCommand list.
     public func getDualwatchIC9700() async throws -> Bool {
+        try await withCATTransaction {
+            try await getDualwatchIC9700InTransaction()
+        }
+    }
+
+    func getDualwatchIC9700InTransaction() async throws -> Bool {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getDualwatchIC9700 is only available on IC-9700")
         }
@@ -187,6 +235,12 @@ extension IcomCIVProtocol {
     /// Command: 0x25 [VFO selector]
     /// VFO: 0x00=Selected VFO, 0x01=Unselected VFO
     public func readVFOFrequencyIC9700(_ vfoSelector: UInt8) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await readVFOFrequencyIC9700InTransaction(vfoSelector)
+        }
+    }
+
+    func readVFOFrequencyIC9700InTransaction(_ vfoSelector: UInt8) async throws -> UInt64 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("readVFOFrequencyIC9700 is only available on IC-9700")
         }
@@ -208,6 +262,12 @@ extension IcomCIVProtocol {
     /// Command: 0x26 [VFO selector]
     /// VFO: 0x00=Selected VFO, 0x01=Unselected VFO
     public func readVFOModeIC9700(_ vfoSelector: UInt8) async throws -> (mode: Mode, dataMode: Bool, filter: UInt8) {
+        try await withCATTransaction {
+            try await readVFOModeIC9700InTransaction(vfoSelector)
+        }
+    }
+
+    func readVFOModeIC9700InTransaction(_ vfoSelector: UInt8) async throws -> (mode: Mode, dataMode: Bool, filter: UInt8) {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("readVFOModeIC9700 is only available on IC-9700")
         }

@@ -29,6 +29,12 @@ extension YaesuCATProtocol {
     /// - Parameter config: Noise blanker configuration
     /// - Throws: `RigError` if the command fails
     public func setNoiseBlanker(_ config: NoiseBlanker) async throws {
+        try await withCATTransaction {
+            try await setNoiseBlankerInTransaction(config)
+        }
+    }
+
+    func setNoiseBlankerInTransaction(_ config: NoiseBlanker) async throws {
         switch config {
         case .off:
             try await sendSetCommand("NB00")
@@ -44,6 +50,12 @@ extension YaesuCATProtocol {
     /// - Returns: `.off`, or `.enabled(level: nil)` (the level isn't read)
     /// - Throws: `RigError` if the command fails
     public func getNoiseBlanker() async throws -> NoiseBlanker {
+        try await withCATTransaction {
+            try await getNoiseBlankerInTransaction()
+        }
+    }
+
+    func getNoiseBlankerInTransaction() async throws -> NoiseBlanker {
         try await sendCommand("NB0")
         let response = try await receiveResponse()
         return try Self.parseOnOff(response, prefix: "NB0") ? .enabled(level: nil) : .off
@@ -61,6 +73,12 @@ extension YaesuCATProtocol {
     /// - Parameter config: Noise reduction configuration
     /// - Throws: `RigError` if the command fails
     public func setNoiseReduction(_ config: NoiseReduction) async throws {
+        try await withCATTransaction {
+            try await setNoiseReductionInTransaction(config)
+        }
+    }
+
+    func setNoiseReductionInTransaction(_ config: NoiseReduction) async throws {
         switch config {
         case .off:
             try await sendSetCommand("NR00")
@@ -82,6 +100,12 @@ extension YaesuCATProtocol {
     /// - Parameter fraction: NR level, 0.0–1.0
     /// - Throws: `RigError` if the command fails
     public func setNoiseReductionLevel(_ fraction: Double) async throws {
+        try await withCATTransaction {
+            try await setNoiseReductionLevelInTransaction(fraction)
+        }
+    }
+
+    func setNoiseReductionLevelInTransaction(_ fraction: Double) async throws {
         let maximum = quirks.noiseReductionLevelMax
         let wire = min(max(1, Int(min(max(fraction, 0), 1) * Double(maximum) + 0.5)), maximum)
         try await sendSetCommand(String(format: "RL0%02d", wire))
@@ -92,6 +116,12 @@ extension YaesuCATProtocol {
     /// - Returns: NR level, 0.0–1.0 (`newcat.c:5761-5770`)
     /// - Throws: `RigError` if the command fails
     public func getNoiseReductionLevel() async throws -> Double {
+        try await withCATTransaction {
+            try await getNoiseReductionLevelInTransaction()
+        }
+    }
+
+    func getNoiseReductionLevelInTransaction() async throws -> Double {
         let maximum = quirks.noiseReductionLevelMax
         return Double(min(max(try await readNoiseReductionWire(), 0), maximum)) / Double(maximum)
     }
@@ -114,6 +144,12 @@ extension YaesuCATProtocol {
     /// - Returns: `.off`, or `.enabled(level:)` with the 0–255 level
     /// - Throws: `RigError` if the command fails
     public func getNoiseReduction() async throws -> NoiseReduction {
+        try await withCATTransaction {
+            try await getNoiseReductionInTransaction()
+        }
+    }
+
+    func getNoiseReductionInTransaction() async throws -> NoiseReduction {
         try await sendCommand("NR0")
         let state = try await receiveResponse()
         guard try Self.parseOnOff(state, prefix: "NR0") else { return .off }

@@ -29,13 +29,43 @@ public actor RigctldCommandHandler {
     /// - Parameter command: The command to execute
     /// - Returns: Response for the command
     public func handle(_ command: RigctldCommand) async -> RigctldResponse {
-        do {
-            return try await executeCommand(command)
-        } catch let error as RigError {
-            return mapRigError(error, command: command)
-        } catch {
-            return .error(.internalError, command: command)
+        await rigController.acquireRigctldCommand()
+        let response: RigctldResponse
+        if Task.isCancelled {
+            response = .error(.internalError, command: command)
+        } else {
+            do {
+                response = try await executeCommand(command)
+            } catch let error as RigError {
+                response = mapRigError(error, command: command)
+            } catch {
+                response = .error(.internalError, command: command)
+            }
         }
+        await rigController.releaseRigctldCommand()
+        return response
+    }
+
+    // A current-VFO mode command cannot safely serve rigctld's VFO-B
+    // split mode request until receive-VFO switching and restoration exist.
+    private func supportsDirectSplitMode() async -> Bool {
+        let proto = await rigController.rawProtocol
+        if let yaesu = proto as? YaesuCATProtocol {
+            return yaesu.quirks.hasTargetableMode || yaesu.quirks.supportsReceiveVFOSelection
+        }
+        if proto is KenwoodProtocol {
+            return true
+        }
+        if proto is QRPLabsQMXProtocol {
+            return false
+        }
+        if let elecraft = proto as? ElecraftProtocol {
+            return elecraft.family == .k3
+        }
+        if let icom = proto as? IcomCIVProtocol {
+            return icom.radioModel == .ic7610
+        }
+        return true
     }
 
     // MARK: - Command Execution
@@ -94,6 +124,21 @@ public actor RigctldCommandHandler {
         case .getSplitVFO:
             let caps = await rigController.capabilities
             if caps.hasSplit {
+                if let elecraft = await rigController.rawProtocol as? ElecraftProtocol {
+                    let routing = try await elecraft.getSplitRouting()
+                    let txVFO = routing.txVFO == .b ? "VFOB" : "VFOA"
+                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
+                }
+                if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
+                    let routing = try await kenwood.getSplitRouting()
+                    let txVFO = (routing.txVFO == .b || routing.txVFO == .sub) ? "VFOB" : "VFOA"
+                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
+                }
+                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
+                    let routing = try await yaesu.getSplitRouting()
+                    let txVFO = (routing.txVFO == .b || routing.txVFO == .sub) ? "VFOB" : "VFOA"
+                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
+                }
                 let split = try await rigController.isSplitEnabled()
                 // Hamlib reports the receive VFO as the TX VFO when split
                 // is off (`kenwood_get_split_vfo`, `icom_get_split_vfo`).
@@ -123,7 +168,7 @@ public actor RigctldCommandHandler {
         case .setSplitFrequency(let hz):
             let caps = await rigController.capabilities
             if caps.hasSplit {
-                try await rigController.setFrequency(hz, vfo: .b)
+                try await rigController.setRigctldSplitFrequency(hz)
                 return .ok(command: command)
             } else {
                 return .error(.notSupported, command: command)
@@ -141,8 +186,17 @@ public actor RigctldCommandHandler {
         case .setSplitMode(let modeStr, _):
             let caps = await rigController.capabilities
             if caps.hasSplit {
+                guard await supportsDirectSplitMode() else {
+                    return .error(.notSupported, command: command)
+                }
                 let mode = try parseMode(modeStr)
-                try await rigController.setMode(mode, vfo: .b)
+                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
+                    try await yaesu.setSplitMode(mode)
+                } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
+                    try await kenwood.setSplitMode(mode)
+                } else {
+                    try await rigController.setMode(mode, vfo: .b)
+                }
                 return .ok(command: command)
             } else {
                 return .error(.notSupported, command: command)
@@ -151,7 +205,17 @@ public actor RigctldCommandHandler {
         case .getSplitMode:
             let caps = await rigController.capabilities
             if caps.hasSplit {
-                let mode = try await rigController.mode(vfo: .b, cached: false)
+                guard await supportsDirectSplitMode() else {
+                    return .error(.notSupported, command: command)
+                }
+                let mode: Mode
+                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
+                    mode = try await yaesu.getSplitMode()
+                } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
+                    mode = try await kenwood.getSplitMode()
+                } else {
+                    mode = try await rigController.mode(vfo: .b, cached: false)
+                }
                 let passband = defaultPassband(for: mode)
                 return .mode(formatMode(mode), passband: passband, command: command)
             } else {
@@ -218,18 +282,32 @@ public actor RigctldCommandHandler {
             return try await getFunc(name: name, command: command)
 
         // Antenna selection (Phase 4.5)
-        case .setAntenna(let antenna, _):
-            // The optional `option` arg carries per-radio quirks
-            // (RX-only routing on some radios) that we don't model.
-            try await rigController.selectAntenna(antenna)
+        case .setAntenna(let antenna, let option):
+            if let option, let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+               icom.hasRXAntennaOption {
+                guard (0...1).contains(option) else {
+                    throw RigError.invalidParameter("Antenna option must be 0 or 1")
+                }
+                try await rigController.selectIcomAntennaWithRXOption(antenna, rxOption: UInt8(option))
+            } else {
+                guard option == nil || option == 0 else {
+                    return .error(.notSupported, command: command)
+                }
+                try await rigController.selectAntenna(antenna)
+            }
             return .ok(command: command)
 
         case .getAntenna(_):
             // Hamlib's get_ant returns four fields:
             //   <AntCurr> <Option> <AntTx> <AntRx>
-            // We populate AntCurr from the radio and set the rest
-            // to 0/AntCurr — sufficient for clients that care only
-            // about the active antenna.
+            // These Icom models expose the RX option; other radios currently
+            // report a default option and mirror the selected antenna.
+            if let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+               icom.hasRXAntennaOption {
+                let routing = try await rigController.icomAntennaRoutingWithRXOption()
+                let line = "\(routing.index)\n\(routing.option)\n\(routing.index)\n\(Int(routing.option) + 1)"
+                return RigctldResponse(value: line, command: command)
+            }
             let ant = try await rigController.antenna()
             let line = "\(ant)\n0\n\(ant)\n\(ant)"
             return RigctldResponse(value: line, command: command)

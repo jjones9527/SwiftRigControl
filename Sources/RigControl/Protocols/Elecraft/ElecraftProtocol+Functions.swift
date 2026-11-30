@@ -21,6 +21,12 @@ import Foundation
 extension ElecraftProtocol {
 
     public func setFunction(_ function: RigFunction, enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setFunctionInTransaction(function, enabled: enabled)
+        }
+    }
+
+    func setFunctionInTransaction(_ function: RigFunction, enabled: Bool) async throws {
         if isK4, function == .audioPeakFilter {
             let state = try await readK4AudioPeakFilter()
             try await sendSetCommand("AP" + (enabled ? "1" : "0") + String(state.bandwidth))
@@ -36,6 +42,12 @@ extension ElecraftProtocol {
     }
 
     public func getFunction(_ function: RigFunction) async throws -> Bool {
+        try await withCATTransaction {
+            try await getFunctionInTransaction(function)
+        }
+    }
+
+    func getFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
         if isK4, function == .audioPeakFilter {
             return try await readK4AudioPeakFilter().enabled
         }

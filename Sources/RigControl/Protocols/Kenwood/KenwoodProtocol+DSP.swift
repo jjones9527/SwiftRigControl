@@ -24,6 +24,12 @@ extension KenwoodProtocol {
     /// - Parameter dB: Attenuation in dB: 0, or one of the radio's steps
     /// - Throws: `RigError.invalidParameter` for a value the radio lacks
     public func setAttenuator(_ dB: Int) async throws {
+        try await withCATTransaction {
+            try await setAttenuatorInTransaction(dB)
+        }
+    }
+
+    func setAttenuatorInTransaction(_ dB: Int) async throws {
         let code: Int
         if dB == 0 {
             code = 0
@@ -44,6 +50,12 @@ extension KenwoodProtocol {
     /// - Returns: Attenuation in dB, 0 when off
     /// - Throws: `RigError` if the command fails
     public func getAttenuator() async throws -> Int {
+        try await withCATTransaction {
+            try await getAttenuatorInTransaction()
+        }
+    }
+
+    func getAttenuatorInTransaction() async throws -> Int {
         try await sendCommand("RA")
         let response = try await receiveResponse()
         let digits = levelProfile.attenuatorDigits
@@ -69,6 +81,12 @@ extension KenwoodProtocol {
     /// - Throws: `RigError.unsupportedOperation` for a speed the radio
     ///   lacks (`.auto` everywhere, `.medium` on the TS-480)
     public func setAGC(_ speed: AGCSpeed) async throws {
+        try await withCATTransaction {
+            try await setAGCInTransaction(speed)
+        }
+    }
+
+    func setAGCInTransaction(_ speed: AGCSpeed) async throws {
         switch levelProfile.agc {
         case .gt(let width, let codes):
             guard let code = codes[speed] else { throw Self.agcUnsupported(speed) }
@@ -88,6 +106,12 @@ extension KenwoodProtocol {
     /// - Returns: The current AGC speed
     /// - Throws: `RigError` if the command fails
     public func getAGC() async throws -> AGCSpeed {
+        try await withCATTransaction {
+            try await getAGCInTransaction()
+        }
+    }
+
+    func getAGCInTransaction() async throws -> AGCSpeed {
         switch levelProfile.agc {
         case .gt(_, let codes):
             try await sendCommand("GT")
@@ -122,6 +146,12 @@ extension KenwoodProtocol {
     /// - Parameter config: Noise blanker configuration
     /// - Throws: `RigError` if the command fails
     public func setNoiseBlanker(_ config: NoiseBlanker) async throws {
+        try await withCATTransaction {
+            try await setNoiseBlankerInTransaction(config)
+        }
+    }
+
+    func setNoiseBlankerInTransaction(_ config: NoiseBlanker) async throws {
         let prefix = levelProfile.noiseBlankerPrefix
         switch config {
         case .off:
@@ -136,6 +166,12 @@ extension KenwoodProtocol {
     /// - Returns: `.off`, or `.enabled(level: nil)` (the level isn't read)
     /// - Throws: `RigError` if the command fails
     public func getNoiseBlanker() async throws -> NoiseBlanker {
+        try await withCATTransaction {
+            try await getNoiseBlankerInTransaction()
+        }
+    }
+
+    func getNoiseBlankerInTransaction() async throws -> NoiseBlanker {
         let prefix = levelProfile.noiseBlankerPrefix
         try await sendCommand(prefix)
         let response = try await receiveResponse()
@@ -158,6 +194,12 @@ extension KenwoodProtocol {
     /// - Parameter config: Noise reduction configuration
     /// - Throws: `RigError` if the command fails
     public func setNoiseReduction(_ config: NoiseReduction) async throws {
+        try await withCATTransaction {
+            try await setNoiseReductionInTransaction(config)
+        }
+    }
+
+    func setNoiseReductionInTransaction(_ config: NoiseReduction) async throws {
         switch config {
         case .off:
             try await sendSetCommand("NR0")
@@ -180,6 +222,12 @@ extension KenwoodProtocol {
     /// - Throws: `RigError.unsupportedOperation` if the radio has no NR
     ///   level, or `RigError` if the command fails
     public func setNoiseReductionLevel(_ fraction: Double) async throws {
+        try await withCATTransaction {
+            try await setNoiseReductionLevelInTransaction(fraction)
+        }
+    }
+
+    func setNoiseReductionLevelInTransaction(_ fraction: Double) async throws {
         guard let maximum = levelProfile.noiseReductionLevelMax, maximum > 0 else {
             throw RigError.unsupportedOperation("This radio has no noise-reduction level")
         }
@@ -193,6 +241,12 @@ extension KenwoodProtocol {
     /// - Throws: `RigError.unsupportedOperation` if the radio has no NR
     ///   level, or `RigError` if the command fails
     public func getNoiseReductionLevel() async throws -> Double {
+        try await withCATTransaction {
+            try await getNoiseReductionLevelInTransaction()
+        }
+    }
+
+    func getNoiseReductionLevelInTransaction() async throws -> Double {
         guard let maximum = levelProfile.noiseReductionLevelMax, maximum > 0 else {
             throw RigError.unsupportedOperation("This radio has no noise-reduction level")
         }
@@ -217,6 +271,12 @@ extension KenwoodProtocol {
     ///   (mid-scale when the radio has no level)
     /// - Throws: `RigError` if the command fails
     public func getNoiseReduction() async throws -> NoiseReduction {
+        try await withCATTransaction {
+            try await getNoiseReductionInTransaction()
+        }
+    }
+
+    func getNoiseReductionInTransaction() async throws -> NoiseReduction {
         try await sendCommand("NR")
         let response = try await receiveResponse()
         guard response.hasPrefix("NR"), let state = response.dropFirst(2).first else {

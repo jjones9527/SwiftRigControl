@@ -7,9 +7,8 @@ import Foundation
 //
 //   C_CTL_ANT  0x12   — antenna selection
 //     The "sub-command" position carries the 0-based antenna
-//     index (0 = ANT 1, 1 = ANT 2, …). Some radios accept an
-//     optional 1-byte payload for RX-only routing; we don't
-//     expose that here — it's per-radio quirky and rarely used.
+//     index (0 = ANT 1, 1 = ANT 2, …). The IC-7600 and IC-7610
+//     also require an RX-antenna option byte; preserve it across selection.
 //
 // Our public API is 1-based (`selectAntenna(1)` → ANT 1) to
 // match how the operator and the Icom front panel refer to the
@@ -17,7 +16,27 @@ import Foundation
 
 extension IcomCIVProtocol {
 
+    nonisolated var hasRXAntennaOption: Bool {
+        radioModel == .ic7600 || radioModel == .ic7610
+    }
+
     public func selectAntenna(_ index: Int) async throws {
+        try await withCATTransaction {
+            try await selectAntennaInTransaction(index)
+        }
+    }
+
+    func selectAntennaInTransaction(_ index: Int) async throws {
+        try await selectAntennaInTransaction(index, rxOption: nil)
+    }
+
+    func selectAntenna(_ index: Int, rxOption: UInt8?) async throws {
+        try await withCATTransaction {
+            try await selectAntennaInTransaction(index, rxOption: rxOption)
+        }
+    }
+
+    func selectAntennaInTransaction(_ index: Int, rxOption: UInt8?) async throws {
         guard capabilities.antennaCount > 1 else {
             throw RigError.unsupportedOperation("Antenna selection not supported by this radio")
         }
@@ -27,10 +46,24 @@ extension IcomCIVProtocol {
             )
         }
         let antByte = UInt8(index - 1)  // 0-based on the wire
+        // These models require the RX antenna option in the same command.
+        // Read and preserve it rather than changing the operator's routing.
+        let option: UInt8?
+        if hasRXAntennaOption {
+            if let rxOption {
+                guard rxOption <= 1 else { throw RigError.invalidParameter("Invalid RX antenna option") }
+                option = rxOption
+            } else {
+                option = try await readAntennaInTransaction().option
+            }
+        } else {
+            guard rxOption == nil else { throw RigError.unsupportedOperation("RX antenna option is not supported") }
+            option = nil
+        }
         let frame = CIVFrame(
             to: civAddress,
             command: [0x12, antByte],
-            data: []
+            data: option.map { [$0] } ?? []
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
@@ -40,27 +73,41 @@ extension IcomCIVProtocol {
     }
 
     public func getAntenna() async throws -> Int {
+        try await withCATTransaction {
+            try await getAntennaInTransaction()
+        }
+    }
+
+    func getAntennaInTransaction() async throws -> Int {
         guard capabilities.antennaCount > 1 else {
             throw RigError.unsupportedOperation("Antenna selection not supported by this radio")
         }
-        // Read with no sub-command: the response carries the
-        // current antenna as the sub-command byte in the echo.
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [0x12],
-            data: []
-        )
-        try await sendFrame(frame)
+        return try await readAntennaInTransaction().index
+    }
+
+    func readAntenna() async throws -> (index: Int, option: UInt8?) {
+        try await withCATTransaction {
+            try await readAntennaInTransaction()
+        }
+    }
+
+    func readAntennaInTransaction() async throws -> (index: Int, option: UInt8?) {
+        try await sendFrame(CIVFrame(to: civAddress, command: [0x12]))
         let response = try await receiveFrame()
-        guard response.command.count >= 2,
-              response.command[0] == 0x12 else {
+        // CIVFrame.parse stores the antenna byte in data, not command.
+        let expectedCount = hasRXAntennaOption ? 2 : 1
+        guard response.command == [0x12], response.data.count == expectedCount,
+              let antByte = response.data.first else {
             throw RigError.invalidResponse
         }
-        let antByte = response.command[1]
-        let index = Int(antByte) + 1  // wire is 0-based, public API is 1-based
+        let index = Int(antByte) + 1
         guard (1...capabilities.antennaCount).contains(index) else {
             throw RigError.invalidResponse
         }
-        return index
+        let option = expectedCount == 2 ? response.data[1] : nil
+        guard option == nil || option == 0 || option == 1 else {
+            throw RigError.invalidResponse
+        }
+        return (index, option)
     }
 }

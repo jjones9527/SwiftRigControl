@@ -10,6 +10,12 @@ import Foundation
 extension KenwoodProtocol: KYMorseSending, SupportsSendCW {
 
     public func sendCW(_ text: String) async throws {
+        try await withCATTransaction {
+            try await sendCWInTransaction(text)
+        }
+    }
+
+    func sendCWInTransaction(_ text: String) async throws {
         try requireSendCW()
         let form = levelProfile.cwMessageForm
         try await sendKYMorse(text) { chunk in
@@ -22,6 +28,12 @@ extension KenwoodProtocol: KYMorseSending, SupportsSendCW {
     }
 
     public func stopCW() async throws {
+        try await withCATTransaction {
+            try await stopCWInTransaction()
+        }
+    }
+
+    func stopCWInTransaction() async throws {
         try requireSendCW()
         try await sendSetCommand("KY0")
     }

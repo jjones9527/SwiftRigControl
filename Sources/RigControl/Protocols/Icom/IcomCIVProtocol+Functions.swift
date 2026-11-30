@@ -38,6 +38,12 @@ import Foundation
 extension IcomCIVProtocol {
 
     public func setFunction(_ function: RigFunction, enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setFunctionInTransaction(function, enabled: enabled)
+        }
+    }
+
+    func setFunctionInTransaction(_ function: RigFunction, enabled: Bool) async throws {
         let payload = UInt8(enabled ? 0x01 : 0x00)
         let (command, data) = try icomWireCommand(for: function, write: true, payload: payload)
         let frame = CIVFrame(to: civAddress, command: command, data: data)
@@ -51,6 +57,12 @@ extension IcomCIVProtocol {
     }
 
     public func getFunction(_ function: RigFunction) async throws -> Bool {
+        try await withCATTransaction {
+            try await getFunctionInTransaction(function)
+        }
+    }
+
+    func getFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
         let (command, _) = try icomWireCommand(for: function, write: false, payload: nil)
         let frame = CIVFrame(to: civAddress, command: command, data: [])
         try await sendFrame(frame)

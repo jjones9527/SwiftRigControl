@@ -363,7 +363,15 @@ public struct RigctldCommandParser {
             guard let antStr = args.first, let ant = Int(antStr) else {
                 throw ParseError.missingParameter("antenna")
             }
-            let option = args.count > 1 ? Int(args[1]) : nil
+            let option: Int?
+            if args.count > 1 {
+                guard let value = Int(args[1]) else {
+                    throw ParseError.invalidParameter("antenna option", value: args[1])
+                }
+                option = value
+            } else {
+                option = nil
+            }
             return .setAntenna(antenna: ant, option: option)
 
         case "y":
@@ -613,7 +621,15 @@ public struct RigctldCommandParser {
             guard let antStr = args.first, let ant = Int(antStr) else {
                 throw ParseError.missingParameter("antenna")
             }
-            let option = args.count > 1 ? Int(args[1]) : nil
+            let option: Int?
+            if args.count > 1 {
+                guard let value = Int(args[1]) else {
+                    throw ParseError.invalidParameter("antenna option", value: args[1])
+                }
+                option = value
+            } else {
+                option = nil
+            }
             return .setAntenna(antenna: ant, option: option)
 
         case "get_ant":

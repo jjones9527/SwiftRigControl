@@ -29,14 +29,20 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.invalidParameter` if level not supported on this radio
     /// - Throws: `RigError.commandFailed` if radio rejects the command
     public func setNoiseBlanker(_ config: NoiseBlanker) async throws {
+        try await withCATTransaction {
+            try await setNoiseBlankerInTransaction(config)
+        }
+    }
+
+    func setNoiseBlankerInTransaction(_ config: NoiseBlanker) async throws {
         switch config {
         case .off:
             // Turn off NB using common command
-            try await setNoiseBlanker(false)
+            try await setNoiseBlankerInTransaction(false)
 
         case .enabled(let level):
             // First enable NB
-            try await setNoiseBlanker(true)
+            try await setNoiseBlankerInTransaction(true)
 
             // Then set level if provided and supported
             if let level = level {
@@ -58,6 +64,12 @@ extension IcomCIVProtocol {
     /// - Returns: Current noise blanker configuration
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getNoiseBlanker() async throws -> NoiseBlanker {
+        try await withCATTransaction {
+            try await getNoiseBlankerInTransaction()
+        }
+    }
+
+    func getNoiseBlankerInTransaction() async throws -> NoiseBlanker {
         // Use the existing Boolean method from CommonCommands
         let enabled = try await getNoiseBlankerState()
 
@@ -84,10 +96,19 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.invalidParameter` if level out of range
     /// - Throws: `RigError.commandFailed` if radio rejects the command
     public func setNoiseReduction(_ config: NoiseReduction) async throws {
+        try await withCATTransaction {
+            try await setNoiseReductionInTransaction(config)
+        }
+    }
+
+    func setNoiseReductionInTransaction(_ config: NoiseReduction) async throws {
+        if case .enabled = config {
+            try requireG90LevelSupport("NR level")
+        }
         switch config {
         case .off:
             // Turn off NR using common command
-            try await setNoiseReduction(false)
+            try await setNoiseReductionInTransaction(false)
 
         case .enabled(let level):
             // Validate level range
@@ -96,11 +117,11 @@ extension IcomCIVProtocol {
             }
 
             // First enable NR
-            try await setNoiseReduction(true)
+            try await setNoiseReductionInTransaction(true)
 
             // Then set the level (0-240 on the IC-R75, icom.c:3566-3572)
             let wire = radioModel == .icr75 ? (level * 240 + 127) / 255 : level
-            try await setNRLevel(UInt8(wire))
+            try await setNRLevelInTransaction(UInt8(wire))
         }
     }
 
@@ -109,6 +130,13 @@ extension IcomCIVProtocol {
     /// - Returns: Current noise reduction configuration
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getNoiseReduction() async throws -> NoiseReduction {
+        try await withCATTransaction {
+            try await getNoiseReductionInTransaction()
+        }
+    }
+
+    func getNoiseReductionInTransaction() async throws -> NoiseReduction {
+        try requireG90LevelSupport("NR level")
         // Use the existing Boolean method from CommonCommands
         let enabled = try await getNoiseReductionState()
 
@@ -117,7 +145,7 @@ extension IcomCIVProtocol {
         }
 
         // If enabled, read the level
-        let wire = Int(try await getNRLevel())
+        let wire = Int(try await getNRLevelInTransaction())
         return .enabled(level: radioModel == .icr75 ? min((wire * 255 + 120) / 240, 255) : wire)
     }
 
@@ -131,10 +159,16 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.invalidParameter` if `fraction` is out of
     ///   range, `RigError.commandFailed` if the radio rejects it
     public func setNoiseReductionLevel(_ fraction: Double) async throws {
+        try await withCATTransaction {
+            try await setNoiseReductionLevelInTransaction(fraction)
+        }
+    }
+
+    func setNoiseReductionLevelInTransaction(_ fraction: Double) async throws {
         guard fraction >= 0, fraction <= 1 else {
             throw RigError.invalidParameter("NR level must be 0.0-1.0, got \(fraction)")
         }
-        try await setNRLevel(UInt8(fraction * nrWireMaximum))
+        try await setNRLevelInTransaction(UInt8(fraction * nrWireMaximum))
     }
 
     /// Reads the NR level with `0x14 0x06`, whether or not NR is on.
@@ -142,7 +176,13 @@ extension IcomCIVProtocol {
     /// - Returns: NR level, 0.0–1.0 (`icom.c:4778-4784` on the IC-R75)
     /// - Throws: `RigError.invalidResponse` if the reply is malformed
     public func getNoiseReductionLevel() async throws -> Double {
-        min(Double(try await getNRLevel()) / nrWireMaximum, 1)
+        try await withCATTransaction {
+            try await getNoiseReductionLevelInTransaction()
+        }
+    }
+
+    func getNoiseReductionLevelInTransaction() async throws -> Double {
+        min(Double(try await getNRLevelInTransaction()) / nrWireMaximum, 1)
     }
 
     /// Full scale of the `0x14 0x06` NR level: 240 on the IC-R75, 255
@@ -196,7 +236,7 @@ extension IcomCIVProtocol {
 
         case .ic7100:
             // Use existing IC-7100 specific method
-            try await setNBLevelIC7100(level)
+            try await setNBLevelIC7100InTransaction(level)
 
         default:
             throw RigError.unsupportedOperation("NB level control not supported on \(radioModel.rawValue)")
@@ -230,7 +270,7 @@ extension IcomCIVProtocol {
 
         case .ic7100:
             // Use existing IC-7100 specific method
-            return try await getNBLevelIC7100()
+            return try await getNBLevelIC7100InTransaction()
 
         default:
             throw RigError.unsupportedOperation("NB level control not supported on \(radioModel.rawValue)")

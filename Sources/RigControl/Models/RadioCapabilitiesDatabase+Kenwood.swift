@@ -61,6 +61,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: .kenwoodHFStandard,
         preampLevels: [12]
@@ -107,6 +108,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCurrentMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: [.autoNotch, .beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .noiseBlanker2, .tuner, .vox],
         preampLevels: [12]
@@ -148,6 +150,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 4,
         supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: .kenwoodHFStandard,
         preampLevels: [20]
@@ -199,6 +202,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: .kenwoodHFStandard,
         preampLevels: [12]
@@ -302,6 +306,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: .kenwoodHFStandard,
         preampLevels: [12]
@@ -381,6 +386,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.bandDown, .bandUp, .stepDown, .stepUp, .tune],
         supportedFunctions: [.beatCancel, .compressor, .lock, .tuner, .vox],
         preampLevels: [12]

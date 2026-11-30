@@ -8,6 +8,8 @@ import Foundation
 /// ## Architecture
 /// Uses the CIVCommandSet protocol for radio-specific command formatting, allowing
 /// clean separation between transport/framing logic and radio-specific quirks.
+/// Public command calls serialize complete wire sequences, including VFO
+/// selection, mode/DATA flag updates, and antenna option preservation.
 public actor IcomCIVProtocol:
     CATProtocol,
     SupportsPower,
@@ -41,6 +43,12 @@ public actor IcomCIVProtocol:
     SupportsVOXDelay,
     SupportsIFShift
 {
+    internal enum AsyncState: Sendable, Equatable {
+        case frequency(vfo: VFO, hz: UInt64)
+        case mode(vfo: VFO, mode: Mode)
+        case ptt(enabled: Bool)
+    }
+
     /// The serial transport for communication
     public let transport: any SerialTransport
 
@@ -59,11 +67,22 @@ public actor IcomCIVProtocol:
     /// Default timeout for radio responses
     internal let responseTimeout: TimeInterval = 1.0
 
+    /// Holds each public command sequence across serial suspension points.
+    /// All model-specific helpers share the same gate as the common API.
+    let transactionGate = CATTransactionGate()
+
     /// Set when the radio NAKs `0x26` on a radio whose command set uses
     /// it. Mode commands then fall back to `0x06` + `0x1A 0x06` until
     /// the next `connect()`, as Hamlib does after a failed `0x26`
     /// (`x26cmdfails`, `icom.c:2268-2271`, `2604-2609`).
     internal var selectedVFOModeCommandRejected = false
+
+    /// Receives unsolicited CI-V state changes observed while a CAT
+    /// transaction is reading the bus. The controller installs this when it
+    /// connects so async transceive frames update its cache and event stream.
+    /// It runs while the wire transaction is held: callbacks decode/cache state
+    /// rather than starting another gated CAT operation.
+    private var asyncFrameHandler: (@Sendable (CIVFrame) async -> Void)?
 
     /// Initializes a new Icom CI-V protocol instance with a command set.
     ///
@@ -90,6 +109,12 @@ public actor IcomCIVProtocol:
     // MARK: - Connection
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         selectedVFOModeCommandRejected = false
         try await transport.open()
         // Flush any pending data
@@ -97,60 +122,58 @@ public actor IcomCIVProtocol:
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
-    // MARK: - Frequency Control
-
-    public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
-        // Select the appropriate VFO first (if radio requires AND supports it)
-        // Some radios (IC-7600, IC-7100, IC-705) operate on current VFO/band only
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFO(vfo)
-        }
-
-        // Get command formatting from command set
-        let (command, data) = commandSet.setFrequencyCommand(frequency: hz)
-
-        let frame = CIVFrame(
-            to: civAddress,
-            command: command,
-            data: data
-        )
-
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-
-        guard response.isAck else {
-            throw RigError.commandFailed("Radio rejected frequency \(hz) Hz")
-        }
+    internal func setAsyncFrameHandler(
+        _ handler: (@Sendable (CIVFrame) async -> Void)?
+    ) {
+        asyncFrameHandler = handler
     }
 
-    public func getFrequency(vfo: VFO) async throws -> UInt64 {
-        // Select the appropriate VFO first (if radio requires AND supports it)
-        // Some radios (IC-7600, IC-7100, IC-705) operate on current VFO/band only
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFO(vfo)
+    internal func asyncState(for frame: CIVFrame) throws -> AsyncState? {
+        guard frame.isAsyncBroadcast else { return nil }
+
+        // Transceive broadcasts use 0x00 (frequency) and 0x01 (mode).
+        // Those differ from the normal CAT read commands, 0x03 and 0x04.
+        if frame.command == [0x00] {
+            return .frequency(
+                vfo: .a,
+                hz: try BCDEncoding.decodeFrequency(frame.data)
+            )
         }
 
-        // Get command formatting from command set
-        let command = commandSet.readFrequencyCommand()
+        if frame.command == [0x01], !frame.data.isEmpty {
+            let modeCode = frame.data[0]
+            let filter = frame.data.count >= 2 ? frame.data[1] : CIVFrame.FilterCode.fil1
+            let isData = commandSet.parseDataModeFlag(frame) ??
+                (filter == CIVFrame.FilterCode.data && modeCode != CIVFrame.ModeCode.am)
+            return .mode(
+                vfo: .a,
+                mode: try icomCodeToMode(modeCode, filter: filter, isData: isData)
+            )
+        }
 
-        let frame = CIVFrame(
-            to: civAddress,
-            command: command
-        )
+        if frame.command == [CIVFrame.Command.ptt, 0x00], !frame.data.isEmpty {
+            return .ptt(enabled: try commandSet.parsePTTResponse(frame))
+        }
 
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-
-        // Parse response using command set
-        return try commandSet.parseFrequencyResponse(response)
+        return nil
     }
+
+    // See IcomCIVProtocol+Frequency.swift.
 
     // MARK: - PTT Control
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         // Get command formatting from command set
         let (command, data) = commandSet.setPTTCommand(enabled: enabled)
 
@@ -169,6 +192,12 @@ public actor IcomCIVProtocol:
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         // Get command formatting from command set
         let command = commandSet.readPTTCommand()
 
@@ -187,6 +216,12 @@ public actor IcomCIVProtocol:
     // MARK: - VFO Control
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // Delegate to the command set so each VFO model
         // (targetable / currentOnly / mainSub / mainSubDualVFO)
         // emits the right bytes. Dual-receiver radios like the
@@ -215,6 +250,12 @@ public actor IcomCIVProtocol:
     // MARK: - Power Control
 
     public func setPower(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setPowerInTransaction(level)
+        }
+    }
+
+    func setPowerInTransaction(_ level: Int) async throws {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
         }
@@ -238,6 +279,12 @@ public actor IcomCIVProtocol:
     }
 
     public func getPower() async throws -> Int {
+        try await withCATTransaction {
+            try await getPowerInTransaction()
+        }
+    }
+
+    func getPowerInTransaction() async throws -> Int {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
         }
@@ -260,6 +307,12 @@ public actor IcomCIVProtocol:
     // MARK: - Split Operation
 
     public func setSplit(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSplitInTransaction(enabled)
+        }
+    }
+
+    func setSplitInTransaction(_ enabled: Bool) async throws {
         guard capabilities.hasSplit else {
             throw RigError.unsupportedOperation("Split operation not supported")
         }
@@ -281,6 +334,12 @@ public actor IcomCIVProtocol:
     }
 
     public func getSplit() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSplitInTransaction()
+        }
+    }
+
+    func getSplitInTransaction() async throws -> Bool {
         guard capabilities.hasSplit else {
             throw RigError.unsupportedOperation("Split operation not supported")
         }
@@ -305,6 +364,12 @@ public actor IcomCIVProtocol:
     // MARK: - Signal Strength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // Build and send query command
         // Command 0x15 (read level), sub-command 0x02 (S-meter)
         let frame = CIVFrame(
@@ -404,10 +469,10 @@ public actor IcomCIVProtocol:
 
             // Skip unsolicited async broadcasts (transceive,
             // spectrum scope). Hamlib's icom_process_async_frame
-            // updates its cache with these; SwiftRigControl
-            // doesn't currently expose async notifications
-            // through its public API, so we drop them silently.
+            // updates its cache with these; our callback updates the
+            // controller's cache/events while retaining wire ownership.
             if frame.isUnsolicitedAsync {
+                await asyncFrameHandler?(frame)
                 if skipsRemaining > 0 {
                     skipsRemaining -= 1
                     continue

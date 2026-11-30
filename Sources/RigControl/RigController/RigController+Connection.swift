@@ -17,6 +17,13 @@ extension RigController {
         transition(to: .connecting)
         do {
             try await proto.connect()
+            if let icom = proto as? IcomCIVProtocol {
+                await icom.setAsyncFrameHandler { [weak self, weak icom] frame in
+                    guard let self, let icom,
+                          let state = try? await icom.asyncState(for: frame) else { return }
+                    await self.applyIcomAsyncState(state)
+                }
+            }
         } catch {
             transition(to: .disconnected)
             throw error
@@ -35,6 +42,9 @@ extension RigController {
         guard connected else { return }
         stopPollingInternal()
         stopHealthMonitorInternal()
+        if let icom = proto as? IcomCIVProtocol {
+            await icom.setAsyncFrameHandler(nil)
+        }
         await proto.disconnect()
         connected = false
         await stateCache.invalidate()

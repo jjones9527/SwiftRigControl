@@ -16,7 +16,7 @@ import Foundation
 ///
 /// All command byte constants, mode codes, and filter codes are defined in
 /// `CIVFrameConstants.swift` as extensions on this type.
-public struct CIVFrame {
+public struct CIVFrame: Sendable {
     /// Frame preamble (always 0xFE 0xFE)
     public static let preamble: [UInt8] = [0xFE, 0xFE]
 

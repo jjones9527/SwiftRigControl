@@ -42,7 +42,7 @@ extension RadioDefinition.Yaesu {
             YaesuCATProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ftx1,
-                quirks: .ftx1.withLevelScales(attenuatorSteps: [12], sMeterCalibration: YaesuCATProtocol.newcatSMeterCalibration).withMeters(.ftx1)
+                quirks: .ftx1.withReceiveVFOSelection().withLevelScales(attenuatorSteps: [12], sMeterCalibration: YaesuCATProtocol.newcatSMeterCalibration).withMeters(.ftx1)
             )
         }
     )
@@ -77,7 +77,7 @@ extension RadioDefinition.Yaesu {
             YaesuCATProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft710,
-                quirks: .ft710.withLevelScales(squelchMax: 100, sMeterCalibration: YaesuCATProtocol.newcatSMeterCalibration).withFunctionForms(tuneCommand: "AC003", cwMessageStyle: .newcat(storedMessages: 5, playsSlotsDirectly: true)).withMeters(.ft710)
+                quirks: .ft710.withReceiveVFOSelection().withLevelScales(squelchMax: 100, sMeterCalibration: YaesuCATProtocol.newcatSMeterCalibration).withFunctionForms(tuneCommand: "AC003", cwMessageStyle: .newcat(storedMessages: 5, playsSlotsDirectly: true)).withMeters(.ft710)
             )
         }
     )
@@ -128,7 +128,7 @@ extension RadioDefinition.Yaesu {
             YaesuCATProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ftdx101D,
-                quirks: .ftdx101Family.withLevelScales(squelchMax: 100, sMeterCalibration: YaesuCATProtocol.ftdx101SMeterCalibration).withFunctionForms(lockCodes: ("7", "4")).withMeters(.ftdx101D)
+                quirks: .ftdx101Family.withReceiveVFOSelection().withLevelScales(squelchMax: 100, sMeterCalibration: YaesuCATProtocol.ftdx101SMeterCalibration).withFunctionForms(lockCodes: ("7", "4")).withMeters(.ftdx101D)
             )
         }
     )
@@ -144,7 +144,7 @@ extension RadioDefinition.Yaesu {
             YaesuCATProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ftdx101MP,
-                quirks: .ftdx101Family.withLevelScales(squelchMax: 100, sMeterCalibration: YaesuCATProtocol.ftdx101SMeterCalibration).withFunctionForms(lockCodes: ("7", "4")).withMeters(.ftdx101MP)
+                quirks: .ftdx101Family.withReceiveVFOSelection().withLevelScales(squelchMax: 100, sMeterCalibration: YaesuCATProtocol.ftdx101SMeterCalibration).withFunctionForms(lockCodes: ("7", "4")).withMeters(.ftdx101MP)
             )
         }
     )
@@ -251,7 +251,7 @@ extension RadioDefinition.Yaesu {
             YaesuCATProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ftdx3000,
-                quirks: .ft2000Family.withFunctionForms(lockCodes: ("7", "4")).withMeters(.ftdx3000, tunerSWROnRM2: true)
+                quirks: .ft2000Family.withReceiveVFOSelection().withFunctionForms(lockCodes: ("7", "4")).withMeters(.ftdx3000, tunerSWROnRM2: true)
             )
         }
     )
@@ -283,7 +283,7 @@ extension RadioDefinition.Yaesu {
             YaesuCATProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft950,
-                quirks: .newcatNoST.withLevelScales(sMeterCalibration: YaesuCATProtocol.newcatSMeterCalibration).withFunctionForms(compressorHasReceiverDigit: false, cwPitch: (300, 50)).withMeters(.ft950)
+                quirks: .newcatNoST.withReceiveVFOSelection().withLevelScales(sMeterCalibration: YaesuCATProtocol.newcatSMeterCalibration).withFunctionForms(compressorHasReceiverDigit: false, cwPitch: (300, 50)).withMeters(.ft950)
             )
         }
     )
@@ -301,7 +301,7 @@ extension RadioDefinition.Yaesu {
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ftdx5000,
                 // FTDX-5000 has RIG_TARGETABLE_MODE per Hamlib
                 // `rigs/yaesu/ft5000.c`.
-                quirks: .newcatNoST.withTargetableMode().withFunctionForms(compressorHasReceiverDigit: false, lockCodes: ("7", "4")).withMeters(.ftdx5000, tunerSWROnRM2: true)
+                quirks: .newcatNoST.withReceiveVFOSelection().withTargetableMode().withFunctionForms(compressorHasReceiverDigit: false, lockCodes: ("7", "4")).withMeters(.ftdx5000, tunerSWROnRM2: true)
             )
         }
     )
@@ -317,7 +317,7 @@ extension RadioDefinition.Yaesu {
             YaesuCATProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ftdx1200,
-                quirks: .newcatNoST.withFunctionForms(lockCodes: ("7", "4")).withMeters(.ftdx1200)
+                quirks: .newcatNoST.withReceiveVFOSelection().withFunctionForms(lockCodes: ("7", "4")).withMeters(.ftdx1200)
             )
         }
     )
@@ -358,7 +358,7 @@ extension RadioDefinition.Yaesu {
                 // commands with `AI;` instead of `ID;` (newcat.c:10926).
                 // Its FT is FT0 / FT1: it isn't in Hamlib's FT2 / FT3
                 // list (newcat.c:8301-8307).
-                quirks: .newcatNoST.withTargetableMode().withFT23VFOSelection(false).withVerifyCommand("AI").withLevelScales(attenuatorSteps: [], sMeterCalibration: YaesuCATProtocol.newcatSMeterCalibration).withFunctionForms(compressorHasReceiverDigit: false, cwPitch: (300, 50)).withMeters(.ftdx9000, twoDigitNumbers: true)
+                quirks: .newcatNoST.withReceiveVFOSelection().withTargetableMode().withFT23VFOSelection(false).withVerifyCommand("AI").withLevelScales(attenuatorSteps: [], sMeterCalibration: YaesuCATProtocol.newcatSMeterCalibration).withFunctionForms(compressorHasReceiverDigit: false, cwPitch: (300, 50)).withMeters(.ftdx9000, twoDigitNumbers: true)
             )
         }
     )

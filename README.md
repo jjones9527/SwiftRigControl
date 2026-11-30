@@ -7,6 +7,16 @@ A native Swift library for controlling amateur radio transceivers on macOS.
 
 **Current release:** v1.4.1
 
+Ongoing development targets parity across the full catalog and newly released
+CAT-capable radios. See the [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md)
+for remaining work, verification requirements and new-radio intake. This is
+an implementation goal; individual model capabilities and hardware verification
+status still apply.
+
+Unreleased work includes transaction protection for Yaesu newcat, the
+shared Icom/Xiegu CI-V engine, Kenwood desktop/handheld/mobile adapters and
+ElecraftProtocol; remaining adapters are tracked in that plan.
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

@@ -24,9 +24,25 @@ import Foundation
 extension IcomCIVProtocol {
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
+        if radioModel == .ic7610 {
+            let side: UInt8 = (vfo == .b || vfo == .sub) ? 1 : 0
+            let frame = CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode],
+                                 data: [side, try modeToIcomCode(mode), isDataMode(mode) ? 1 : 0, modeFilter(for: mode)])
+            try await sendFrame(frame)
+            guard try await receiveFrame().isAck else {
+                throw RigError.commandFailed("Radio rejected mode \(mode)")
+            }
+            return
+        }
         // Select the appropriate VFO first (if radio requires AND supports it)
         if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFO(vfo)
+            try await selectVFOInTransaction(vfo)
         }
 
         let modeCode = try modeToIcomCode(mode)
@@ -57,9 +73,24 @@ extension IcomCIVProtocol {
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
+        if radioModel == .ic7610 {
+            let side: UInt8 = (vfo == .b || vfo == .sub) ? 1 : 0
+            try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode], data: [side]))
+            let response = try await receiveFrame()
+            guard response.command == [CIVFrame.Command.targetableMode], response.data.count == 4,
+                  response.data[0] == side, response.data[2] <= 3,
+                  (1...3).contains(response.data[3]) else { throw RigError.invalidResponse }
+            return try icomCodeToMode(response.data[1], filter: response.data[3], isData: response.data[2] != 0)
+        }
         // Select the appropriate VFO first (if radio requires AND supports it)
         if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFO(vfo)
+            try await selectVFOInTransaction(vfo)
         }
 
         if usesSelectedVFOModeCommandNow {

@@ -27,6 +27,12 @@ import Foundation
 extension IcomCIVProtocol {
 
     public func startScan(_ kind: ScanKind) async throws {
+        try await withCATTransaction {
+            try await startScanInTransaction(kind)
+        }
+    }
+
+    func startScanInTransaction(_ kind: ScanKind) async throws {
         try requireScanSupported(kind)
 
         // S_SCAN_START (0x01) handles VFO, MEM and PRIO — the radio
@@ -58,6 +64,12 @@ extension IcomCIVProtocol {
     }
 
     public func stopScan() async throws {
+        try await withCATTransaction {
+            try await stopScanInTransaction()
+        }
+    }
+
+    func stopScanInTransaction() async throws {
         guard scanIsSupportedAtAll else {
             throw RigError.unsupportedOperation("Scanning not supported by this radio")
         }

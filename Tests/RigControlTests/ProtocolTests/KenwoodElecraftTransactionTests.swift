@@ -1,0 +1,313 @@
+import Foundation
+import Testing
+@testable import RigControl
+
+@Suite struct KenwoodElecraftTransactionTests {
+    @Test(arguments: ["MD2;", "MDx;"])
+    func kenwoodRestoresReceiverBeforeQueuedRead(modeReply: String) async throws {
+        var status = Array(repeating: Character("0"), count: 37)
+        status[0] = "I"
+        status[1] = "F"
+        let transport = PausedTextCATTransport(pauseOn: String(status) + ";", replies: [
+            "IF;": [[String(status) + ";"]], "MD;": [[modeReply]]
+        ])
+        let radio = try #require(RadioDefinition.Kenwood.ts590SG.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.getSplitMode() },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if modeReply == "MD2;" {
+            #expect(try results.0.get() == .usb)
+        } else {
+            #expect(throws: RigError.self) { try results.0.get() }
+        }
+        #expect(try results.1.get() == 14_074_000)
+        let modeCommands = modeReply == "MD2;" ? ["MD;", "DA;"] : ["MD;"]
+        #expect(await transport.writes == ["IF;", "FR1;", "ID;"] + modeCommands + ["FR0;", "ID;", "FA;"])
+    }
+
+    @Test func kenwoodBandReadAndAntennaWriteAreOneTransaction() async throws {
+        let transport = PausedTextCATTransport(pauseOn: "CB1;", replies: ["CB;": [["CB1;"]]])
+        let radio = try #require(RadioDefinition.Kenwood.ts990S.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.selectAntenna(3) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        try results.0.get()
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == ["CB;", "AN01399;", "ID;", "FA;"])
+    }
+
+    @Test(arguments: ["RM20035;", "RM200xx;"])
+    func kenwoodMeterDrainsThroughIDBeforeQueuedRead(selected: String) async throws {
+        let transport = PausedTextCATTransport(pauseOn: selected, replies: [
+            "RM;": [[selected, "RM30010;"]]
+        ])
+        let radio = try #require(RadioDefinition.Kenwood.ts890S.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.getSWR() },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if selected == "RM20035;" {
+            #expect(try results.0.get().raw == 35)
+        } else {
+            #expect(throws: RigError.self) { try results.0.get() }
+        }
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == ["RM21;", "ID;", "RM;", "ID;", "FA;"])
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
+    @Test func elecraftDataModeWritesStayTogether() async throws {
+        let (radio, transport) = try await makeElecraft(pauseOn: "ID019;")
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.setMode(.dataUSB, vfo: .b) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        try results.0.get()
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == ["MD$6;", "ID;", "DT$0;", "ID;", "FA;"])
+    }
+
+    @Test func elecraftDataModeReadKeepsSubmodeReply() async throws {
+        let (radio, transport) = try await makeElecraft(pauseOn: "MD$6;", replies: [
+            "MD$;": [["MD$6;"]], "DT$;": [["DT$0;"]]
+        ])
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.getMode(vfo: .b) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        #expect(try results.0.get() == .dataUSB)
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == ["MD$;", "DT$;", "FA;"])
+    }
+
+    @Test(arguments: ["FT1;", "FT0;"])
+    func k4SplitSetupFinishesVerificationBeforeQueuedRead(splitReply: String) async throws {
+        let (radio, transport) = try await makeElecraft(pauseOn: "ID019;", replies: [
+            "MD$;": [["MD$2;"], ["MD$6;"]],
+            "DT$;": [["DT$0;"]], "FT;": [[splitReply]]
+        ])
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.setK4SplitFrequencyMode(14_075_000, mode: .dataUSB) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if splitReply == "FT1;" {
+            try results.0.get()
+        } else {
+            #expect(throws: RigError.self) { try results.0.get() }
+        }
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == [
+            "FB00014075000;", "ID;", "MD$;", "MD$6;", "ID;", "DT$0;", "ID;",
+            "MD$;", "DT$;", "FR0;", "ID;", "FT1;", "ID;", "FT;", "FA;"
+        ])
+    }
+
+    @Test(arguments: [false, true])
+    func rejectedSetDrainsVerificationBeforeQueuedRead(elecraft: Bool) async throws {
+        let transport = PausedTextCATTransport(pauseOn: "?;", replies: [
+            "ID;": [["?;", "ID019;"]]
+        ])
+        let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
+        let radio = definition.createProtocol(transport: transport)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: transactionGate(radio),
+            first: { try await radio.setMode(.dataUSB, vfo: .a) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        #expect(throws: RigError.self) { try results.0.get() }
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == [elecraft ? "MD6;" : "MD2;", "ID;", "FA;"])
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
+    @Test(arguments: [false, true])
+    func elecraftPowerReadRetainsStatusAndRangeQueries(kx: Bool) async throws {
+        let transport = PausedTextCATTransport(pauseOn: kx ? "TQ1;" : "TM0;", replies: [
+            "TQ;": [["TQ1;"]], "TM;": [["TM0;"]],
+            "BG;": [[kx ? "BG22;" : "BG10T;"]],
+            "OM;": [["OM" + String(repeating: " ", count: 13) + ";"]],
+            "PO;": [["PO050;"]], "PC;": [["PC1001;"]]
+        ])
+        let definition: RadioDefinition = kx ? .Elecraft.kx3 : .Elecraft.k3
+        let radio = try #require(definition.createProtocol(transport: transport) as? ElecraftProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.getRFPowerOut() },
+            second: { try await radio.getFrequency(vfo: .a) })
+        #expect(try results.0.get().physicalValue == (kx ? 5 : 100))
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == (kx ? ["TQ;", "BG;", "OM;", "PO;", "FA;"] : ["TM;", "BG;", "PC;", "FA;"]))
+    }
+
+    @Test(arguments: [false, true])
+    func cancelledQueuedCallDoesNotWrite(elecraft: Bool) async throws {
+        let transport = PausedTextCATTransport(pauseOn: "FA00014074000;")
+        let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
+        let radio = definition.createProtocol(transport: transport)
+        try await radio.connect()
+        await transport.resetWrites()
+        let gate = try await transactionGate(radio)
+        let first = Task { try await radio.getFrequency(vfo: .a) }
+        let paused = await transport.waitForPausedRead()
+        let cancelled = Task { try await radio.getFrequency(vfo: .b) }
+        let queued = await waitForQueue(gate)
+        cancelled.cancel()
+        await transport.resumeRead()
+        #expect(paused && queued)
+        #expect(try await first.value == 14_074_000)
+        await #expect(throws: CancellationError.self) { _ = try await cancelled.value }
+        #expect(await transport.writes == ["FA;"])
+        #expect(try await radio.getFrequency(vfo: .a) == 14_074_000)
+    }
+
+    @Test(arguments: [false, true])
+    func readFailureReleasesGate(elecraft: Bool) async throws {
+        let transport = PausedTextCATTransport(pauseOn: "FAIL;", replies: ["FA;": [["FAIL;"], ["FA00014074000;"]]])
+        let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
+        let radio = definition.createProtocol(transport: transport)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: transactionGate(radio),
+            first: { try await radio.getFrequency(vfo: .a) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        #expect(throws: RigError.self) { try results.0.get() }
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == ["FA;", "FA;"])
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func lifecycleWaitsForPendingReply(elecraft: Bool, reconnect: Bool) async throws {
+        let transport = PausedTextCATTransport(pauseOn: "FA00014074000;")
+        let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
+        let radio = definition.createProtocol(transport: transport)
+        try await radio.connect()
+        await transport.resetWrites()
+        let gate = try await transactionGate(radio)
+        let first = Task { try await radio.getFrequency(vfo: .a) }
+        let paused = await transport.waitForPausedRead()
+        let lifecycle = Task {
+            if reconnect { try await radio.connect() } else { await radio.disconnect() }
+        }
+        let queued = await waitForQueue(gate)
+        let eventsWhilePaused = await transport.lifecycle
+        await transport.resumeRead()
+        #expect(try await first.value == 14_074_000)
+        try await lifecycle.value
+        #expect(paused && queued)
+        #expect(eventsWhilePaused == ["open", "flush"])
+        #expect(await transport.lifecycle == (reconnect ? ["open", "flush", "open", "flush"] : ["open", "flush", "close"]))
+    }
+
+    private func transactionGate(_ radio: any CATProtocol) async throws -> CATTransactionGate {
+        if let radio = radio as? KenwoodProtocol { return await radio.transactionGate }
+        return await (try #require(radio as? ElecraftProtocol)).transactionGate
+    }
+
+    private func makeElecraft(pauseOn: String, replies: [String: [[String]]] = [:]) async throws
+        -> (ElecraftProtocol, PausedTextCATTransport) {
+        let transport = PausedTextCATTransport(pauseOn: pauseOn, replies: replies)
+        let radio = try #require(RadioDefinition.Elecraft.k4.createProtocol(transport: transport) as? ElecraftProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        return (radio, transport)
+    }
+
+    private func race<A: Sendable, B: Sendable>(
+        _ transport: PausedTextCATTransport, gate: CATTransactionGate,
+        first: @escaping @Sendable () async throws -> A,
+        second: @escaping @Sendable () async throws -> B
+    ) async throws -> (Result<A, Error>, Result<B, Error>) {
+        let firstTask = Task {
+            do { return Result<A, Error>.success(try await first()) }
+            catch { return Result<A, Error>.failure(error) }
+        }
+        let paused = await transport.waitForPausedRead()
+        let writesBeforeQueue = await transport.writes
+        let secondTask = Task {
+            do { return Result<B, Error>.success(try await second()) }
+            catch { return Result<B, Error>.failure(error) }
+        }
+        let queued = await waitForQueue(gate)
+        let writesWhilePaused = await transport.writes
+        await transport.resumeRead()
+        let result = await (firstTask.value, secondTask.value)
+        #expect(paused && queued)
+        #expect(writesWhilePaused == writesBeforeQueue)
+        return result
+    }
+
+    private func waitForQueue(_ gate: CATTransactionGate) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while ContinuousClock.now < deadline {
+            if await gate.waitingCount > 0 { return true }
+            await Task.yield()
+        }
+        return false
+    }
+}
+
+/// Queues replies at write time, including multi-frame RM and ID boundaries.
+private actor PausedTextCATTransport: SerialTransport {
+    var isOpen = false
+    var writes: [String] = []
+    var lifecycle: [String] = []
+    var pendingReplyCount: Int { pendingReplies.count }
+    private let pauseOn: String
+    private var scriptedReplies: [String: [[String]]]
+    private var pendingReplies: [String] = []
+    private var paused: CheckedContinuation<Void, Never>?
+    private var didPause = false
+
+    init(pauseOn: String, replies: [String: [[String]]] = [:]) {
+        self.pauseOn = pauseOn
+        self.scriptedReplies = replies
+    }
+    func open() { isOpen = true; lifecycle.append("open") }
+    func close() { isOpen = false; lifecycle.append("close") }
+    func flush() { pendingReplies.removeAll(); lifecycle.append("flush") }
+    func setDTR(_ enabled: Bool) {}
+    func setRTS(_ enabled: Bool) {}
+    func resetWrites() { writes.removeAll() }
+    func write(_ data: Data) throws {
+        guard isOpen else { throw RigError.notConnected }
+        let command = String(decoding: data, as: UTF8.self)
+        writes.append(command)
+        if var batches = scriptedReplies[command], let batch = batches.first {
+            pendingReplies += batch
+            if batches.count > 1 { batches.removeFirst(); scriptedReplies[command] = batches }
+        } else {
+            switch command {
+            case "ID;": pendingReplies.append("ID019;")
+            case "FA;": pendingReplies.append("FA00014074000;")
+            case "DA;": pendingReplies.append("DA0;")
+            default: break // Set commands do not echo.
+            }
+        }
+    }
+    func read(timeout: TimeInterval) async throws -> Data {
+        try await readUntil(terminator: 0x3B, timeout: timeout)
+    }
+    func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
+        guard !pendingReplies.isEmpty else { throw RigError.timeout }
+        let response = pendingReplies.removeFirst()
+        if response == pauseOn, !didPause {
+            didPause = true
+            await withCheckedContinuation { paused = $0 }
+        }
+        guard isOpen else { throw RigError.notConnected }
+        if response == "FAIL;" { throw RigError.timeout }
+        return Data(response.utf8)
+    }
+    func waitForPausedRead() async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while ContinuousClock.now < deadline {
+            if paused != nil { return true }
+            await Task.yield()
+        }
+        return false
+    }
+    func resumeRead() { paused?.resume(); paused = nil }
+}

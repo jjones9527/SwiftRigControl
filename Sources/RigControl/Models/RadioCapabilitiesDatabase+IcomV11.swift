@@ -403,7 +403,9 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        // 2 antenna ports per Hamlib icr30.c:122 (.ant_count = 2).
+        // Two CI-V selections, not two ports: the second enables the
+        // internal bar antenna on AM broadcast frequencies, or the
+        // earphone antenna alongside the external antenna elsewhere.
         antennaCount: 2,
         // Hamlib icr30.c:43 — FROM_VFO/TO_VFO/MCL.
         supportedVFOOperations: [.vfoToMemory, .memoryToVFO, .memoryClear],

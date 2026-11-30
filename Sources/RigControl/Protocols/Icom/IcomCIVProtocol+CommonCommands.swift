@@ -57,6 +57,12 @@ extension IcomCIVProtocol {
     ///
     /// - Important: Ensure a memory channel is selected first using `selectMemoryChannel(_:)`
     public func writeToMemory() async throws {
+        try await withCATTransaction {
+            try await writeToMemoryInTransaction()
+        }
+    }
+
+    func writeToMemoryInTransaction() async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [CIVFrame.Command.memoryWrite],
@@ -80,6 +86,12 @@ extension IcomCIVProtocol {
     ///
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func memoryToVFO() async throws {
+        try await withCATTransaction {
+            try await memoryToVFOInTransaction()
+        }
+    }
+
+    func memoryToVFOInTransaction() async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [CIVFrame.Command.memoryToVFO],
@@ -104,6 +116,12 @@ extension IcomCIVProtocol {
     ///
     /// - Warning: This operation cannot be undone
     public func clearMemory() async throws {
+        try await withCATTransaction {
+            try await clearMemoryInTransaction()
+        }
+    }
+
+    func clearMemoryInTransaction() async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [CIVFrame.Command.memoryClear],
@@ -128,6 +146,12 @@ extension IcomCIVProtocol {
     ///
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setSimplexOperation() async throws {
+        try await withCATTransaction {
+            try await setSimplexOperationInTransaction()
+        }
+    }
+
+    func setSimplexOperationInTransaction() async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [CIVFrame.Command.split],
@@ -151,6 +175,12 @@ extension IcomCIVProtocol {
     ///
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setDupMinusOperation() async throws {
+        try await withCATTransaction {
+            try await setDupMinusOperationInTransaction()
+        }
+    }
+
+    func setDupMinusOperationInTransaction() async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [CIVFrame.Command.split],
@@ -174,6 +204,12 @@ extension IcomCIVProtocol {
     ///
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setDupPlusOperation() async throws {
+        try await withCATTransaction {
+            try await setDupPlusOperationInTransaction()
+        }
+    }
+
+    func setDupPlusOperationInTransaction() async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [CIVFrame.Command.split],
@@ -202,6 +238,12 @@ extension IcomCIVProtocol {
     ///                   0x10=100kHz, 0x11=1MHz)
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setTuningStep(_ step: UInt8) async throws {
+        try await withCATTransaction {
+            try await setTuningStepInTransaction(step)
+        }
+    }
+
+    func setTuningStepInTransaction(_ step: UInt8) async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [CIVFrame.Command.tuningStep],
@@ -223,6 +265,12 @@ extension IcomCIVProtocol {
     /// - Returns: Step code (see `setTuningStep(_:)` for values)
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getTuningStep() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getTuningStepInTransaction()
+        }
+    }
+
+    func getTuningStepInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [CIVFrame.Command.tuningStep],

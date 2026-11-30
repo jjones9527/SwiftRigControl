@@ -60,6 +60,19 @@ import Testing
         #expect(reading.watts == 0)
     }
 
+    @Test func rigctldRejectsSplitModeWithoutChangingCurrentVFO() async throws {
+        let rig = try RigController(radio: .QRPLabs.qmx, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
+        let get = await handler.handle(.getSplitMode)
+        #expect(set.returnCode == .notSupported)
+        #expect(get.returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
     @Test func definitionBuildsDedicatedAdapter() {
         let proto = RadioDefinition.QRPLabs.qmx.createProtocol(transport: MockTransport())
         #expect(proto is QRPLabsQMXProtocol)

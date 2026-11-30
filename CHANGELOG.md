@@ -21,7 +21,124 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Kenwood TH-D72/TH-D74-family, TH-F6A/TH-F7E and TM-D710/TM-V71
+  protocol actors now serialize complete CAT operations and connection
+  lifecycle calls. Packed-record edits retain frequency, mode and unrelated
+  settings across competing calls; PTT/split band selection and busy-status
+  reply draining retain ownership. Nine concurrency tests cover 28 scenarios,
+  including malformed/wrong-band replies, read errors, queued cancellation,
+  reconnect and disconnect. Full suite: 1,403 tests in 102 suites passing;
+  hardware suites skipped without configured serial ports.
+
+- KenwoodProtocol and ElecraftProtocol now serialize all public command
+  operations and connection lifecycle calls across serial awaits. Compound
+  operations retain ownership through receive-VFO restoration, DATA submode
+  writes, antenna band selection, meter reply draining and K4 split setup.
+  Added 11 concurrency tests, including parameterized error, cancellation
+  and lifecycle cases. Full suite: 1,394 tests in 101 suites passing;
+  hardware suites skipped without configured serial ports. Separate
+  handheld/mobile and other protocol adapters remain pending.
+
+- Icom/Xiegu CI-V command calls now serialize complete transactions across
+  serial awaits, including VFO selection, mode/DATA flag sequences, nested
+  filter controls, model-specific helpers and antenna option bridge calls.
+  Queued cancelled commands do not write; errors release the gate, and
+  reconnect/disconnect wait for pending replies. Twelve concurrency tests
+  added; full suite reports 1,383 tests in 100 suites passing, with hardware
+  suites skipped without configured serial ports.
+
+- Yaesu newcat command entry points and lifecycle operations share an async
+  CAT transaction gate, including the FTX-1 dynamic-power bridge paths.
+  Ordinary reads and writes wait for compound operations and VFO restoration.
+  Regression tests cover concurrent commands, queued cancellation, malformed
+  replies, receive-VFO restoration and disconnect. Full Swift test run reports
+  1,371 tests in 99 suites passing; hardware suites remain skipped without
+  configured serial ports. Other protocol families remain pending.
+
+- Catalog-wide parity execution plan covering existing models and new
+  CAT-capable releases. The Hamlib watch now detects new source files across
+  all vendor directories and model registrations inside existing files;
+  offline detection fixtures run before the weekly upstream scan.
+
+- Icom AGC regression coverage now locks the eight models without a
+  cross-checked Hamlib `agc_levels` table to unsupported, no-write behavior
+  until their CI-V manuals provide verified wire mappings.
+
+- Yaesu rigctld split-VFO readback now reports the model's actual transmit
+  VFO from `FT` or `ST`, including the selected receive VFO where Hamlib's
+  `VS` command is supported. Mock-tested across FT-991A and FT-710 paths.
+
+- Elecraft K3/K3S and K4 transmit-antenna selection and readback using
+  their `AN` command. The K4's second and third antennas require the
+  optional KAT4; hardware confirmation remains pending.
+
+- IC-7610 antenna selection, readback and rigctld RX antenna option use
+  the CI-V `12` format. The current RX option is preserved when no option
+  is requested. Mock-tested; hardware confirmation remains pending.
+
+- TS-480SAT/HX antenna selection and readback using their short `AN` command;
+  hardware confirmation remains pending.
+
+- TS-590S/SG, TS-890S and TS-990S antenna selection and readback via
+  `AN`, preserving receive antenna, drive and external-receiver settings
+  as applicable. TS-990S selection targets the operating main/sub band.
+  Hardware verification remains pending.
+
 ### Fixed
+
+- IC-7610 mode operations address main/sub directly with CI-V `26`,
+  avoiding receiver-selection changes during split-mode reads and writes.
+  Malformed and wrong-receiver replies are rejected; a NAK does not fall
+  back to a receiver-switching command. Other Icom/Xiegu split-mode
+  requests return not supported until receiver selection can be restored.
+  Mock-tested; hardware feedback pending.
+
+- QMX rigctld split-mode requests now reject instead of changing or
+  reading the selected VFO. TH-D72 and TM-family `FO` requests reject
+  replies for a different VFO before a write-back; TH-D74/D75 mode reads
+  validate the response command as well as its band.
+
+- TS-890S mode changes validate the complete `SF` frequency/mode reply
+  before rewriting it, rejecting wrong VFOs and malformed records. The
+  corrected mock fixtures use the record length in Kenwood's reference.
+- rigctld split-mode commands reject K2 and KX2/KX3 requests whose mode
+  readback cannot target VFO B. K3/K3S/K4 direct targeting remains enabled;
+  Elecraft mode replies now reject trailing or malformed data.
+
+- Yaesu newcat mode readback validates the requested VFO qualifier and
+  response length; a VFO-A reply can no longer be reported as split VFO-B
+  mode. The `.sub` alias now targets VFO B on directly targetable models.
+
+- rigctld serializes complete requests across handlers sharing a controller,
+  preventing their CAT transactions from interleaving while an actor is
+  suspended, including across server instances. Direct library calls are
+  outside this queue.
+
+- rigctld now applies and reports the IC-7600 RX antenna option, rejects
+  unsupported nonzero options on other radios and rejects malformed option
+  text. Other radios still report default antenna-option fields.
+
+- IC-7100 antenna connectors are band-specific and no longer advertised as
+  selectable. Icom antenna readback now decodes the response data correctly;
+  IC-7600 antenna selection preserves the required RX antenna option. These
+  changes are mock-tested; hardware validation remains pending.
+
+- The original IC-706 no longer advertises or sends CI-V preamp control;
+  its instruction manual does not list that command. The IC-706MKIIG
+  retains its documented preamp support. Hardware verification is pending.
+
+- Xiegu G90 NR controls and compressor level operations now reject unsupported
+  commands before sending them; undocumented level reads can return fixed
+  values. Microphone gain remains available because the G90 manual lists
+  its CI-V read and write commands. Hardware confirmation remains pending.
+
+- rigctld split-mode set/read now returns not supported for Kenwood
+  current-VFO mode commands and non-targetable Yaesu newcat radios,
+  instead of silently setting or reporting the selected receive VFO.
+  This is an interim limitation until model-specific receive-VFO switching
+  and restoration are implemented. Directly targetable modes remain available.
 
 - K4 VOX toggles now include the mode group returned by VX (CW/direct
   data, voice, or AF data), following Elecraft's VXmn format. Strict

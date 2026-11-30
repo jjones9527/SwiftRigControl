@@ -15,6 +15,12 @@ extension IcomCIVProtocol {
     /// - Parameter enabled: True to enable, false to disable
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setNoiseBlanker(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setNoiseBlankerInTransaction(enabled)
+        }
+    }
+
+    func setNoiseBlankerInTransaction(_ enabled: Bool) async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x22],
@@ -62,6 +68,13 @@ extension IcomCIVProtocol {
     ///
     /// - Note: NR strength can be adjusted using `setNRLevel(_:)`
     public func setNoiseReduction(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setNoiseReductionInTransaction(enabled)
+        }
+    }
+
+    func setNoiseReductionInTransaction(_ enabled: Bool) async throws {
+        try requireG90LevelSupport("noise reduction")
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x40],
@@ -83,6 +96,7 @@ extension IcomCIVProtocol {
     /// - Returns: True if enabled, false if disabled
     /// - Throws: `RigError.invalidResponse` if response is malformed
     internal func getNoiseReductionState() async throws -> Bool {
+        try requireG90LevelSupport("noise reduction")
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x40],
@@ -107,6 +121,12 @@ extension IcomCIVProtocol {
     /// - Parameter enabled: True to enable, false to disable
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setAutoNotch(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setAutoNotchInTransaction(enabled)
+        }
+    }
+
+    func setAutoNotchInTransaction(_ enabled: Bool) async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x41],
@@ -128,6 +148,12 @@ extension IcomCIVProtocol {
     /// - Returns: True if enabled, false if disabled
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getAutoNotch() async throws -> Bool {
+        try await withCATTransaction {
+            try await getAutoNotchInTransaction()
+        }
+    }
+
+    func getAutoNotchInTransaction() async throws -> Bool {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x41],
@@ -152,6 +178,12 @@ extension IcomCIVProtocol {
     /// - Parameter enabled: True to enable, false to disable
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setRepeaterTone(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setRepeaterToneInTransaction(enabled)
+        }
+    }
+
+    func setRepeaterToneInTransaction(_ enabled: Bool) async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x42],
@@ -173,6 +205,12 @@ extension IcomCIVProtocol {
     /// - Returns: True if enabled, false if disabled
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getRepeaterTone() async throws -> Bool {
+        try await withCATTransaction {
+            try await getRepeaterToneInTransaction()
+        }
+    }
+
+    func getRepeaterToneInTransaction() async throws -> Bool {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x42],
@@ -197,6 +235,12 @@ extension IcomCIVProtocol {
     /// - Parameter enabled: True to enable, false to disable
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setToneSquelch(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setToneSquelchInTransaction(enabled)
+        }
+    }
+
+    func setToneSquelchInTransaction(_ enabled: Bool) async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x43],
@@ -218,6 +262,12 @@ extension IcomCIVProtocol {
     /// - Returns: True if enabled, false if disabled
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getToneSquelch() async throws -> Bool {
+        try await withCATTransaction {
+            try await getToneSquelchInTransaction()
+        }
+    }
+
+    func getToneSquelchInTransaction() async throws -> Bool {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x43],
@@ -242,6 +292,12 @@ extension IcomCIVProtocol {
     /// - Parameter enabled: True to enable, false to disable
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setSpeechCompressor(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSpeechCompressorInTransaction(enabled)
+        }
+    }
+
+    func setSpeechCompressorInTransaction(_ enabled: Bool) async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x44],
@@ -263,6 +319,12 @@ extension IcomCIVProtocol {
     /// - Returns: True if enabled, false if disabled
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getSpeechCompressor() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSpeechCompressorInTransaction()
+        }
+    }
+
+    func getSpeechCompressorInTransaction() async throws -> Bool {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x44],
@@ -287,6 +349,12 @@ extension IcomCIVProtocol {
     /// - Parameter enabled: True to enable, false to disable
     /// - Throws: `RigError.commandFailed` if radio rejects the operation
     public func setVOX(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setVOXInTransaction(enabled)
+        }
+    }
+
+    func setVOXInTransaction(_ enabled: Bool) async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x46],
@@ -308,6 +376,12 @@ extension IcomCIVProtocol {
     /// - Returns: True if enabled, false if disabled
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getVOX() async throws -> Bool {
+        try await withCATTransaction {
+            try await getVOXInTransaction()
+        }
+    }
+
+    func getVOXInTransaction() async throws -> Bool {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x16, 0x46],
@@ -336,6 +410,12 @@ extension IcomCIVProtocol {
     ///
     /// - Note: Useful for auto-detection of connected radio model
     public func readTransceiverID() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await readTransceiverIDInTransaction()
+        }
+    }
+
+    func readTransceiverIDInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x19, 0x00],

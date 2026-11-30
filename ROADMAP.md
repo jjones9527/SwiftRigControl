@@ -1651,10 +1651,7 @@ jjones9527/SwiftRigControl#46–#51.
         IC-R75 0-240 scale.
   - [x] IC-7610 `L PREAMP 20` fails; Hamlib sends `16 02 02`.
         (Fixed: `preampLevels` `[12, 20]`.)
-  - [ ] G90 functions and levels against `xiegu.c` `G90_LEVELS` /
-        functions (no NR, MICGAIN, COMP level; has TUNER `1C 01`, COMP
-        func). Additions done by the capability sync; the levels we
-        claim beyond Hamlib remain.
+  - [ ] G90 functions and levels: the [G90 manual CI-V table](https://radioddity.s3.amazonaws.com/Xiegu_G90_User_Manual_V4.34_20241023.pdf) lists MICGAIN `14 0B` read/write despite its absence from Hamlib's `G90_LEVELS`; retain it pending hardware feedback. NR and compressor levels are not listed and are rejected before sending. Continue auditing other claims and firmware variants.
 - [x] KX2 / KX3 power in the extended `PCnnnx` form (0.1 W steps up to
       15 W, `k3.c:2023-2027`). Hamlib sends it because its open turns on
       K22 (`elecraft.c:190-197`); we don't, so `PCnnn` whole watts is
@@ -1687,10 +1684,14 @@ jjones9527/SwiftRigControl#46–#51.
       the IC-706 PREAMP no longer show up as over-claims.
 - [ ] Hardware: IC-7100 RIT / XIT / `scope` and IC-9700 XIT. Hamlib
       doesn't list them; kept because the radios are hardware-verified.
-- [ ] Per-radio level gating (`RigCapabilities.supportedLevels`): Icom
-      levels and preamp are not gated per radio, so the G90's NR /
-      MICGAIN / COMP level and the IC-706 PREAMP (Hamlib
-      `has_set_level = RIG_LEVEL_NONE`) reach the wire and fail there.
+- [ ] Per-radio level gating (`RigCapabilities.supportedLevels`): G90 NR
+      and compressor level are now rejected before sending; MICGAIN is
+      documented by the G90 manual and remains enabled. Audit remaining
+      Icom level and preamp claims against the exact model's manual and
+      firmware; do not assume an absent Hamlib capability is conclusive.
+      Original IC-706 preamp CAT now rejects before writing: its [manual](https://www.radiomanual.info/schemi/ICOM_HF/IC-706_user.pdf)
+      lists no `16 02` command. The [IC-706MKIIG manual](https://ftp.nagano.cz/doc/rig/icom/ic706/ic706mkiig_manual.pdf)
+      lists it, so that model retains support. Hardware feedback pending.
 - [x] Same sync for Yaesu newcat, Kenwood and Elecraft, byte-checked on
       the Hamlib simulators: functions / VFO ops / preamp lists, new CW
       keyer and CW text on all three, Yaesu TX meters; wrong-byte fixes
@@ -1744,19 +1745,57 @@ jjones9527/SwiftRigControl#46–#51.
       scan `0E 23`, IC-7760 caps / AGC / VOX delay, Elecraft VFO B mode
       (`MD$` / `DT$`), Icom VOX delay was VOX gain. Watch workflow keeps
       its watermark in the digest issue (main is protected).
-- [ ] Split mode (`X`) on radios whose `setMode` can't address VFO B
-      (Kenwood `MD`, non-targetable Yaesu): Hamlib's frontend switches
-      VFO around the mode set; we set the current VFO.
+- [ ] Split mode (`X` / `x`) on radios whose mode command cannot address
+      VFO B (Kenwood `MD`, non-targetable Yaesu): both set and read
+      currently operate on the selected VFO. A temporary switch must query
+      and restore the actual receive VFO, including after failures; it
+      must not use Yaesu `selectVFO`, which sends `FT` and controls the TX
+      VFO. Hamlib newcat uses `VS` for receive VFO selection, subject to
+      model command support and memory-mode handling. Kenwood selection
+      varies by model: Hamlib uses `IF` status for some and `CB` for the
+      TS-990 main/sub path, with special handling during split transmit.
+      Audit each model before enabling a switch; reject unsupported cases
+      instead of silently changing the wrong VFO. Test restoration, malformed
+      selection responses, split state and concurrent operations. A shared
+      controller queue now serializes rigctld requests across handlers and
+      servers sharing that controller; direct library operations can still
+      interleave, so transaction-wide coordination remains necessary.
+      K2/KX2/KX3 and QMX split-mode requests now reject instead of using
+      the current VFO. TS-890S `SF` and Kenwood handheld/mobile `FO`
+      replies validate the requested VFO before read or rewrite. IC-7610
+      directly targets main/sub using `26`; other Icom/Xiegu split-mode
+      requests reject until selection can be restored. Hardware feedback
+      remains pending. Yaesu `get_split_vfo` now reports the actual `FT`/`ST`
+      transmit side through rigctld, and `VS` is enabled only for models
+      whose current Hamlib command table supports receive-VFO selection.
+      Remaining software work is transaction-wide serialization for direct
+      library calls; rigctld requests already share the controller queue.
 - [ ] Hardware: K3 / K4 split mode from WSJT-X; IC-7100 / IC-7600 VOX
       delay.
 - [x] Icom AGC tables for the IC-746 / 746PRO / 7400 / 756 family /
       R8600 / 7850 from Hamlib `agc_levels`.
 - [ ] AGC on the IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75, IC-R9500,
       X6100, X6200: Hamlib has no table (generic `D_AGC_*` bytes); needs
-      the CI-V manuals.
-- [ ] Antenna selection (`Y`) on 25 Icom radios and most Kenwood HF:
-      `antennaCount` isn't synced (Hamlib's lists name connectors per
-      band); check each model.
+      the CI-V manuals. `IcomAGCWireTests` now locks these models to
+      unsupported/no-write behavior until their wire bytes are verified.
+- [ ] Antenna selection (`Y`) on Icom and Kenwood HF: check each model
+      and band rather than treating physical connector counts as selectable
+      antennas. The IC-7100's two band-assigned connectors are no longer
+      advertised as selectable. IC-7600 `12` selection now preserves its
+      RX antenna option; Icom readback decodes the frame data. Mock-tested;
+      IC-7600 hardware feedback remains pending. Continue auditing other
+      models, including multi-byte antenna options. IC-R30's two choices
+      are external and frequency-dependent bar/earphone routing, not two
+      jacks; both wire paths are mock-tested. TS-480SAT/HX support the short
+      `AN` command for ANT1/2. TS-590S/SG and TS-890S now
+      expose ANT1/2 using `AN`, preserving other routing settings;
+      hardware feedback remains pending. K3/K3S and K4 now use their
+      documented short `AN` command; additional K4 antennas require KAT4.
+      Hardware feedback remains pending. TS-990S now supports four antennas
+      on the operating main/sub band, querying `CB` before selection and
+      validating `AN0` readback. Its configured number of antenna ports
+      may be lower than four; test radio rejection and band behavior with
+      hardware feedback.
 - [ ] New library APIs from the coverage report's "no API" list: CTCSS /
       DCS tone values, repeater shift / offset, tuning step, memory via
       rigctld (`E` / `\set_channel`), DCD.
@@ -1867,6 +1906,75 @@ Phases 0 and 1 are blocking. Phase 2 should ship before Phase 3
 (no point documenting an API that's about to change). Phase 4 is
 parallelizable per-radio. Phases 5 and 6 are pull-based — do
 them when a concrete app need surfaces.
+
+### Active parity execution plan
+
+Scope now includes every catalog radio and new CAT-capable releases. The
+[catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md) is the
+current ordered backlog, with completion criteria, family sequencing and
+new-radio intake. The historical four-radio parity goal remains a baseline.
+
+Yaesu newcat now gates all public command entry points, connection lifecycle,
+and internal dynamic-power bridge calls. Compound operations use internal
+helpers under the same gate. Regression tests exercise competing frequency
+reads, queued cancellation, malformed-reply recovery and disconnect. The
+earlier split-only gate did not protect against ordinary competing calls;
+other protocol families still need equivalent coverage.
+
+Icom/Xiegu now shares the same boundary: all 301 public throwing CI-V
+entry points, disconnect and both antenna bridge paths retain transaction
+ownership. Internal helpers compose without reacquiring the gate, including
+model-specific commands and mode/filter sequences. Twelve concurrency tests
+cover wire ordering, preserved antenna options, queued cancellation,
+failure recovery and lifecycle operations. The full suite reports 1,383
+tests in 100 suites passing; hardware verification remains pending.
+KenwoodProtocol and ElecraftProtocol now also gate all public commands
+(77 and 73 throwing entry points respectively) and connection lifecycle
+operations. Compound helpers retain ownership through receive-VFO restoration,
+DATA submodes, antenna band selection, meter draining and K4 split setup.
+Eleven additional concurrency tests cover ordering, rejection, restoration,
+cancellation, transport failures and lifecycle calls. The latest full suite
+reports 1,394 tests in 101 suites passing, with hardware suites skipped.
+The separate THD72Protocol, THFamilyCAT and TMFamilyCAT actors now also gate
+all 32 public throwing entry points and disconnect. Nine concurrency tests
+cover 28 scenarios, including packed-record preservation, ordinary reply
+ordering, band selection, busy-status draining, failures, cancellation and
+lifecycle calls. The latest full suite reports 1,403 tests in 102 suites
+passing; hardware suites remain skipped without configured serial ports.
+Portable/binary Yaesu adapters are next in this work item.
+
+The upstream digest now detects added C files in every Hamlib radio vendor
+directory and model registrations inside existing source files. Offline
+fixtures run in the watch workflow. Manufacturer announcements remain a
+separate review task for products without a Hamlib backend.
+
+The remaining parity work is ordered so that mock-testable protocol
+changes land before hardware sessions:
+
+1. **Protect CAT transactions.** Continue from Yaesu newcat, shared
+   Icom/Xiegu, Kenwood desktop/handheld/mobile and ElecraftProtocol to the
+   portable/binary Yaesu and remaining adapters. Add concurrency tests that prove
+   a second operation cannot interleave between a command and its reply.
+2. **Close capability boundaries.** Finish the per-model Icom level
+   manifest, verify preamp and antenna claims against each Hamlib model
+   and manual, and keep unverified controls rejected before writing.
+   The eight unresolved Icom/Xiegu AGC models remain blocked on manuals.
+3. **Add the missing common APIs.** Implement tuning-step access,
+   repeater shift and offset, CTCSS/DCS values, DCD, and rigctld memory
+   operations behind capability traits. Each vendor slice gets wire
+   fixtures before it is added to the catalog's advertised support.
+4. **Finish upstream drift checks.** Re-run the Hamlib diff audit after
+   each upstream review, compare changed command tables and capability
+   masks, and record whether each change is ported, irrelevant, or waiting
+   on documentation.
+5. **Run hardware validation.** Use the existing validators and a local
+   Hamlib rigctld bridge for the IC-7100, IC-7600, IC-9700, K2, Yaesu
+   split targets, and the Kenwood meter targets. Only promote claims after
+   set, readback, and failure behavior are observed.
+6. **Take deferred work in dependency order.** Complete band stacking,
+   keyer memories, scan speed/resume, spectrum streams, satellite Doppler,
+   richer D-STAR, and new radio definitions only when their wire formats
+   and hardware targets are available.
 
 ---
 

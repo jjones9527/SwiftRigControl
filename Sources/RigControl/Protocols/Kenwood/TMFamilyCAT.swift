@@ -44,6 +44,8 @@ public actor TMFamilyCAT:
 {
 
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     private let responseTimeout: TimeInterval = 2.0
@@ -61,23 +63,43 @@ public actor TMFamilyCAT:
     // MARK: - Connection
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await transport.open()
         try await transport.flush()
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
     // MARK: - Frequency
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         var fo = try await fetchFO(vfo: vfo)
         fo[1] = String(format: "%010llu", hz)
         try await pushFO(fo)
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let fo = try await fetchFO(vfo: vfo)
         guard fo.count >= 2, let freq = UInt64(fo[1]) else {
             throw RigError.invalidResponse
@@ -88,6 +110,12 @@ public actor TMFamilyCAT:
     // MARK: - Mode
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         let modeIndex = try Self.modeToTMD710Index(mode)
         var fo = try await fetchFO(vfo: vfo)
         guard fo.count >= 13 else { throw RigError.invalidResponse }
@@ -96,6 +124,12 @@ public actor TMFamilyCAT:
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         let fo = try await fetchFO(vfo: vfo)
         guard fo.count >= 13, let idx = Int(fo[12]) else {
             throw RigError.invalidResponse
@@ -106,6 +140,12 @@ public actor TMFamilyCAT:
     // MARK: - PTT
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         try await sendCommand(enabled ? "TX" : "RX")
         // TX/RX do not echo on TM-family per Hamlib
         // tmd710_set_ptt (line ~2367).
@@ -113,6 +153,12 @@ public actor TMFamilyCAT:
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         // TM-family has no CAT query for TX state. Return false
         // conservatively — matches THD72Protocol behavior.
         return false
@@ -121,6 +167,12 @@ public actor TMFamilyCAT:
     // MARK: - VFO
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // VFO selection on the TM family is embedded in the FO
         // command's vfo field, not a separate command. Fetching a
         // freq / mode / etc. with a specific `vfo:` argument
@@ -133,6 +185,12 @@ public actor TMFamilyCAT:
     // MARK: - Signal strength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // Hamlib maps this to the SM command. Response format is
         // "SM 0,<s-meter>\r" with s-meter as 2-digit decimal.
         try await sendCommand("SM 0")
@@ -153,7 +211,9 @@ public actor TMFamilyCAT:
         let vfoIndex = (vfo == .b || vfo == .sub) ? "1" : "0"
         try await sendCommand("FO \(vfoIndex)")
         let response = try await receiveResponse()
-        return try parseFO(response)
+        let fields = try parseFO(response)
+        guard fields[0] == vfoIndex else { throw RigError.invalidResponse }
+        return fields
     }
 
     /// Writes back a mutated FO state. Consumes the echo.

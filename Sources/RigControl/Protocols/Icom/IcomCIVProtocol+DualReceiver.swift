@@ -36,6 +36,12 @@ extension IcomCIVProtocol {
     /// - Main: `FE FE [addr] E0 07 D0 FD`
     /// - Sub:  `FE FE [addr] E0 07 D1 FD`
     public func selectBand(_ band: Band) async throws {
+        try await withCATTransaction {
+            try await selectBandInTransaction(band)
+        }
+    }
+
+    func selectBandInTransaction(_ band: Band) async throws {
         // Only available for Main/Sub radios (IC-7600, IC-9700, IC-9100)
         let dualReceiverModels: [IcomRadioModel] = [.ic7600, .ic9700, .ic9100]
         guard dualReceiverModels.contains(radioModel) else {
@@ -74,6 +80,12 @@ extension IcomCIVProtocol {
     /// ## CI-V Command
     /// `FE FE [addr] E0 07 B0 FD`
     public func exchangeBands() async throws {
+        try await withCATTransaction {
+            try await exchangeBandsInTransaction()
+        }
+    }
+
+    func exchangeBandsInTransaction() async throws {
         let dualReceiverModels: [IcomRadioModel] = [.ic7600, .ic9700, .ic9100]
         guard dualReceiverModels.contains(radioModel) else {
             throw RigError.unsupportedOperation("Band exchange only available for dual-receiver radios")
@@ -115,6 +127,12 @@ extension IcomCIVProtocol {
     /// IC-9700 and IC-9100 are true dual-receiver radios where both receivers are
     /// always independent and active. Use the SUB AF/RF knob to turn Sub receiver on/off.
     public func setDualwatch(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setDualwatchInTransaction(enabled)
+        }
+    }
+
+    func setDualwatchInTransaction(_ enabled: Bool) async throws {
         // Only IC-7600 supports traditional dualwatch mode
         // IC-9700/IC-9100 are true dual-receivers (both always independent)
         let dualwatchModels: [IcomRadioModel] = [.ic7600]

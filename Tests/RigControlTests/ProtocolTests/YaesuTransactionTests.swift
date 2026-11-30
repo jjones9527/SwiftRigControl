@@ -1,0 +1,172 @@
+import Foundation
+import Testing
+@testable import RigControl
+
+@Suite struct YaesuTransactionTests {
+    @Test(arguments: ["MD02;", "MD1C;"])
+    func splitModeRestoresReceiverBeforeQueuedRead(modeReply: String) async throws {
+        let transport = PausedYaesuTransport(reply: "VS0;", modeReply: modeReply)
+        let radio = YaesuCATProtocol(
+            transport: transport, capabilities: .full,
+            quirks: .newcatNoST.withReceiveVFOSelection()
+        )
+        try await radio.connect()
+        await transport.resetWrites()
+        let split = Task { try await radio.getSplitMode() }
+        try #require(await transport.waitForPausedRead())
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        let writesWhilePaused = await transport.writes
+        await transport.resumeRead()
+
+        if modeReply == "MD02;" {
+            #expect(try await split.value == .usb)
+        } else {
+            await #expect(throws: RigError.self) { _ = try await split.value }
+        }
+        #expect(try await frequency.value == 14_074_000)
+        #expect(queued)
+        #expect(writesWhilePaused == ["VS;"])
+        #expect(await transport.writes == [
+            "VS;", "VS1;", "ID;", "MD0;", "VS0;", "ID;", "FA;"
+        ])
+    }
+
+    @Test func frequencyWaitsForCompleteSplitRoutingRead() async throws {
+        let (radio, transport) = try await makeRadio()
+        let split = Task { try await radio.getSplitRouting() }
+        try #require(await transport.waitForPausedRead())
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        let writesWhilePaused = await transport.writes
+        await transport.resumeRead()
+
+        let routing = try await split.value
+        #expect(try await frequency.value == 14_074_000)
+        #expect(queued)
+        #expect(writesWhilePaused == ["VS;"])
+        #expect(!routing.enabled)
+        #expect(await transport.writes == ["VS;", "ST;", "FA;"])
+    }
+
+    @Test func cancelledQueuedCallDoesNotWriteAndReleasesGate() async throws {
+        let (radio, transport) = try await makeRadio()
+        let split = Task { try await radio.getSplitRouting() }
+        try #require(await transport.waitForPausedRead())
+        let cancelled = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        cancelled.cancel()
+        await transport.resumeRead()
+        _ = try await split.value
+        await #expect(throws: CancellationError.self) { _ = try await cancelled.value }
+
+        #expect(queued)
+        #expect(await transport.writes == ["VS;", "ST;"])
+        #expect(try await radio.getFrequency(vfo: .a) == 14_074_000)
+    }
+
+    @Test func malformedSplitReplyReleasesGateForNextCall() async throws {
+        let (radio, transport) = try await makeRadio(reply: "VS9;")
+        let split = Task { try await radio.getSplitRouting() }
+        try #require(await transport.waitForPausedRead())
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        await transport.resumeRead()
+        await #expect(throws: RigError.self) { _ = try await split.value }
+
+        #expect(queued)
+        #expect(try await frequency.value == 14_074_000)
+        #expect(await transport.writes == ["VS;", "FA;"])
+    }
+
+    @Test func disconnectWaitsForPendingReply() async throws {
+        let (radio, transport) = try await makeRadio()
+        let split = Task { try await radio.getSplitRouting() }
+        try #require(await transport.waitForPausedRead())
+        let disconnect = Task { await radio.disconnect() }
+        let queued = await waitForQueue(radio)
+        let openWhilePaused = await transport.isOpen
+        await transport.resumeRead()
+        _ = try await split.value
+        await disconnect.value
+
+        #expect(queued && openWhilePaused)
+        #expect(await !transport.isOpen)
+    }
+
+    private func makeRadio(reply: String = "VS0;") async throws
+        -> (YaesuCATProtocol, PausedYaesuTransport) {
+        let transport = PausedYaesuTransport(reply: reply)
+        let radio = try #require(
+            RadioDefinition.Yaesu.ft710.createProtocol(transport: transport) as? YaesuCATProtocol
+        )
+        try await radio.connect()
+        await transport.resetWrites()
+        return (radio, transport)
+    }
+
+    private func waitForQueue(_ radio: YaesuCATProtocol) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while ContinuousClock.now < deadline {
+            if await radio.transactionGate.waitingCount > 0 { return true }
+            await Task.yield()
+        }
+        return false
+    }
+}
+
+/// Holds the VS reply while another public protocol call is queued.
+private actor PausedYaesuTransport: SerialTransport {
+    var isOpen = false
+    var writes: [String] = []
+    private let reply: String
+    private let modeReply: String
+    private var paused: CheckedContinuation<Void, Never>?
+    private var didPause = false
+
+    init(reply: String, modeReply: String = "MD02;") {
+        self.reply = reply
+        self.modeReply = modeReply
+    }
+    func open() { isOpen = true }
+    func close() { isOpen = false }
+    func flush() {}
+    func setDTR(_ enabled: Bool) {}
+    func setRTS(_ enabled: Bool) {}
+    func resetWrites() { writes.removeAll() }
+    func write(_ data: Data) throws {
+        guard isOpen else { throw RigError.notConnected }
+        writes.append(String(decoding: data, as: UTF8.self))
+    }
+    func read(timeout: TimeInterval) async throws -> Data {
+        try await readUntil(terminator: 0x3B, timeout: timeout)
+    }
+    func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
+        let command = writes.last
+        if command == "VS;", !didPause {
+            didPause = true
+            await withCheckedContinuation { paused = $0 }
+        }
+        guard isOpen else { throw RigError.notConnected }
+        switch command {
+        case "VS;": return Data(reply.utf8)
+        case "ST;": return Data("ST0;".utf8)
+        case "FA;": return Data("FA014074000;".utf8)
+        case "ID;": return Data("ID0670;".utf8)
+        case "MD0;": return Data(modeReply.utf8)
+        default: throw RigError.invalidResponse
+        }
+    }
+    func waitForPausedRead() async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while ContinuousClock.now < deadline {
+            if paused != nil { return true }
+            await Task.yield()
+        }
+        return false
+    }
+    func resumeRead() {
+        paused?.resume()
+        paused = nil
+    }
+}

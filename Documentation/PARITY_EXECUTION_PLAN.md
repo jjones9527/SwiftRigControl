@@ -1,0 +1,148 @@
+# Catalog-wide parity execution plan
+
+Updated 2026-11-30. Scope: every current catalog entry, plus newly released
+CAT-capable radios. This supersedes the earlier four-radio limit for parity
+work. Hardware verification remains a separate status from implementation.
+
+## Completion criteria
+
+Track parity per **model, operation, direction, and transport**. A shared
+protocol conformance or an ACK from a permissive simulator is not enough.
+Each applicable operation needs:
+
+- A pinned Hamlib source revision and/or manufacturer protocol reference.
+- Accurate model capabilities, units, ranges, VFO/receiver targeting, and
+  firmware/optional-hardware restrictions.
+- Working Swift API and corresponding rigctld command where Hamlib has one.
+- Wire tests for valid input, malformed replies, rejection, and unsupported
+  operations; multi-command paths also need restoration and concurrency tests.
+- A recorded verification state: missing, implemented, wire-tested,
+  hardware-tested, awaiting documentation, or not applicable with a reason.
+
+Do not count an intentional unsupported result as implemented parity. Keep
+the reason and required evidence visible until the gap is resolved.
+
+## Ordered implementation backlog
+
+| ID | Work | Completion evidence | Current status |
+| --- | --- | --- | --- |
+| P01 | Refresh the catalog-to-Hamlib model mapping, aliases and firmware variants | Every catalog entry maps to a precise backend or has an explicit manufacturer-only reference | Existing coverage tooling; refresh pending |
+| P02 | Generate a current model/operation gap matrix | Separate Swift API, rigctld, wire and hardware coverage; preserve unsupported-direction distinctions | Existing coverage report is historical; rerun pending |
+| P03 | Serialize direct library CAT operations | Ordinary reads/writes cannot interrupt split, mode/filter, antenna-option or meter transactions; cancellation and failures release ownership | Yaesu newcat, shared Icom/Xiegu engine, Kenwood desktop/handheld/mobile actors and ElecraftProtocol implemented and concurrency-tested; other adapters pending |
+| P04 | Complete split targeting | Honor requested RX/TX VFOs, query actual routing, restore temporary selections on success/failure, reject replies for the wrong receiver | Partial; audit all families after P03 |
+| P05 | Finish level/function capability manifests | Model-specific read/write sets, correct preamp/attenuator stages and scaling, no undocumented writes | Partial; Icom/Xiegu audit pending |
+| P06 | Resolve missing AGC mappings | Manufacturer-backed tables for IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75, IC-R9500, X6100 and X6200 | Awaiting verified manuals; no-write tests exist |
+| P07 | Complete antenna routing | Model/band restrictions, RX option preservation, receiver selection and optional antenna hardware | Partial across Icom, Kenwood and Elecraft |
+| P08 | Add tuning-step API and bridge | Per-mode/per-model Hz-to-wire tables, advertised-step validation, rigctld set/get tests | Raw Icom commands exist; common API missing |
+| P09 | Add repeater shift and offset API and bridge | Separate shift direction and offset magnitude, validated model-specific encoding and bounds | Missing common API |
+| P10 | Add CTCSS/DCS value API and bridge | Encode/decode tone and squelch values independently, polarity where supported, exact allowed lists | Toggles exist; common value API missing |
+| P11 | Add DCD/squelch-status API and bridge | Correct status sources and unsupported behavior per model | Missing common API |
+| P12 | Audit memory layouts and add rigctld channel operations | Per-model memory encoding, channel limits, empty-channel handling, safe read/write/clear and bridge fixtures | Existing generic layouts require audit first |
+| P13 | Complete DSP and secondary levels | PBT input/output, notch frequency, AGC time, IF filtering, scan settings and remaining applicable Hamlib levels | Partial |
+| P14 | Complete parameters and control operations | Menu settings, remote power, clocks and remaining applicable functions/VFO/scan operations | Compare each model's Hamlib masks; fill gaps in measured order |
+| P15 | Complete meters and keyer operations | Correct receive/transmit conditions, calibration, units, text boundaries and firmware restrictions | Most current slices wire-tested; remaining models and hardware pending |
+| P16 | Complete protocol response and bridge semantics | Current-VFO reporting, requested TX VFO, passband arguments, capability masks, response codes and framing match observed behavior | Partial; include in fresh differential audit |
+| P17 | Validate transport variants | Serial framing/baud/flow control, TCP bridges and native SmartSDR remain distinct test targets | Partial; hardware/network checks pending |
+| P18 | Extend concurrency protection to every adapter | Icom, Kenwood, Elecraft, portable/binary Yaesu, handheld/mobile, Flex, Ten-Tec, Lab599, QMX and uSDX entry points | Shared Icom/Xiegu, Kenwood desktop/handheld/mobile actors and ElecraftProtocol complete; portable/binary Yaesu next |
+| P19 | Run differential checks per family and catalog-wide | Compare set bytes, read decoding and bridge replies against pinned references; investigate every mismatch | Existing harnesses; fresh run pending |
+| P20 | Execute hardware matrix and publish limits | Set/readback, front-panel confirmation, rejection and restore behavior recorded for each available model | Requires radios or field reports |
+| P21 | Maintain new-radio intake | Detect candidates, find official CAT manuals, map variants, implement, wire-test, document and request field verification | Digest now covers all vendor source additions and model registrations |
+
+P01–P02 establish the measured backlog. P03–P07 repair correctness boundaries
+needed by later features. P08–P17 can then proceed by family, with P18 and P19
+repeated as each family is updated. P20 and P21 run continuously alongside
+software work; neither is a prerequisite for continuing independent tasks.
+
+## Family execution order
+
+1. **Yaesu newcat:** finish transaction coverage and split regressions, then
+   tuning/repeater/tone tables and antenna/meter restrictions.
+2. **Icom/Xiegu:** mode/filter and VFO transactions, level manifests, missing
+   AGC evidence, antenna options, common APIs and memory layouts.
+3. **Kenwood/Elecraft/Lab599:** protect read-modify-write commands and meter
+   streams; preserve model-specific levels, mode tables and antenna routing.
+4. **Kenwood handheld/mobile:** preserve all packed-record fields and target
+   bands while implementing tuning/repeater/tone controls; finish TH-D75 audit.
+5. **Binary/portable Yaesu:** extend each adapter's actual wire model rather
+   than inheriting newcat assumptions; preserve EEPROM opt-in boundaries.
+6. **Flex:** audit CAT emulators separately from native SmartSDR slices;
+   complete selected-slice status, levels, metering and TCP behavior.
+7. **Ten-Tec and other catalog adapters:** use the same capability/operation
+   criteria; fill measured gaps even when these models have no local hardware.
+
+For each family, close a small vertical slice through protocol, controller,
+bridge, fixtures and docs before starting the next feature. Do not infer that
+all radios in a family implement a command just because one does.
+
+## New-radio intake and upstream maintenance
+
+- The weekly [Hamlib watch](../.github/workflows/hamlib-watch.yml) checks
+  watched-source changes and new tags. It now also checks added C files
+  across all radio vendors and added model declarations inside existing
+  files. Refactors are candidates for review, not automatic new definitions.
+- Manufacturer release announcements and official support/download pages
+  still require periodic review: a new product may predate a Hamlib backend.
+- On intake, record the model name, regional variants, default CAT address,
+  transports, serial settings, supported firmware, optional hardware and
+  official programming manual. Add its reference to [the watch map](../HAMLIB_WATCH.md).
+- Implement the actual command set and capability profile, add the model to
+  catalog and audit mappings, and cover every advertised operation with wire
+  fixtures. A compatible-looking model number is not sufficient evidence.
+- Publish new definitions with honest verification status; keep missing
+  documentation and field-validation requests in the operation matrix.
+- Distinguish the digest's **notification watermark** from the last
+  **reviewed implementation revision**. Delivered notifications do not prove
+  their changes have been ported or evaluated.
+
+## Validation and reporting
+
+Use [the coverage tool](../Scripts/hamlib-coverage.py) to find missing surface,
+[the set matrix](../Scripts/hamlib-set-matrix.py) for command bytes, and
+[the differential audit](../Scripts/hamlib-diff-audit.py) for comparison.
+These tools exercise different properties; a coverage percentage is not a
+wire-correctness or hardware-verification percentage.
+
+Latest validation for P03: the full Swift run reports 1,403 tests in
+102 suites passing, with hardware suites skipped without configured serial
+ports. THD72Protocol's 14, THFamilyCAT's nine and TMFamilyCAT's nine public
+throwing entry points now acquire the gate, as do their disconnect calls.
+Nine concurrency tests cover 28 parameterized scenarios: packed-record
+frequency/mode edit preservation, ordinary reply ordering, malformed/wrong-band
+records and read errors, TH-D74 separate mode selection, PTT/split band setup,
+unsolicited busy-status lines, queued cancellation and connection lifecycle.
+Portable/binary Yaesu and other distinct adapters remain pending.
+
+KenwoodProtocol's 77 and ElecraftProtocol's 73 public throwing entry
+points now acquire the gate, as do their disconnect calls. Eleven new
+concurrency tests cover receive-VFO restoration on success/malformed replies,
+TS-990 antenna band selection, TS-890 meter draining through ID, DATA submode
+reads/writes, complete K4 split setup/readback, K3/KX power/status sequences,
+rejection draining, transport errors, queued cancellation and lifecycle calls.
+
+Twelve Icom concurrency tests cover DATA-mode set/read sequences,
+nested IF-filter reads, receiver selection, model-specific helper calls,
+antenna option preservation and bridge calls, NAK/malformed/read-error
+recovery, queued cancellation, reconnect and disconnect. All 301 public
+throwing CI-V entry points and both antenna bridge paths use the same gate.
+Unsolicited state decoding remains outside the gate so cache callbacks can
+complete during a transaction.
+
+The preceding Yaesu slice added five concurrency tests including parameterized
+success/failure restoration cases. P21's offline new-radio watch fixtures and
+shell syntax checks passed. These results do not close P03 for other protocol
+families or refresh the catalog-wide differential coverage baseline.
+
+Run focused Swift tests for each change, then the full suite for completed
+protocol slices. Run the offline new-radio digest fixture test when modifying
+upstream detection. Record actual test outcomes and remaining evidence gaps
+in the changelog/roadmap without replacing historical release results.
+
+## Additional tracked work
+
+Band-stack access, keyer memories, temperature, scan speed/resume, richer
+D-STAR operations and spectrum data remain part of the applicable per-model
+audit. Satellite helpers, memory batch import/export, discovery improvements,
+baud fallback and high-resolution Elecraft meter firmware checks remain
+tracked follow-ups. Product-only enhancements do not substitute for missing
+Hamlib operations. Platform expansion and unrelated station integrations
+remain outside this plan.

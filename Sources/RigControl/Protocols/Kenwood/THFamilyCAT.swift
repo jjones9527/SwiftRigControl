@@ -52,6 +52,8 @@ public actor THFamilyCAT:
 {
 
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     private let responseTimeout: TimeInterval = 2.0
@@ -68,17 +70,31 @@ public actor THFamilyCAT:
     // MARK: - Connection
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await transport.open()
         try await transport.flush()
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
     // MARK: - Frequency
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         // Format matches Hamlib `th_set_freq()` at
         // `rigs/kenwood/th.c:209-241`:
         //   FQ %011lld,%X
@@ -104,6 +120,12 @@ public actor THFamilyCAT:
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         try await sendCommand("FQ")
         let response = try await receiveResponse()
 
@@ -162,12 +184,24 @@ public actor THFamilyCAT:
     // MARK: - Mode
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         let idx = try Self.modeToTHFIndex(mode)
         try await sendCommand("MD \(idx)")
         _ = try await receiveResponse()
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         try await sendCommand("MD")
         let response = try await receiveResponse()
 
@@ -185,11 +219,23 @@ public actor THFamilyCAT:
     // MARK: - PTT
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         try await sendCommand(enabled ? "TX" : "RX")
         try await Task.sleep(nanoseconds: 50_000_000)
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         // TH-F family has no CAT query for TX state. Return false
         // conservatively.
         return false
@@ -198,6 +244,12 @@ public actor THFamilyCAT:
     // MARK: - VFO
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // TH-F6A / TH-F7E do not expose VFO selection through CAT
         // in a way that's reliable across firmware versions.
         // Front-panel-only.
@@ -206,6 +258,12 @@ public actor THFamilyCAT:
     // MARK: - Signal strength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // Per Hamlib th.c: SM 0 → response "SM 0,<value>\r".
         try await sendCommand("SM 0")
         let response = try await receiveResponse()

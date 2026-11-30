@@ -56,6 +56,12 @@ extension IcomCIVProtocol {
     /// try await proto.selectBandVFO(band: .sub, vfo: .b)   // Sub-B
     /// ```
     public func selectBandVFO(band: Band, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectBandVFOInTransaction(band: band, vfo: vfo)
+        }
+    }
+
+    func selectBandVFOInTransaction(band: Band, vfo: VFO) async throws {
         let dualVFOModels: [IcomRadioModel] = [.ic9700, .ic9100]
         guard dualVFOModels.contains(radioModel) else {
             throw RigError.unsupportedOperation(
@@ -64,10 +70,10 @@ extension IcomCIVProtocol {
         }
 
         // Select band first
-        try await selectBand(band)
+        try await selectBandInTransaction(band)
 
         // Then select VFO on that band
-        try await selectVFO(vfo)
+        try await selectVFOInTransaction(vfo)
     }
 
     /// Equalize VFO A and VFO B on the currently selected receiver.
@@ -91,6 +97,12 @@ extension IcomCIVProtocol {
     /// ## CI-V Command
     /// `FE FE [addr] E0 07 A0 FD`
     public func equalizeVFOs() async throws {
+        try await withCATTransaction {
+            try await equalizeVFOsInTransaction()
+        }
+    }
+
+    func equalizeVFOsInTransaction() async throws {
         let dualVFOModels: [IcomRadioModel] = [.ic9700, .ic9100]
         guard dualVFOModels.contains(radioModel) else {
             throw RigError.unsupportedOperation(

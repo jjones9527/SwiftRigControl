@@ -39,8 +39,7 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
-        preampLevels: [10]
+        supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory]
     )
 
     /// Icom IC-706MKII - HF/6m/2m mobile transceiver (enhanced)

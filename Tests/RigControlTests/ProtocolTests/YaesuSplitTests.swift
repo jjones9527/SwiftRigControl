@@ -66,12 +66,78 @@ import Testing
         #expect(try await off.getSplit() == false)
     }
 
+    @Test func rigctldSplitReadReportsYaesuTransmitVFO() async throws {
+        let rig = try RigController(radio: .Yaesu.ft991A, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("FT;"), response: Self.ascii("FT3;"))
+
+        let response = await RigctldCommandHandler(rigController: rig)
+            .handle(.getSplitVFO)
+
+        #expect(response.returnCode == .ok)
+        #expect(response.formatDefault() == "1\nVFOB\nRPRT 0\n")
+    }
+
+    @Test func rigctldSplitReadUsesSelectedReceiveVFOWhenAvailable() async throws {
+        let rig = try RigController(radio: .Yaesu.ft710, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("VS;"), response: Self.ascii("VS1;"))
+        await mock.setResponse(for: Self.ascii("ST;"), response: Self.ascii("ST0;"))
+
+        let response = await RigctldCommandHandler(rigController: rig)
+            .handle(.getSplitVFO)
+
+        #expect(response.returnCode == .ok)
+        #expect(response.formatDefault() == "0\nVFOB\nRPRT 0\n")
+    }
+
     @Test func ft891UsesST() async throws {
         let (mock, proto) = try await connect(.Yaesu.ft891, replies: ["ST;": "ST2;"])
         try await proto.setSplit(true)
         #expect(await sets(mock) == ["ST1;"])
         // ST2 is split + 5 kHz (ft891.c:466).
         #expect(try await proto.getSplit() == true)
+    }
+
+    @Test
+    func rigctldRejectsUntargetableSplitMode() async throws {
+        let radio = RadioDefinition.Yaesu.ft991A
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
+        let get = await handler.handle(.getSplitMode)
+        #expect(set.returnCode == .notSupported)
+        #expect(get.returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func rigctldTargetsSplitModeOnFT710() async throws {
+        let rig = try RigController(radio: .Yaesu.ft710, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        let response = await RigctldCommandHandler(rigController: rig)
+            .handle(.setSplitMode(mode: "USB", passband: nil))
+        #expect(response.returnCode == .ok)
+        #expect(await mock.recordedWrites == [Self.ascii("MD12;")])
+    }
+
+    @Test func rigctldRejectsSplitModeReplyForWrongVFO() async throws {
+        let rig = try RigController(radio: .Yaesu.ft710, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("MD1;"), response: Self.ascii("MD02;"))
+        let response = await RigctldCommandHandler(rigController: rig).handle(.getSplitMode)
+        #expect(response.returnCode != .ok)
+        #expect(await mock.recordedWrites == [Self.ascii("MD1;")])
     }
 
     @Test func rigctldSplitWorksOnTheFT991A() async throws {

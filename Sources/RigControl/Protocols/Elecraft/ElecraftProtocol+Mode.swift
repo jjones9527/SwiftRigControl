@@ -19,6 +19,12 @@ extension ElecraftProtocol {
     // MARK: - Mode Control
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         if usesK2ModeTable {
             try await sendSetCommand("MD\(try Self.k2ModeCode(for: mode))")
             return
@@ -39,6 +45,12 @@ extension ElecraftProtocol {
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         // Hamlib reads VFO B with `MD$` on the K3, K3S and K4, and the
         // K4's data sub-mode with `DT$` (kenwood.c:2945-2948,
         // k3.c:1036-1046). It reads `MD` on the KX2 / KX3, so we do too.
@@ -73,7 +85,8 @@ extension ElecraftProtocol {
         try await sendCommand(query)
         let reply = try await receiveResponse()
         let chars = Array(reply)
-        guard reply.hasPrefix(query), chars.count > query.count,
+        guard reply.hasPrefix(query), chars.count == query.count + 1,
+              chars[query.count].isASCII,
               let value = chars[query.count].wholeNumberValue else {
             throw RigError.invalidResponse
         }

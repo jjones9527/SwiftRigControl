@@ -45,6 +45,11 @@ extension YaesuCATProtocol {
         /// operation cannot be established via the newcat protocol.
         public let supportsFTVFOSelection: Bool
 
+        /// `true` when `VS;` / `VS0;` / `VS1;` can inspect and select
+        /// the receive VFO. Hamlib uses this for temporary receive-VFO
+        /// switches when a non-targetable command must operate on VFO B.
+        public internal(set) var supportsReceiveVFOSelection: Bool
+
         /// Number of decimal digits the radio's `FA` / `FB` frequency
         /// commands expect on the wire. Modern newcat radios use 9
         /// (FT-DX10 / FT-DX101 / FT-991A / FT-710 / FTX-1). Older
@@ -272,6 +277,7 @@ extension YaesuCATProtocol {
             supportsSTSplit: Bool = false,
             usesFT23ForVFOSelection: Bool = false,
             supportsFTVFOSelection: Bool = true,
+            supportsReceiveVFOSelection: Bool = false,
             frequencyDigits: Int = 9,
             modeCodeTable: [Mode: Character]? = nil,
             requiresMemoryModeEscape: Bool = false,
@@ -283,6 +289,7 @@ extension YaesuCATProtocol {
             self.supportsSTSplit = supportsSTSplit
             self.usesFT23ForVFOSelection = usesFT23ForVFOSelection
             self.supportsFTVFOSelection = supportsFTVFOSelection
+            self.supportsReceiveVFOSelection = supportsReceiveVFOSelection
             self.frequencyDigits = frequencyDigits
             self.modeCodeTable = modeCodeTable
             self.requiresMemoryModeEscape = requiresMemoryModeEscape
@@ -420,6 +427,13 @@ extension YaesuCATProtocol {
         public func withFT23VFOSelection(_ enabled: Bool) -> Quirks {
             var copy = self
             copy.usesFT23ForVFOSelection = enabled
+            return copy
+        }
+
+        /// Returns a copy with receive-VFO selection support overridden.
+        public func withReceiveVFOSelection(_ enabled: Bool = true) -> Quirks {
+            var copy = self
+            copy.supportsReceiveVFOSelection = enabled
             return copy
         }
 

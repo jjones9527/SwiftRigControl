@@ -109,6 +109,129 @@ import Testing
         #expect(await mock.recordedWrites.contains(frame(address, [0x15, 0x12])))
     }
 
+    @Test func originalIC706RejectsPreampCATWithoutWriting() async throws {
+        let (rig, proto, mock, _) = try await make(.Icom.ic706())
+        #expect(await rig.capabilities.preampLevels.isEmpty)
+        await #expect(throws: RigError.self) { try await proto.setPreamp(1) }
+        await #expect(throws: RigError.self) { _ = try await proto.getPreamp() }
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = await handler.handle(.setLevel(name: "PREAMP", value: "1"))
+        let get = await handler.handle(.getLevel(name: "PREAMP"))
+        #expect(set.returnCode == .notSupported)
+        #expect(get.returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func ic706MKIIGRetainsPreampCAT() async throws {
+        #expect(RadioDefinition.Icom.ic706MKIIG().capabilities.preampLevels == [10])
+        #expect(try await sends([0x16, 0x02, 0x01], on: .Icom.ic706MKIIG()) {
+            try await $0.setPreamp(1)
+        })
+    }
+
+    @Test func ic7100AntennaSelectionDoesNotSendCommand() async throws {
+        let (_, proto, mock, _) = try await make(.Icom.ic7100())
+        await #expect(throws: RigError.self) { try await proto.selectAntenna(2) }
+        await #expect(throws: RigError.self) { _ = try await proto.getAntenna() }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func icr30AntennaSelectionAndReadback() async throws {
+        let (rig, proto, mock, address) = try await make(.Icom.icR30())
+        let set = frame(address, [0x12, 0x01])
+        let query = frame(address, [0x12])
+        await mock.setResponse(for: set, response: ack(address))
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x12, 0x01, 0xFD]))
+        try await proto.selectAntenna(2)
+        #expect(try await proto.getAntenna() == 2)
+        #expect(await mock.recordedWrites == [set, query])
+        #expect(await rig.capabilities.antennaCount == 2)
+    }
+
+    @Test func icr30RejectsInvalidAntennaReply() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.icR30())
+        await mock.setResponse(for: frame(address, [0x12]), response: Data([0xFE, 0xFE, 0xE0, address, 0x12, 0x02, 0xFD]))
+        await #expect(throws: RigError.self) { _ = try await proto.getAntenna() }
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic7600(), .Icom.ic7610()])
+    func icomAntennaReadAndSelectionPreserveRXOption(radio: RadioDefinition) async throws {
+        let (_, proto, mock, address) = try await make(radio)
+        let query = frame(address, [0x12])
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x12, 0x00, 0x01, 0xFD]))
+        let set = frame(address, [0x12, 0x01, 0x01])
+        await mock.setResponse(for: set, response: ack(address))
+        #expect(try await proto.getAntenna() == 1)
+        try await proto.selectAntenna(2)
+        #expect(await mock.recordedWrites == [query, query, set])
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic7600(), .Icom.ic7610()])
+    func rigctldIcomReadsAndSetsRXAntennaOption(radio: RadioDefinition) async throws {
+        let (rig, _, mock, address) = try await make(radio)
+        let query = frame(address, [0x12])
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x12, 0x00, 0x01, 0xFD]))
+        let set = frame(address, [0x12, 0x01, 0x00])
+        await mock.setResponse(for: set, response: ack(address))
+        let handler = RigctldCommandHandler(rigController: rig)
+        let get = await handler.handle(.getAntenna(antenna: 0))
+        #expect(get.formatDefault().hasPrefix("1\n1\n1\n2\n"))
+        let result = await handler.handle(.setAntenna(antenna: 2, option: 0))
+        #expect(result.returnCode == .ok)
+        #expect(await mock.recordedWrites == [query, set])
+        let invalid = await handler.handle(.setAntenna(antenna: 1, option: 2))
+        #expect(invalid.returnCode != .ok)
+        #expect(await mock.recordedWrites == [query, set])
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic7600(), .Icom.ic7610()])
+    func icomRejectsMalformedAntennaOptionWithoutSetting(radio: RadioDefinition) async throws {
+        let (_, proto, mock, address) = try await make(radio)
+        let query = frame(address, [0x12])
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x12, 0x00, 0x02, 0xFD]))
+        await #expect(throws: RigError.self) { try await proto.selectAntenna(2) }
+        #expect(await mock.recordedWrites == [query])
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic7100(), .Icom.ic7600(), .Icom.ic7300(), .Xiegu.g90])
+    func rigctldRejectsSplitModeWhenReceiverSelectionWouldChange(radio: RadioDefinition) async throws {
+        let (rig, _, mock, _) = try await make(radio)
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
+        let get = await handler.handle(.getSplitMode)
+        #expect(set.returnCode == .notSupported)
+        #expect(get.returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func ic7610SplitModeDirectlyTargetsSubReceiver() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.ic7610())
+        let set = frame(address, [0x26, 0x01, 0x01, 0x01, 0x01])
+        let query = frame(address, [0x26, 0x01])
+        await mock.setResponse(for: set, response: ack(address))
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x26, 0x01, 0x01, 0x01, 0x01, 0xFD]))
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.setSplitMode(mode: "PKTUSB", passband: nil)).returnCode == .ok)
+        #expect(await handler.handle(.getSplitMode).returnCode == .ok)
+        #expect(await mock.recordedWrites == [set, query])
+    }
+
+    @Test func ic7610RejectedDirectModeDoesNotSwitchReceiver() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.ic7610())
+        let set = frame(address, [0x26, 0x01, 0x01, 0x00, 0x01])
+        await mock.setResponse(for: set, response: Data([0xFE, 0xFE, 0xE0, address, 0xFA, 0xFD]))
+        await #expect(throws: RigError.self) { try await proto.setMode(.usb, vfo: .sub) }
+        #expect(await mock.recordedWrites == [set])
+    }
+
+    @Test func ic7610RejectsWrongReceiverModeReply() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.ic7610())
+        let query = frame(address, [0x26, 0x01])
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x26, 0x00, 0x01, 0x00, 0x01, 0xFD]))
+        await #expect(throws: RigError.self) { _ = try await proto.getMode(vfo: .b) }
+        #expect(await mock.recordedWrites == [query])
+    }
+
     @Test func preampDBReachesTheIC7600() async throws {
         let (rig, _, mock, address) = try await make(.Icom.ic7600())
         await mock.setResponse(for: frame(address, [0x16, 0x02, 0x02]), response: ack(address))

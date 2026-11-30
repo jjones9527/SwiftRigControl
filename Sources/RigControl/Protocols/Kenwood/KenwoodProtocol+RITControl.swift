@@ -15,6 +15,12 @@ extension KenwoodProtocol {
     /// - Parameter state: The desired RIT state (enabled/disabled and offset)
     /// - Throws: `RigError` if operation fails
     public func setRIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setRITInTransaction(state)
+        }
+    }
+
+    func setRITInTransaction(_ state: RITXITState) async throws {
         // Validate offset range
         guard abs(state.offset) <= 9999 else {
             throw RigError.invalidParameter("RIT offset must be between -9999 and +9999 Hz")
@@ -43,6 +49,12 @@ extension KenwoodProtocol {
     /// - Returns: Current RIT state including enabled status and offset
     /// - Throws: `RigError` if operation fails
     public func getRIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getRITInTransaction()
+        }
+    }
+
+    func getRITInTransaction() async throws -> RITXITState {
         // Read RIT ON/OFF status
         try await sendCommand("RT")
         let enableResponse = try await receiveResponse()
@@ -92,6 +104,12 @@ extension KenwoodProtocol {
     /// - Parameter state: The desired XIT state (enabled/disabled and offset)
     /// - Throws: `RigError` if operation fails
     public func setXIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setXITInTransaction(state)
+        }
+    }
+
+    func setXITInTransaction(_ state: RITXITState) async throws {
         // Validate offset range
         guard abs(state.offset) <= 9999 else {
             throw RigError.invalidParameter("XIT offset must be between -9999 and +9999 Hz")
@@ -121,6 +139,12 @@ extension KenwoodProtocol {
     /// - Returns: Current XIT state including enabled status and offset
     /// - Throws: `RigError` if operation fails
     public func getXIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getXITInTransaction()
+        }
+    }
+
+    func getXITInTransaction() async throws -> RITXITState {
         // Read XIT ON/OFF status
         try await sendCommand("XT")
         let enableResponse = try await receiveResponse()

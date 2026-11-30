@@ -28,6 +28,25 @@ extension RigController {
         try await p.selectAntenna(index)
     }
 
+    // rigctld can explicitly set the supported Icom RX antenna option.
+    func selectIcomAntennaWithRXOption(_ index: Int, rxOption: UInt8) async throws {
+        try requireConnected()
+        guard let icom = proto as? IcomCIVProtocol, icom.hasRXAntennaOption else {
+            throw RigError.unsupportedOperation("RX antenna option is not supported")
+        }
+        try await icom.selectAntenna(index, rxOption: rxOption)
+    }
+
+    func icomAntennaRoutingWithRXOption() async throws -> (index: Int, option: UInt8) {
+        try requireConnected()
+        guard let icom = proto as? IcomCIVProtocol, icom.hasRXAntennaOption else {
+            throw RigError.unsupportedOperation("RX antenna option is not supported")
+        }
+        let routing = try await icom.readAntenna()
+        guard let option = routing.option else { throw RigError.invalidResponse }
+        return (routing.index, option)
+    }
+
     /// Reads the currently-selected antenna.
     ///
     /// - Returns: Antenna number (1-based).

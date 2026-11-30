@@ -17,6 +17,12 @@ extension IcomCIVProtocol {
     ///
     /// - Note: For user-friendly display, use `getSignalStrength()` in base protocol
     public func getSMeterLevel() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getSMeterLevelInTransaction()
+        }
+    }
+
+    func getSMeterLevelInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x15, 0x02],
@@ -43,6 +49,12 @@ extension IcomCIVProtocol {
     ///
     /// - Important: Only valid during transmission
     public func getRFPowerMeter() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getRFPowerMeterInTransaction()
+        }
+    }
+
+    func getRFPowerMeterInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x15, 0x11],
@@ -69,6 +81,12 @@ extension IcomCIVProtocol {
     ///
     /// - Important: Only valid during transmission
     public func getSWRMeter() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getSWRMeterInTransaction()
+        }
+    }
+
+    func getSWRMeterInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x15, 0x12],
@@ -108,6 +126,12 @@ extension IcomCIVProtocol {
     ///
     /// - Important: Only valid during transmission
     public func getALCMeter() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getALCMeterInTransaction()
+        }
+    }
+
+    func getALCMeterInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x15, 0x13],
@@ -134,6 +158,12 @@ extension IcomCIVProtocol {
     ///
     /// - Important: Only valid during SSB/AM transmission with compressor enabled
     public func getCOMPMeter() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getCOMPMeterInTransaction()
+        }
+    }
+
+    func getCOMPMeterInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x15, 0x14],
@@ -158,6 +188,12 @@ extension IcomCIVProtocol {
     /// - Returns: Voltage meter level (0=0V, 13=10V, 241=16V)
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getVDMeter() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getVDMeterInTransaction()
+        }
+    }
+
+    func getVDMeterInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x15, 0x15],
@@ -182,6 +218,12 @@ extension IcomCIVProtocol {
     /// - Returns: Current meter level (0=0A, 97=10A, 146=15A, 241=25A)
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getIDMeter() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getIDMeterInTransaction()
+        }
+    }
+
+    func getIDMeterInTransaction() async throws -> UInt8 {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x15, 0x16],
@@ -203,50 +245,86 @@ extension IcomCIVProtocol {
     // RigCapabilities; per-radio definitions opt in.
 
     public func getRFPowerOut() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getRFPowerOutInTransaction()
+        }
+    }
+
+    func getRFPowerOutInTransaction() async throws -> MeterReading {
         guard capabilities.supportsRFPowerMeter else {
             throw RigError.unsupportedOperation("RF power meter not supported by this radio")
         }
-        let raw = try await getRFPowerMeter()
+        let raw = try await getRFPowerMeterInTransaction()
         return MeterReading.decode(kind: .rfPower, raw: Int(raw))
     }
 
     public func getSWR() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getSWRInTransaction()
+        }
+    }
+
+    func getSWRInTransaction() async throws -> MeterReading {
         guard capabilities.supportsSWRMeter else {
             throw RigError.unsupportedOperation("SWR meter not supported by this radio")
         }
-        let raw = try await getSWRMeter()
+        let raw = try await getSWRMeterInTransaction()
         return MeterReading.decode(kind: .swr, raw: Int(raw))
     }
 
     public func getALC() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getALCInTransaction()
+        }
+    }
+
+    func getALCInTransaction() async throws -> MeterReading {
         guard capabilities.supportsALCMeter else {
             throw RigError.unsupportedOperation("ALC meter not supported by this radio")
         }
-        let raw = try await getALCMeter()
+        let raw = try await getALCMeterInTransaction()
         return MeterReading.decode(kind: .alc, raw: Int(raw))
     }
 
     public func getComp() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCompInTransaction()
+        }
+    }
+
+    func getCompInTransaction() async throws -> MeterReading {
         guard capabilities.supportsCompMeter else {
             throw RigError.unsupportedOperation("Compressor meter not supported by this radio")
         }
-        let raw = try await getCOMPMeter()
+        let raw = try await getCOMPMeterInTransaction()
         return MeterReading.decode(kind: .comp, raw: Int(raw))
     }
 
     public func getVoltage() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getVoltageInTransaction()
+        }
+    }
+
+    func getVoltageInTransaction() async throws -> MeterReading {
         guard capabilities.supportsVoltageMeter else {
             throw RigError.unsupportedOperation("Voltage meter not supported by this radio")
         }
-        let raw = try await getVDMeter()
+        let raw = try await getVDMeterInTransaction()
         return MeterReading.decode(kind: .voltage, raw: Int(raw))
     }
 
     public func getCurrent() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCurrentInTransaction()
+        }
+    }
+
+    func getCurrentInTransaction() async throws -> MeterReading {
         guard capabilities.supportsCurrentMeter else {
             throw RigError.unsupportedOperation("Current meter not supported by this radio")
         }
-        let raw = try await getIDMeter()
+        let raw = try await getIDMeterInTransaction()
         return MeterReading.decode(kind: .current, raw: Int(raw))
     }
 }

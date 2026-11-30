@@ -229,9 +229,9 @@ public enum RigctldCommand: Sendable, Equatable {
     // MARK: - Antenna (Phase 4.5)
 
     /// Set antenna (`Y` or `\set_ant`). The Hamlib signature is
-    /// `set_ant <Antenna> [<Option>]`; the optional second
-    /// argument carries per-radio quirks (RX-only routing) that
-    /// SwiftRigControl does not yet model.
+    /// `set_ant <Antenna> [<Option>]`; IC-7600 and IC-7610 support an explicit
+    /// RX antenna option of 0 or 1. Other radios accept zero and reject
+    /// nonzero options until their routing is modeled.
     case setAntenna(antenna: Int, option: Int?)
 
     /// Get antenna (`y` or `\get_ant`). The Hamlib signature is

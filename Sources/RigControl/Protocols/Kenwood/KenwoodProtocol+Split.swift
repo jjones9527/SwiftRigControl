@@ -1,0 +1,196 @@
+import Foundation
+
+extension KenwoodProtocol {
+    // MARK: - Split Operation
+
+    public func setSplit(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSplitInTransaction(enabled)
+        }
+    }
+
+    func setSplitInTransaction(_ enabled: Bool) async throws {
+        guard capabilities.hasSplit else {
+            throw RigError.unsupportedOperation("Split operation not supported")
+        }
+
+        // Kenwood uses FT1 for split on, FT0 for split off
+        let command = enabled ? "FT1" : "FT0"
+        try await sendSetCommand(command)
+    }
+
+    public func getSplit() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSplitInTransaction()
+        }
+    }
+
+    func getSplitInTransaction() async throws -> Bool {
+        try await sendCommand("FT")
+        let response = try await receiveResponse()
+
+        // Response format: FTx; where x is 0 or 1
+        guard response.hasPrefix("FT"),
+              response.count >= 3 else {
+            throw RigError.invalidResponse
+        }
+
+        let codeIndex = response.index(response.startIndex, offsetBy: 2)
+        let codeChar = response[codeIndex]
+
+        return codeChar == "1"
+    }
+
+    /// Reads split state and the transmit VFO using the radio's status data.
+    ///
+    /// Hamlib derives this from `IF` for ordinary Kenwood radios. The TS-990S
+    /// reports its split state with `TB` and only supports Main receive / Sub
+    /// transmit split operation.
+    public func getSplitRouting() async throws -> (enabled: Bool, txVFO: VFO) {
+        try await withCATTransaction {
+            try await getSplitRoutingInTransaction()
+        }
+    }
+
+    func getSplitRoutingInTransaction() async throws -> (enabled: Bool, txVFO: VFO) {
+        if levelProfile.txMeterStyle == .ts990 {
+            let receive = try await receiveVFO()
+
+            try await sendCommand("TB")
+            let response = try await receiveResponse()
+            guard response.count == 3, response.hasPrefix("TB") else {
+                throw RigError.invalidResponse
+            }
+
+            guard let code = response.dropFirst(2).first else {
+                throw RigError.invalidResponse
+            }
+            switch code {
+            case "0": return (false, receive)
+            case "1": return (true, .sub)
+            default: throw RigError.invalidResponse
+            }
+        }
+
+        try await sendCommand("IF")
+        let response = try await receiveResponse()
+        let chars = Array(response)
+        guard chars.count > 32, chars[0] == "I", chars[1] == "F" else {
+            throw RigError.invalidResponse
+        }
+
+        let receive: VFO
+        switch chars[30] {
+        case "0": receive = .a
+        case "1": receive = .b
+        default: throw RigError.invalidResponse
+        }
+
+        let enabled: Bool
+        switch chars[32] {
+        case "0": enabled = false
+        case "1": enabled = true
+        default: throw RigError.invalidResponse
+        }
+
+        // Hamlib's IF interpretation reports the receive VFO while split is
+        // off, and VFO B as the normal split transmitter. During transmit,
+        // IF reports the active transmit side, so preserve that detail.
+        let transmitting = chars[28] == "1"
+        let txVFO = enabled ? (transmitting ? receive : .b) : receive
+        return (enabled, txVFO)
+    }
+
+    /// Sets the split transmit mode while addressing VFO B safely.
+    ///
+    /// Kenwood mode commands operate on the selected receive VFO. Hamlib
+    /// therefore switches to VFO B, changes the mode, and restores the
+    /// previous receive VFO. TS-990S uses `CB` for its Main/Sub selector;
+    /// the other supported Kenwood profiles use `FR` and report the current
+    /// VFO in the `IF` response.
+    public func setSplitMode(_ mode: Mode) async throws {
+        try await withCATTransaction {
+            try await setSplitModeInTransaction(mode)
+        }
+    }
+
+    func setSplitModeInTransaction(_ mode: Mode) async throws {
+        let original = try await receiveVFO()
+        if original == .b || original == .sub {
+            try await setModeInTransaction(mode, vfo: .b)
+            return
+        }
+
+        try await selectReceiveVFO(.b)
+        do {
+            try await setModeInTransaction(mode, vfo: .b)
+        } catch {
+            try? await selectReceiveVFO(original)
+            throw error
+        }
+        try await selectReceiveVFO(original)
+    }
+
+    /// Reads the split transmit mode while preserving the selected receive VFO.
+    public func getSplitMode() async throws -> Mode {
+        try await withCATTransaction {
+            try await getSplitModeInTransaction()
+        }
+    }
+
+    func getSplitModeInTransaction() async throws -> Mode {
+        let original = try await receiveVFO()
+        if original == .b || original == .sub {
+            return try await getModeInTransaction(vfo: .b)
+        }
+
+        try await selectReceiveVFO(.b)
+        do {
+            let mode = try await getModeInTransaction(vfo: .b)
+            try await selectReceiveVFO(original)
+            return mode
+        } catch {
+            try? await selectReceiveVFO(original)
+            throw error
+        }
+    }
+
+    private func receiveVFO() async throws -> VFO {
+        if levelProfile.txMeterStyle == .ts990 {
+            try await sendCommand("CB")
+            let response = try await receiveResponse()
+            guard response.count == 3, response.hasPrefix("CB") else {
+                throw RigError.invalidResponse
+            }
+            switch response.dropFirst(2).first {
+            case "0": return .main
+            case "1": return .sub
+            default: throw RigError.invalidResponse
+            }
+        }
+
+        try await sendCommand("IF")
+        let response = try await receiveResponse()
+        let chars = Array(response)
+        guard chars.count > 30, chars[0] == "I", chars[1] == "F" else {
+            throw RigError.invalidResponse
+        }
+        switch chars[30] {
+        case "0": return .a
+        case "1": return .b
+        default: throw RigError.invalidResponse
+        }
+    }
+
+    private func selectReceiveVFO(_ vfo: VFO) async throws {
+        if levelProfile.txMeterStyle == .ts990 {
+            let digit = (vfo == .b || vfo == .sub) ? "1" : "0"
+            try await sendSetCommand("CB\(digit)")
+        } else {
+            let digit = (vfo == .b || vfo == .sub) ? "1" : "0"
+            try await sendSetCommand("FR\(digit)")
+        }
+    }
+
+
+}

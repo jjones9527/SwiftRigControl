@@ -27,6 +27,113 @@ import Testing
         await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) ?? "" }
     }
 
+    @Test(arguments: [RadioDefinition.Kenwood.ts590S, .Kenwood.ts590SG])
+    func antennaSelectionAndReadback(radio: RadioDefinition) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID019;".utf8))
+        await mock.setResponse(for: Data("AN;".utf8), response: Data("AN210;".utf8))
+        try await rig.selectAntenna(2)
+        #expect(try await rig.antenna() == 2)
+        #expect(await mock.recordedWrites == [Data("AN299;".utf8), Data("ID;".utf8), Data("AN;".utf8)])
+        #expect(await rig.capabilities.antennaCount == 2)
+    }
+
+    @Test func rigctldTS590AntennaUsesCAT() async throws {
+        let rig = try RigController(radio: .Kenwood.ts590SG, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID019;".utf8))
+        await mock.setResponse(for: Data("AN;".utf8), response: Data("AN100;".utf8))
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = await handler.handle(.setAntenna(antenna: 1, option: nil))
+        let get = await handler.handle(.getAntenna(antenna: 0))
+        #expect(set.returnCode == .ok)
+        #expect(get.returnCode == .ok)
+        #expect(await mock.recordedWrites == [Data("AN199;".utf8), Data("ID;".utf8), Data("AN;".utf8)])
+    }
+
+    @Test func ts890AntennaPreservesAllRoutingOptions() async throws {
+        let rig = try RigController(radio: .Kenwood.ts890S, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID024;".utf8))
+        await mock.setResponse(for: Data("AN;".utf8), response: Data("AN2110;".utf8))
+        try await rig.selectAntenna(2)
+        #expect(try await rig.antenna() == 2)
+        #expect(await mock.recordedWrites == [Data("AN2999;".utf8), Data("ID;".utf8), Data("AN;".utf8)])
+        #expect(await rig.capabilities.antennaCount == 2)
+        await mock.setResponse(for: Data("AN;".utf8), response: Data("AN2109;".utf8))
+        await #expect(throws: RigError.self) { _ = try await rig.antenna() }
+    }
+
+    @Test(arguments: [("CB0;", "AN00499;"), ("CB1;", "AN01499;")])
+    func ts990SelectsAntennaForOperatingBand(band: String, expected: String) async throws {
+        let rig = try RigController(radio: .Kenwood.ts990S, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("CB;".utf8), response: Data(band.utf8))
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID022;".utf8))
+        try await rig.selectAntenna(4)
+        #expect(await mock.recordedWrites == [Data("CB;".utf8), Data(expected.utf8), Data("ID;".utf8)])
+        #expect(await rig.capabilities.antennaCount == 4)
+    }
+
+    @Test func ts990AntennaReadAndInvalidBand() async throws {
+        let rig = try RigController(radio: .Kenwood.ts990S, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("AN0;".utf8), response: Data("AN01310;".utf8))
+        #expect(try await rig.antenna() == 3)
+        await mock.setResponse(for: Data("AN0;".utf8), response: Data("AN01419;".utf8))
+        await #expect(throws: RigError.self) { _ = try await rig.antenna() }
+        await mock.setResponse(for: Data("CB;".utf8), response: Data("CB2;".utf8))
+        await #expect(throws: RigError.self) { try await rig.selectAntenna(2) }
+        #expect(await mock.recordedWrites == [Data("AN0;".utf8), Data("AN0;".utf8), Data("CB;".utf8)])
+        await #expect(throws: RigError.self) { try await rig.selectAntenna(5) }
+        #expect(await mock.recordedWrites == [Data("AN0;".utf8), Data("AN0;".utf8), Data("CB;".utf8)])
+    }
+
+    @Test func antennaReadRejectsMalformedResponse() async throws {
+        let rig = try RigController(radio: .Kenwood.ts590SG, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("AN;".utf8), response: Data("AN299;".utf8))
+        await #expect(throws: RigError.self) { _ = try await rig.antenna() }
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.ts480SAT, .Kenwood.ts480HX])
+    func ts480AntennaSelection(radio: RadioDefinition) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID020;".utf8))
+        await mock.setResponse(for: Data("AN;".utf8), response: Data("AN2;".utf8))
+        try await rig.selectAntenna(2)
+        #expect(try await rig.antenna() == 2)
+        #expect(await rig.capabilities.antennaCount == 2)
+        #expect(await mock.recordedWrites == [Data("AN2;".utf8), Data("ID;".utf8), Data("AN;".utf8)])
+        await mock.setResponse(for: Data("AN;".utf8), response: Data("AN20;".utf8))
+        await #expect(throws: RigError.self) { _ = try await rig.antenna() }
+    }
+
+    @Test func unsupportedKenwoodAntennaDoesNotWrite() async throws {
+        let rig = try RigController(radio: .Kenwood.ts2000, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await #expect(throws: RigError.self) { try await rig.selectAntenna(1) }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
     // MARK: - Connection Tests
 
     @Test func connect() async throws {
@@ -102,6 +209,26 @@ import Testing
         let mode = try await kenwoodProtocol.getMode(vfo: .a)
 
         #expect(mode == .usb)
+    }
+
+    @Test func splitModeTemporarilySelectsAndRestoresReceiveVFO() async throws {
+        try await kenwoodProtocol.connect()
+        await mockTransport.reset()
+        await stubIDReply()
+
+        var ifResponse = Array(repeating: Character("0"), count: 33)
+        ifResponse[0] = "I"
+        ifResponse[1] = "F"
+        ifResponse[30] = "0"
+        let ifData = String(ifResponse).data(using: .ascii)! + Data(";".utf8)
+        await mockTransport.setResponse(for: Data("IF;".utf8), response: ifData)
+        await mockTransport.setResponse(for: Data("MD;".utf8), response: Data("MD2;".utf8))
+
+        try await kenwoodProtocol.setSplitMode(.usb)
+
+        #expect(await sentCommands() == [
+            "IF;", "FR1;", "ID;", "MD2;", "ID;", "FR0;", "ID;"
+        ])
     }
 
     @Test func modeMappings() async throws {
@@ -305,6 +432,87 @@ import Testing
         let splitEnabled = try await kenwoodProtocol.getSplit()
 
         #expect(splitEnabled)
+    }
+
+    @Test func getSplitRoutingUsesIFStatus() async throws {
+        try await kenwoodProtocol.connect()
+        await mockTransport.reset()
+
+        var response = Array(repeating: Character("0"), count: 33)
+        response[0] = "I"
+        response[1] = "F"
+        response[28] = "0"
+        response[30] = "0"
+        response[32] = "1"
+        await mockTransport.setResponse(
+            for: Data("IF;".utf8),
+            response: Data((String(response) + ";").utf8)
+        )
+
+        let routing = try await kenwoodProtocol.getSplitRouting()
+
+        #expect(routing.enabled)
+        #expect(routing.txVFO == .b)
+    }
+
+    @Test func getSplitRoutingReportsReceiveVFOWhenSplitIsOff() async throws {
+        try await kenwoodProtocol.connect()
+        await mockTransport.reset()
+
+        var response = Array(repeating: Character("0"), count: 33)
+        response[0] = "I"
+        response[1] = "F"
+        response[30] = "1"
+        response[32] = "0"
+        await mockTransport.setResponse(
+            for: Data("IF;".utf8),
+            response: Data((String(response) + ";").utf8)
+        )
+
+        let routing = try await kenwoodProtocol.getSplitRouting()
+
+        #expect(!routing.enabled)
+        #expect(routing.txVFO == .b)
+    }
+
+    @Test func ts990SplitRoutingUsesMainSubAndTB() async throws {
+        let radio = try RigController(radio: .Kenwood.ts990S, connection: .mock)
+        try await radio.connect()
+        let mock = try #require(await radio.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("CB;".utf8), response: Data("CB0;".utf8))
+        await mock.setResponse(for: Data("TB;".utf8), response: Data("TB1;".utf8))
+
+        let kenwood = try #require(await radio.rawProtocol as? KenwoodProtocol)
+        let routing = try await kenwood.getSplitRouting()
+
+        #expect(routing.enabled)
+        #expect(routing.txVFO == .sub)
+        #expect(await mock.recordedWrites == [Data("CB;".utf8), Data("TB;".utf8)])
+    }
+
+    @Test func rigctldGetSplitVFOReportsKenwoodTransmitVFO() async throws {
+        let radio = try RigController(radio: .Kenwood.ts590SG, connection: .mock)
+        try await radio.connect()
+        let mock = try #require(await radio.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+
+        var response = Array(repeating: Character("0"), count: 33)
+        response[0] = "I"
+        response[1] = "F"
+        response[30] = "0"
+        response[32] = "1"
+        await mock.setResponse(
+            for: Data("IF;".utf8),
+            response: Data((String(response) + ";").utf8)
+        )
+
+        let handler = RigctldCommandHandler(rigController: radio)
+        let result = await handler.handle(.getSplitVFO)
+
+        #expect(result.returnCode == .ok)
+        #expect(result.data == ["1", "VFOB"])
+        #expect(await mock.recordedWrites == [Data("IF;".utf8)])
     }
 
     // MARK: - Integration Tests

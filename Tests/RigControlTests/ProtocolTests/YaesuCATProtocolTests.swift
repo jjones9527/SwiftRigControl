@@ -359,6 +359,44 @@ import Testing
         #expect(splitEnabled)
     }
 
+    @Test func splitModeTemporarilySelectsAndRestoresReceiveVFO() async throws {
+        let mock = MockTransport()
+        let yaesu = YaesuCATProtocol(
+            transport: mock, capabilities: .full,
+            quirks: .newcatNoST.withReceiveVFOSelection()
+        )
+        try await yaesu.connect()
+        await mock.reset()
+        await mock.setResponse(for: Data("VS;".utf8), response: Data("VS0;".utf8))
+        await mock.setResponse(for: Data("MD0;".utf8), response: Data("MD0C;".utf8))
+        await mock.setResponse(for: Self.idQuery, response: Self.idReply)
+
+        try await yaesu.setSplitMode(.dataUSB)
+
+        let writes = await mock.recordedWrites
+        let expected = [
+            Data("VS;".utf8), Data("VS1;".utf8), Data("ID;".utf8),
+            Data("MD0C;".utf8),
+            Data("VS0;".utf8), Data("ID;".utf8)
+        ]
+        let rendered = writes.map { String(data: $0, encoding: .ascii) ?? "?" }
+        #expect(writes == expected, "writes: \(rendered)")
+    }
+
+    @Test func splitModeRejectsNonTargetableRadioWithoutReceiveSelection() async throws {
+        let mock = MockTransport()
+        let yaesu = YaesuCATProtocol(
+            transport: mock, capabilities: .full, quirks: .newcatNoST
+        )
+        try await yaesu.connect()
+        await mock.reset()
+
+        await #expect(throws: RigError.self) {
+            try await yaesu.setSplitMode(.usb)
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
     // MARK: - Integration Tests
 
     @Test func completeWorkflow() async throws {
@@ -879,6 +917,21 @@ import Testing
 
         let mode = try await proto.getMode(vfo: .b)
         #expect(mode == .cwR)
+    }
+
+    @Test func targetableModeUsesSubAlias() async throws {
+        let (transport, proto) = try await makeYaesuProtocol(quirks: .ftdx101Family)
+        await transport.setResponse(for: Data("MD1;".utf8), response: Data("MD12;".utf8))
+        try await proto.setMode(.usb, vfo: .sub)
+        #expect(try await proto.getMode(vfo: .sub) == .usb)
+        #expect(await transport.recordedWrites.map { String(decoding: $0, as: UTF8.self) } == ["MD12;", "MD1;"])
+    }
+
+    @Test(arguments: ["MD02;", "MD12extra;", "MD1;", "MD1Z;"])
+    func targetableModeRejectsWrongVFOAndMalformedReplies(reply: String) async throws {
+        let (transport, proto) = try await makeYaesuProtocol(quirks: .ftdx101Family)
+        await transport.setResponse(for: Data("MD1;".utf8), response: Data(reply.utf8))
+        await #expect(throws: RigError.self) { _ = try await proto.getMode(vfo: .b) }
     }
 
     @Test func setModeIgnoresVFOArgumentOnNonTargetableRadio() async throws {

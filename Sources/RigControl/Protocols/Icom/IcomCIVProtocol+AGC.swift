@@ -33,6 +33,12 @@ extension IcomCIVProtocol {
     ///   not available on this model; `RigError.commandFailed` if the
     ///   radio rejects the command.
     public func setAGC(_ speed: AGCSpeed) async throws {
+        try await withCATTransaction {
+            try await setAGCInTransaction(speed)
+        }
+    }
+
+    func setAGCInTransaction(_ speed: AGCSpeed) async throws {
         guard let table = Self.agcTable(for: radioModel) else {
             throw RigError.unsupportedOperation("AGC control not implemented for \(radioModel.rawValue)")
         }
@@ -51,6 +57,12 @@ extension IcomCIVProtocol {
     ///   known AGC table; `RigError.invalidResponse` if the radio
     ///   reports a byte outside the table (Hamlib: `-RIG_EPROTO`).
     public func getAGC() async throws -> AGCSpeed {
+        try await withCATTransaction {
+            try await getAGCInTransaction()
+        }
+    }
+
+    func getAGCInTransaction() async throws -> AGCSpeed {
         guard let table = Self.agcTable(for: radioModel) else {
             throw RigError.unsupportedOperation("AGC control not implemented for \(radioModel.rawValue)")
         }

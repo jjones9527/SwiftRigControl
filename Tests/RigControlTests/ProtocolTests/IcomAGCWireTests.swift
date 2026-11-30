@@ -153,4 +153,43 @@ import Testing
             }
         }
     }
+
+    @Test(arguments: [
+        IcomRadioModel.ic703,
+        .ic706mkiig,
+        .ic905,
+        .ic9100,
+        .icr75,
+        .icr9500,
+        .xieguX6100,
+        .xieguX6200,
+    ])
+    func modelsWithoutCrossCheckedAGCTableRejectWithoutWriting(model: IcomRadioModel) async throws {
+        // Hamlib currently exposes AGC for these models through its generic
+        // D_AGC_* path, but does not provide a model-specific agc_levels
+        // table. Their CI-V manuals still need to establish the wire bytes;
+        // sending the public RIG_AGC_* enum values would be unsafe.
+        #expect(IcomCIVProtocol.agcTable(for: model) == nil)
+
+        let mock = MockTransport()
+        let proto = IcomCIVProtocol(
+            transport: mock,
+            civAddress: model.defaultCIVAddress,
+            radioModel: model,
+            commandSet: StandardIcomCommandSet(
+                civAddress: model.defaultCIVAddress,
+                vfoModel: .currentOnly
+            ),
+            capabilities: RigCapabilities()
+        )
+        try await proto.connect()
+
+        await #expect(throws: RigError.self) {
+            try await proto.setAGC(.fast)
+        }
+        await #expect(throws: RigError.self) {
+            _ = try await proto.getAGC()
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
 }

@@ -13,6 +13,12 @@ extension ElecraftProtocol {
     /// - Parameter state: The desired RIT state
     /// - Throws: RigError if operation fails
     public func setRIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setRITInTransaction(state)
+        }
+    }
+
+    func setRITInTransaction(_ state: RITXITState) async throws {
         let command = state.enabled ? "RT1" : "RT0"
         try await sendSetCommand(command)
     }
@@ -22,6 +28,12 @@ extension ElecraftProtocol {
     /// - Returns: Current RIT state with enabled status and offset
     /// - Throws: RigError if operation fails
     public func getRIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getRITInTransaction()
+        }
+    }
+
+    func getRITInTransaction() async throws -> RITXITState {
         // Get enabled status
         try await sendCommand("RT")
         let rtResponse = try await receiveResponse()
@@ -43,6 +55,12 @@ extension ElecraftProtocol {
     /// - Parameter state: The desired XIT state
     /// - Throws: RigError if operation fails
     public func setXIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setXITInTransaction(state)
+        }
+    }
+
+    func setXITInTransaction(_ state: RITXITState) async throws {
         let command = state.enabled ? "XT1" : "XT0"
         try await sendSetCommand(command)
     }
@@ -52,6 +70,12 @@ extension ElecraftProtocol {
     /// - Returns: Current XIT state with enabled status and offset
     /// - Throws: RigError if operation fails
     public func getXIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getXITInTransaction()
+        }
+    }
+
+    func getXITInTransaction() async throws -> RITXITState {
         // Get enabled status
         try await sendCommand("XT")
         let xtResponse = try await receiveResponse()
@@ -115,6 +139,12 @@ extension ElecraftProtocol {
     ///
     /// - Throws: RigError if operation fails
     public func clearRITOffset() async throws {
+        try await withCATTransaction {
+            try await clearRITOffsetInTransaction()
+        }
+    }
+
+    func clearRITOffsetInTransaction() async throws {
         try await sendSetCommand("RC")
     }
 
@@ -139,6 +169,12 @@ extension ElecraftProtocol {
     /// - Parameter direction: Whether to increase (.up) or decrease (.down) the offset
     /// - Throws: RigError if operation fails
     public func adjustRITOffset(direction: RITOffsetDirection) async throws {
+        try await withCATTransaction {
+            try await adjustRITOffsetInTransaction(direction: direction)
+        }
+    }
+
+    func adjustRITOffsetInTransaction(direction: RITOffsetDirection) async throws {
         let command = direction == .up ? "RU" : "RD"
         try await sendSetCommand(command)
     }
@@ -153,6 +189,12 @@ extension ElecraftProtocol {
     /// - Returns: `true` if transmitting, `false` if receiving
     /// - Throws: RigError if operation fails or command not supported
     public func getTXStatus() async throws -> Bool {
+        try await withCATTransaction {
+            try await getTXStatusInTransaction()
+        }
+    }
+
+    func getTXStatusInTransaction() async throws -> Bool {
         try await sendCommand("TQ")
         let response = try await receiveResponse()
 

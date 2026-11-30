@@ -31,12 +31,18 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.unsupportedOperation` if radio doesn't support filter control
     /// - Throws: `RigError.commandFailed` if radio rejects the command
     public func setIFFilter(_ filter: IFFilter) async throws {
+        try await withCATTransaction {
+            try await setIFFilterInTransaction(filter)
+        }
+    }
+
+    func setIFFilterInTransaction(_ filter: IFFilter) async throws {
         guard supportsIFFilterControl else {
             throw RigError.unsupportedOperation("IF filter control not supported on \(radioModel.rawValue)")
         }
 
         // Get current mode so we can resend it with the new filter
-        let currentMode = try await getMode(vfo: .a)
+        let currentMode = try await getModeInTransaction(vfo: .a)
 
         // Send mode command with new filter (uses canonical mode-to-code mapping)
         let modeCode = try modeToIcomCode(currentMode)
@@ -61,6 +67,12 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.unsupportedOperation` if radio doesn't support filter control
     /// - Throws: `RigError.invalidResponse` if response is malformed
     public func getIFFilter() async throws -> IFFilter {
+        try await withCATTransaction {
+            try await getIFFilterInTransaction()
+        }
+    }
+
+    func getIFFilterInTransaction() async throws -> IFFilter {
         guard supportsIFFilterControl else {
             throw RigError.unsupportedOperation("IF filter control not supported on \(radioModel.rawValue)")
         }

@@ -35,6 +35,39 @@ import Testing
             .filter { $0 != "ID;" }
     }
 
+    @Test func g90RejectsUndocumentedLevelsBeforeWriting() async throws {
+        let (handler, mock) = try await session(.Xiegu.g90)
+        for name in ["NR", "COMP"] {
+            let set = await handler.handle(.setLevel(name: name, value: "0.5"))
+            let get = await handler.handle(.getLevel(name: name))
+            #expect(set.returnCode == .notSupported)
+            #expect(get.returnCode == .notSupported)
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func g90CombinedNRDoesNotEnableBeforeRejecting() async throws {
+        let mock = MockTransport()
+        let proto = try #require(RadioDefinition.Xiegu.g90.createProtocol(transport: mock) as? IcomCIVProtocol)
+        try await proto.connect()
+        await mock.reset()
+        await #expect(throws: RigError.self) {
+            try await proto.setNoiseReduction(.enabled(level: 128))
+        }
+        await #expect(throws: RigError.self) { try await proto.setNoiseReduction(.off) }
+        await #expect(throws: RigError.self) { try await proto.setNoiseReduction(false) }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func g90MicGainRemainsAvailable() async throws {
+        let (handler, mock) = try await session(.Xiegu.g90)
+        let frame = Data([0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0B, 0x01, 0x27, 0xFD])
+        await mock.setResponse(for: frame, response: Self.ack(0x88))
+        let result = await handler.handle(.setLevel(name: "MICGAIN", value: "0.5"))
+        #expect(result.returnCode == .ok)
+        #expect(await mock.recordedWrites.contains(frame))
+    }
+
     // MARK: - Icom
 
     @Test(arguments: [

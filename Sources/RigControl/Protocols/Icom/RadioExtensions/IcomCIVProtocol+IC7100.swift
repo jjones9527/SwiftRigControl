@@ -46,6 +46,12 @@ extension IcomCIVProtocol {
     /// - 0108: 430-C1 (430MHz call channel)
     /// - 0109: 430-C2 (430MHz call channel)
     public func selectMemoryChannelIC7100(_ channel: Int) async throws {
+        try await withCATTransaction {
+            try await selectMemoryChannelIC7100InTransaction(channel)
+        }
+    }
+
+    func selectMemoryChannelIC7100InTransaction(_ channel: Int) async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("selectMemoryChannelIC7100 is only available on IC-7100")
         }
@@ -72,6 +78,12 @@ extension IcomCIVProtocol {
     /// Command: 0x08 0xA0 [bank]
     /// Banks: 01=A, 02=B, 03=C, 04=D, 05=E
     public func selectMemoryBankIC7100(_ bank: Int) async throws {
+        try await withCATTransaction {
+            try await selectMemoryBankIC7100InTransaction(bank)
+        }
+    }
+
+    func selectMemoryBankIC7100InTransaction(_ bank: Int) async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("selectMemoryBankIC7100 is only available on IC-7100")
         }
@@ -95,6 +107,12 @@ extension IcomCIVProtocol {
     /// Read offset frequency (IC-7100)
     /// Command: 0x0C
     public func getOffsetFrequencyIC7100() async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getOffsetFrequencyIC7100InTransaction()
+        }
+    }
+
+    func getOffsetFrequencyIC7100InTransaction() async throws -> UInt64 {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("getOffsetFrequencyIC7100 is only available on IC-7100")
         }
@@ -114,6 +132,12 @@ extension IcomCIVProtocol {
     /// Send offset frequency (IC-7100)
     /// Command: 0x0D [freq BCD]
     public func setOffsetFrequencyIC7100(_ hz: UInt64) async throws {
+        try await withCATTransaction {
+            try await setOffsetFrequencyIC7100InTransaction(hz)
+        }
+    }
+
+    func setOffsetFrequencyIC7100InTransaction(_ hz: UInt64) async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("setOffsetFrequencyIC7100 is only available on IC-7100")
         }
@@ -135,6 +159,12 @@ extension IcomCIVProtocol {
     /// Start ΔF scan (IC-7100 specific)
     /// Command: 0x0E 0x03
     public func startDeltaFScanIC7100() async throws {
+        try await withCATTransaction {
+            try await startDeltaFScanIC7100InTransaction()
+        }
+    }
+
+    func startDeltaFScanIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("startDeltaFScanIC7100 is only available on IC-7100")
         }
@@ -153,6 +183,12 @@ extension IcomCIVProtocol {
     /// Start fine programmed scan (IC-7100 specific)
     /// Command: 0x0E 0x12
     public func startFineProgrammedScanIC7100() async throws {
+        try await withCATTransaction {
+            try await startFineProgrammedScanIC7100InTransaction()
+        }
+    }
+
+    func startFineProgrammedScanIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("startFineProgrammedScanIC7100 is only available on IC-7100")
         }
@@ -171,6 +207,12 @@ extension IcomCIVProtocol {
     /// Start select memory scan (IC-7100 specific)
     /// Command: 0x0E 0x23
     public func startSelectMemoryScanIC7100() async throws {
+        try await withCATTransaction {
+            try await startSelectMemoryScanIC7100InTransaction()
+        }
+    }
+
+    func startSelectMemoryScanIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("startSelectMemoryScanIC7100 is only available on IC-7100")
         }
@@ -189,6 +231,12 @@ extension IcomCIVProtocol {
     /// Start mode select scan (IC-7100 specific)
     /// Command: 0x0E 0x24
     public func startModeSelectScanIC7100() async throws {
+        try await withCATTransaction {
+            try await startModeSelectScanIC7100InTransaction()
+        }
+    }
+
+    func startModeSelectScanIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("startModeSelectScanIC7100 is only available on IC-7100")
         }
@@ -209,6 +257,12 @@ extension IcomCIVProtocol {
     /// Spans: 0xA1=±5kHz, 0xA2=±10kHz, 0xA3=±20kHz, 0xA4=±50kHz,
     ///        0xA5=±100kHz, 0xA6=±500kHz, 0xA7=±1MHz
     public func setDeltaFScanSpanIC7100(_ spanCode: UInt8) async throws {
+        try await withCATTransaction {
+            try await setDeltaFScanSpanIC7100InTransaction(spanCode)
+        }
+    }
+
+    func setDeltaFScanSpanIC7100InTransaction(_ spanCode: UInt8) async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("setDeltaFScanSpanIC7100 is only available on IC-7100")
         }
@@ -227,6 +281,12 @@ extension IcomCIVProtocol {
     /// Set as non-select memory channel (IC-7100)
     /// Command: 0x0E 0xB0
     public func setNonSelectMemoryIC7100() async throws {
+        try await withCATTransaction {
+            try await setNonSelectMemoryIC7100InTransaction()
+        }
+    }
+
+    func setNonSelectMemoryIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("setNonSelectMemoryIC7100 is only available on IC-7100")
         }
@@ -245,6 +305,12 @@ extension IcomCIVProtocol {
     /// Set as select memory channel (IC-7100)
     /// Command: 0x0E 0xB1
     public func setSelectMemoryIC7100() async throws {
+        try await withCATTransaction {
+            try await setSelectMemoryIC7100InTransaction()
+        }
+    }
+
+    func setSelectMemoryIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("setSelectMemoryIC7100 is only available on IC-7100")
         }
@@ -263,6 +329,12 @@ extension IcomCIVProtocol {
     /// Set scan resume OFF (IC-7100)
     /// Command: 0x0E 0xD0
     public func setScanResumeOffIC7100() async throws {
+        try await withCATTransaction {
+            try await setScanResumeOffIC7100InTransaction()
+        }
+    }
+
+    func setScanResumeOffIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("setScanResumeOffIC7100 is only available on IC-7100")
         }
@@ -281,6 +353,12 @@ extension IcomCIVProtocol {
     /// Set scan resume ON (IC-7100)
     /// Command: 0x0E 0xD3
     public func setScanResumeOnIC7100() async throws {
+        try await withCATTransaction {
+            try await setScanResumeOnIC7100InTransaction()
+        }
+    }
+
+    func setScanResumeOnIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("setScanResumeOnIC7100 is only available on IC-7100")
         }
@@ -296,154 +374,6 @@ extension IcomCIVProtocol {
         }
     }
 
-    // MARK: - Split Operation (IC-7100 Specific)
-
-    /// Read split operation status (IC-7100)
-    /// Command: 0x0F
-    /// Returns: 0x00=Split OFF, 0x01=Split ON, 0x10=Simplex, 0x11=DUP-, 0x12=DUP+
-    public func readSplitStatusIC7100() async throws -> UInt8 {
-        guard radioModel == .ic7100 else {
-            throw RigError.unsupportedOperation("readSplitStatusIC7100 is only available on IC-7100")
-        }
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [CIVFrame.Command.split],
-            data: []
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-        guard response.command.count >= 1, response.data.count == 1 else {
-            throw RigError.invalidResponse
-        }
-        return response.data[0]
-    }
-
-    // MARK: - Attenuator & Preamp (IC-7100 Specific)
-
-    /// Set attenuator (IC-7100 specific: 0dB or 12dB only)
-    /// Command: 0x11 [attenuation value]
-    /// Values: 0x00=OFF, 0x12=12dB
-    public func setAttenuatorIC7100(_ value: UInt8) async throws {
-        guard radioModel == .ic7100 else {
-            throw RigError.unsupportedOperation("setAttenuatorIC7100 is only available on IC-7100")
-        }
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [CIVFrame.Command.attenuator],
-            data: [value]
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-        guard response.isAck else {
-            throw RigError.commandFailed("Attenuator command rejected")
-        }
-    }
-
-    /// Read attenuator setting (IC-7100)
-    public func getAttenuatorIC7100() async throws -> UInt8 {
-        guard radioModel == .ic7100 else {
-            throw RigError.unsupportedOperation("getAttenuatorIC7100 is only available on IC-7100")
-        }
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [CIVFrame.Command.attenuator],
-            data: []
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-
-        // Command 0x11 is a single-byte command (no subcommand)
-        // Standard format: command=[11], data=[value]
-        guard response.command.count >= 1, response.data.count >= 1 else {
-            throw RigError.invalidResponse
-        }
-        guard response.command[0] == CIVFrame.Command.attenuator else {
-            throw RigError.invalidResponse
-        }
-        return response.data[0]
-    }
-
-    /// Set preamp (IC-7100 specific)
-    /// Command: 0x16 0x02 [preamp code]
-    /// Codes: 0x00=OFF, 0x01=ON/P.AMP1 (P.AMP2 not supported on IC-7100)
-    public func setPreampIC7100(_ code: UInt8) async throws {
-        guard radioModel == .ic7100 else {
-            throw RigError.unsupportedOperation("setPreampIC7100 is only available on IC-7100")
-        }
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [0x16, 0x02],
-            data: [code]
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-        guard response.isAck else {
-            throw RigError.commandFailed("Preamp command rejected")
-        }
-    }
-
-    /// Read preamp setting (IC-7100)
-    public func getPreampIC7100() async throws -> UInt8 {
-        guard radioModel == .ic7100 else {
-            throw RigError.unsupportedOperation("getPreampIC7100 is only available on IC-7100")
-        }
-        return try await getFunctionIC7100(0x02)
-    }
-
-    // MARK: - Voice Synthesizer (0x13)
-
-    /// Announce frequency, mode, and S-meter by voice (IC-7100)
-    /// Command: 0x13 0x00
-    public func announceFrequencyModeAndSignalIC7100() async throws {
-        guard radioModel == .ic7100 else {
-            throw RigError.unsupportedOperation("announceFrequencyModeAndSignalIC7100 is only available on IC-7100")
-        }
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [0x13, 0x00],
-            data: []
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-        guard response.isAck else {
-            throw RigError.commandFailed("Voice announce command rejected")
-        }
-    }
-
-    /// Announce frequency and S-meter by voice (IC-7100)
-    /// Command: 0x13 0x01
-    public func announceFrequencyAndSignalIC7100() async throws {
-        guard radioModel == .ic7100 else {
-            throw RigError.unsupportedOperation("announceFrequencyAndSignalIC7100 is only available on IC-7100")
-        }
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [0x13, 0x01],
-            data: []
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-        guard response.isAck else {
-            throw RigError.commandFailed("Voice announce command rejected")
-        }
-    }
-
-    /// Announce mode by voice (IC-7100)
-    /// Command: 0x13 0x02
-    public func announceModeIC7100() async throws {
-        guard radioModel == .ic7100 else {
-            throw RigError.unsupportedOperation("announceModeIC7100 is only available on IC-7100")
-        }
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [0x13, 0x02],
-            data: []
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-        guard response.isAck else {
-            throw RigError.commandFailed("Voice announce command rejected")
-        }
-    }
+    // See IcomCIVProtocol+IC7100Routing.swift.
 
 }

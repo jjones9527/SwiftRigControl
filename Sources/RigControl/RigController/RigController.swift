@@ -33,11 +33,10 @@ import Foundation
 /// `RigController` is declared as a Swift `actor`, which means:
 /// - All stored mutable state is actor-isolated and therefore **thread-safe** by
 ///   default — no external synchronisation (locks, queues) is required.
-/// - Every operation is `async` and is designed for use with Swift structured
-///   concurrency (`async`/`await`).  You may call operations concurrently from
-///   multiple `Task`s; the actor serialises them automatically.
-/// - Do **not** block inside an `await` call on the actor; doing so will stall
-///   all other callers until the block returns.
+/// - Operations are asynchronous. Actor isolation protects stored state, but
+///   calls can interleave at suspension points; it does not make multi-command
+///   radio transactions atomic. Coordinate concurrent direct callers when
+///   their operations must not overlap.
 ///
 /// ## State Cache and Cache Invalidation
 ///
@@ -84,6 +83,27 @@ public actor RigController {
 
     /// Whether the controller is currently connected
     internal var connected: Bool = false
+
+    // Shared by every rigctld handler using this controller. This gate
+    // does not cover direct library calls or access through rawProtocol.
+    internal var rigctldCommandInProgress = false
+    internal var rigctldCommandWaiters: [CheckedContinuation<Void, Never>] = []
+
+    internal func acquireRigctldCommand() async {
+        if !rigctldCommandInProgress {
+            rigctldCommandInProgress = true
+            return
+        }
+        await withCheckedContinuation { rigctldCommandWaiters.append($0) }
+    }
+
+    internal func releaseRigctldCommand() {
+        if rigctldCommandWaiters.isEmpty {
+            rigctldCommandInProgress = false
+        } else {
+            rigctldCommandWaiters.removeFirst().resume()
+        }
+    }
 
     /// State cache for performance optimization
     ///

@@ -19,6 +19,12 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.unsupportedOperation` if this model's menu item
     ///   isn't known, `RigError.commandFailed` if the radio rejects it
     public func setVOXDelay(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setVOXDelayInTransaction(level)
+        }
+    }
+
+    func setVOXDelayInTransaction(_ level: Int) async throws {
         let prefix = try voxDelayPrefix()
         let tenths = (min(max(level, 0), 100) * 20 + 50) / 100
         let frame = CIVFrame(to: civAddress, command: [0x1A], data: prefix + [UInt8((tenths / 10) << 4 | tenths % 10)])
@@ -35,6 +41,12 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.unsupportedOperation` if this model's menu item
     ///   isn't known, `RigError.invalidResponse` if the reply is malformed
     public func getVOXDelay() async throws -> Int {
+        try await withCATTransaction {
+            try await getVOXDelayInTransaction()
+        }
+    }
+
+    func getVOXDelayInTransaction() async throws -> Int {
         let prefix = try voxDelayPrefix()
         try await sendFrame(CIVFrame(to: civAddress, command: [0x1A], data: prefix))
         let response = try await receiveFrame()

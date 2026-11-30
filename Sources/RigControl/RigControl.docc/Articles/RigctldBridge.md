@@ -36,9 +36,9 @@ print("rigctld bridge listening on 127.0.0.1:4532")
 ```
 
 Multiple Hamlib clients can connect to the same `RigControlServer`
-simultaneously — the server multiplexes commands onto the single
-``RigController`` and serializes via the controller's actor
-boundary.
+simultaneously — complete rigctld requests are serialized across handlers
+that share a ``RigController``, including separate server instances. Direct
+library calls are not covered by the rigctld request queue.
 
 ## Pointing WSJT-X at the bridge
 

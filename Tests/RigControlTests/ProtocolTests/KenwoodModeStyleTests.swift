@@ -122,16 +122,30 @@ import Testing
         // kenwood.c:2602-2630 — mode character at offset 14.
         let (mock, proto) = try await make(.setFrequencyAndMode)
         await mock.setResponse(for: Self.ascii("SF0;"),
-                               response: Self.ascii("SF0000140740002000;"))
+                               response: Self.ascii("SF0000140740002;"))
         try await proto.setMode(.dataUSB, vfo: .a)
-        #expect(await sent(mock) == ["SF0;", "SF000014074000D000;", "ID;"])
+        #expect(await sent(mock) == ["SF0;", "SF000014074000D;", "ID;"])
     }
 
     @Test func setFrequencyAndModeReadsVFOB() async throws {
         let (mock, proto) = try await make(.setFrequencyAndMode)
         await mock.setResponse(for: Self.ascii("SF1;"),
-                               response: Self.ascii("SF1000070740001000;"))
+                               response: Self.ascii("SF1000070740001;"))
         #expect(try await proto.getMode(vfo: .b) == .lsb)
+    }
+
+    @Test(arguments: ["SF000014074000;", "SF1000140740002;", "SF0000140740002000;", "SF0000140X40002;", "SF000014074000?;"])
+    func ts890RejectsInvalidSFWithoutWritingMode(reply: String) async throws {
+        let (mock, proto) = try await make(.setFrequencyAndMode)
+        await mock.setResponse(for: Self.ascii("SF0;"), response: Self.ascii(reply))
+        await #expect(throws: RigError.self) { try await proto.setMode(.usb, vfo: .a) }
+        #expect(await sent(mock) == ["SF0;"])
+    }
+
+    @Test func ts890RejectsWrongVFOOnRead() async throws {
+        let (mock, proto) = try await make(.setFrequencyAndMode)
+        await mock.setResponse(for: Self.ascii("SF1;"), response: Self.ascii("SF0000140740002;"))
+        await #expect(throws: RigError.self) { _ = try await proto.getMode(vfo: .b) }
     }
 
     // MARK: - Flex SmartSDR: MD6 / MD9

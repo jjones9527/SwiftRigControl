@@ -23,7 +23,8 @@ extension RadioDefinition.Elecraft {
             ElecraftProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Elecraft.k2,
-                family: .k2
+                family: .k2,
+                model: .k2
             )
         }
     )
@@ -38,7 +39,8 @@ extension RadioDefinition.Elecraft {
             ElecraftProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Elecraft.k3,
-                family: .k3
+                family: .k3,
+                model: .k3
             )
         }
     )
@@ -53,7 +55,8 @@ extension RadioDefinition.Elecraft {
             ElecraftProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Elecraft.k3S,
-                family: .k3
+                family: .k3,
+                model: .k3S
             )
         }
     )
@@ -69,7 +72,8 @@ extension RadioDefinition.Elecraft {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Elecraft.k4,
                 family: .k3,
-                cwMessageForm: .k4
+                cwMessageForm: .k4,
+                model: .k4
             )
         }
     )
@@ -84,7 +88,8 @@ extension RadioDefinition.Elecraft {
             ElecraftProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Elecraft.kx2,
-                family: .kx
+                family: .kx,
+                model: .kx2
             )
         }
     )
@@ -99,7 +104,8 @@ extension RadioDefinition.Elecraft {
             ElecraftProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Elecraft.kx3,
-                family: .kx
+                family: .kx,
+                model: .kx3
             )
         }
     )

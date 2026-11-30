@@ -2,6 +2,12 @@ import Foundation
 
 extension KenwoodProtocol: SupportsTXMeters {
     public func getRFPowerOut() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getRFPowerOutInTransaction()
+        }
+    }
+
+    func getRFPowerOutInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsRFPowerMeter)
         if levelProfile.txMeterStyle == .powerSDR { return try await readPowerSDRPower() }
         // SM0 is an S-meter in receive. Unlike Hamlib's cached PTT check,
@@ -51,6 +57,12 @@ extension KenwoodProtocol: SupportsTXMeters {
     }
 
     public func getSWR() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getSWRInTransaction()
+        }
+    }
+
+    func getSWRInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsSWRMeter)
         if levelProfile.txMeterStyle == .powerSDR { return try await readPowerSDRSWR() }
         let raw: Int
@@ -73,6 +85,12 @@ extension KenwoodProtocol: SupportsTXMeters {
     }
 
     public func getALC() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getALCInTransaction()
+        }
+    }
+
+    func getALCInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsALCMeter)
         if levelProfile.txMeterStyle == .ts890 {
             let raw = try await readSelectedMeter(number: 1)
@@ -85,6 +103,12 @@ extension KenwoodProtocol: SupportsTXMeters {
     }
 
     public func getComp() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCompInTransaction()
+        }
+    }
+
+    func getCompInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsCompMeter)
         if levelProfile.txMeterStyle == .ts890 {
             let raw = try await readSelectedMeter(number: 3)
@@ -101,6 +125,12 @@ extension KenwoodProtocol: SupportsTXMeters {
     }
 
     public func getVoltage() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getVoltageInTransaction()
+        }
+    }
+
+    func getVoltageInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsVoltageMeter)
         guard levelProfile.txMeterStyle == .ts890 else { throw RigError.unsupportedOperation("Voltage meter") }
         let raw = try await readSelectedMeter(number: 5)
@@ -109,6 +139,12 @@ extension KenwoodProtocol: SupportsTXMeters {
     }
 
     public func getCurrent() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCurrentInTransaction()
+        }
+    }
+
+    func getCurrentInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsCurrentMeter)
         guard levelProfile.txMeterStyle == .ts890 else { throw RigError.unsupportedOperation("Current meter") }
         let raw = try await readSelectedMeter(number: 4)

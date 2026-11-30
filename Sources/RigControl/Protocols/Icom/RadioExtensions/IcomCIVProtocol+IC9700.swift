@@ -45,6 +45,12 @@ extension IcomCIVProtocol {
     /// - 0105: P6 (Program scan edge)
     /// - 0106-0109: Call channels
     public func selectMemoryChannelIC9700(_ channel: Int) async throws {
+        try await withCATTransaction {
+            try await selectMemoryChannelIC9700InTransaction(channel)
+        }
+    }
+
+    func selectMemoryChannelIC9700InTransaction(_ channel: Int) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("selectMemoryChannelIC9700 is only available on IC-9700")
         }
@@ -72,6 +78,12 @@ extension IcomCIVProtocol {
     /// Start programmed scan (IC-9700)
     /// Command: 0x0E 0x12
     public func startProgrammedScanIC9700() async throws {
+        try await withCATTransaction {
+            try await startProgrammedScanIC9700InTransaction()
+        }
+    }
+
+    func startProgrammedScanIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("startProgrammedScanIC9700 is only available on IC-9700")
         }
@@ -90,6 +102,12 @@ extension IcomCIVProtocol {
     /// Start memory scan (IC-9700)
     /// Command: 0x0E 0x22
     public func startMemoryScanIC9700() async throws {
+        try await withCATTransaction {
+            try await startMemoryScanIC9700InTransaction()
+        }
+    }
+
+    func startMemoryScanIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("startMemoryScanIC9700 is only available on IC-9700")
         }
@@ -108,6 +126,12 @@ extension IcomCIVProtocol {
     /// Start select memory scan (IC-9700)
     /// Command: 0x0E 0x23
     public func startSelectMemoryScanIC9700() async throws {
+        try await withCATTransaction {
+            try await startSelectMemoryScanIC9700InTransaction()
+        }
+    }
+
+    func startSelectMemoryScanIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("startSelectMemoryScanIC9700 is only available on IC-9700")
         }
@@ -126,6 +150,12 @@ extension IcomCIVProtocol {
     /// Set as select memory channel (IC-9700)
     /// Command: 0x0E 0xB1
     public func setSelectMemoryIC9700() async throws {
+        try await withCATTransaction {
+            try await setSelectMemoryIC9700InTransaction()
+        }
+    }
+
+    func setSelectMemoryIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setSelectMemoryIC9700 is only available on IC-9700")
         }
@@ -144,6 +174,12 @@ extension IcomCIVProtocol {
     /// Set as non-select memory channel (IC-9700)
     /// Command: 0x0E 0xB0
     public func setNonSelectMemoryIC9700() async throws {
+        try await withCATTransaction {
+            try await setNonSelectMemoryIC9700InTransaction()
+        }
+    }
+
+    func setNonSelectMemoryIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setNonSelectMemoryIC9700 is only available on IC-9700")
         }
@@ -165,6 +201,12 @@ extension IcomCIVProtocol {
     /// Command: 0x11 [attenuation value]
     /// Values: 0x00=OFF, 0x10=10dB
     public func setAttenuatorIC9700(_ value: UInt8) async throws {
+        try await withCATTransaction {
+            try await setAttenuatorIC9700InTransaction(value)
+        }
+    }
+
+    func setAttenuatorIC9700InTransaction(_ value: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setAttenuatorIC9700 is only available on IC-9700")
         }
@@ -182,6 +224,12 @@ extension IcomCIVProtocol {
 
     /// Read attenuator setting (IC-9700)
     public func getAttenuatorIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getAttenuatorIC9700InTransaction()
+        }
+    }
+
+    func getAttenuatorIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getAttenuatorIC9700 is only available on IC-9700")
         }
@@ -202,6 +250,12 @@ extension IcomCIVProtocol {
     /// Command: 0x16 0x02 [preamp code]
     /// Codes: 0x00=OFF, 0x01=ON
     public func setPreampIC9700(_ code: UInt8) async throws {
+        try await withCATTransaction {
+            try await setPreampIC9700InTransaction(code)
+        }
+    }
+
+    func setPreampIC9700InTransaction(_ code: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setPreampIC9700 is only available on IC-9700")
         }
@@ -219,6 +273,12 @@ extension IcomCIVProtocol {
 
     /// Read preamp setting (IC-9700)
     public func getPreampIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getPreampIC9700InTransaction()
+        }
+    }
+
+    func getPreampIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getPreampIC9700 is only available on IC-9700")
         }
@@ -253,6 +313,12 @@ extension IcomCIVProtocol {
     /// Announce frequency, mode, and S-meter by voice (IC-9700)
     /// Command: 0x13 0x00
     public func announceFrequencyModeAndSignalIC9700() async throws {
+        try await withCATTransaction {
+            try await announceFrequencyModeAndSignalIC9700InTransaction()
+        }
+    }
+
+    func announceFrequencyModeAndSignalIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("announceFrequencyModeAndSignalIC9700 is only available on IC-9700")
         }
@@ -271,6 +337,12 @@ extension IcomCIVProtocol {
     /// Announce frequency and S-meter by voice (IC-9700)
     /// Command: 0x13 0x01
     public func announceFrequencyAndSignalIC9700() async throws {
+        try await withCATTransaction {
+            try await announceFrequencyAndSignalIC9700InTransaction()
+        }
+    }
+
+    func announceFrequencyAndSignalIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("announceFrequencyAndSignalIC9700 is only available on IC-9700")
         }
@@ -289,6 +361,12 @@ extension IcomCIVProtocol {
     /// Announce mode by voice (IC-9700)
     /// Command: 0x13 0x02
     public func announceModeIC9700() async throws {
+        try await withCATTransaction {
+            try await announceModeIC9700InTransaction()
+        }
+    }
+
+    func announceModeIC9700InTransaction() async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("announceModeIC9700 is only available on IC-9700")
         }

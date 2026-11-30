@@ -134,6 +134,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsPriorityScan: true,
         supportsProgrammedScan: true,
         supportsDeltaFScan: true,
+        antennaCount: 2,
         // VFO ops — IC-7610 uses the standard set (Hamlib uses
         // IC7300_VFO_OPS for both — same family).
         supportedVFOOperations: .icomStandard,
@@ -399,10 +400,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsPriorityScan: true,
         supportsProgrammedScan: false,
         supportsDeltaFScan: false,
-        // Antennas — IC-7100 has two HF antenna jacks. Per Hamlib
-        // IC7100_HF_ANTS = RIG_ANT_1 | RIG_ANT_2. The VHF/UHF
-        // jack is fixed and not software-selectable.
-        antennaCount: 2,
+        // The IC-7100's HF and VHF/UHF jacks are assigned by band;
+        // its CI-V reference does not list antenna selection.
         // VFO ops — matches Hamlib IC7100_VFO_OPS
         // (FROM_VFO|TO_VFO|CPY|MCL|XCHG|TUNE).
         supportedVFOOperations: .icomStandard,

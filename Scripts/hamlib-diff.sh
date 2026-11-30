@@ -7,6 +7,7 @@
 #   1. New Hamlib tagged releases since the stored watermark
 #   2. Open Hamlib security advisories (always shown — never suppressed)
 #   3. Commits touching any watched path since the stored watermark
+#   4. New radio source files and model declarations across all vendors
 #
 # The .github/workflows/hamlib-watch.yml workflow pipes the output into
 # `gh issue create` when non-empty, and updates the watermark file.
@@ -193,8 +194,8 @@ section_advisories() {
 }
 
 section_new_radios() {
-    # Surfaces newly-added .c source files under the vendor directories
-    # SwiftRigControl mirrors. Hamlib ships a new radio as either a
+    # Surfaces newly-added .c source files under all vendor directories.
+    # Hamlib ships a new radio as either a
     # single `rigs/<vendor>/<model>.c` or a subdirectory of files (the
     # FTX-1 pattern). A .c add in a mirrored vendor dir is a strong
     # signal that either (a) a new radio landed and we should evaluate
@@ -207,23 +208,9 @@ section_new_radios() {
     # corresponding .c, we skip the section for that commit.
     local since="$1"
 
-    # Vendor directories to watch for new-radio adds. Kept in sync with
-    # the vendors SwiftRigControl covers — extending SwiftRigControl to
-    # a new vendor should also add the vendor dir here.
-    local vendor_dirs=(
-        rigs/icom
-        rigs/yaesu
-        rigs/kenwood
-        rigs/tentec
-        rigs/flexradio
-        # v1.2.0 vendor expansion
-        rigs/guohetec
-        rigs/anytone
-        rigs/elad
-        rigs/commradio
-        rigs/alinco
-        rigs/aor
-    )
+    # Inspect all vendor trees: a new manufacturer must also enter triage.
+    # Per-radio bug-fix notifications still use the narrower watch table.
+    local vendor_dirs=(rigs)
 
     # `git log --diff-filter=A --name-only` on the vendor dirs lists
     # every commit that added a file. We keep only .c files (skip .h,
@@ -279,12 +266,39 @@ section_new_radios() {
     _ANYTHING_ACTIONABLE=1
     echo "## Potentially new radios in Hamlib"
     echo
-    echo "New \`.c\` source files added under vendor directories SwiftRigControl"
-    echo "mirrors. Usually either a new radio landed upstream or an existing"
+    echo "New \`.c\` source files added under any Hamlib radio vendor directory."
+    echo "Usually either a new radio landed upstream or an existing"
     echo "radio got a per-model refactor. Worth a look before triaging the"
     echo "commit list below."
     echo
     echo "$out"
+}
+
+section_new_model_registrations() {
+    # Multiple models can share one .c file (for example IC-7300 variants).
+    # A new-file-only check misses those. These are review candidates:
+    # moving or reformatting an existing declaration can also produce a hit.
+    local since="$1"
+    local registrations
+    registrations="$(git -C "$HAMLIB_CLONE" diff --unified=0 "$since" HEAD -- rigs | awk '
+        /^\+\+\+ b\// { file = substr($0, 7); next }
+        /^\+[^+]/ && ($0 ~ /RIG_MODEL\([[:space:]]*RIG_MODEL_/ ||
+                     $0 ~ /\.rig_model[[:space:]]*=[[:space:]]*RIG_MODEL_/) {
+            line = substr($0, 2)
+            sub(/^[[:space:]]+/, "", line)
+            printf "- `%s` — `%s`\n", file, line
+        }
+    ' | sort -u)"
+    if [[ -z "$registrations" ]]; then return; fi
+
+    _ANYTHING_ACTIONABLE=1
+    echo "## Model registration candidates (including existing source files)"
+    echo
+    echo "Review these added declarations against the catalog and manufacturer"
+    echo "manuals. Refactors can also appear here; this is not a support claim."
+    echo
+    echo "$registrations"
+    echo
 }
 
 # Maps a Hamlib source file path to the SwiftRigControl file(s) a port
@@ -731,6 +745,10 @@ $files"
 
 # --- main --------------------------------------------------------------
 
+# Allow focused offline tests to source the digest functions without fetching
+# Hamlib, calling GitHub, or advancing a watermark.
+if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return; fi
+
 ensure_hamlib_clone
 
 # Head SHA — the workflow uses this to advance the watermark if the
@@ -756,6 +774,7 @@ trap "rm -f '$DIGEST_FILE'" EXIT
 {
     warn_missing_paths
     section_new_radios "$WATERMARK"
+    section_new_model_registrations "$WATERMARK"
     section_new_tags "$WATERMARK"
     section_watched_commits "$WATERMARK"
     section_port_work_orders
