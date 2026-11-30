@@ -492,7 +492,7 @@ import Testing
 
         #expect(routing.enabled)
         #expect(routing.txVFO == .sub)
-        #expect(await mock.recordedWrites == [Data("CB;".utf8), Data("TB;".utf8)])
+        #expect(await mock.recordedWrites == [Data("TB;".utf8)])
     }
 
     @Test func rigctldGetSplitVFOReportsKenwoodTransmitVFO() async throws {

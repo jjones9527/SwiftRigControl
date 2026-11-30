@@ -63,7 +63,7 @@ import Testing
         await mock.setResponse(for: Data("TB;".utf8), response: Data("TB1;".utf8))
         let routing = try await radio.getSplitRouting()
         #expect(routing.enabled && routing.txVFO == (profile == .ts990 ? .sub : .b))
-        #expect(await mock.recordedWrites == [profile == .ts990 ? "CB;" : "FT;", "TB;"].map { Data($0.utf8) })
+        #expect(await mock.recordedWrites == (profile == .ts990 ? ["TB;"] : ["FT;", "TB;"]).map { Data($0.utf8) })
     }
 
     @Test(arguments: [RadioDefinition.Kenwood.ts450S, .Kenwood.ts690S], [false, true])
@@ -201,6 +201,7 @@ private actor KenwoodSplitStateTransport: SerialTransport {
         switch writes.last {
         case "ID;": return Data("ID019;".utf8)
         case "FT;": return Data((transmitB ? "FT1;" : "FT0;").utf8)
+        case "FR;": return Data((receiveB ? "FR1;" : "FR0;").utf8)
         case "TB;": return Data((transmitB != receiveB ? "TB1;" : "TB0;").utf8)
         case "IF;":
             var chars = Array(repeating: Character("0"), count: 37)

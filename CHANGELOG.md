@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Pinned six-model split differential harness with explicit startup/state
+  replies, cache controls, raw frame evidence and offline false-match checks.
+
 - `KenwoodSplitProfile` and an optional protocol initializer argument for
   independently verified split command/status paths. Existing mapped and
   unmapped adapter defaults remain available without inheriting routing
@@ -154,6 +157,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hardware verification remains pending.
 
 ### Fixed
+
+- TS-990 split routing uses its dedicated TB path and fixed Main/Sub result.
+  TS-890 Boolean split reads work with memory TX via TB. TS-570D/S compare
+  FR/FT for status, correctly identifying reverse split and memory Boolean
+  state, while full memory TX routing remains unsupported.
+- Split bridge responses preserve Main/Sub receiver names on mapped Kenwood
+  and Yaesu radios, and TS-570's split-off `currVFO` alias. Clients must accept
+  those model-specific names instead of assuming every radio reports A/B.
 
 - TS-450S/TS-690S split setters select FR0 before FT1/FT0 using explicit
   profiles. TS-940S uses its dedicated SP1/SP0 split toggle instead of FT.

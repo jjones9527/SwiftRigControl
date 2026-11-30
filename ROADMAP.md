@@ -1793,6 +1793,11 @@ jjones9527/SwiftRigControl#46–#51.
       with stateful, bridge and queued rejection/drain regressions. TS-950S/SDX
       split hooks are absent from pinned Hamlib; manufacturer evidence and
       capability reconciliation remain open.
+- [x] Differential-driven split reads: TS-990 TB with Main/Sub identity,
+      TS-890 TB-only Boolean status, TS-570 FR/FT including reverse/memory
+      Boolean states, and model-specific Main/Sub/currVFO bridge names.
+      Six-model differential slice added; three shared-IF RX-B/split-off
+      differences remain for manufacturer review, with full memory routing open.
 - [x] TS-990 split setter uses CB0/TB1 and TB0, with queued-read and
       rejection/drain regressions for both stages. Bridge requests reject
       unimplemented reverse targets/receive prefixes instead of discarding

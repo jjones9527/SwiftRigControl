@@ -56,6 +56,11 @@ extension KenwoodProtocol {
         try await sendSetCommand(command)
     }
 
+    /// Reads split state through the model's authoritative status path.
+    ///
+    /// TS-890 TB can report split even when FT selects memory, which the
+    /// current VFO type cannot represent in ``getSplitRouting()``.
+    /// TS-570 compares FR/FT and also supports Boolean memory-state reads.
     public func getSplit() async throws -> Bool {
         try await withCATTransaction {
             try await getSplitInTransaction()
@@ -63,9 +68,11 @@ extension KenwoodProtocol {
     }
 
     func getSplitInTransaction() async throws -> Bool {
+        if splitProfile == .ts890 { return try await splitStatusTB() }
+        if splitProfile == .ts570 { return try await ts570SplitStatus().enabled }
         // FT selects the transmitter, not the split flag. Use IF[32] or
         // the model's dedicated TB status even when receive B is active.
-        try await getSplitRoutingInTransaction().enabled
+        return try await getSplitRoutingInTransaction().enabled
     }
 
     /// Reads split state and the transmit VFO using the radio's status data.
@@ -81,6 +88,14 @@ extension KenwoodProtocol {
     }
 
     func getSplitRoutingInTransaction() async throws -> (enabled: Bool, txVFO: VFO) {
+        if splitProfile == .ts570 {
+            let status = try await ts570SplitStatus()
+            switch status.transmitCode {
+            case "0": return (status.enabled, .a)
+            case "1": return (status.enabled, .b)
+            default: throw RigError.unsupportedOperation("Memory transmit routing is not represented by the VFO API")
+            }
+        }
         if splitProfile == .ts890 {
             // Hamlib 49d0aeb ts890s.c:474-513 uses FT for TX, TB for split.
             try await sendCommand("FT")
@@ -95,29 +110,14 @@ extension KenwoodProtocol {
             case "3": throw RigError.unsupportedOperation("Memory transmit routing is not represented by the VFO API")
             default: throw RigError.invalidResponse
             }
-            try await sendCommand("TB")
-            let status = try await receiveResponse()
-            guard status == "TB0" || status == "TB1" else { throw RigError.invalidResponse }
-            return (status == "TB1", transmit)
+            return (try await splitStatusTB(), transmit)
         }
 
         if splitProfile == .ts990 {
-            let receive = try await receiveVFO()
-
-            try await sendCommand("TB")
-            let response = try await receiveResponse()
-            guard response.count == 3, response.hasPrefix("TB") else {
-                throw RigError.invalidResponse
-            }
-
-            guard let code = response.dropFirst(2).first else {
-                throw RigError.invalidResponse
-            }
-            switch code {
-            case "0": return (false, receive)
-            case "1": return (true, .sub)
-            default: throw RigError.invalidResponse
-            }
+            // ts990s.c:770-800: TB alone determines the fixed TX route.
+            // CB selects the operating receiver, not the transmit route.
+            let enabled = try await splitStatusTB()
+            return (enabled, enabled ? .sub : .main)
         }
 
         try await sendCommand("IF")
@@ -150,6 +150,14 @@ extension KenwoodProtocol {
         let transmitting = chars[28] == "1"
         let txVFO = enabled ? (transmitting ? receive : .b) : receive
         return (enabled, txVFO)
+    }
+
+    private func splitStatusTB() async throws -> Bool {
+        // ts890s.c:506-509 and ts990s.c:770-800 use TB for split state.
+        try await sendCommand("TB")
+        let status = try await receiveResponse()
+        guard status == "TB0" || status == "TB1" else { throw RigError.invalidResponse }
+        return status == "TB1"
     }
 
     /// Sets the split transmit mode while addressing VFO B safely.

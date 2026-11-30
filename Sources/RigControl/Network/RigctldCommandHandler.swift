@@ -154,12 +154,13 @@ public actor RigctldCommandHandler {
                 }
                 if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
                     let routing = try await kenwood.getSplitRouting()
-                    let txVFO = (routing.txVFO == .b || routing.txVFO == .sub) ? "VFOB" : "VFOA"
+                    let ts570 = kenwood.splitProfile == .ts570
+                    let txVFO = ts570 && !routing.enabled ? "currVFO" : routing.txVFO.rigctldName
                     return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
                 }
                 if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
                     let routing = try await yaesu.getSplitRouting()
-                    let txVFO = (routing.txVFO == .b || routing.txVFO == .sub) ? "VFOB" : "VFOA"
+                    let txVFO = routing.txVFO.rigctldName
                     return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
                 }
                 let split = try await rigController.isSplitEnabled()

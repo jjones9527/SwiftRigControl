@@ -168,8 +168,8 @@ TS-890S readback separately follows its
 instead of inheriting the shared IF path. FT reports A/B selection and TB
 reports split independently. Strict parsing rejects malformed fields rather
 than guessing; FT3 memory routing returns unsupported because the public
-VFO type cannot represent memory. This limitation also applies to its direct
-split getter, which shares the routing path.
+VFO type cannot represent memory. The subsequent direct-status correction below removes that limitation from
+the Boolean getter; full memory routing remains unsupported.
 
 Five new tests cover 31 scenarios: six factories starting at RX B/TX B for
 both split requests, rejection/drain at either setter stage, independent
@@ -234,6 +234,36 @@ parity client build pass. No new hardware or differential claim is made.
 TS-950S/SDX have no split hooks in pinned `ts950.c`; their current legacy
 Swift path is not promoted to verified parity. Manufacturer evidence and
 capability reconciliation remain open for those entries.
+
+## Differential-driven status and receiver-identity corrections
+
+A dedicated six-model differential fixture replaces the inadequate ACK-only
+attempt for this slice. See the [measured report](SPLIT_DIFFERENTIAL_2026-11-30.md)
+and its raw JSON for differences, cache controls and precise match criteria.
+
+- TS-990 uses its actual
+  [dedicated TB getter](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts990s.c#L770):
+  split off reports Main and split on reports Sub. CB is not part of this
+  readback. This supersedes the earlier CB-derived split-off result above.
+- TS-890 direct `getSplit()` reads TB without requiring FT to fit the VFO
+  type. Memory transmit therefore no longer prevents Boolean status reads;
+  `getSplitRouting()` and the bridge routing command still reject memory.
+- TS-570D/S status uses the model's
+  [FR/FT getter](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts570.c#L518)
+  rather than shared IF. Different selectors indicate split, including
+  reverse B/A routing. Boolean reads support memory selectors; public memory
+  TX identity remains unavailable. With split off the bridge preserves the
+  backend's `currVFO` alias; the Swift routing API returns the explicit A/B TX.
+- The bridge preserves Main/Sub names from mapped Kenwood and Yaesu getters,
+  instead of flattening those identities into VFOA/VFOB. A/B models keep their
+  existing names. Clients must accept the model's actual receiver names.
+
+Eight new Swift tests cover 40 scenarios across direct status, malformed
+replies, memory Boolean reads, six model bridge identities, TS-570 reverse
+routing and queued FR/FT reads. The latest full suite passes **1,548 tests in
+124 suites**, without compiler warnings. Eight new offline fixture checks,
+seven existing audit regressions, documentation checks and the client build
+pass. Hardware validation remains pending.
 
 ## Remaining P04/P16 work
 

@@ -44,7 +44,10 @@ Main/Sub split routes.
 TS-990 split writes now use its CB/TB path, and split bridge requests reject
 unimplemented explicit routing instead of silently discarding those targets.
 Ten verified Kenwood factories now select receive A before transmit B/A;
-TS-890S reads transmit and split state independently through FT/TB.
+TS-890S reads transmit and split state independently through FT/TB; its
+Boolean split getter works with memory TX. TS-990S uses TB for Main/Sub
+routing. TS-570D/S compare FR/FT, including reverse split; bridge reads
+preserve model-specific Main/Sub and `currVFO` names.
 TS-570D/S use their dedicated FR-only disable path; TS-940S uses SP toggles. Split profiles can now
 be selected independently of tone tables and level formats.
 

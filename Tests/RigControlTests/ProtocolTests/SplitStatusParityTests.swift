@@ -3,6 +3,30 @@ import Testing
 @testable import RigControl
 
 @Suite struct SplitStatusParityTests {
+    @Test(arguments: [false, true])
+    func ts890DirectStatusDoesNotRequireRepresentableTransmitVFO(split: Bool) async throws {
+        let mock = MockTransport()
+        let radio = try #require(RadioDefinition.Kenwood.ts890S.createProtocol(transport: mock) as? KenwoodProtocol)
+        try await radio.connect()
+        await mock.reset()
+        await mock.setResponse(for: Data("FT;".utf8), response: Data("FT3;".utf8))
+        await mock.setResponse(for: Data("TB;".utf8), response: Data((split ? "TB1;" : "TB0;").utf8))
+        #expect(try await radio.getSplit() == split)
+        #expect(await mock.recordedWrites == [Data("TB;".utf8)])
+        await #expect(throws: RigError.self) { _ = try await radio.getSplitRouting() }
+    }
+
+    @Test(arguments: ["TB;", "TB2;", "TB10;", "TB01;", "TBx;"])
+    func ts890DirectStatusRejectsMalformedTBAndReleasesGate(reply: String) async throws {
+        let mock = MockTransport()
+        let radio = try #require(RadioDefinition.Kenwood.ts890S.createProtocol(transport: mock) as? KenwoodProtocol)
+        try await radio.connect()
+        await mock.setResponse(for: Data("TB;".utf8), response: Data(reply.utf8))
+        await #expect(throws: RigError.self) { _ = try await radio.getSplit() }
+        await mock.setResponse(for: Data("TB;".utf8), response: Data("TB1;".utf8))
+        #expect(try await radio.getSplit())
+    }
+
     @Test(arguments: [false, true], [false, true])
     func ts890UsesIndependentFTAndTB(split: Bool, transmitB: Bool) async throws {
         let mock = MockTransport()
@@ -77,7 +101,7 @@ import Testing
         await mock.setResponse(for: Data("CB;".utf8), response: Data("CB0;".utf8))
         await mock.setResponse(for: Data("TB;".utf8), response: Data((split ? "TB1;" : "TB0;").utf8))
         #expect(try await radio.getSplit() == split)
-        #expect(await mock.recordedWrites == [Data("CB;".utf8), Data("TB;".utf8)])
+        #expect(await mock.recordedWrites == [Data("TB;".utf8)])
     }
 
     @Test(arguments: [(RadioDefinition.Yaesu.ftdx3000, 2), (.Yaesu.ftdx9000, 0)],

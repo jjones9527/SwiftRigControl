@@ -3,6 +3,26 @@ import Testing
 @testable import RigControl
 
 @Suite struct KenwoodElecraftTransactionTests {
+    @Test(arguments: [("FR0;", "FT1;", "FR0;"), ("FR0;", "FT1;", "FT1;"), ("FR0;", "FT9;", "FT9;")])
+    func ts570RoutingKeepsBothSelectorsTogether(replies: (String, String, String)) async throws {
+        let transport = PausedTextCATTransport(pauseOn: replies.2, replies: [
+            "FR;": [[replies.0]], "FT;": [[replies.1]]
+        ])
+        let radio = try #require(RadioDefinition.Kenwood.ts570D.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.getSplitRouting() },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if replies.1 == "FT9;" { #expect(throws: RigError.self) { _ = try results.0.get() } }
+        else {
+            let route = try results.0.get()
+            #expect(route.enabled && route.txVFO == .b)
+        }
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == ["FR;", "FT;", "FA;"])
+    }
+
     @Test(arguments: [false, true], [false, true])
     func ts940ToggleDrainsBeforeQueuedRead(enabled: Bool, rejected: Bool) async throws {
         let replies = rejected ? ["ID;": [["?;", "ID019;"]]] : [:]

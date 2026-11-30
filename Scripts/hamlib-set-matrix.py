@@ -3,9 +3,10 @@
 
 For each model, runs each rigctl command against a Hamlib simulator and
 prints the frames Hamlib wrote that the radio didn't answer with data
-(set frames; `ID;` verification is dropped). Set commands come out the
-same whatever the simulator replies, so a generic simulator is enough to
-read off each backend's wire format and scaling. Used to build the
+(set frames; `ID;` verification is dropped). Replies can affect startup,
+cached state, read-modify-write paths and whether a setter is sent at all.
+A generic simulator is not sufficient evidence for those operations; use
+model-specific fixtures and never count an empty trace as agreement. Used to build the
 per-model tables in SwiftRigControl (see Documentation/HAMLIB_COMMAND_AUDIT.md).
 
 Uses the helpers in hamlib-diff-audit.py; same Hamlib build setup.
