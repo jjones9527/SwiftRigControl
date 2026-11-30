@@ -1802,6 +1802,10 @@ jjones9527/SwiftRigControl#46–#51.
       reads and no FT query in memory RX. The 12-case differential follow-up
       preserves query/value differences from pinned Hamlib's shared IF path;
       older-model interpretation and hardware verification remain open.
+- [x] TS-2000/870S/570D/570S two-antenna paths and TS-2000 AN0 readback,
+      with Kenwood ANTn/unknown bridge metadata. All 17 controlled differential
+      cases agree; full band/optional-hardware restrictions and hardware checks
+      remain open. See [antenna evidence](Documentation/KENWOOD_ANTENNA_PARITY_2026-11-30.md).
 - [x] TS-990 split setter uses CB0/TB1 and TB0, with queued-read and
       rejection/drain regressions for both stages. Bridge requests reject
       unimplemented reverse targets/receive prefixes instead of discarding

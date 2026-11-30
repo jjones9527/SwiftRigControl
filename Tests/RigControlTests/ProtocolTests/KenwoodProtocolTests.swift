@@ -126,7 +126,7 @@ import Testing
     }
 
     @Test func unsupportedKenwoodAntennaDoesNotWrite() async throws {
-        let rig = try RigController(radio: .Kenwood.ts2000, connection: .mock)
+        let rig = try RigController(radio: .Kenwood.ts850S, connection: .mock)
         try await rig.connect()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()

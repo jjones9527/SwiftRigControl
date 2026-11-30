@@ -324,8 +324,8 @@ public actor RigctldCommandHandler {
         case .getAntenna(_):
             // Hamlib's get_ant returns four fields:
             //   <AntCurr> <Option> <AntTx> <AntRx>
-            // These Icom models expose the RX option; other radios currently
-            // report a default option and mirror the selected antenna.
+            // Mapped Icom models expose RX options. Kenwood reports unknown
+            // separate routes; other adapters retain their existing fallback.
             if let icom = await rigController.rawProtocol as? IcomCIVProtocol,
                icom.hasRXAntennaOption {
                 let routing = try await rigController.icomAntennaRoutingWithRXOption()
@@ -333,6 +333,11 @@ public actor RigctldCommandHandler {
                 return RigctldResponse(value: line, command: command)
             }
             let ant = try await rigController.antenna()
+            if await rigController.rawProtocol is KenwoodProtocol {
+                // kenwood_get_ant sets only ant_curr; rig_get_ant initializes
+                // the other routes to UNKNOWN. rig_sprintf_ant names ANTn.
+                return RigctldResponse(value: "ANT\(ant)\n0\nANT_UNKNOWN\nANT_UNKNOWN", command: command)
+            }
             let line = "\(ant)\n0\n\(ant)\n\(ant)"
             return RigctldResponse(value: line, command: command)
 

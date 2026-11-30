@@ -90,6 +90,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSignalStrength: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .tuner, .vox],
         preampLevels: [12]
@@ -132,6 +133,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSignalStrength: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .tuner, .vox],
         preampLevels: [12]

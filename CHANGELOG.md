@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- TS-2000, TS-870S, TS-570D and TS-570S two-antenna capability and short AN
+  selection/readback, verified against pinned backend masks and command paths.
+  TS-2000's fixed-band AN0 reply maps to logical antenna 1 only on that model.
+
 - Pinned six-model split differential harness with explicit startup/state
   replies, cache controls, raw frame evidence and offline false-match checks.
 
@@ -157,6 +161,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hardware verification remains pending.
 
 ### Fixed
+
+- Kenwood get_ant bridge replies now use ANTn labels and ANT_UNKNOWN for
+  unreported separate TX/RX routing, matching the reference format instead of
+  inventing mirrored routes. Clients must accept the named antenna fields;
+  Swift integer antenna APIs are unchanged. A 17-case differential slice passes.
 
 - TS-480SAT/HX routing reads documented FR/FT selectors, including reverse
   split. IF's independent split flag supports Boolean memory-state reads;

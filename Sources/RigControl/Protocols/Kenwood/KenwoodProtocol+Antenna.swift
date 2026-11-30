@@ -27,6 +27,8 @@ extension KenwoodProtocol {
     }
 
     /// Reads the antenna selected for the operating band.
+    /// TS-2000's AN0 fixed-band result maps to logical antenna 1, as in Hamlib;
+    /// it does not identify an HF antenna connector on a VHF/UHF band.
     public func getAntenna() async throws -> Int {
         try await withCATTransaction {
             try await getAntennaInTransaction()
@@ -50,11 +52,12 @@ extension KenwoodProtocol {
         let response = try await receiveResponse()
         let chars = Array(response)
         guard chars.count == 3 + optionCount, chars[0] == "A", chars[1] == "N",
-              chars[2] == "1" || chars[2] == "2",
+              chars[2] == "1" || chars[2] == "2" ||
+                (chars[2] == "0" && receiverSettingsModel == .ts2000),
               chars.dropFirst(3).allSatisfy({ $0 == "0" || $0 == "1" }) else {
             throw RigError.invalidResponse
         }
-        return chars[2] == "1" ? 1 : 2
+        return chars[2] == "2" ? 2 : 1
     }
 
     private func currentTS990Band() async throws -> Character {
@@ -70,6 +73,12 @@ extension KenwoodProtocol {
     private func antennaOptionCount() throws -> Int {
         guard capabilities.antennaCount == 2 else {
             throw RigError.unsupportedOperation("Antenna selection is not supported for this Kenwood model")
+        }
+        // Explicit registrations: ts2000.c:1926-1927, ts870s.c:676-677,
+        // ts570.c:1071-1072/1264-1265 at Hamlib 49d0aeb. None has AN options.
+        switch receiverSettingsModel {
+        case .ts2000, .ts870s, .ts570d, .ts570s: return 0
+        default: break
         }
         switch levelProfile.txMeterStyle {
         case .ts480: return 0

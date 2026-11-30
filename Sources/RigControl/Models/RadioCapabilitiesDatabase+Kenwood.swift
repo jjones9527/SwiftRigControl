@@ -263,6 +263,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: .kenwoodHFStandard,
         preampLevels: [12]
@@ -345,6 +346,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasATU: true,
         supportsSignalStrength: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedFunctions: [.autoNotch, .beatCancel, .compressor, .lock, .vox]
     )
 

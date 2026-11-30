@@ -54,6 +54,10 @@ be selected independently of tone tables and level formats.
 See the [current parity status](Documentation/PARITY_STATUS_2026-11-30.md)
 for completed slices, evidence limits and the remaining work.
 
+TS-2000/870S/570D/570S antenna selection now has mapped short AN commands.
+Kenwood bridge antenna replies preserve ANTn and ANT_UNKNOWN fields; see the
+[antenna evidence](Documentation/KENWOOD_ANTENNA_PARITY_2026-11-30.md).
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

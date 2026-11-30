@@ -3,6 +3,24 @@ import Testing
 @testable import RigControl
 
 @Suite struct KenwoodElecraftTransactionTests {
+    @Test(arguments: [RadioDefinition.Kenwood.ts2000, .Kenwood.ts870S, .Kenwood.ts570D, .Kenwood.ts570S],
+          [false, true])
+    func shortAntennaWriteDrainsBeforeQueuedRead(definition: RadioDefinition, rejected: Bool) async throws {
+        let replies = rejected ? ["ID;": [["?;", "ID019;"]]] : [:]
+        let transport = PausedTextCATTransport(pauseOn: rejected ? "?;" : "ID019;", replies: replies)
+        let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.selectAntenna(2) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if rejected { #expect(throws: RigError.self) { try results.0.get() } }
+        else { try results.0.get() }
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == ["AN2;", "ID;", "FA;"])
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
     @Test(arguments: [RadioDefinition.Kenwood.ts570D, .Kenwood.ts480SAT, .Kenwood.ts480HX],
           [("FR0;", "FT1;", "FR0;"), ("FR0;", "FT1;", "FT1;"), ("FR0;", "FT9;", "FT9;")])
     func routingKeepsBothSelectorsTogether(definition: RadioDefinition, replies: (String, String, String)) async throws {
