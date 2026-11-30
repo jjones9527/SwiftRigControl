@@ -25,7 +25,9 @@ character after the command identifier. Unknown values and trailing fields
 fail. Shared newcat ST permits 0/1. FT-891's dedicated preset additionally
 permits ST2 (split +5 kHz), through `supportsOffsetSplitStatus`. Custom
 quirks that intentionally emulate that documented behavior must opt in.
-FT retains the existing accepted 0/1 and 2/3 encodings.
+The legacy non-ST FT path retains its existing accepted 0/1 and 2/3
+encodings; the audited ST routing path accepts FT status 0/1, as the
+pinned backend does. Setter digits 2/3 do not establish status digits.
 
 The direct and routing getters use the same strict parsing. Existing CAT
 transaction gates continue to cover the full query sequence.
@@ -116,10 +118,34 @@ derived from that attempt. The evidence for this setter is the dedicated
 pinned backend branch plus controlled Swift wire/transaction tests. A
 model-specific reference fixture remains P19 work.
 
+## Yaesu ST transmit routing
+
+ST determines split state independently of TX selection. FT-710 now queries
+ST then FT for both split states; it no longer assumes split TX is B or
+infers split-off TX from VS. FTDX-10 reports B while split is on. FTDX-101D,
+FTDX-101MP and FTX-1 report Sub while split is on. All four query FT when
+split is off; the Main/Sub models preserve those public VFO identities.
+FT-891 retains its dedicated ST-only A/B routing, including ST2.
+
+Evidence is pinned [newcat_get_split and newcat_get_tx_vfo](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/newcat.c#L8333)
+and the [FT-891 backend](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/ft891.c#L443).
+Custom adapters without verified model identity query FT rather than
+inheriting a fixed split-on route. Explicit FT-891 offset-status/no-FT
+quirks retain their dedicated routing.
+
+Five new tests cover 26 scenarios: independent ST/FT states, fixed routes,
+split-off Main/Sub identities, malformed FT replies and queued frequency
+reads while FT succeeds or fails. Existing bridge and transaction tests
+now use the corrected query sequence. The full suite passes **1,528 tests
+in 122 suites**; public documentation checks, seven offline audit tests and
+the differential client build also pass. This is source-backed mock coverage;
+no new hardware or Hamlib differential comparison is claimed. Hamlib also
+checks memory/VFO mode after FT; resolving memory routing remains open here.
+
 ## Remaining P04/P16 work
 
 Requested TX-VFO setters, bridge current-VFO tracking, split-frequency/mode
-targeting across all families, ST-model TX routing, and restoration after
+targeting across all families, memory-mode TX routing, and restoration after
 failed temporary selections remain separate audits. The TS-990 setter
 correction above does not certify other setters or every routing getter. Hardware
 validation remains pending, and the pinned catalog baseline is unchanged.

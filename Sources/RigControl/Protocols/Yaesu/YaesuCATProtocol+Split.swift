@@ -53,9 +53,10 @@ extension YaesuCATProtocol {
     }
 
     /// Reads split state and the transmit VFO using the model's Hamlib
-    /// status path. `ST` radios use VFO B for split transmit; other models
-    /// report the TX VFO through `FT`. When `VS` is available, the selected
-    /// receive VFO is included in the split-off result.
+    /// status path. ST is authoritative for split state; TX selection comes
+    /// from FT except for verified fixed split-on routes and the FT-891.
+    /// Main/Sub radios preserve those VFO identities. Memory routing is not
+    /// resolved by this API.
     public func getSplitRouting() async throws -> (enabled: Bool, txVFO: VFO) {
         try await withCATTransaction {
             try await getSplitRoutingInTransaction()
@@ -63,17 +64,33 @@ extension YaesuCATProtocol {
     }
 
     func getSplitRoutingInTransaction() async throws -> (enabled: Bool, txVFO: VFO) {
-        let receive = quirks.supportsReceiveVFOSelection
-            ? try await receiveVFO()
-            : .a
-
         if quirks.supportsSTSplit {
             try await sendCommand("ST")
             let response = try await receiveResponse()
             let enabled = try parseSplitStatus(response)
-            return (enabled, enabled ? .b : receive)
+            // Hamlib 49d0aeb newcat.c:8496-8574 and ft891.c:443-480.
+            if receiverSettingsModel == .ft891 ||
+                (quirks.supportsOffsetSplitStatus && !quirks.supportsFTVFOSelection) {
+                return (enabled, enabled ? .b : .a)
+            }
+            if enabled {
+                switch receiverSettingsModel {
+                case .ftdx101d, .ftdx101mp, .ftx1: return (true, .sub)
+                case .ftdx10: return (true, .b)
+                default: break
+                }
+            }
+            return (enabled, try await transmitVFO(strictStatus: true))
         }
 
+        let receive = quirks.supportsReceiveVFOSelection
+            ? try await receiveVFO()
+            : .a
+        let txVFO = try await transmitVFO(strictStatus: false)
+        return (txVFO != receive, txVFO)
+    }
+
+    private func transmitVFO(strictStatus: Bool) async throws -> VFO {
         guard quirks.supportsFTVFOSelection else {
             throw RigError.unsupportedOperation("Split is not available over CAT on this Yaesu radio")
         }
@@ -82,13 +99,19 @@ extension YaesuCATProtocol {
         guard response.count == 3, response.hasPrefix("FT"), let code = response.dropFirst(2).first else {
             throw RigError.invalidResponse
         }
-        let txVFO: VFO
+        let secondary: Bool
         switch code {
-        case "0", "2": txVFO = .a
-        case "1", "3": txVFO = .b
+        case "0": secondary = false
+        case "1": secondary = true
+        case "2" where !strictStatus: secondary = false
+        case "3" where !strictStatus: secondary = true
         default: throw RigError.invalidResponse
         }
-        return (txVFO != receive, txVFO)
+        switch receiverSettingsModel {
+        case .ftdx101d, .ftdx101mp, .ftx1:
+            return secondary ? .sub : .main
+        default: return secondary ? .b : .a
+        }
     }
 
     private func parseSplitStatus(_ response: String) throws -> Bool {

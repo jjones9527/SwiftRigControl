@@ -150,6 +150,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Yaesu ST split routing queries actual FT transmit selection on FT-710
+  and on split-off FTDX-10/101D/101MP/FTX-1. Verified split-on routes and
+  Main/Sub identities are preserved; malformed FT replies fail within the
+  transaction. Memory routing and hardware verification remain pending.
+
 - TS-990 split writes use Main selection (`CB0`) and `TB1`/`TB0`, rather
   than generic `FT` commands. The selection and enable stages share a CAT
   transaction, stop on rejection and drain verification replies.

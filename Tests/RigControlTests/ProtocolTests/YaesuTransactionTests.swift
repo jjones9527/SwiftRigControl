@@ -44,9 +44,9 @@ import Testing
         let routing = try await split.value
         #expect(try await frequency.value == 14_074_000)
         #expect(queued)
-        #expect(writesWhilePaused == ["VS;"])
+        #expect(writesWhilePaused == ["ST;"])
         #expect(!routing.enabled)
-        #expect(await transport.writes == ["VS;", "ST;", "FA;"])
+        #expect(await transport.writes == ["ST;", "FT;", "FA;"])
     }
 
     @Test func cancelledQueuedCallDoesNotWriteAndReleasesGate() async throws {
@@ -61,12 +61,12 @@ import Testing
         await #expect(throws: CancellationError.self) { _ = try await cancelled.value }
 
         #expect(queued)
-        #expect(await transport.writes == ["VS;", "ST;"])
+        #expect(await transport.writes == ["ST;", "FT;"])
         #expect(try await radio.getFrequency(vfo: .a) == 14_074_000)
     }
 
     @Test func malformedSplitReplyReleasesGateForNextCall() async throws {
-        let (radio, transport) = try await makeRadio(reply: "VS9;")
+        let (radio, transport) = try await makeRadio(reply: "ST9;")
         let split = Task { try await radio.getSplitRouting() }
         try #require(await transport.waitForPausedRead())
         let frequency = Task { try await radio.getFrequency(vfo: .a) }
@@ -76,7 +76,7 @@ import Testing
 
         #expect(queued)
         #expect(try await frequency.value == 14_074_000)
-        #expect(await transport.writes == ["VS;", "FA;"])
+        #expect(await transport.writes == ["ST;", "FA;"])
     }
 
     @Test func disconnectWaitsForPendingReply() async throws {
@@ -94,9 +94,32 @@ import Testing
         #expect(await !transport.isOpen)
     }
 
-    private func makeRadio(reply: String = "VS0;") async throws
+    @Test(arguments: ["ST0;", "ST1;"], ["FT1;", "FT9;"])
+    func transmitRoutingReplyRetainsOwnership(splitReply: String, txReply: String) async throws {
+        let transport = PausedYaesuTransport(reply: splitReply, pauseCommand: "FT;", txReply: txReply)
+        let radio = try #require(RadioDefinition.Yaesu.ft710.createProtocol(transport: transport) as? YaesuCATProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let split = Task { try await radio.getSplitRouting() }
+        try #require(await transport.waitForPausedRead())
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        #expect(await transport.writes == ["ST;", "FT;"])
+        await transport.resumeRead()
+        if txReply == "FT1;" {
+            let routing = try await split.value
+            #expect(routing.enabled == (splitReply == "ST1;") && routing.txVFO == .b)
+        } else {
+            await #expect(throws: RigError.self) { _ = try await split.value }
+        }
+        #expect(queued)
+        #expect(try await frequency.value == 14_074_000)
+        #expect(await transport.writes == ["ST;", "FT;", "FA;"])
+    }
+
+    private func makeRadio(reply: String = "ST0;") async throws
         -> (YaesuCATProtocol, PausedYaesuTransport) {
-        let transport = PausedYaesuTransport(reply: reply)
+        let transport = PausedYaesuTransport(reply: reply, pauseCommand: "ST;")
         let radio = try #require(
             RadioDefinition.Yaesu.ft710.createProtocol(transport: transport) as? YaesuCATProtocol
         )
@@ -115,17 +138,21 @@ import Testing
     }
 }
 
-/// Holds the VS reply while another public protocol call is queued.
+/// Holds a selected CAT reply while another public protocol call is queued.
 private actor PausedYaesuTransport: SerialTransport {
     var isOpen = false
     var writes: [String] = []
     private let reply: String
     private let modeReply: String
+    private let pauseCommand: String
+    private let txReply: String
     private var paused: CheckedContinuation<Void, Never>?
     private var didPause = false
 
-    init(reply: String, modeReply: String = "MD02;") {
+    init(reply: String, modeReply: String = "MD02;", pauseCommand: String = "VS;", txReply: String = "FT0;") {
         self.reply = reply
+        self.pauseCommand = pauseCommand
+        self.txReply = txReply
         self.modeReply = modeReply
     }
     func open() { isOpen = true }
@@ -143,14 +170,15 @@ private actor PausedYaesuTransport: SerialTransport {
     }
     func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
         let command = writes.last
-        if command == "VS;", !didPause {
+        if command == pauseCommand, !didPause {
             didPause = true
             await withCheckedContinuation { paused = $0 }
         }
         guard isOpen else { throw RigError.notConnected }
         switch command {
         case "VS;": return Data(reply.utf8)
-        case "ST;": return Data("ST0;".utf8)
+        case "ST;": return Data(reply.utf8)
+        case "FT;": return Data(txReply.utf8)
         case "FA;": return Data("FA014074000;".utf8)
         case "ID;": return Data("ID0670;".utf8)
         case "MD0;": return Data(modeReply.utf8)

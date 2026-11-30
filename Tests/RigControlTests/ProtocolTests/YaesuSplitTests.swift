@@ -80,12 +80,13 @@ import Testing
         #expect(response.formatDefault() == "1\nVFOB\nRPRT 0\n")
     }
 
-    @Test func rigctldSplitReadUsesSelectedReceiveVFOWhenAvailable() async throws {
+    @Test func rigctldSplitReadUsesActualTransmitSelection() async throws {
         let rig = try RigController(radio: .Yaesu.ft710, connection: .mock)
         try await rig.connect()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
-        await mock.setResponse(for: Self.ascii("VS;"), response: Self.ascii("VS1;"))
+        await mock.setResponse(for: Self.ascii("VS;"), response: Self.ascii("VS0;"))
+        await mock.setResponse(for: Self.ascii("FT;"), response: Self.ascii("FT1;"))
         await mock.setResponse(for: Self.ascii("ST;"), response: Self.ascii("ST0;"))
 
         let response = await RigctldCommandHandler(rigController: rig)

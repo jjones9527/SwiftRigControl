@@ -1777,6 +1777,10 @@ jjones9527/SwiftRigControl#46–#51.
       Strict ST/FT status parsing retains FT-891 ST2 only through its
       explicit preset quirk. See [split status audit](Documentation/SPLIT_STATUS_PARITY_2026-11-30.md).
       Requested TX routing, remaining families and hardware remain open.
+- [x] Yaesu ST routing: FT-710 queries FT; split-on FTDX-10 uses B and
+      FTDX-101D/MP/FTX-1 use Sub. Split-off queries preserve Main/Sub identity.
+      Strict FT status and queued success/failure tests added. Memory-mode
+      routing and hardware verification remain open.
 - [x] TS-990 split setter uses CB0/TB1 and TB0, with queued-read and
       rejection/drain regressions for both stages. Bridge requests reject
       unimplemented reverse targets/receive prefixes instead of discarding

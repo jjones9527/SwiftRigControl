@@ -38,7 +38,9 @@ published command table conflicts with its operating instructions.
 
 Split-state reads now distinguish the selected transmitter from actual split
 operation on Kenwood and Yaesu. See the [split status audit](Documentation/SPLIT_STATUS_PARITY_2026-11-30.md)
-for tested models and the remaining routing and hardware work.
+for tested models and the remaining routing and hardware work. Yaesu ST
+routing now reads actual FT selection where required and preserves verified
+Main/Sub split routes.
 TS-990 split writes now use its CB/TB path, and split bridge requests reject
 unimplemented explicit routing instead of silently discarding those targets.
 
