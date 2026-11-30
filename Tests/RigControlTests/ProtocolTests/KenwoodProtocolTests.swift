@@ -425,8 +425,12 @@ import Testing
         try await kenwoodProtocol.connect()
         await mockTransport.reset()
 
-        let queryCommand = "FT;".data(using: .ascii)!
-        let response = "FT1;".data(using: .ascii)!
+        let queryCommand = Data("IF;".utf8)
+        var status = Array(repeating: Character("0"), count: 37)
+        status[0] = "I"
+        status[1] = "F"
+        status[32] = "1"
+        let response = Data((String(status) + ";").utf8)
         await mockTransport.setResponse(for: queryCommand, response: response)
 
         let splitEnabled = try await kenwoodProtocol.getSplit()

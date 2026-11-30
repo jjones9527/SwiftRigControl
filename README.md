@@ -36,6 +36,10 @@ deliberate differences from Hamlib and hardware limits. IC-R75 now includes
 OFF/FAST/SLOW/AUTO; X6100 currently exposes only OFF/FAST because its
 published command table conflicts with its operating instructions.
 
+Split-state reads now distinguish the selected transmitter from actual split
+operation on Kenwood and Yaesu. See the [split status audit](Documentation/SPLIT_STATUS_PARITY_2026-11-30.md)
+for tested models and the remaining routing and hardware work.
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

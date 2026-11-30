@@ -150,6 +150,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Kenwood direct split-state reads now use IF's split flag or TS-990 TB,
+  rather than treating transmit VFO B as split. Yaesu FT-based reads compare
+  transmit and receive selections when VS is available. ST/FT replies reject
+  trailing or unknown values; ST2 is enabled only by the FT-891 preset's
+  explicit offset-split status quirk. Hardware validation remains pending.
 - Original ID-52A/E defaults to CI-V address A6; ID-52 PLUS retains B4.
   The original's receiver value commands use independently verified manual lists.
 - Orion II catalog label correctly identifies TT-566. Its old enum raw string

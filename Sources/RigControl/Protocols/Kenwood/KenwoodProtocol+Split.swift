@@ -26,19 +26,9 @@ extension KenwoodProtocol {
     }
 
     func getSplitInTransaction() async throws -> Bool {
-        try await sendCommand("FT")
-        let response = try await receiveResponse()
-
-        // Response format: FTx; where x is 0 or 1
-        guard response.hasPrefix("FT"),
-              response.count >= 3 else {
-            throw RigError.invalidResponse
-        }
-
-        let codeIndex = response.index(response.startIndex, offsetBy: 2)
-        let codeChar = response[codeIndex]
-
-        return codeChar == "1"
+        // FT selects the transmitter, not the split flag. IF[32] (or
+        // TS-990 TB) is authoritative even when receive VFO B is active.
+        try await getSplitRoutingInTransaction().enabled
     }
 
     /// Reads split state and the transmit VFO using the radio's status data.
@@ -76,6 +66,9 @@ extension KenwoodProtocol {
         let response = try await receiveResponse()
         let chars = Array(response)
         guard chars.count > 32, chars[0] == "I", chars[1] == "F" else {
+            throw RigError.invalidResponse
+        }
+        guard chars[28] == "0" || chars[28] == "1" else {
             throw RigError.invalidResponse
         }
 

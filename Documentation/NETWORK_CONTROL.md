@@ -259,6 +259,13 @@ L IF 3              # Select FIL3 (narrow filter for weak signals)
 
 ### Split Operation Commands
 
+Kenwood status reads use IF's split flag (TS-990 uses TB); transmit VFO B
+alone does not establish split. Yaesu FT-based reads compare TX with the
+selected receive VFO where VS is available. Malformed ST/FT replies fail;
+the FT-891 alone enables its documented ST2 (+5 kHz split) status through
+the preset's offset-split quirk. Explicit TX-target handling remains part
+of the [ongoing split audit](SPLIT_STATUS_PARITY_2026-11-30.md).
+
 | Command | Short | Long | Parameters | Description |
 |---------|-------|------|------------|-------------|
 | Get Split | `s` | `\get_split_vfo` | None | Returns split state and TX VFO |

@@ -1772,6 +1772,11 @@ jjones9527/SwiftRigControl#46–#51.
       library calls; rigctld requests already share the controller queue.
 - [ ] Hardware: K3 / K4 split mode from WSJT-X; IC-7100 / IC-7600 VOX
       delay.
+- [x] Direct split-state getter corrections: Kenwood uses IF's split flag
+      (TS-990 TB); Yaesu FT paths compare transmit and receive selection.
+      Strict ST/FT status parsing retains FT-891 ST2 only through its
+      explicit preset quirk. See [split status audit](Documentation/SPLIT_STATUS_PARITY_2026-11-30.md).
+      Requested TX routing, remaining families and hardware remain open.
 - [x] Icom AGC tables for the IC-746 / 746PRO / 7400 / 756 family /
       R8600 / 7850 from Hamlib `agc_levels`.
 - [x] IC-905 / IC-9100 AGC FAST/MID/SLOW mappings verified against
