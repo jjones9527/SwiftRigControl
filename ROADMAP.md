@@ -1781,6 +1781,10 @@ jjones9527/SwiftRigControl#46–#51.
       FTDX-101D/MP/FTX-1 use Sub. Split-off queries preserve Main/Sub identity.
       Strict FT status and queued success/failure tests added. Memory-mode
       routing and hardware verification remain open.
+- [x] TS-590S/SG, TS-890S, TS-2000, TS-850S and TS-870S default split
+      setters select FR0 before FT1/FT0. Stateful RX B/TX B and queued
+      rejection/drain tests cover both stages. TS-890 FT/TB readback is
+      model-specific; current/reverse/memory routing remains open.
 - [x] TS-990 split setter uses CB0/TB1 and TB0, with queued-read and
       rejection/drain regressions for both stages. Bridge requests reject
       unimplemented reverse targets/receive prefixes instead of discarding

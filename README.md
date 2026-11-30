@@ -43,6 +43,8 @@ routing now reads actual FT selection where required and preserves verified
 Main/Sub split routes.
 TS-990 split writes now use its CB/TB path, and split bridge requests reject
 unimplemented explicit routing instead of silently discarding those targets.
+Six verified Kenwood factories now select receive A before transmit B/A;
+TS-890S reads transmit and split state independently through FT/TB.
 
 ## What's new in v1.4.1
 

@@ -6,7 +6,9 @@ extension KenwoodProtocol {
     /// Enables or disables the model's default split operation.
     ///
     /// TS-990 selects Main receive before enabling Sub transmit; disabling
-    /// it preserves the receive selection. Other profiles use their legacy FT path.
+    /// it preserves the receive selection. Verified FR/FT models select A receive
+    /// before setting B transmit (on) or A transmit (off). Other profiles retain
+    /// their legacy FT path pending a model-specific routing audit.
     /// - Parameter enabled: Whether split should be enabled.
     /// - Throws: Unsupported, command-rejection or transport errors.
     public func setSplit(_ enabled: Bool) async throws {
@@ -28,7 +30,14 @@ extension KenwoodProtocol {
             return
         }
 
-        // Kenwood uses FT1 for split on, FT0 for split off
+        // Hamlib 49d0aeb kenwood.c:2107-2195 selects FR before FT;
+        // FR itself can clear split, so FT must be sent last. Apply this
+        // only to factories verified to register kenwood_set_split_vfo.
+        switch receiverSettingsModel {
+        case .ts590s, .ts590sg, .ts890s, .ts2000, .ts850s, .ts870s:
+            try await selectReceiveVFO(.a)
+        default: break
+        }
         let command = enabled ? "FT1" : "FT0"
         try await sendSetCommand(command)
     }
@@ -40,16 +49,17 @@ extension KenwoodProtocol {
     }
 
     func getSplitInTransaction() async throws -> Bool {
-        // FT selects the transmitter, not the split flag. IF[32] (or
-        // TS-990 TB) is authoritative even when receive VFO B is active.
+        // FT selects the transmitter, not the split flag. Use IF[32] or
+        // the model's dedicated TB status even when receive B is active.
         try await getSplitRoutingInTransaction().enabled
     }
 
     /// Reads split state and the transmit VFO using the radio's status data.
     ///
-    /// Hamlib derives this from `IF` for ordinary Kenwood radios. The TS-990S
-    /// reports its split state with `TB` and only supports Main receive / Sub
-    /// transmit split operation.
+    /// Hamlib derives this from `IF` for ordinary Kenwood radios; TS-890S
+    /// uses FT/TB. The TS-990S reports its split state with `TB` and only
+    /// supports Main receive / Sub transmit split operation. TS-890S memory
+    /// transmit routing is unsupported by the current VFO value type.
     public func getSplitRouting() async throws -> (enabled: Bool, txVFO: VFO) {
         try await withCATTransaction {
             try await getSplitRoutingInTransaction()
@@ -57,6 +67,26 @@ extension KenwoodProtocol {
     }
 
     func getSplitRoutingInTransaction() async throws -> (enabled: Bool, txVFO: VFO) {
+        if receiverSettingsModel == .ts890s {
+            // Hamlib 49d0aeb ts890s.c:474-513 uses FT for TX, TB for split.
+            try await sendCommand("FT")
+            let selector = try await receiveResponse()
+            guard selector.count == 3, selector.hasPrefix("FT") else {
+                throw RigError.invalidResponse
+            }
+            let transmit: VFO
+            switch selector.last {
+            case "0": transmit = .a
+            case "1": transmit = .b
+            case "3": throw RigError.unsupportedOperation("Memory transmit routing is not represented by the VFO API")
+            default: throw RigError.invalidResponse
+            }
+            try await sendCommand("TB")
+            let status = try await receiveResponse()
+            guard status == "TB0" || status == "TB1" else { throw RigError.invalidResponse }
+            return (status == "TB1", transmit)
+        }
+
         if levelProfile.txMeterStyle == .ts990 {
             let receive = try await receiveVFO()
 

@@ -142,11 +142,49 @@ the differential client build also pass. This is source-backed mock coverage;
 no new hardware or Hamlib differential comparison is claimed. Hamlib also
 checks memory/VFO mode after FT; resolving memory routing remains open here.
 
+## Kenwood FR/FT setters and TS-890 status
+
+TS-590S, TS-590SG, TS-890S, TS-2000, TS-850S and TS-870S now select
+receive A with FR0 before applying FT1 (enable) or FT0 (disable). Previously
+FT1 alone could leave RX B/TX B and therefore fail to enable split. FR can
+clear split, so the transmit selector is always applied last. Both writes
+and their ID verification replies retain transaction ownership. A rejected
+FR stops before FT; a rejected FT may leave receive A selected. No rollback
+or atomic radio-state guarantee is implied.
+
+The implementation follows [kenwood_set_split_vfo](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/kenwood.c#L2107).
+These factories explicitly register that backend in
+[ts590.c](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts590.c#L1907),
+[ts890s.c](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts890s.c#L675),
+[ts2000.c](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts2000.c#L1909),
+[ts850.c](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts850.c#L237) and
+[ts870s.c](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts870s.c#L665).
+The Bool API deliberately reapplies the default A/B route, without Hamlib's
+cached no-op optimization; it does not accept reverse/current/memory targets.
+Custom adapters without verified model identity retain their legacy FT path.
+
+TS-890S readback separately follows its
+[dedicated FT/TB getter](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts890s.c#L474),
+instead of inheriting the shared IF path. FT reports A/B selection and TB
+reports split independently. Strict parsing rejects malformed fields rather
+than guessing; FT3 memory routing returns unsupported because the public
+VFO type cannot represent memory. This limitation also applies to its direct
+split getter, which shares the routing path.
+
+Five new tests cover 31 scenarios: six factories starting at RX B/TX B for
+both split requests, rejection/drain at either setter stage, independent
+TS-890 FT/TB values, malformed or unrepresented routing, and queued frequency
+reads through successful/failed TB replies. The latest full suite passes
+**1,533 tests in 122 suites**, without compiler warnings. Public documentation
+checks, seven offline audit tests and the differential client build pass.
+This is pinned-source and controlled Swift fixture evidence; no new hardware
+or Hamlib differential comparison is claimed.
+
 ## Remaining P04/P16 work
 
 Requested TX-VFO setters, bridge current-VFO tracking, split-frequency/mode
 targeting across all families, memory-mode TX routing, and restoration after
 failed temporary selections remain separate audits. The TS-990 setter
-correction above does not certify other setters or every routing getter. Hardware
+corrections above do not certify unaudited models or every routing getter. Hardware
 validation remains pending, and the pinned catalog baseline is unchanged.
 See the [catalog-wide execution plan](PARITY_EXECUTION_PLAN.md).

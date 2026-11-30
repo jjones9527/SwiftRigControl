@@ -3,6 +3,23 @@ import Testing
 @testable import RigControl
 
 @Suite struct SplitSetterParityTests {
+    @Test(arguments: [RadioDefinition.Kenwood.ts590S, .Kenwood.ts590SG,
+                      .Kenwood.ts890S, .Kenwood.ts2000, .Kenwood.ts850S, .Kenwood.ts870S],
+          [false, true])
+    func verifiedKenwoodSettersSelectReceiveBeforeTransmit(definition: RadioDefinition, enabled: Bool) async throws {
+        let transport = KenwoodSplitStateTransport()
+        let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        // The radio begins with RX B/TX B. FR clears split in this fixture,
+        // reproducing the backend's warning that FT must follow FR.
+        try await radio.setSplit(enabled)
+        #expect(await transport.writes == ["FR0;", "ID;", enabled ? "FT1;" : "FT0;", "ID;"])
+        #expect(await transport.receiveB == false)
+        #expect(await transport.transmitB == enabled)
+        #expect(try await radio.getSplit() == enabled)
+    }
+
     private func ts990() async throws -> (KenwoodProtocol, MockTransport) {
         let mock = MockTransport()
         let radio = try #require(RadioDefinition.Kenwood.ts990S.createProtocol(transport: mock) as? KenwoodProtocol)
@@ -74,5 +91,48 @@ import Testing
                       "\\set_split_vfo VFOB 1 VFOA", "\\set_split_vfo MEM 0 VFOB"])
     func unsupportedReceivePrefixesAreNotSilentlyDiscarded(line: String) {
         #expect(throws: RigctldCommandParser.ParseError.self) { _ = try RigctldCommandParser().parse(line) }
+    }
+}
+
+/// A minimal RX/TX state model: selecting RX joins TX to it until FT is set.
+private actor KenwoodSplitStateTransport: SerialTransport {
+    var isOpen = false
+    var writes: [String] = []
+    var receiveB = true
+    var transmitB = true
+    func open() { isOpen = true }
+    func close() { isOpen = false }
+    func flush() {}
+    func resetWrites() { writes.removeAll() }
+    func setDTR(_ enabled: Bool) {}
+    func setRTS(_ enabled: Bool) {}
+    func write(_ data: Data) throws {
+        guard isOpen else { throw RigError.notConnected }
+        let command = String(decoding: data, as: UTF8.self)
+        writes.append(command)
+        switch command {
+        case "FR0;": receiveB = false; transmitB = false
+        case "FR1;": receiveB = true; transmitB = true
+        case "FT0;": transmitB = false
+        case "FT1;": transmitB = true
+        default: break
+        }
+    }
+    func read(timeout: TimeInterval) async throws -> Data {
+        try readUntil(terminator: 0x3B, timeout: timeout)
+    }
+    func readUntil(terminator: UInt8, timeout: TimeInterval) throws -> Data {
+        switch writes.last {
+        case "ID;": return Data("ID019;".utf8)
+        case "FT;": return Data((transmitB ? "FT1;" : "FT0;").utf8)
+        case "TB;": return Data((transmitB != receiveB ? "TB1;" : "TB0;").utf8)
+        case "IF;":
+            var chars = Array(repeating: Character("0"), count: 37)
+            chars[0] = "I"; chars[1] = "F"
+            chars[30] = receiveB ? "1" : "0"
+            chars[32] = transmitB != receiveB ? "1" : "0"
+            return Data((String(chars) + ";").utf8)
+        default: throw RigError.invalidResponse
+        }
     }
 }

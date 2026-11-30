@@ -3,6 +3,34 @@ import Testing
 @testable import RigControl
 
 @Suite struct SplitStatusParityTests {
+    @Test(arguments: [false, true], [false, true])
+    func ts890UsesIndependentFTAndTB(split: Bool, transmitB: Bool) async throws {
+        let mock = MockTransport()
+        let radio = try #require(RadioDefinition.Kenwood.ts890S.createProtocol(transport: mock) as? KenwoodProtocol)
+        try await radio.connect()
+        await mock.reset()
+        await mock.setResponse(for: Data("FT;".utf8), response: Data((transmitB ? "FT1;" : "FT0;").utf8))
+        await mock.setResponse(for: Data("TB;".utf8), response: Data((split ? "TB1;" : "TB0;").utf8))
+        let result = try await radio.getSplitRouting()
+        #expect(result.enabled == split && result.txVFO == (transmitB ? .b : .a))
+        #expect(await mock.recordedWrites == [Data("FT;".utf8), Data("TB;".utf8)])
+        #expect(try await radio.getSplit() == split)
+    }
+
+    @Test(arguments: [("FT;", "TB1;"), ("FT01;", "TB1;"), ("FT2;", "TB1;"),
+                      ("FT3;", "TB1;"), ("FT1;", "TB2;"), ("FT1;", "TB10;")])
+    func ts890RejectsInvalidOrUnrepresentedRouting(replies: (String, String)) async throws {
+        let mock = MockTransport()
+        let radio = try #require(RadioDefinition.Kenwood.ts890S.createProtocol(transport: mock) as? KenwoodProtocol)
+        try await radio.connect()
+        await mock.setResponse(for: Data("FT;".utf8), response: Data(replies.0.utf8))
+        await mock.setResponse(for: Data("TB;".utf8), response: Data(replies.1.utf8))
+        await #expect(throws: RigError.self) { _ = try await radio.getSplitRouting() }
+        await mock.setResponse(for: Data("FT;".utf8), response: Data("FT0;".utf8))
+        await mock.setResponse(for: Data("TB;".utf8), response: Data("TB0;".utf8))
+        #expect(try await !radio.getSplit())
+    }
+
     private func kenwoodStatus(rx: Character = "0", split: Character = "0", tx: Character = "0") -> Data {
         var chars = Array(repeating: Character("0"), count: 37)
         chars[0] = "I"

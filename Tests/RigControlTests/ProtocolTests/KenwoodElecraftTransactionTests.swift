@@ -3,6 +3,49 @@ import Testing
 @testable import RigControl
 
 @Suite struct KenwoodElecraftTransactionTests {
+    @Test(arguments: ["TB0;", "TB1;", "TB9;"])
+    func ts890RoutingRetainsOwnershipThroughTB(status: String) async throws {
+        let transport = PausedTextCATTransport(pauseOn: status, replies: [
+            "FT;": [["FT1;"]], "TB;": [[status]]
+        ])
+        let radio = try #require(RadioDefinition.Kenwood.ts890S.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.getSplitRouting() },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if status == "TB9;" {
+            #expect(throws: RigError.self) { _ = try results.0.get() }
+        } else {
+            let routing = try results.0.get()
+            #expect(routing.enabled == (status == "TB1;") && routing.txVFO == .b)
+        }
+        #expect(try results.1.get() == 14_074_000)
+        #expect(await transport.writes == ["FT;", "TB;", "FA;"])
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
+    @Test(arguments: [false, true], [-1, 0, 1])
+    func kenwoodSplitSelectionAndTransmitStayTogether(enabled: Bool, failureStage: Int) async throws {
+        var replies: [String: [[String]]] = [:]
+        if failureStage == 0 { replies["ID;"] = [["?;", "ID019;"]] }
+        if failureStage == 1 { replies["ID;"] = [["ID019;"], ["?;", "ID019;"]] }
+        let transport = PausedTextCATTransport(pauseOn: failureStage < 0 ? "ID019;" : "?;", replies: replies)
+        let radio = try #require(RadioDefinition.Kenwood.ts590SG.createProtocol(transport: transport) as? KenwoodProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let results = try await race(transport, gate: radio.transactionGate,
+            first: { try await radio.setSplit(enabled) },
+            second: { try await radio.getFrequency(vfo: .a) })
+        if failureStage < 0 { try results.0.get() }
+        else { #expect(throws: RigError.self) { try results.0.get() } }
+        #expect(try results.1.get() == 14_074_000)
+        let commands = failureStage == 0 ? ["FR0;", "ID;", "FA;"]
+            : ["FR0;", "ID;", enabled ? "FT1;" : "FT0;", "ID;", "FA;"]
+        #expect(await transport.writes == commands)
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
     @Test(arguments: [-1, 0, 1])
     func ts990SplitSelectionAndEnableStayTogether(failureStage: Int) async throws {
         var replies: [String: [[String]]] = ["ID;": [["ID022;"]]]

@@ -150,6 +150,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- TS-590S/SG, TS-890S, TS-2000, TS-850S and TS-870S default split setters
+  select receive A before transmit B/A, preventing RX B/TX B from being
+  mistaken for enabled split. Rejection/drain and concurrency tests cover
+  both stages. TS-890S readback uses its dedicated FT/TB status path;
+  memory routing explicitly remains unsupported.
+
 - Yaesu ST split routing queries actual FT transmit selection on FT-710
   and on split-off FTDX-10/101D/101MP/FTX-1. Verified split-on routes and
   Main/Sub identities are preserved; malformed FT replies fail within the
