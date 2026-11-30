@@ -15,14 +15,13 @@ import Foundation
 /// ## Radio Support
 ///
 /// Not all radios support all AGC speeds:
-/// - IC-7600, IC-7300, IC-7610: Fast, Medium, Slow (no Off)
-/// - IC-9700, IC-7100, IC-705: Off, Fast, Medium, Slow
+/// - IC-7600, IC-7610, IC-7100, IC-905, IC-9100: Fast, Medium, Slow
+/// - IC-7300, IC-9700, IC-705: Off, Fast, Medium, Slow
 /// - FTDX-10, FTDX-101: Off, Fast, Medium, Slow, Auto
 /// - TS-890S: Off, Fast, Medium, Slow
 ///
-/// When setting an unsupported mode, the radio will either:
-/// - Use the closest supported mode
-/// - Return an error (radio-dependent)
+/// Model-specific protocol implementations validate the requested speed;
+/// an unsupported speed can throw before any command is sent.
 public enum AGCSpeed: String, Sendable, Codable, CaseIterable {
     /// AGC disabled (manual RF gain control)
     ///

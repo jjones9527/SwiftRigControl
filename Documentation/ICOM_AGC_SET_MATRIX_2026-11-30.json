@@ -1,0 +1,46 @@
+{
+ "IC-905": {
+  "L AGC 2": [
+   "FE FE AC E0 16 12 01 FD"
+  ],
+  "L AGC 5": [
+   "FE FE AC E0 16 12 02 FD"
+  ],
+  "L AGC 3": [
+   "FE FE AC E0 16 12 03 FD"
+  ]
+ },
+ "IC-905 (ours)": {
+  "L AGC 2": [
+   "FE FE AC E0 16 12 01 FD"
+  ],
+  "L AGC 5": [
+   "FE FE AC E0 16 12 02 FD"
+  ],
+  "L AGC 3": [
+   "FE FE AC E0 16 12 03 FD"
+  ]
+ },
+ "IC-9100": {
+  "L AGC 2": [
+   "FE FE 7C E0 16 12 02 FD"
+  ],
+  "L AGC 5": [
+   "FE FE 7C E0 16 12 05 FD"
+  ],
+  "L AGC 3": [
+   "FE FE 7C E0 16 12 03 FD"
+  ]
+ },
+ "IC-9100 (ours)": {
+  "L AGC 2": [
+   "FE FE 7C E0 16 12 01 FD"
+  ],
+  "L AGC 5": [
+   "FE FE 7C E0 16 12 02 FD"
+  ],
+  "L AGC 3": [
+   "FE FE 7C E0 16 12 03 FD"
+  ]
+ }
+}

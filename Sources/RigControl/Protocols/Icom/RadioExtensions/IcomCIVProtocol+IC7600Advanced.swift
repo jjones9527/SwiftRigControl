@@ -332,7 +332,7 @@ extension IcomCIVProtocol {
                 throw RigError.invalidResponse
             }
             return response.data[1]
-        } else if response.command.count >= 2 && response.data.count >= 1 {
+        } else if response.command.count == 2 && response.data.count == 1 {
             // Standard format: subcommand in command field
             guard response.command[0] == CIVFrame.Command.function,
                   response.command[1] == subCommand else {

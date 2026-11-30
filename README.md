@@ -28,6 +28,10 @@ entries. Check `rig.readableReceiverSettings`, `rig.writableReceiverSettings`
 and `rig.supportsDCD` before use. See the [implementation and exceptions](Documentation/RECEIVER_SETTINGS_PARITY_2026-11-30.md)
 for units, receiver targeting, manufacturer-backed corrections and verification limits.
 
+IC-905 and IC-9100 AGC speed reads/writes now use manufacturer-verified
+FAST/MID/SLOW mappings. See the [AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md)
+for wire tests, deliberate IC-9100 differences from Hamlib and hardware limits.
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

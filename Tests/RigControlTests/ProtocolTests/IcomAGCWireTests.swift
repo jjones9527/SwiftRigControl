@@ -157,8 +157,6 @@ import Testing
     @Test(arguments: [
         IcomRadioModel.ic703,
         .ic706mkiig,
-        .ic905,
-        .ic9100,
         .icr75,
         .icr9500,
         .xieguX6100,

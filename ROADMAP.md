@@ -1774,7 +1774,12 @@ jjones9527/SwiftRigControl#46–#51.
       delay.
 - [x] Icom AGC tables for the IC-746 / 746PRO / 7400 / 756 family /
       R8600 / 7850 from Hamlib `agc_levels`.
-- [ ] AGC on the IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75, IC-R9500,
+- [x] IC-905 / IC-9100 AGC FAST/MID/SLOW mappings verified against
+      manufacturer command tables. IC-905 also matches pinned Hamlib's
+      private table; IC-9100 deliberately corrects the generic backend bytes.
+      Factory, malformed-reply, rejection and bridge enum tests added.
+      See [AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md); hardware pending.
+- [ ] AGC on the IC-703, IC-706MKIIG, IC-R75, IC-R9500,
       X6100, X6200: Hamlib has no table (generic `D_AGC_*` bytes); needs
       the CI-V manuals. `IcomAGCWireTests` now locks these models to
       unsupported/no-write behavior until their wire bytes are verified.
@@ -1989,7 +1994,8 @@ changes land before hardware sessions:
 2. **Close capability boundaries.** Finish the per-model Icom level
    manifest, verify preamp and antenna claims against each Hamlib model
    and manual, and keep unverified controls rejected before writing.
-   The eight unresolved Icom/Xiegu AGC models remain blocked on manuals.
+   Six unresolved Icom/Xiegu AGC models still require manufacturer evidence;
+   IC-905 and IC-9100 now have verified mappings and software wire tests.
 3. **Add the missing common APIs.** Implement tuning-step access,
    repeater shift and offset, CTCSS/DCS values, DCD, and rigctld memory
    operations behind capability traits. Each vendor slice gets wire

@@ -58,9 +58,9 @@ These are explicit exceptions to the baseline hook inventory, not silently count
 
 | Model | Direction | Reason / next action |
 | --- | --- | --- |
-| IC-718 | get_ts | Wire code 01 maps to 1/5/9 kHz in the pinned table. A unique Hz value needs model/mode/menu evidence. The common getter stays unavailable rather than choose a nondeterministic dictionary entry. Writes retain the registered table. |
-| IC-7200 | CTCSS tone/SQL set/get | Backend registers generic hooks with a null tone list on a non-FM model. Do not inherit unchecked values or dereference a null list. Manufacturer evidence is required before enabling value commands. |
-| IC-F8101 | set_ts/get_ts | Generic hooks have no private step lookup table. No verified Hz-to-wire mapping is available from this backend. Resolve against the manufacturer's protocol before enabling. |
+| IC-718 | get_ts | Wire code 01 maps to 1/5/9 kHz in the pinned table. The [manufacturer manual](https://www.icomeurope.com/wp-content/uploads/2019/07/IC-718_ENG_IM_11.pdf), pp.18–19/58, describes front-panel steps and lists `10` as Set TS, but provides no Hz-to-code mapping or read command. Getter remains unresolved/unavailable; writes retain the registered backend table and its evidence limitation. |
+| IC-7200 | CTCSS tone/SQL set/get | Reviewed [Advanced Instructions](https://www.icomjapan.com/support/manual/1507/), pp.11-3–11-5: complete CI-V table omits `1B` tone commands and FM. Classified as documented unavailable for this implementation, despite generic Hamlib hooks with a null tone list. Read/write no-I/O regressions prevent accidental inheritance. |
+| IC-F8101 | set_ts/get_ts | Reviewed [CI-V Information, firmware 4.08 or later](https://www.icomjapan.com/support/manual/1586/), pp.2–5: no tuning-step command is listed. Classified as documented unavailable for that guide/firmware scope; Hamlib's generic hooks have no private step table. No-I/O regressions cover both directions. Earlier firmware remains unverified. |
 | FT-847UNI | set_rptr_offs/get_dcd | Pinned backend explicitly returns unimplemented on unidirectional links. Availability remains false; bidirectional FT-847 has the mapped paths. |
 
 ## Validation and execution plan
@@ -81,7 +81,7 @@ The earlier [catalog/path audit](HAMLIB_COVERAGE_2026-11-30.md) remains an immut
 
 Next execution order:
 
-1. Resolve the three Icom exception rows using model-specific manufacturer commands and field evidence.
+1. IC-7200 tone and IC-F8101 step exceptions have been checked against their manufacturer command tables and remain unavailable. Resolve the remaining IC-718 Hz-to-code/read evidence gap without inventing a mapping. [The follow-up AGC audit](ICOM_AGC_PARITY_2026-11-30.md) also closes IC-905/IC-9100 P06 mappings.
 2. Broaden differential cases from representative families to every declared model/direction, including rejection and optional hardware/firmware restrictions; retain meaningful query/verification differences.
 3. Continue P04–P07 correctness audits, then P12 memory/channel layouts, P13 DSP/secondary levels, P14 parameters/control and P15 metering/keyer gaps from the baseline.
 4. Finish P16 bridge semantics, particularly current-VFO tracking and requested transmit VFOs; test P17 transport variants and native SmartSDR separately.

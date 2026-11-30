@@ -4,9 +4,9 @@ import Foundation
 ///
 /// Icom's `0x16 0x12` AGC byte is **model-specific** — it is *not*
 /// Hamlib's `RIG_AGC_*` enum (`OFF=0, FAST=2, SLOW=3, MEDIUM=5`) and
-/// not the generic `D_AGC_*` defaults in `icom_defs.h`. Every radio
-/// we dispatch to declares `.agc_levels_present = 1` in Hamlib with
-/// its own table, and Hamlib translates through that table on both
+/// not the generic `D_AGC_*` defaults in `icom_defs.h`. Mappings come
+/// from model-specific Hamlib tables or verified manufacturer commands
+/// (IC-9100). Hamlib translates its model-specific tables on both
 /// set (`icom.c` `RIG_LEVEL_AGC` in `icom_set_level`) and get
 /// (`icom_get_level`, rejecting unknown bytes with `-RIG_EPROTO`).
 ///
@@ -21,7 +21,7 @@ extension IcomCIVProtocol {
     /// Sets the AGC speed for Icom radios.
     ///
     /// The speed is translated to the radio's own CI-V byte using the
-    /// per-model `agc_levels` table from Hamlib.
+    /// verified per-model table from Hamlib or the manufacturer.
     ///
     /// ```swift
     /// try await proto.setAGC(.fast)
@@ -75,18 +75,22 @@ extension IcomCIVProtocol {
 
     // MARK: - AGC Mapping
 
-    /// Per-model AGC translation table, mirroring each radio's
-    /// `agc_levels` in its Hamlib `icom_priv_caps`.
+    /// Per-model AGC translation table from Hamlib's `icom_priv_caps`
+    /// or an explicitly cited manufacturer command table.
     ///
     /// - Parameter model: The Icom (or CI-V clone) model.
     /// - Returns: `(speed, CI-V byte)` pairs, or `nil` when the model
     ///   has no table we have cross-checked.
     static func agcTable(for model: IcomRadioModel) -> [(speed: AGCSpeed, code: UInt8)]? {
         switch model {
-        case .ic7600, .ic7610, .ic7100, .ic7000, .ic7760:
+        case .ic7600, .ic7610, .ic7100, .ic7000, .ic7760, .ic905, .ic9100:
             // ic7600.c:161-167, ic7610.c:167-173, ic7100.c:199-205,
             // ic7000.c:192+ — FAST/MID/SLOW only, no OFF. The IC-7760
             // rejects OFF (Hamlib 04f897d dropped it from ic7760.c).
+            // IC-905: ic905.c:174-179 and CI-V guide (revision 2), p.5.
+            // IC-9100: Instruction Manual revision 2a, p.185, 16/12.
+            // Its missing Hamlib private table falls back to incorrect generic
+            // enum bytes; the manufacturer's FAST=01/MID=02/SLOW=03 wins.
             return [(.fast, 0x01), (.medium, 0x02), (.slow, 0x03)]
 
         case .ic7300, .ic7300mk2, .ic9700, .ic705,
@@ -127,8 +131,7 @@ extension IcomCIVProtocol {
             // The remaining models have no `agc_levels` in Hamlib, which
             // then sends the generic D_AGC_* bytes (icom_defs.h:235-241:
             // FAST 0x02, MID 0x05). Those don't match the CI-V manuals we
-            // have (IC-9100: FAST 01, MID 02, SLOW 03), so we don't copy
-            // them.
+            // have, so we don't copy them without model-specific evidence.
             return nil
         }
     }

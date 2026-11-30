@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- IC-905 and IC-9100 AGC speed control/readback using manufacturer-verified
+  FAST/MID/SLOW byte mappings, with rigctld enum translation tests. Strict
+  CI-V function reply widths reject trailing data. IC-7200 tone and IC-F8101
+  tuning-step exclusions now have manufacturer evidence and no-I/O regressions.
 - Common receiver-setting API and rigctld commands for tuning steps, repeater
   direction/offset, and CTCSS/DCS values. Per-model direction manifests cover
   Icom/Xiegu, Kenwood HF/handheld/mobile, Yaesu text/binary and Ten-Tec tuning

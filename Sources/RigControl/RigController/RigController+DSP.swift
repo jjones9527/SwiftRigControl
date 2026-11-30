@@ -34,9 +34,10 @@ extension RigController {
     /// # Radio Support
     /// AGC control is supported on most modern Icom radios:
     /// - IC-9700, IC-7610, IC-7300, IC-7600, IC-7100, IC-705
-    /// - IC-7851, IC-7800, IC-7700
+    /// - IC-7851, IC-7800, IC-7700, IC-905, IC-9100
     ///
-    /// Note: IC-7600/7300/7610/7851 do not support AGC OFF.
+    /// IC-7600, IC-7610, IC-7100, IC-905 and IC-9100 reject AGC OFF
+    /// through this speed command. Availability is model-specific.
     public func setAGC(_ speed: AGCSpeed) async throws {
         guard connected else {
             throw RigError.notConnected
