@@ -175,7 +175,7 @@ import Testing
         await mock.setResponse(for: set, response: ack(address))
         let handler = RigctldCommandHandler(rigController: rig)
         let get = await handler.handle(.getAntenna(antenna: 0))
-        #expect(get.formatDefault().hasPrefix("1\n1\n1\n2\n"))
+        #expect(get.formatDefault().hasPrefix("ANT1\n1\nANT1\nANT2\n"))
         let result = await handler.handle(.setAntenna(antenna: 2, option: 0))
         #expect(result.returnCode == .ok)
         #expect(await mock.recordedWrites == [query, set])

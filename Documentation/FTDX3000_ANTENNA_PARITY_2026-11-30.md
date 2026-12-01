@@ -1,5 +1,9 @@
 # FTDX-3000 antenna control — 2026-11-30
 
+Follow-up: the [2026-12-01 completion audit](ANTENNA_COMPLETION_2026-12-01.md)
+adds remaining model paths and records current RX/receiver support. The
+measurements below remain historical evidence.
+
 FTDX-3000 now exposes three antenna choices through the Swift controller
 and rigctld bridge. Its bridge routing reads menu 032 when ANT3 is selected.
 The implementation follows manufacturer command tables and records explicit

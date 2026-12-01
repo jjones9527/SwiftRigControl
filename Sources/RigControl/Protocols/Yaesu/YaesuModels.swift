@@ -117,7 +117,8 @@ extension RadioDefinition.Yaesu {
         protocolFactory: { transport in
             YaesuPortableCAT(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.Yaesu.ft817
+                capabilities: RadioCapabilitiesDatabase.Yaesu.ft817,
+                antennaModel: .ft817
             )
         }
     )
@@ -225,7 +226,8 @@ extension RadioDefinition.Yaesu {
         protocolFactory: { transport in
             YaesuPortableCAT(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.Yaesu.ft818
+                capabilities: RadioCapabilitiesDatabase.Yaesu.ft818,
+                antennaModel: .ft818
             )
         }
     )

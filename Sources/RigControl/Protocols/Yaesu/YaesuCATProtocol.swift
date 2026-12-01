@@ -37,7 +37,7 @@ public actor YaesuCATProtocol:
     SupportsVOXGain,
     SupportsVOXDelay,
     SupportsIFShift,
-    SupportsAntenna,
+    SupportsAntennaRouting,
     SupportsSendCW
 {
     /// The serial transport for communication

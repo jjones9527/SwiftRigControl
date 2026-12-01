@@ -139,7 +139,8 @@ public struct RigctldCommandParser {
     ///
     /// SwiftRigControl's `RigController` operates on a single active
     /// VFO at a time, so the returned token is discarded by callers
-    /// — the point of the strip is wire compatibility with clients
+    /// — antenna and receiver-setting commands retain targets separately.
+    /// For the remaining commands, the point of the strip is wire compatibility with clients
     /// that honor the `vfo_opt=1` handshake, not per-VFO routing
     /// inside the library. A future v1.3 could plumb the VFO through
     /// as an optional field on the affected `RigctldCommand` cases.
@@ -190,6 +191,9 @@ public struct RigctldCommandParser {
         if let name = receiverShortForms[char], let command = try parseReceiverSetting(name, args: args) {
             return command
         }
+
+        if char == "Y" || char == "y",
+           let command = try parseAntennaCommand(char == "Y" ? "set_ant" : "get_ant", args: args) { return command }
 
         // Strip a leading canonical VFO name for every command whose
         // Hamlib table entry does NOT set `ARG_NOVFO`
@@ -372,27 +376,6 @@ public struct RigctldCommandParser {
             return .getFunc(name: name)
 
         // Antenna (Phase 4.5) — Hamlib `Y`/`y` short forms
-        case "Y":
-            guard let antStr = args.first, let ant = Int(antStr) else {
-                throw ParseError.missingParameter("antenna")
-            }
-            let option: Int?
-            if args.count > 1 {
-                guard let value = Int(args[1]) else {
-                    throw ParseError.invalidParameter("antenna option", value: args[1])
-                }
-                option = value
-            } else {
-                option = nil
-            }
-            return .setAntenna(antenna: ant, option: option)
-
-        case "y":
-            guard let antStr = args.first, let ant = Int(antStr) else {
-                throw ParseError.missingParameter("antenna")
-            }
-            return .getAntenna(antenna: ant)
-
         // Scanning (Phase 4.5) — Hamlib `g` short form
         case "g":
             guard let fct = args.first else {
@@ -434,6 +417,8 @@ public struct RigctldCommandParser {
         var args = parts.dropFirst().map(String.init)
 
         if let command = try parseReceiverSetting(String(commandName), args: args) { return command }
+
+        if let command = try parseAntennaCommand(String(commandName), args: args) { return command }
 
         // Same VFO-strip logic as the short-form parser — real
         // Hamlib rigctld accepts `\set_ptt VFOA 1` etc. under
@@ -645,27 +630,6 @@ public struct RigctldCommandParser {
                 throw ParseError.missingParameter("func name")
             }
             return .getFunc(name: name)
-
-        case "set_ant":
-            guard let antStr = args.first, let ant = Int(antStr) else {
-                throw ParseError.missingParameter("antenna")
-            }
-            let option: Int?
-            if args.count > 1 {
-                guard let value = Int(args[1]) else {
-                    throw ParseError.invalidParameter("antenna option", value: args[1])
-                }
-                option = value
-            } else {
-                option = nil
-            }
-            return .setAntenna(antenna: ant, option: option)
-
-        case "get_ant":
-            guard let antStr = args.first, let ant = Int(antStr) else {
-                throw ParseError.missingParameter("antenna")
-            }
-            return .getAntenna(antenna: ant)
 
         case "scan":
             guard let fct = args.first else {

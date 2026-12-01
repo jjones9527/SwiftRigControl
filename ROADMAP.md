@@ -1802,6 +1802,13 @@ jjones9527/SwiftRigControl#46–#51.
       reads and no FT query in memory RX. The 12-case differential follow-up
       preserves query/value differences from pinned Hamlib's shared IF path;
       older-model interpretation and hardware verification remain open.
+- [x] Catalog antenna command audit: 137 entries, 49 multi-input declarations,
+      read-only FT-817/818 and fixed-port KX2/KX3 paths accounted for; IC-7100
+      explicitly excluded. Missing model paths, receiver targeting, RX-state
+      verification, native handheld frames and Orion peer preservation are
+      implemented and tested. No unexplained backend-hook gaps remain.
+      [Completion evidence and limits](Documentation/ANTENNA_COMPLETION_2026-12-01.md)
+      retain firmware ambiguity, hardware checks and unsupported receiver restoration.
 - [x] FT-2000 TX1/2 antenna paths and RX-input-aware readback; four measured
       matches and two intentional RX metadata differences. Sparse RX-only
       setters remain open; see [evidence](Documentation/FT2000_ANTENNA_PARITY_2026-11-30.md).

@@ -186,6 +186,29 @@ import Testing
         #expect(await transport.writes == ["AN0;", "FA;"])
     }
 
+    @Test(arguments: ["VS1;", "VS9;"])
+    func currentAntennaSetterOwnsReceiverQueryAndVerification(reply: String) async throws {
+        let transport = PausedYaesuTransport(reply: reply, pauseCommand: "VS;")
+        let radio = try #require(RadioDefinition.Yaesu.ftdx5000.createProtocol(transport: transport) as? YaesuCATProtocol)
+        try await radio.connect()
+        await transport.resetWrites()
+        let antenna = Task { try await radio.selectCurrentAntenna(2) }
+        try #require(await transport.waitForPausedRead())
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let queued = await waitForQueue(radio)
+        #expect(await transport.writes == ["VS;"])
+        await transport.resumeRead()
+        if reply == "VS1;" {
+            try await antenna.value
+            #expect(await transport.writes.prefix(3) == ["VS;", "AN12;", "ID;"])
+        } else {
+            await #expect(throws: RigError.self) { try await antenna.value }
+        }
+        #expect(queued)
+        #expect(try await frequency.value == 14_074_000)
+        #expect(await transport.writes.last == "FA;")
+    }
+
     private func makeRadio(reply: String = "ST0;") async throws
         -> (YaesuCATProtocol, PausedYaesuTransport) {
         let transport = PausedYaesuTransport(reply: reply, pauseCommand: "ST;")

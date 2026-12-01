@@ -242,11 +242,17 @@ public enum RigctldCommand: Sendable, Equatable {
     /// nonzero options until their routing is modeled.
     case setAntenna(antenna: Int, option: Int?)
 
+    /// Sets antenna selection on an explicitly named receiver.
+    case setAntennaForVFO(vfo: String, antenna: Int, option: Int?)
+
     /// Get antenna (`y` or `\get_ant`). The Hamlib signature is
     /// `get_ant <Antenna>` returning four fields; the input
     /// `antenna` acts as a hint to the radio when there are
     /// RX-only antennas.
     case getAntenna(antenna: Int)
+
+    /// Reads antenna selection on an explicitly named receiver.
+    case getAntennaForVFO(vfo: String, antenna: Int)
 
     // MARK: - Scanning (Phase 4.5)
 
@@ -328,8 +334,8 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getLevel: return "get_level"
         case .setFunc: return "set_func"
         case .getFunc: return "get_func"
-        case .setAntenna: return "set_ant"
-        case .getAntenna: return "get_ant"
+        case .setAntenna, .setAntennaForVFO: return "set_ant"
+        case .getAntenna, .getAntennaForVFO: return "get_ant"
         case .scan: return "scan"
         case .vfoOp: return "vfo_op"
         case .sendMorse: return "send_morse"

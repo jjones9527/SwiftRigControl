@@ -1,5 +1,9 @@
 # Yaesu antenna parity — 2026-11-30
 
+Follow-up: the [2026-12-01 completion audit](ANTENNA_COMPLETION_2026-12-01.md)
+adds remaining model paths and records current RX/receiver support. The
+measurements below remain historical evidence.
+
 FT-950 and FTDX-1200 now expose two-antenna selection/readback through the
 Swift controller and rigctld bridge. The [FTDX-3000 follow-up](FTDX3000_ANTENNA_PARITY_2026-11-30.md) adds a third model; the [FT-2000 follow-up](FT2000_ANTENNA_PARITY_2026-11-30.md) adds TX1/2 and RX-flag reads. Other Yaesu models remain explicitly
 unmapped for this feature; capability counts alone never enable family inheritance.

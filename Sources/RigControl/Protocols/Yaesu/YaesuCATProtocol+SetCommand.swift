@@ -44,7 +44,7 @@ extension YaesuCATProtocol {
     ///   `RigError.serialPortError` on `E;`, `RigError.invalidResponse`
     ///   on `O;` or when the verification reply never arrives, and
     ///   `RigError.timeout` if the radio doesn't answer the query.
-    func sendSetCommand(_ command: String) async throws {
+    func sendSetCommand(_ command: String, retry: Bool = true) async throws {
         let prefix = String(command.prefix(2))
         if Self.unverifiedSetPrefixes.contains(prefix) {
             try await sendCommand(command)
@@ -56,7 +56,7 @@ extension YaesuCATProtocol {
         }
 
         var lastError = RigError.invalidResponse
-        for _ in 0..<Self.setCommandAttempts {
+        for _ in 0..<(retry ? Self.setCommandAttempts : 1) {
             // Discard anything unsolicited, as Hamlib does before each try.
             try await transport.flush()
             try await sendCommand(command)

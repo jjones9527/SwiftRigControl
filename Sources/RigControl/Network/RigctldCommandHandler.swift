@@ -307,22 +307,13 @@ public actor RigctldCommandHandler {
 
         // Antenna selection (Phase 4.5)
         case .setAntenna(let antenna, let option):
-            if let option, let icom = await rigController.rawProtocol as? IcomCIVProtocol,
-               icom.hasRXAntennaOption {
-                guard (0...1).contains(option) else {
-                    throw RigError.invalidParameter("Antenna option must be 0 or 1")
-                }
-                try await rigController.selectIcomAntennaWithRXOption(antenna, rxOption: UInt8(option))
-            } else {
-                guard option == nil || option == 0 else {
-                    return .error(.notSupported, command: command)
-                }
-                try await rigController.selectAntenna(antenna)
-            }
-            return .ok(command: command)
-
-        case .getAntenna(_):
-            return try await getAntennaResponse(command: command)
+            return try await setAntennaResponse(antenna: antenna, option: option, vfo: nil, command: command)
+        case .setAntennaForVFO(let vfo, let antenna, let option):
+            return try await setAntennaResponse(antenna: antenna, option: option, vfo: vfo, command: command)
+        case .getAntenna(let antenna):
+            return try await getAntennaResponse(antenna: antenna, vfo: nil, command: command)
+        case .getAntennaForVFO(let vfo, let antenna):
+            return try await getAntennaResponse(antenna: antenna, vfo: vfo, command: command)
 
         // Scanning (Phase 4.5)
         case .scan(let function, _):

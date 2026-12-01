@@ -165,6 +165,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsPriorityScan: true,
         supportsProgrammedScan: true,
         supportsDeltaFScan: true,
+        antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.dualWatch],
         preampLevels: [10]
@@ -212,6 +213,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsPriorityScan: true,
         supportsProgrammedScan: true,
         supportsDeltaFScan: true,
+        antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox],
         preampLevels: [12, 20]
@@ -259,6 +261,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsPriorityScan: true,
         supportsProgrammedScan: true,
         supportsDeltaFScan: true,
+        antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox],
         preampLevels: [12, 20]
@@ -482,6 +485,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsSelectedMemoryScan: true,
         supportsPriorityScan: true,
         supportsDeltaFScan: true,
+        antennaCount: 3,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch],
         preampLevels: [20]
@@ -509,6 +513,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsXIT: false,
         supportsVFOScan: true,
         supportsMemoryScan: true,
+        antennaCount: 2,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.autoNotch],
         preampLevels: [10, 20]
@@ -538,6 +543,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsMemoryScan: true,
         supportsSelectedMemoryScan: true,
         supportsPriorityScan: true,
+        antennaCount: 3,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.autoNotch, .ctcssSquelch, .lock, .manualNotch, .voiceSquelch],
         preampLevels: [10, 20]

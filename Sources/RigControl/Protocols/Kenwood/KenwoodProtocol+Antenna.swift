@@ -77,7 +77,7 @@ extension KenwoodProtocol {
         // Explicit registrations: ts2000.c:1926-1927, ts870s.c:676-677,
         // ts570.c:1071-1072/1264-1265 at Hamlib 49d0aeb. None has AN options.
         switch receiverSettingsModel {
-        case .ts2000, .ts870s, .ts570d, .ts570s: return 0
+        case .ts2000, .ts870s, .ts570d, .ts570s, .tx500, .pihpsdr: return 0
         default: break
         }
         switch levelProfile.txMeterStyle {

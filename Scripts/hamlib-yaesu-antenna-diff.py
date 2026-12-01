@@ -17,6 +17,10 @@ spec = importlib.util.spec_from_file_location("split_fixture", HERE / "hamlib-sp
 split = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(split)
 MODELS = {
+    "Yaesu FTDX-5000": (1032, b"0362"),
+    "Yaesu FTDX-9000": (1030, b"0101"),
+    "Yaesu FTDX-101D": (1040, b"0681"),
+    "Yaesu FTDX-101MP": (1044, b"0682"),
     "Yaesu FT-2000": (1029, b"0251"),
     "Yaesu FTDX-3000": (1037, b"0462"),
     "Yaesu FT-950": (1028, b"0310"),
@@ -25,20 +29,30 @@ MODELS = {
 
 
 class AntennaRadio(split.matrix.AckRadio):
-    def __init__(self, identity, antenna, menu=0, rx_only=False):
+    def __init__(self, identity, antenna, menu=0, rx_only=False, target=0):
         super().__init__("text")
         self.identity = identity
         self.antenna = antenna
         self.menu = menu
         self.rx_only = rx_only
+        self.target = target
 
     def reply(self, frame):
-        if frame == b"AN0;":
-            flag = int(self.rx_only) if self.identity == b"0251" else 0
-            return f"AN0{self.antenna}{flag};".encode()
+        if frame == b"AN0;" or (frame == b"AN1;" and self.identity in (b"0362", b"0101", b"0681", b"0682")):
+            flag = int(self.rx_only) if self.identity in (b"0251", b"0362", b"0101") else 0
+            return b"AN" + frame[2:3] + f"{self.antenna}{flag};".encode()
+        if frame == b"VS;":
+            return f"VS{self.target};".encode()
+        if frame == b"EX030103;" and self.identity in (b"0681", b"0682"):
+            return f"EX030103{self.menu};".encode()
         if frame == b"EX032;" and self.identity == b"0462":
             return b"EX032" + str(self.menu).encode() + b";"
         choices = (b"AN01;", b"AN02;", b"AN03;") if self.identity == b"0462" else (b"AN01;", b"AN02;")
+        targeted = self.identity in (b"0362", b"0101", b"0681", b"0682")
+        count = 4 if self.identity in (b"0362", b"0101") else 3
+        if targeted and len(frame) == 5 and frame[:2] == b"AN" and frame[2:3] in (b"0", b"1") and frame[3:4] in [str(i).encode() for i in range(1, count + 1)]:
+            self.antenna = int(frame[3:4])
+            return b""
         if frame in choices:
             self.antenna = int(frame[3:4])
             return b""
@@ -49,15 +63,16 @@ class AntennaRadio(split.matrix.AckRadio):
         return queries.get(frame, b"")
 
 
-def run_case(name, command, initial, menu=0, rx_only=False):
+def run_case(name, command, initial, menu=0, rx_only=False, target=0):
     model, identity = MODELS[name]
-    reference = AntennaRadio(identity, initial, menu, rx_only)
+    reference = AntennaRadio(identity, initial, menu, rx_only, target)
     reference.start()
     try:
-        hamlib = split.run_reference(model, reference.port, command.removeprefix("\\"))
+        hamlib = split.run_reference(model, reference.port, command.removeprefix("\\"),
+                                     vfo_mode=any(token in ("Main", "Sub") for token in command.split()))
     finally:
         reference.stop()
-    radio = AntennaRadio(identity, initial, menu, rx_only)
+    radio = AntennaRadio(identity, initial, menu, rx_only, target)
     radio.start()
     try:
         client = split.audit.SwiftClient(name, radio.port, radio)
@@ -68,7 +83,7 @@ def run_case(name, command, initial, menu=0, rx_only=False):
     finally:
         radio.stop()
     report = split.compare_results(command, hamlib, ours)
-    report.update(radio=name, model=model, initial_antenna=initial, initial_menu=menu, initial_rx_only=rx_only)
+    report.update(radio=name, model=model, initial_antenna=initial, initial_menu=menu, initial_rx_only=rx_only, initial_receiver=target)
     print(f"{name}: AN={initial} menu={menu} rx_only={rx_only} {command}: {report['status']}", flush=True)
     return report
 
@@ -86,6 +101,17 @@ def main():
         parser.error("Reference source/build is not the pinned Hamlib revision")
     results = []
     for name in args.radio or MODELS:
+        if name in ("Yaesu FTDX-5000", "Yaesu FTDX-9000", "Yaesu FTDX-101D", "Yaesu FTDX-101MP"):
+            rx_flag = name in ("Yaesu FTDX-5000", "Yaesu FTDX-9000")
+            for command, target, initial, rx_only in [
+                ("\\get_ant Main 0", 0, 1, False),
+                ("\\get_ant Sub 0", 1, 2, rx_flag),
+                ("\\set_ant Main 2 0", 0, 1, False),
+                ("\\set_ant Sub 3 0", 1, 1, False),
+                ("\\get_ant 0", 1, 2, False),
+            ]:
+                results.append(run_case(name, command, initial, rx_only=rx_only, target=target))
+            continue
         if name == "Yaesu FT-2000":
             cases = [("\\get_ant 0", antenna, 0, flag) for antenna in (1, 2) for flag in (False, True)]
             cases += [(f"\\set_ant {antenna} 0", 3 - antenna, 0, False) for antenna in (1, 2)]

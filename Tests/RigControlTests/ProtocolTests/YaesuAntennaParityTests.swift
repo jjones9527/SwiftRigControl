@@ -50,7 +50,7 @@ import Testing
         #expect(try await radio.getAntenna() == 2)
     }
 
-    @Test(arguments: [RadioDefinition.Yaesu.ft710, .Yaesu.ftdx10, .Yaesu.ftdx101D])
+    @Test(arguments: [RadioDefinition.Yaesu.ft710, .Yaesu.ftdx10, .Yaesu.ft891])
     func otherModelsRemainUnmapped(definition: RadioDefinition) async throws {
         let mock = MockTransport()
         let radio = try #require(definition.createProtocol(transport: mock) as? YaesuCATProtocol)

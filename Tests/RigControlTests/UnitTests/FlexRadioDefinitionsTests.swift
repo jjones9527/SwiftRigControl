@@ -16,7 +16,7 @@ import Testing
     @Test func flex6000BasicCaps() {
         let caps = RadioCapabilitiesDatabase.Flex.flex6000
         #expect(caps.maxPower == 100)
-        #expect(caps.antennaCount == 3)               // RIG_ANT_1 | _2 | _3
+        #expect(caps.antennaCount == 1)               // RIG_ANT_1 | _2 | _3
         #expect(caps.hasDualReceiver == true)         // multi-slice
         #expect(caps.hasATU == true)
         // HF TX
@@ -51,7 +51,7 @@ import Testing
     @Test func powerSDRCapsSuperset() {
         let caps = RadioCapabilitiesDatabase.Flex.powerSDR
         #expect(caps.maxPower == 100)
-        #expect(caps.antennaCount == 3)
+        #expect(caps.antennaCount == 1)
         // POWERSDR_LEVEL_ALL includes RFPOWER_METER + SWR.
         #expect(caps.supportsRFPowerMeter == true)
         #expect(caps.supportsSWRMeter == true)

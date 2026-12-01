@@ -65,6 +65,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsProgrammedScan: true,
         supportsDeltaFScan: true,
         // VFO ops — IC-7760 is in the IC-7300/IC-7610 family.
+        antennaCount: 4,
         supportedVFOOperations: .icomStandard,
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .tuner, .voiceSquelch, .vox],
         // P.AMP 1 is 12 dB (Hamlib dae8f61); no priority scan
@@ -406,8 +407,8 @@ extension RadioCapabilitiesDatabase.Icom {
         // Two CI-V selections, not two ports: the second enables the
         // internal bar antenna on AM broadcast frequencies, or the
         // earphone antenna alongside the external antenna elsewhere.
-        antennaCount: 2,
         // Hamlib icr30.c:43 — FROM_VFO/TO_VFO/MCL.
+        antennaCount: 2,
         supportedVFOOperations: [.vfoToMemory, .memoryToVFO, .memoryClear],
         // Hamlib icr30.c:35-36 — TSQL/AFC/VSC/CSQL/DSQL.
         // (NB/ANL/SCEN are receiver-internal modes we don't expose.)

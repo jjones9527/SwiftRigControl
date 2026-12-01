@@ -76,9 +76,11 @@ class SplitRadio(matrix.AckRadio):
         return b""
 
 
-def run_reference(model, port, command):
+def run_reference(model, port, command, vfo_mode=False):
     argv = [audit.RIGCTL, "-m", str(model), "-r", port, "-vvvvv",
             "--set-conf=retry=1,timeout=400,cache_timeout=0", "pause", "1", *command.split()]
+    if vfo_mode:
+        argv.insert(1, "--vfo")
     try:
         done = subprocess.run(argv, capture_output=True, text=True, errors="replace",
                               timeout=30, stdin=subprocess.DEVNULL)

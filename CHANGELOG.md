@@ -23,6 +23,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Catalog antenna completion: explicit FTDX-5000/9000/101D/101MP receiver
+  paths, verified RX-input state control on mapped Yaesu models, read-only
+  FT-817/818 EEPROM antenna maps, missing Icom and TH-F6A/F7E paths,
+  TX-500/PiHPSDR short AN and Orion/Orion II receiver routing.
+- `AntennaRouting`, `SupportsAntennaRouting` and controller receiver-targeted
+  antenna APIs. Unknown routes remain nil; no receiver/menu identity is guessed.
+- Antenna commands retain rigctld VFO targets and reject unimplemented aliases.
+  **Migration:** exhaustive switches over RigctldCommand must handle its two
+  new targeted antenna cases; existing unqualified cases remain available.
+- Fresh 137-entry antenna declaration audit and 20-case receiver differential.
+  Hardware validation and firmware-specific FTDX-101 ANT3 TX identity remain pending.
+
 - FT-2000 two-antenna control and RX-input-aware rigctld readback. The RX
   flag maps to ANT5 independently of TX1/2; sparse RX-only setters remain
   unmapped. Six measured cases retain two intentional Hamlib RX differences.
@@ -173,6 +185,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hardware verification remains pending.
 
 ### Fixed
+
+- Antenna replies use ANTn/ANT_UNKNOWN labels consistently, including Icom
+  RX-option replies and unknown Elecraft TX/RX metadata. Flex CAT variants
+  no longer advertise unimplemented software antenna switching.
+- Icom RX options are preserved on every explicitly mapped option-bearing
+  model; IC-7850/7851 per-port options are readable without changing selection.
+  IC-7700/7800 use manufacturer-defined four-choice framing instead of the
+  pinned backend's inconsistent count/length.
 
 - Kenwood get_ant bridge replies now use ANTn labels and ANT_UNKNOWN for
   unreported separate TX/RX routing, matching the reference format instead of

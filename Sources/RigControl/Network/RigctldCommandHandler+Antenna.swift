@@ -1,33 +1,77 @@
 import Foundation
 
 extension RigctldCommandHandler {
-    func getAntennaResponse(command: RigctldCommand) async throws -> RigctldResponse {
-        // Hamlib's get_ant returns four fields:
-        //   <AntCurr> <Option> <AntTx> <AntRx>
-        // Mapped Icom models expose RX options. Kenwood reports unknown
-        // separate routes; other adapters retain their existing fallback.
-        if let icom = await rigController.rawProtocol as? IcomCIVProtocol,
-           icom.hasRXAntennaOption {
-            let routing = try await rigController.icomAntennaRoutingWithRXOption()
-            let line = "\(routing.index)\n\(routing.option)\n\(routing.index)\n\(Int(routing.option) + 1)"
-            return RigctldResponse(value: line, command: command)
+    private func antennaTarget(_ name: String?) throws -> VFO? {
+        switch name {
+        case nil, "VFOcurr", "currVFO": return nil
+        case "VFOA", "Main": return .main
+        case "VFOB", "Sub": return .sub
+        default: throw RigError.unsupportedOperation("Antenna receiver alias is not mapped")
         }
-        if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol,
-           yaesu.receiverSettingsModel == .ftdx3000 || yaesu.receiverSettingsModel == .ft2000 {
-            let routing = try await rigController.yaesuAntennaRouting()
-            return RigctldResponse(value: "ANT\(routing.current)\n0\nANT\(routing.tx)\nANT\(routing.rx)", command: command)
+    }
+
+    func setAntennaResponse(antenna: Int, option: Int?, vfo: String?, command: RigctldCommand) async throws -> RigctldResponse {
+        let target = try antennaTarget(vfo)
+        if let target {
+            guard option == nil || option == 0 else { return .error(.notSupported, command: command) }
+            try await rigController.selectAntenna(antenna, vfo: target)
+        } else if let option, let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+                  icom.hasRXAntennaOption {
+            guard (0...1).contains(option) else { throw RigError.invalidParameter("Antenna option must be 0 or 1") }
+            try await rigController.selectIcomAntennaWithRXOption(antenna, rxOption: UInt8(option))
+        } else {
+            guard option == nil || option == 0 else { return .error(.notSupported, command: command) }
+            if await rigController.rawProtocol is YaesuCATProtocol {
+                try await rigController.selectCurrentYaesuAntenna(antenna)
+            } else { try await rigController.selectAntenna(antenna) }
         }
-        let ant = try await rigController.antenna()
-        if await rigController.rawProtocol is KenwoodProtocol {
-            // kenwood_get_ant sets only ant_curr; rig_get_ant initializes
-            // the other routes to UNKNOWN. rig_sprintf_ant names ANTn.
+        return .ok(command: command)
+    }
+
+    func getAntennaResponse(antenna: Int, vfo: String?, command: RigctldCommand) async throws -> RigctldResponse {
+        let target = try antennaTarget(vfo)
+        // Non-current per-port option queries need model-specific menu paths.
+        let caps = await rigController.capabilities
+        guard (0...caps.antennaCount).contains(antenna) else { throw RigError.invalidParameter("Invalid antenna query") }
+        if antenna != 0, caps.antennaCount > 2, await rigController.rawProtocol is IcomCIVProtocol {
+            let option = try await rigController.icomAntennaOption(for: antenna)
+            return RigctldResponse(value: "ANT\(antenna)\n\(option)\nANT_UNKNOWN\nANT_UNKNOWN", command: command)
+        }
+        if let target {
+            return routingResponse(try await rigController.antennaRouting(vfo: target), command: command)
+        }
+        if await rigController.rawProtocol is YaesuPortableCAT {
+            let ant = try await rigController.antenna()
             return RigctldResponse(value: "ANT\(ant)\n0\nANT_UNKNOWN\nANT_UNKNOWN", command: command)
         }
-        if await rigController.rawProtocol is YaesuCATProtocol {
-            // Hamlib newcat.c:4090 mirrors the selection, not menu routing.
-            return RigctldResponse(value: "ANT\(ant)\n0\nANT\(ant)\nANT\(ant)", command: command)
+        if await rigController.rawProtocol is any SupportsAntennaRouting {
+            let route: AntennaRouting
+            if await rigController.rawProtocol is YaesuCATProtocol {
+                route = try await rigController.currentYaesuAntennaRouting()
+            } else { route = try await rigController.antennaRouting() }
+            // FTDX-3000's bridge current points at its known transmit route.
+            if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol,
+               yaesu.receiverSettingsModel == .ftdx3000 {
+                return routingResponse(.init(selected: route.transmit ?? route.selected,
+                                             transmit: route.transmit, receive: route.receive), command: command)
+            }
+            return routingResponse(route, command: command)
         }
-        let line = "\(ant)\n0\n\(ant)\n\(ant)"
-        return RigctldResponse(value: line, command: command)
+        if let icom = await rigController.rawProtocol as? IcomCIVProtocol, icom.hasRXAntennaOption {
+            let route = try await rigController.icomAntennaRoutingWithRXOption()
+            return RigctldResponse(value: "ANT\(route.index)\n\(route.option)\nANT\(route.index)\nANT\(Int(route.option) + 1)", command: command)
+        }
+        let ant = try await rigController.antenna()
+        let proto = await rigController.rawProtocol
+        if proto is KenwoodProtocol || proto is ElecraftProtocol || proto is YaesuPortableCAT || proto is THFamilyCAT {
+            return RigctldResponse(value: "ANT\(ant)\n0\nANT_UNKNOWN\nANT_UNKNOWN", command: command)
+        }
+        return RigctldResponse(value: "ANT\(ant)\n0\nANT\(ant)\nANT\(ant)", command: command)
+    }
+
+    private func routingResponse(_ route: AntennaRouting, command: RigctldCommand) -> RigctldResponse {
+        let tx = route.transmit.map { "ANT\($0)" } ?? "ANT_UNKNOWN"
+        let rx = route.receive.map { "ANT\($0)" } ?? "ANT_UNKNOWN"
+        return RigctldResponse(value: "ANT\(route.selected)\n0\n\(tx)\n\(rx)", command: command)
     }
 }

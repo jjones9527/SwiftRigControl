@@ -198,7 +198,7 @@ import Testing
         let formatted = response.formatDefault()
         // First line is AntCurr.
         let firstLine = formatted.split(separator: "\n").first ?? ""
-        #expect(firstLine == "1")
+        #expect(firstLine == "ANT1")
         // Four antenna-info tokens on the data line + two more from
         // the RPRT trailer (`RPRT 0`) that formatDefault now always
         // emits per issue #15.  Total: 6.

@@ -7,8 +7,9 @@ import Foundation
 //
 //   C_CTL_ANT  0x12   — antenna selection
 //     The "sub-command" position carries the 0-based antenna
-//     index (0 = ANT 1, 1 = ANT 2, …). The IC-7600 and IC-7610
-//     also require an RX-antenna option byte; preserve it across selection.
+//     index (0 = ANT 1, 1 = ANT 2, …). Explicit RX-option profiles
+//     require a second byte; preserve it across selection. IC-7700/7800
+//     manufacturer command tables override the pinned private-cap length/count.
 //
 // Our public API is 1-based (`selectAntenna(1)` → ANT 1) to
 // match how the operator and the Icom front panel refer to the
@@ -17,7 +18,10 @@ import Foundation
 extension IcomCIVProtocol {
 
     nonisolated var hasRXAntennaOption: Bool {
-        radioModel == .ic7600 || radioModel == .ic7610
+        switch radioModel {
+        case .ic7600, .ic7610, .ic756, .ic756pro, .ic756proII, .ic756proIII, .ic7850, .ic7851, .ic7760, .ic7700, .ic7800: true
+        default: false
+        }
     }
 
     public func selectAntenna(_ index: Int) async throws {
@@ -40,7 +44,7 @@ extension IcomCIVProtocol {
         guard capabilities.antennaCount > 1 else {
             throw RigError.unsupportedOperation("Antenna selection not supported by this radio")
         }
-        guard (1...capabilities.antennaCount).contains(index) else {
+        guard (1...min(capabilities.antennaCount, 4)).contains(index) else {
             throw RigError.invalidParameter(
                 "Antenna index \(index) out of range (1...\(capabilities.antennaCount))"
             )
@@ -91,6 +95,27 @@ extension IcomCIVProtocol {
         }
     }
 
+    /// Reads a per-port RX option on IC-7850/7851 without changing selection.
+    /// - Parameter index: Antenna 1 through 4.
+    /// - Returns: The model's binary RX option.
+    /// - Throws: `RigError` for unsupported models, invalid ports or malformed replies.
+    public func antennaOption(for index: Int) async throws -> UInt8 {
+        try await withCATTransaction {
+            guard radioModel == .ic7850 || radioModel == .ic7851 else {
+                throw RigError.unsupportedOperation("Per-port antenna options are mapped only for IC-7850/7851")
+            }
+            guard (1...4).contains(index) else { throw RigError.invalidParameter("Antenna must be 1 through 4") }
+            let selector = UInt8(4 + index)
+            // Hamlib 49d0aeb icom.c:8813: 1A 05 03 (05 + zero-based port).
+            try await sendFrame(CIVFrame(to: civAddress, command: [0x1a, 0x05], data: [0x03, selector]))
+            let response = try await receiveFrame()
+            guard response.command == [0x1a], response.data.count == 4,
+                  response.data[0] == 0x05, response.data[1] == 0x03, response.data[2] == selector,
+                  response.data[3] <= 1 else { throw RigError.invalidResponse }
+            return response.data[3]
+        }
+    }
+
     func readAntennaInTransaction() async throws -> (index: Int, option: UInt8?) {
         try await sendFrame(CIVFrame(to: civAddress, command: [0x12]))
         let response = try await receiveFrame()
@@ -101,7 +126,7 @@ extension IcomCIVProtocol {
             throw RigError.invalidResponse
         }
         let index = Int(antByte) + 1
-        guard (1...capabilities.antennaCount).contains(index) else {
+        guard (1...min(capabilities.antennaCount, 4)).contains(index) else {
             throw RigError.invalidResponse
         }
         let option = expectedCount == 2 ? response.data[1] : nil

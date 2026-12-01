@@ -67,6 +67,11 @@ FTDX-3000 adds three antenna choices and menu-aware TX/RX bridge readback;
 FT-2000 adds two transmit antenna choices and dedicated RX-input readback;
 see [mapping and remaining RX setter work](Documentation/FT2000_ANTENNA_PARITY_2026-11-30.md).
 
+The [antenna completion audit](Documentation/ANTENNA_COMPLETION_2026-12-01.md)
+now accounts for all 137 catalog entries, including receiver-targeted Yaesu
+routing, missing Icom/handheld/Orion commands and read-only portable paths.
+Unknown firmware routes remain explicit; hardware checks are still pending.
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

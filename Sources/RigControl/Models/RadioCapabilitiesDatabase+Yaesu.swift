@@ -404,6 +404,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCurrentMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 3,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .tuner, .vox],
         preampLevels: [10, 20]
@@ -451,6 +452,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCurrentMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 3,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .tuner, .vox],
         preampLevels: [10, 20]

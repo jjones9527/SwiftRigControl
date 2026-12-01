@@ -102,6 +102,7 @@ public actor YaesuPortableCAT:
 
     let transactionGate = CATTransactionGate()
     let dcsCodeEnablesEncoder: Bool
+    let antennaModel: YaesuPortableAntennaModel?
     public let capabilities: RigCapabilities
 
     /// How long to wait for the ACK byte after a set command, or the
@@ -120,10 +121,12 @@ public actor YaesuPortableCAT:
     ///     ``RadioCapabilitiesDatabase/Yaesu/ft817`` /
     ///     ``RadioCapabilitiesDatabase/Yaesu/ft857`` etc. entries.
     /// - Parameter dcsCodeEnablesEncoder: True for FT-857/897 variants; FT-817/818 store the code without enabling an encoder.
-    public init(transport: any SerialTransport, capabilities: RigCapabilities, dcsCodeEnablesEncoder: Bool = false) {
+    /// - Parameter antennaModel: Explicit read-only FT-817/818 EEPROM antenna map; absent for other models.
+    public init(transport: any SerialTransport, capabilities: RigCapabilities, dcsCodeEnablesEncoder: Bool = false, antennaModel: YaesuPortableAntennaModel? = nil) {
         self.transport = transport
         self.capabilities = capabilities
         self.dcsCodeEnablesEncoder = dcsCodeEnablesEncoder
+        self.antennaModel = antennaModel
     }
 
     // MARK: - Frequency

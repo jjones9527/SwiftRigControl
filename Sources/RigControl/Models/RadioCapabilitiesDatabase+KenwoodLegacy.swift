@@ -445,7 +445,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        antennaCount: 1
+        antennaCount: 2
     )
 
     /// Kenwood TH-F7E — European dual-band variant of TH-F6A.
@@ -480,6 +480,6 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        antennaCount: 1
+        antennaCount: 2
     )
 }

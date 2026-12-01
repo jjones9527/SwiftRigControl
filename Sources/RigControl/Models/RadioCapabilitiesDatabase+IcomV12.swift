@@ -41,7 +41,7 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        antennaCount: 1,
+        antennaCount: 2,
         supportedFunctions: [.ctcssSquelch, .voiceSquelch]
     )
 

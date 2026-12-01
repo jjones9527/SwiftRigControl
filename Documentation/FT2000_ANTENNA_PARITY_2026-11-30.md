@@ -1,5 +1,9 @@
 # FT-2000 antenna control and RX-input readback — 2026-11-30
 
+Follow-up: the [2026-12-01 completion audit](ANTENNA_COMPLETION_2026-12-01.md)
+adds remaining model paths and records current RX/receiver support. The
+measurements below remain historical evidence.
+
 FT-2000 now exposes its two transmit antenna choices through the controller
 and rigctld bridge. Readback decodes the dedicated RX-input flag rather than
 assuming receive and transmit always use the same connector.

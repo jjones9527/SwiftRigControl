@@ -29,7 +29,7 @@ extension ElecraftProtocol {
     }
 
     func selectAntennaInTransaction(_ index: Int) async throws {
-        guard capabilities.antennaCount > 1 else {
+        guard capabilities.antennaCount >= 1 else {
             throw RigError.unsupportedOperation("Antenna selection not supported by this radio")
         }
         guard (1...capabilities.antennaCount).contains(index) else {
@@ -49,7 +49,7 @@ extension ElecraftProtocol {
     }
 
     func getAntennaInTransaction() async throws -> Int {
-        guard capabilities.antennaCount > 1 else {
+        guard capabilities.antennaCount >= 1 else {
             throw RigError.unsupportedOperation("Antenna selection not supported by this radio")
         }
         try await sendCommand("AN")

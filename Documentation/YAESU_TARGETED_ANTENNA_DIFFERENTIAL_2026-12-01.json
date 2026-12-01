@@ -1,0 +1,907 @@
+{
+  "reference": "49d0aeb3d6c6f2dd78623f973e057869ee8fa374",
+  "version": "rigctl Hamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit",
+  "fixture": "Explicit Yaesu AN0 replies, FT-2000 RX flag, conditional EX032 and startup replies; cache_timeout=0; pause=1s; no RF/hardware validation",
+  "results": [
+    {
+      "command": "\\get_ant Main 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FTDX-5000",
+      "model": 1032,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 0
+    },
+    {
+      "command": "\\get_ant Sub 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN1;"
+      ],
+      "ours_tx": [
+        "AN1;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN1;"
+      ],
+      "ours_query": [
+        "AN1;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT5"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN121;"
+      ],
+      "ours_rx": [
+        "AN121;"
+      ],
+      "radio": "Yaesu FTDX-5000",
+      "model": 1032,
+      "initial_antenna": 2,
+      "initial_menu": 0,
+      "initial_rx_only": true,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\set_ant Main 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN02;"
+      ],
+      "ours_set": [
+        "AN02;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0362;"
+      ],
+      "ours_rx": [
+        "ID0362;"
+      ],
+      "radio": "Yaesu FTDX-5000",
+      "model": 1032,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 0
+    },
+    {
+      "command": "\\set_ant Sub 3 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN13;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN13;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN13;"
+      ],
+      "ours_set": [
+        "AN13;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0362;"
+      ],
+      "ours_rx": [
+        "ID0362;"
+      ],
+      "radio": "Yaesu FTDX-5000",
+      "model": 1032,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH-OTHER-QUERY",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "VS;",
+        "AN1;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "VS;",
+        "AN1;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "VS1;",
+        "AN120;"
+      ],
+      "radio": "Yaesu FTDX-5000",
+      "model": 1032,
+      "initial_antenna": 2,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\get_ant Main 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FTDX-9000",
+      "model": 1030,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 0
+    },
+    {
+      "command": "\\get_ant Sub 0",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "AN1;"
+      ],
+      "ours_tx": [
+        "AN1;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN1;"
+      ],
+      "ours_query": [
+        "AN1;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT5"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN121;"
+      ],
+      "ours_rx": [
+        "AN121;"
+      ],
+      "radio": "Yaesu FTDX-9000",
+      "model": 1030,
+      "initial_antenna": 2,
+      "initial_menu": 0,
+      "initial_rx_only": true,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\set_ant Main 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN02;",
+        "AI;"
+      ],
+      "ours_tx": [
+        "AN02;",
+        "AI;"
+      ],
+      "hamlib_set": [
+        "AN02;"
+      ],
+      "ours_set": [
+        "AN02;"
+      ],
+      "hamlib_query": [
+        "AI;"
+      ],
+      "ours_query": [
+        "AI;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AI0;"
+      ],
+      "ours_rx": [
+        "AI0;"
+      ],
+      "radio": "Yaesu FTDX-9000",
+      "model": 1030,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 0
+    },
+    {
+      "command": "\\set_ant Sub 3 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN13;",
+        "AI;"
+      ],
+      "ours_tx": [
+        "AN13;",
+        "AI;"
+      ],
+      "hamlib_set": [
+        "AN13;"
+      ],
+      "ours_set": [
+        "AN13;"
+      ],
+      "hamlib_query": [
+        "AI;"
+      ],
+      "ours_query": [
+        "AI;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AI0;"
+      ],
+      "ours_rx": [
+        "AI0;"
+      ],
+      "radio": "Yaesu FTDX-9000",
+      "model": 1030,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH-OTHER-QUERY",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "VS;",
+        "AN1;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "VS;",
+        "AN1;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "VS1;",
+        "AN120;"
+      ],
+      "radio": "Yaesu FTDX-9000",
+      "model": 1030,
+      "initial_antenna": 2,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\get_ant Main 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FTDX-101D",
+      "model": 1040,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 0
+    },
+    {
+      "command": "\\get_ant Sub 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN1;"
+      ],
+      "ours_tx": [
+        "AN1;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN1;"
+      ],
+      "ours_query": [
+        "AN1;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN120;"
+      ],
+      "ours_rx": [
+        "AN120;"
+      ],
+      "radio": "Yaesu FTDX-101D",
+      "model": 1040,
+      "initial_antenna": 2,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\set_ant Main 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN02;"
+      ],
+      "ours_set": [
+        "AN02;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0681;"
+      ],
+      "ours_rx": [
+        "ID0681;"
+      ],
+      "radio": "Yaesu FTDX-101D",
+      "model": 1040,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 0
+    },
+    {
+      "command": "\\set_ant Sub 3 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN13;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN13;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN13;"
+      ],
+      "ours_set": [
+        "AN13;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0681;"
+      ],
+      "ours_rx": [
+        "ID0681;"
+      ],
+      "radio": "Yaesu FTDX-101D",
+      "model": 1040,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH-OTHER-QUERY",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "VS;",
+        "AN1;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "VS;",
+        "AN1;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "VS1;",
+        "AN120;"
+      ],
+      "radio": "Yaesu FTDX-101D",
+      "model": 1040,
+      "initial_antenna": 2,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\get_ant Main 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "AN0;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "AN0;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT1",
+        "ANT1"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN010;"
+      ],
+      "ours_rx": [
+        "AN010;"
+      ],
+      "radio": "Yaesu FTDX-101MP",
+      "model": 1044,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 0
+    },
+    {
+      "command": "\\get_ant Sub 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN1;"
+      ],
+      "ours_tx": [
+        "AN1;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN1;"
+      ],
+      "ours_query": [
+        "AN1;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN120;"
+      ],
+      "ours_rx": [
+        "AN120;"
+      ],
+      "radio": "Yaesu FTDX-101MP",
+      "model": 1044,
+      "initial_antenna": 2,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\set_ant Main 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN02;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN02;"
+      ],
+      "ours_set": [
+        "AN02;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0682;"
+      ],
+      "ours_rx": [
+        "ID0682;"
+      ],
+      "radio": "Yaesu FTDX-101MP",
+      "model": 1044,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 0
+    },
+    {
+      "command": "\\set_ant Sub 3 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN13;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN13;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN13;"
+      ],
+      "ours_set": [
+        "AN13;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID0682;"
+      ],
+      "ours_rx": [
+        "ID0682;"
+      ],
+      "radio": "Yaesu FTDX-101MP",
+      "model": 1044,
+      "initial_antenna": 1,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH-OTHER-QUERY",
+      "hamlib_tx": [
+        "AN0;"
+      ],
+      "ours_tx": [
+        "VS;",
+        "AN1;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN0;"
+      ],
+      "ours_query": [
+        "VS;",
+        "AN1;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT2",
+        "ANT2"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN020;"
+      ],
+      "ours_rx": [
+        "VS1;",
+        "AN120;"
+      ],
+      "radio": "Yaesu FTDX-101MP",
+      "model": 1044,
+      "initial_antenna": 2,
+      "initial_menu": 0,
+      "initial_rx_only": false,
+      "initial_receiver": 1
+    }
+  ]
+}
