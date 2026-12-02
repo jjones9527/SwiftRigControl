@@ -28,7 +28,7 @@ import Testing
     }
 
     /// `07 00` (select VFO A) echo and ACK, sent before a VFO A read.
-    private static let selectVFOA = [
+    private static let selectVFOA: [Data] = [
         frame(to: radio, from: 0xE0, [0x07, 0x00]), frame(to: 0xE0, from: radio, [0xFB]),
     ]
 
@@ -40,11 +40,12 @@ import Testing
         // VFO A selection (echo + ACK), echo of `03`, a transceive frequency
         // broadcast (to 00) in between, then the reply.
         let broadcast: [UInt8] = [0x00, 0x00, 0x50, 0x07, 0x07, 0x00]   // 7.075 MHz
-        await mock.setChunkedResponse(Self.selectVFOA + [
+        let replies: [Data] = Self.selectVFOA + [
             Self.frame(to: Self.radio, from: 0xE0, [0x03]),
             Self.frame(to: 0x00, from: Self.radio, broadcast),
             Self.frame(to: 0xE0, from: Self.radio, [0x03] + Self.bcd14074),
-        ])
+        ]
+        await mock.setChunkedResponse(replies)
 
         #expect(try await ic7100.getFrequency(vfo: .a) == 14_074_000)
         let frames = await seen.frames
@@ -65,10 +66,10 @@ import Testing
         // FC (collision) prefixed to the reply: not a CI-V frame, so the
         // read fails rather than reporting a frequency. Hamlib retries the
         // command on collision (frame.c:343-367); see the transport backlog.
-        await mock.setChunkedResponse(Self.selectVFOA + [
-            Self.frame(to: Self.radio, from: 0xE0, [0x03]),
-            Data([0xFC]) + Self.frame(to: 0xE0, from: Self.radio, [0x03] + Self.bcd14074),
-        ])
+        var collided = Data([0xFC])
+        collided.append(Self.frame(to: 0xE0, from: Self.radio, [0x03] + Self.bcd14074))
+        let replies: [Data] = Self.selectVFOA + [Self.frame(to: Self.radio, from: 0xE0, [0x03]), collided]
+        await mock.setChunkedResponse(replies)
         await #expect(throws: RigError.invalidResponse) { _ = try await ic7100.getFrequency(vfo: .a) }
     }
 }
