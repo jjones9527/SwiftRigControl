@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compare explicit Kenwood split fixtures against pinned Hamlib and our bridge.
+"""Compare explicit Kenwood split fixtures against current Hamlib and our bridge.
 
-HAMLIB_BUILD must point to the 49d0aeb build. Rebuild HamlibDiffClient first.
+HAMLIB_BUILD must point to a current upstream build. Rebuild HamlibDiffClient first.
 Fixtures model command state, not RF behavior. Empty reference traces and
 errors never count as matches; raw VFO names and wire differences are retained.
 Hamlib caching is disabled so getters exercise their actual command paths.
@@ -21,8 +21,7 @@ spec = importlib.util.spec_from_file_location("split_matrix", HERE / "hamlib-set
 matrix = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(matrix)
 audit = matrix.audit
-PIN = "49d0aeb3d6c6f2dd78623f973e057869ee8fa374"
-# IDs from kenwood.c:100-127; registrations from each pinned model's caps.
+# IDs from kenwood.c:100-127; registrations from each model's caps.
 MODELS = {
     "Kenwood TS-480SAT": (2028, b"020", "fr_ft"),
     "Kenwood TS-480HX": (2028, b"020", "fr_ft"),
@@ -36,7 +35,7 @@ MODELS = {
 
 
 class SplitRadio(matrix.AckRadio):
-    """Explicit query replies and state transitions from the pinned paths."""
+    """Explicit query replies and state transitions from the measured Hamlib paths."""
     def __init__(self, identity, style, receive=0, split=False):
         super().__init__("text")
         self.identity, self.style = identity, style
@@ -130,11 +129,7 @@ def main():
     parser.add_argument("--radio", action="append", choices=MODELS)
     parser.add_argument("--json", required=True)
     args = parser.parse_args()
-    version = subprocess.run([audit.RIGCTL, "--version"], capture_output=True, text=True, check=True).stdout.strip()
-    head = subprocess.run(["git", "-C", os.environ.get("HAMLIB_BUILD", audit.BUILD), "rev-parse", "HEAD"],
-                          capture_output=True, text=True, check=True).stdout.strip()
-    if head != PIN or PIN[:7] not in version:
-        parser.error(f"Expected pinned {PIN}; got {head}: {version}")
+    head, version = audit.reference_revision()
     results = []
     for name in args.radio or MODELS:
         for receive in (0, 1):

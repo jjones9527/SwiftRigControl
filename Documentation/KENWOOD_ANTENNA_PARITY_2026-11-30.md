@@ -3,11 +3,11 @@
 TS-2000, TS-870S, TS-570D and TS-570S now advertise two selectable antennas
 and implement their short AN query/set paths through the public controller
 and rigctld bridge. Previously their capability/default-format guards blocked
-these operations despite pinned backend registrations.
+these operations despite Hamlib backend registrations.
 
 ## Source evidence
 
-Pinned Hamlib: `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`.
+Measured Hamlib revision: upstream master `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`.
 
 - [ts2000.c](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts2000.c#L1926),
   [ts870s.c](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts870s.c#L676) and

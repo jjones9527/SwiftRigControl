@@ -1,6 +1,6 @@
 # Targeted Kenwood split differential — 2026-11-30
 
-Pinned Hamlib: `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`.
+Measured Hamlib revision: upstream master `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`.
 This is a six-model software comparison against explicit serial fixtures,
 not a catalog-wide or hardware parity certification.
 
@@ -29,7 +29,7 @@ mapped backend and has Swift factory tests; it was not separately probed here.
 
 The JSON's `MATCH` status means getter values and query lists agree, or
 setter command lists agree. It does **not** mean every byte sent is identical.
-For example, pinned Hamlib can verify TS-990 setters with FA while Swift
+For example, Hamlib 49d0aeb can verify TS-990 setters with FA while Swift
 uses ID. Raw query, verification, reply and setter frames are retained.
 No receiver-name normalization hides Main/Sub, A/B or `currVFO` differences.
 
@@ -40,7 +40,7 @@ timeouts and empty traces are errors or incomplete evidence, never matches.
 Eight offline tests protect these boundaries and fixture state transitions.
 
 Both caches must be addressed: `cache_timeout=0` disables the public Hamlib
-cache, but the pinned Kenwood backend independently caches IF for 500 ms
+cache, but the Hamlib Kenwood backend independently caches IF for 500 ms
 (`kenwood.c:340-356`). The reference command sequence includes `pause 1`
 after startup to expire that cache. Earlier cache-hit/empty-trace attempts
 are not included in these final totals. Full source SHA and reported version
@@ -69,7 +69,7 @@ For **TS-940S, TS-450S and TS-690S**, initial RX B with split off produces:
 | --- | --- |
 | `0`, `VFOA` | `0`, `VFOB` |
 
-The pinned shared IF getter combines IF[30] with its cached current receiver
+The Hamlib shared IF getter combines IF[30] with its cached current receiver
 (`kenwood.c:2363-2400`); Swift currently reports the selected receiver as TX
 when split is off. Both report split off. The fixture's state model alone
 cannot establish the physical radio's correct TX interpretation. Manufacturer
@@ -92,4 +92,4 @@ Use `--radio 'Kenwood TS-990S'` to focus the run. The harness now also
 includes the [TS-480 follow-up](TS480_SPLIT_STATUS_2026-11-30.md); an unfiltered
 run therefore includes those extra variants, outside this report's original
 36-case totals. The configured reference
-folder must contain the pinned source/build and its `tests/rigctl` executable.
+folder must contain a current upstream source/build and its `tests/rigctl` executable.

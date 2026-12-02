@@ -90,6 +90,10 @@ extension YaesuCATProtocol {
         return (txVFO != receive, txVFO)
     }
 
+    // VFO naming (A/B vs Main/Sub) comes from receiverSettingsModel while the
+    // status path comes from quirks. They must agree per factory: the non-ST
+    // path compares this result with receiveVFO()'s A/B, so a Main/Sub model
+    // without ST split would misreport split. Every Main/Sub preset has ST.
     private func transmitVFO(strictStatus: Bool) async throws -> VFO {
         guard quirks.supportsFTVFOSelection else {
             throw RigError.unsupportedOperation("Split is not available over CAT on this Yaesu radio")

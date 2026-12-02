@@ -143,7 +143,7 @@ extension RadioCapabilitiesDatabase.Flex {
         availableTuningSteps: [1, 10, 100, 1000, 5000, 10000, 100000],
         supportsCWKeyer: true,    // KS / KEYSPD
         supportsSendCW: true,
-        antennaCount: 1           // CAT antenna hooks are disabled in pinned flex6xxx.c
+        antennaCount: 1           // CAT antenna hooks are disabled in Hamlib flex6xxx.c
     )
 
     /// PowerSDR (FlexRadio/Apache Labs) — drives FlexRadio

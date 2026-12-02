@@ -27,14 +27,14 @@ permits ST2 (split +5 kHz), through `supportsOffsetSplitStatus`. Custom
 quirks that intentionally emulate that documented behavior must opt in.
 The legacy non-ST FT path retains its existing accepted 0/1 and 2/3
 encodings; the audited ST routing path accepts FT status 0/1, as the
-pinned backend does. Setter digits 2/3 do not establish status digits.
+Hamlib backend does. Setter digits 2/3 do not establish status digits.
 
 The direct and routing getters use the same strict parsing. Existing CAT
 transaction gates continue to cover the full query sequence.
 
 ## Source evidence
 
-Pinned Hamlib commit: `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`.
+Measured Hamlib revision: upstream master `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`.
 
 - [kenwood.c](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/kenwood.c#L2305):
   `kenwood_get_split_vfo_if` reads IF[32], with malformed values rejected.
@@ -75,7 +75,7 @@ swift test
 
 ## TS-990 setter and bridge request follow-up
 
-The TS-990's split setter now follows the dedicated branch in pinned
+The TS-990's split setter now follows the dedicated branch in Hamlib
 [`kenwood_set_split_vfo`](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/kenwood.c#L2114):
 select Main with CB0 before enabling TB1; disable with TB0 while preserving
 receive selection. Swift retains its existing ID verification after each
@@ -115,7 +115,7 @@ The generic ACK-radio differential attempt did not establish a reference
 comparison: it uses ID000 and has no TS-990 CB startup-query reply, so no
 Hamlib set frames were captured. No match count or wire-parity claim is
 derived from that attempt. The evidence for this setter is the dedicated
-pinned backend branch plus controlled Swift wire/transaction tests. A
+Hamlib backend branch plus controlled Swift wire/transaction tests. A
 model-specific reference fixture remains P19 work.
 
 ## Yaesu ST transmit routing
@@ -127,7 +127,7 @@ FTDX-101MP and FTX-1 report Sub while split is on. All four query FT when
 split is off; the Main/Sub models preserve those public VFO identities.
 FT-891 retains its dedicated ST-only A/B routing, including ST2.
 
-Evidence is pinned [newcat_get_split and newcat_get_tx_vfo](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/newcat.c#L8333)
+Evidence is Hamlib 49d0aeb [newcat_get_split and newcat_get_tx_vfo](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/newcat.c#L8333)
 and the [FT-891 backend](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/ft891.c#L443).
 Custom adapters without verified model identity query FT rather than
 inheriting a fixed split-on route. Explicit FT-891 offset-status/no-FT
@@ -177,13 +177,13 @@ TS-890 FT/TB values, malformed or unrepresented routing, and queued frequency
 reads through successful/failed TB replies. The latest full suite passes
 **1,533 tests in 122 suites**, without compiler warnings. Public documentation
 checks, seven offline audit tests and the differential client build pass.
-This is pinned-source and controlled Swift fixture evidence; no new hardware
+This is Hamlib 49d0aeb source and controlled Swift fixture evidence; no new hardware
 or Hamlib differential comparison is claimed.
 
 ## TS-480 / TS-570 and independent split profiles
 
 TS-480SAT and TS-480HX now explicitly select the FR0 then FT1/FT0 path.
-The pinned TS-480 backend registers
+The Hamlib TS-480 backend registers
 [kenwood_set_split_vfo](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts480.c#L1661).
 TS-570D/S follow their
 [dedicated setter](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/ts570.c#L571):
@@ -207,7 +207,7 @@ includes TS-570's FR-only disable, queued reads, rejection/drain at each
 applicable stage, and custom profiles independent of tone/meter identity.
 The latest full suite passes **1,537 tests in 122 suites**, without compiler
 warnings; documentation checks, seven offline audit tests and the parity
-client build pass. Evidence remains pinned source and Swift fixtures,
+client build pass. Evidence remains Hamlib 49d0aeb source and Swift fixtures,
 without a new Hamlib differential or hardware parity claim.
 
 ## TS-450S / TS-690S / TS-940S legacy audit
@@ -231,7 +231,7 @@ level settings. The latest suite passes **1,540 tests in 122 suites** without
 compiler warnings; documentation checks, seven offline audit tests and the
 parity client build pass. No new hardware or differential claim is made.
 
-TS-950S/SDX have no split hooks in pinned `ts950.c`; their current legacy
+TS-950S/SDX have no split hooks in Hamlib `ts950.c`; their current legacy
 Swift path is not promoted to verified parity. Manufacturer evidence and
 capability reconciliation remain open for those entries.
 
@@ -281,5 +281,5 @@ Requested TX-VFO setters, bridge current-VFO tracking, split-frequency/mode
 targeting across all families, memory-mode TX routing, and restoration after
 failed temporary selections remain separate audits. The TS-990 setter
 corrections above do not certify unaudited models or every routing getter. Hardware
-validation remains pending, and the pinned catalog baseline is unchanged.
+validation remains pending, and the 49d0aeb catalog baseline is unchanged.
 See the [catalog-wide execution plan](PARITY_EXECUTION_PLAN.md).

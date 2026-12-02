@@ -7,7 +7,7 @@ measurements below remain historical evidence.
 FTDX-3000 now exposes three antenna choices through the Swift controller
 and rigctld bridge. Its bridge routing reads menu 032 when ANT3 is selected.
 The implementation follows manufacturer command tables and records explicit
-differences from the pinned Hamlib backend; this is not a matching parity slice.
+differences from the Hamlib 49d0aeb backend; this is not a matching parity slice.
 
 ## Manufacturer evidence and behavior
 

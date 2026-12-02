@@ -21,7 +21,7 @@ custom adapters sharing only meter formats retain their existing defaults.
 
 ## Controlled differential evidence
 
-Pinned Hamlib: `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`.
+Measured Hamlib revision: upstream master `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`.
 The [raw results](TS480_SPLIT_DIFFERENTIAL_2026-11-30.json) contain 12 complete
 cases, without reference/client errors or empty traces. The two catalog
 variants share Hamlib model 2028; these are not independent backend tests.
@@ -40,7 +40,7 @@ and disable. The differing reads are identical across variants:
 | RX B, split off, TX B | `0`, `VFOA` | `0`, `VFOB` |
 | RX B, split on, TX A | `1`, `VFOB` | `1`, `VFOA` |
 
-Swift follows the explicit FR/FT reply mapping above. Pinned Hamlib's shared
+Swift follows the explicit FR/FT reply mapping above. Hamlib's shared
 IF path combines IF[30] with cached receiver state. The JSON retains these
 value and query differences; they are not normalized into matches. This
 fixture comparison does not establish the physical radio's behavior, nor

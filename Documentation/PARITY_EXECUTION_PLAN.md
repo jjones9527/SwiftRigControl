@@ -12,7 +12,7 @@ Track parity per **model, operation, direction, and transport**. A shared
 protocol conformance or an ACK from a permissive simulator is not enough.
 Each applicable operation needs:
 
-- A pinned Hamlib source revision and/or manufacturer protocol reference.
+- A recorded Hamlib upstream revision and/or manufacturer protocol reference.
 - Accurate model capabilities, units, ranges, VFO/receiver targeting, and
   firmware/optional-hardware restrictions.
 - Working Swift API and corresponding rigctld command where Hamlib has one.
@@ -46,7 +46,7 @@ the reason and required evidence visible until the gap is resolved.
 | P16 | Complete protocol response and bridge semantics | Current-VFO reporting, requested TX VFO, passband arguments, capability masks, response codes and framing match observed behavior | Partial; Main/Sub routing names, TS-570 currVFO alias and Kenwood ANTn/unknown antenna fields corrected from differential evidence; other semantics remain in the fresh audit |
 | P17 | Validate transport variants | Serial framing/baud/flow control, TCP bridges and native SmartSDR remain distinct test targets | Partial; hardware/network checks pending |
 | P18 | Extend concurrency protection to every adapter | Icom, Kenwood, Elecraft, portable/binary Yaesu, handheld/mobile, Flex, Ten-Tec, Lab599, QMX and uSDX entry points | Implemented for all current physical engines, including native SmartSDR, QMX, uSDX and both Ten-Tec actors; new engines must meet the same boundary/test requirements |
-| P19 | Run differential checks per family and catalog-wide | Compare set bytes, read decoding and bridge replies against pinned references; investigate every mismatch | Six-model split fixture and cache-controlled differential slice added; manufacturer-backed TS-480 follow-up retains explicit query/value differences; three RX-B/split-off differences remain for manual review. Four-model antenna slice adds 17 agreeing cases. Fresh catalog-wide run pending; see [split differential report](SPLIT_DIFFERENTIAL_2026-11-30.md) |
+| P19 | Run differential checks per family and catalog-wide | Compare set bytes, read decoding and bridge replies against current upstream references; investigate every mismatch | Six-model split fixture and cache-controlled differential slice added; manufacturer-backed TS-480 follow-up retains explicit query/value differences; three RX-B/split-off differences remain for manual review. Four-model antenna slice adds 17 agreeing cases. Fresh catalog-wide run pending; see [split differential report](SPLIT_DIFFERENTIAL_2026-11-30.md) |
 | P20 | Execute hardware matrix and publish limits | Set/readback, front-panel confirmation, rejection and restore behavior recorded for each available model | Requires radios or field reports |
 | P21 | Maintain new-radio intake | Detect candidates, find official CAT manuals, map variants, implement, wire-test, document and request field verification | Digest now covers all vendor source additions and model registrations |
 
@@ -119,7 +119,7 @@ The DCD slice adds an opt-in trait and uncached, band-targeted controller API.
 The rigctld command queries band A, accepts Hamlib netrigctl's optional VFOA
 compatibility token, and rejects a VFOB argument. Successful default responses
 contain only the status digit/newline; extended responses use the DCD field
-label, matching a direct check against pinned Hamlib's dummy daemon. The broader
+label, matching a direct check against Hamlib's dummy daemon. The broader
 receiver-setting pass adds strict per-family wire fixtures and model/link
 discovery, including 87 DCD mappings and packed-record concurrency/rejection
 tests. Full suite: 1,491 tests in 114 suites passing; hardware suites skipped.

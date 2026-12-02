@@ -6,7 +6,7 @@ The complete catalog has **137 entries**: **129 serial entries probed**, **8 nat
 
 ## Evidence and limits
 
-- Subsequent receiver-setting and DCD implementation is documented in the [receiver-setting report](RECEIVER_SETTINGS_PARITY_2026-11-30.md), [current declaration inventory](RECEIVER_SETTINGS_CATALOG_2026-11-30.json) and [pinned differential evidence](HAMLIB_RECEIVER_DIFF_2026-11-30.json). Original ID-52 defaults and the Orion II name have since been corrected. The baseline numbers below are preserved.
+- Subsequent receiver-setting and DCD implementation is documented in the [receiver-setting report](RECEIVER_SETTINGS_PARITY_2026-11-30.md), [current declaration inventory](RECEIVER_SETTINGS_CATALOG_2026-11-30.json) and [differential evidence](HAMLIB_RECEIVER_DIFF_2026-11-30.json). Original ID-52 defaults and the Orion II name have since been corrected. The baseline numbers below are preserved.
 - This snapshot measures library revision `ec027bb`, before the DCD common API/bridge addition. Its operation counts and JSON remain a baseline, not a claim about later implementation state. A subsequent targeted TH-D75 run reports `get_dcd` as `yes` (accepted with I/O); the new API is wire-tested for TH-D72-family band status, with hardware confirmation pending.
 - [Catalog mapping and declared operation plans](HAMLIB_CATALOG_2026-11-30.json) retain every entry, protocol, Hamlib model/backend, uncertainty note and TCP exclusion.
 - [Serial operation outcomes](HAMLIB_OPERATIONS_2026-11-30.json) retain each tested command category, operation, verdict and error. Read and write directions are independent.
@@ -92,13 +92,13 @@ Counts are affected catalog entries, including aliases and variants. They are no
 
 1. Resolve the two flagged identity/proxy mappings and review shared variants without automatically copying capability masks.
 2. Add DCD/squelch-status as a vertical slice through a common trait/controller and rigctld. Start with the existing TH-D72-family busy-status implementation; verify exact status semantics per model before extending other engines.
-3. Audit unsupported read/write level and function directions against pinned source, prioritizing VOX delay, break-in delay, anti-VOX and PBT. Keep the eight undocumented Icom/Xiegu AGC tables blocked on evidence.
+3. Audit unsupported read/write level and function directions against current upstream source, prioritizing VOX delay, break-in delay, anti-VOX and PBT. Keep the eight undocumented Icom/Xiegu AGC tables blocked on evidence.
 4. Add tuning-step, repeater shift/offset and CTCSS/DCS value APIs and bridge commands with per-model tables, then memory/channel operations after their packed layouts are validated.
 5. Run simulator differential checks and replace attempted/mock-only results with exact wire evidence. Build a native TCP harness for all eight SmartSDR slices and retain hardware as a separate validation column.
 
 ## Reproduction and validation
 
-Build the pinned Hamlib source and the tools client first. With `HAMLIB_BUILD` set to that build directory:
+Build current upstream Hamlib and the tools client first. With `HAMLIB_BUILD` set to that build directory:
 
 ```sh
 python3 Scripts/test_hamlib_coverage.py

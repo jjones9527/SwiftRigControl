@@ -47,6 +47,28 @@ When citing Hamlib precedent in commit messages or code comments,
 quote the file and line (e.g. "matches `ic7600.c:842`"), not just
 "Hamlib does it this way."
 
+### Tracking upstream (no pinned revision)
+
+We **track Hamlib upstream master**; we do not pin a revision. Modern
+radios get fixes upstream first, and parity means parity with current
+Hamlib. Before parity work:
+
+1. `git -C ~/Developer/hamlib pull` (the clone tracks `origin/master`).
+2. Rebuild the reference build used by the differential harnesses
+   (`HAMLIB_BUILD`, usually `.build/HamlibParityReference` — a separate
+   git checkout configured in-tree) from the same upstream commit.
+3. Run the harnesses. They accept any revision, record the `SHA=` that
+   `rigctl --version` reports, and warn if the source checkout is ahead
+   of the build (`Scripts/hamlib-diff-audit.py::reference_revision`).
+
+Dated evidence documents record the revision they were measured
+against (e.g. "Measured Hamlib revision: upstream master `49d0aeb…`").
+Treat that as a measurement record, not a pin: when upstream changes
+a backend we depend on, re-measure and publish new evidence rather than
+holding the old revision. Line numbers cited from an older revision
+may drift; cite the revision alongside them. The weekly
+`hamlib-watch.yml` workflow opens a digest issue for upstream changes.
+
 ---
 
 ## Current release

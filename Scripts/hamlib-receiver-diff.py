@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compare receiver-setting and DCD paths with pinned Hamlib using explicit replies.
+"""Compare receiver-setting and DCD paths with current Hamlib using explicit replies.
 
-Set HAMLIB_BUILD to the 49d0aeb build and rebuild HamlibDiffClient first.
+Set HAMLIB_BUILD to a current upstream build and rebuild HamlibDiffClient first.
 The fixture answers documented queries, acknowledges writes, and does not
 model RF behavior. Results establish software wire/value agreement only.
 """
@@ -21,7 +21,6 @@ spec = importlib.util.spec_from_file_location("matrix", HERE / "hamlib-set-matri
 matrix = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(matrix)
 audit = matrix.audit
-PIN = "49d0aeb"
 
 CASES = [
     ("Icom IC-7300", 3073, "civ", ["N 5000", "n", "C 885", "c", "\\set_ctcss_sql 885", "\\get_ctcss_sql", "\\get_dcd"]),
@@ -162,9 +161,7 @@ def main():
     parser.add_argument("--radio", action="append", default=[])
     parser.add_argument("--json", required=True)
     args = parser.parse_args()
-    version = subprocess.run([audit.RIGCTL, "--version"], capture_output=True, text=True, check=True).stdout.strip()
-    if PIN not in version:
-        parser.error(f"Expected pinned {PIN}, got {version}")
+    _, version = audit.reference_revision()
     selected = [case for case in CASES if not args.radio or case[0] in args.radio]
     if not selected:
         parser.error("No matching radio cases")

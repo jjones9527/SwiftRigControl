@@ -54,6 +54,9 @@ extension RigController {
     }
 
     /// Controls the dedicated RX input on explicitly mapped Yaesu models.
+    ///
+    /// - Important: Provisional and not hardware-verified; see
+    ///   ``YaesuCATProtocol/setReceiveAntenna(_:vfo:)`` for the open evidence.
     /// - Parameters:
     ///   - enabled: Desired dedicated RX-input state.
     ///   - vfo: Receiver to address, defaulting to Main.

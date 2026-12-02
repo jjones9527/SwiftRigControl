@@ -59,8 +59,10 @@ jobs:
         # build/test steps.
         run: python3 Scripts/check-public-docs.py
 
-      - name: Test parity audit reporting
-        run: python3 Scripts/test_hamlib_coverage.py
+      - name: Test parity audit scripts
+        # Every Scripts/test_*.py runs offline against pty fixtures and
+        # mocks; none needs a Hamlib build or a radio.
+        run: python3 -m unittest discover -s Scripts -p 'test_*.py'
 
       - name: Build (library only, warnings as errors)
         # Hardware-validator executables and debug tools build cleanly

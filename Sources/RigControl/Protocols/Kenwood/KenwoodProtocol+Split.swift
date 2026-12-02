@@ -11,6 +11,12 @@ extension KenwoodProtocol {
     /// ends after receive selection. TS-940 uses its SP split toggle.
     /// Unmapped profiles retain
     /// their legacy FT path pending a model-specific routing audit.
+    ///
+    /// - Note: On FR/FT profiles, disabling split always returns receive and
+    ///   transmit to VFO A (`FR0` then `FT0`), even if the operator was
+    ///   receiving on B. This deliberately differs from Hamlib's
+    ///   `kenwood_set_split_vfo`, which sends `FR<current>;FT0` and so can
+    ///   leave RX B / TX A, which is still a split.
     /// - Parameter enabled: Whether split should be enabled.
     /// - Throws: Unsupported, command-rejection or transport errors.
     public func setSplit(_ enabled: Bool) async throws {

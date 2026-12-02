@@ -1,6 +1,6 @@
 # Antenna implementation and catalog audit — 2026-12-01
 
-The current catalog's antenna command paths have been audited against pinned
+The current catalog's antenna command paths have been audited against
 Hamlib `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`. The
 [137-entry declaration inventory](ANTENNA_CATALOG_2026-12-01.json) now has
 49 entries advertising multiple selectable inputs and no unexplained
@@ -14,7 +14,7 @@ exclusion despite the reference hook.
 | Family | Result |
 | --- | --- |
 | Yaesu newcat | FT-2000/950, FTDX-1200/3000 and now FTDX-5000/9000/101D/101MP have explicit profiles. Main/A and Sub/B targeting is implemented only where the command tables define receiver digits. Current-receiver bridge calls query VS and retain ownership through AN/verification. |
-| Yaesu RX routing | FT-2000/5000/9000 decode the independent RX flag and support requested RX-input state with a read-before-write and verified postcondition. AN5 is never resent after uncertain delivery. FTDX-3000 retains its menu-032 decoder. FTDX-101 ANT3 reads its menu, returning unknown TX for conflicting firmware definitions. |
+| Yaesu RX routing | FT-2000/5000/9000 decode the independent RX flag and support requested RX-input state with a read-before-write and verified postcondition. AN5 is never resent after uncertain delivery. **Provisional:** enabling sends AN<r>5 per the FTDX-5000/9000 CAT tables; disabling re-sends the current TX choice on the assumption that it clears the RX flag, which no manufacturer table states. FT-2000 has no cited CAT table for this setter. A failed postcondition throws rather than leaving state unknown; hardware confirmation is required before calling it verified. FTDX-3000 retains its menu-032 decoder. FTDX-101 ANT3 reads its menu, returning unknown TX for conflicting firmware definitions. |
 | Yaesu portables | FT-817/818 read band assignments and antenna bits through EEPROM reads only. Model-specific band mapping, byte parity and the current-VFO exception are explicit. Front=1, rear=2. Setters reject without writing EEPROM. Other portable models do not inherit these addresses. |
 | Icom | IC-7400/7410/746/746PRO/756 and PRO variants, 7700/7760/7800/7850/7851/9100, R6/R75/R8600/R9500 now expose their registered antenna paths, alongside existing 7600/7610/R30 mappings. Option-bearing profiles preserve their RX option, validate the entire reply, and bound wire indices. IC-7850/7851 per-port option reads do not change selection. |
 | Kenwood-derived | TX-500 and PiHPSDR now use their explicitly registered short AN forms. Existing TS-2000/480/570/590/870/890/990 forms remain. TS-2000's AN0 exception stays model-specific. |
@@ -31,7 +31,7 @@ For example:
 ```swift
 let route = try await rig.antennaRouting(vfo: .sub)
 try await rig.selectAntenna(2, vfo: .sub)
-// Explicitly mapped FT-2000/FTDX-5000/9000 only:
+// Explicitly mapped FT-2000/FTDX-5000/9000 only (provisional, see above):
 try await rig.setReceiveAntenna(true, vfo: .main)
 ```
 
@@ -53,7 +53,7 @@ RX field follows Hamlib compatibility metadata; it is not a physical port map.
   [FTDX-101 operating guide](https://www.yaesu.com/Files/4CB893D7-1018-01AF-FA97E9E9AD48B50C/FTDX101MP_D_OM_ENG_EH068H215_2406R-US-1.pdf)
   and manufacturer addendum conflict with the CAT table's ANT3 menu labels.
   Only menu 0/TRX has an unambiguous TX3 mapping across these sources.
-- Pinned [newcat.c:3932–4095](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/newcat.c#L3932)
+- Hamlib [newcat.c:3932–4095](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/newcat.c#L3932)
   defines receiver-targeted AN and mirrors the selected antenna into RX/TX,
   ignoring the RX flag. Model caps explicitly register the new paths.
 - [ft817.c:704 and 1242](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/ft817.c#L1242)
@@ -64,7 +64,7 @@ RX field follows Hamlib compatibility metadata; it is not a physical port map.
   The [IC-7700 manufacturer command table](https://icomuk.co.uk/files/icom/pdf/productmanual/ic-7700_eng_1a.pdf#page=191)
   and [IC-7800 command table](https://icomuk.co.uk/files/icom/PDF/productManual/IC-7800_ENG_15.pdf#page=198)
   define four choices and a binary RX option; these override the inconsistent
-  private-cap count/length in this pin. Swift accepts the documented reply,
+  private-cap count/length in Hamlib 49d0aeb. Swift accepts the documented reply,
   not an invented extra byte. IC-785x per-port options use 1A 05 03 05–08.
 - [th.c:2503](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/th.c#L2503)
   defines ANT 0/1. [tx500.c:311](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/kenwood/tx500.c#L311)

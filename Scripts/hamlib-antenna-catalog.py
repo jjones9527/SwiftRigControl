@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Inventory antenna declarations and pinned backend hooks without opening radios.
+"""Inventory antenna declarations and current backend hooks without opening radios.
 
 Uses the rebuilt client and the existing catalog's explicit reference model map.
 This is a declaration audit, not wire or hardware certification.
 """
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,9 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parent.parent
-PIN = '49d0aeb3d6c6f2dd78623f973e057869ee8fa374'
+_spec = importlib.util.spec_from_file_location('diff_audit', ROOT / 'Scripts/hamlib-diff-audit.py')
+audit = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(audit)
 
 
 def antenna_hooks(text):
@@ -30,11 +33,8 @@ def main():
     parser.add_argument('--json', required=True)
     args = parser.parse_args()
     build = Path(os.environ.get('HAMLIB_BUILD', ROOT / '.build/HamlibParityReference'))
-    head = subprocess.check_output(['git', '-C', str(build), 'rev-parse', 'HEAD'], text=True).strip()
     rigctl = str(build / 'tests/rigctl')
-    version = subprocess.check_output([rigctl, '--version'], text=True)
-    if head != PIN or PIN[:7] not in version:
-        parser.error('Hamlib source and binary must match the pin')
+    head, version = audit.reference_revision(rigctl, str(build))
     client = str(ROOT / 'Tools/SwiftRigControlTools/.build/debug/HamlibDiffClient')
     caps = [json.loads(line) for line in subprocess.check_output([client, '--list', '--caps'], text=True).splitlines()]
     traits = {parts[0]: parts[1:] for line in subprocess.check_output([client, '--list', '--traits'], text=True).splitlines()

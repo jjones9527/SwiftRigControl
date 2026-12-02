@@ -9,7 +9,7 @@ import Foundation
 //     The "sub-command" position carries the 0-based antenna
 //     index (0 = ANT 1, 1 = ANT 2, …). Explicit RX-option profiles
 //     require a second byte; preserve it across selection. IC-7700/7800
-//     manufacturer command tables override the pinned private-cap length/count.
+//     manufacturer command tables override the Hamlib private-cap length/count.
 //
 // Our public API is 1-based (`selectAntenna(1)` → ANT 1) to
 // match how the operator and the Icom front panel refer to the

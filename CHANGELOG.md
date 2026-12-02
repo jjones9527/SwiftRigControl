@@ -21,10 +21,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> **Release target: v1.5.0 (minor), not a patch.** `AGCSpeed.superfast` and
+> the targeted antenna cases on `RigctldCommand` (`setAntennaForVFO`,
+> `getAntennaForVFO`) are new public enum cases, which break exhaustive
+> `switch` statements in client code. Those are additive but not
+> source-compatible, so this cannot ship as v1.4.2.
+
+### Changed
+
+- Hamlib is tracked at upstream master rather than a pinned revision.
+  Differential harnesses accept any build, record the `SHA=` reported by
+  `rigctl --version`, and warn when the source checkout is ahead of the
+  build. Dated evidence keeps its measured revision (`49d0aeb`, still
+  upstream master on 2026-12-01). See the policy in `CLAUDE.md`.
+- CI now runs every offline `Scripts/test_*.py` regression (split,
+  antenna-catalog, Kenwood/Yaesu antenna fixtures and reference-revision
+  checks), not just the coverage report tests.
+- Kenwood FR/FT split-off now always returns receive and transmit to VFO A
+  (`FR0` then `FT0`). Operators receiving on VFO B when disabling split end
+  up on A. This deliberately differs from Hamlib, which can leave RX B / TX A.
+
 ### Added
 
 - Catalog antenna completion: explicit FTDX-5000/9000/101D/101MP receiver
-  paths, verified RX-input state control on mapped Yaesu models, read-only
+  paths, provisional RX-input state control on FT-2000/FTDX-5000/9000
+  (postcondition-checked; disable semantics and FT-2000 applicability are not
+  manufacturer-established and await hardware), read-only
   FT-817/818 EEPROM antenna maps, missing Icom and TH-F6A/F7E paths,
   TX-500/PiHPSDR short AN and Orion/Orion II receiver routing.
 - `AntennaRouting`, `SupportsAntennaRouting` and controller receiver-targeted
@@ -36,22 +58,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hardware validation and firmware-specific FTDX-101 ANT3 TX identity remain pending.
 
 - FT-2000 two-antenna control and RX-input-aware rigctld readback. The RX
-  flag maps to ANT5 independently of TX1/2; sparse RX-only setters remain
-  unmapped. Six measured cases retain two intentional Hamlib RX differences.
+  flag maps to ANT5 independently of TX1/2. (A provisional RX-input setter
+  was added later in this cycle; see the catalog antenna completion entry.) Six measured cases retain two intentional Hamlib RX differences.
 
 - FTDX-3000 three-antenna control and conditional menu-032 TX/RX bridge
   routing. Strict replies and transaction ownership are mock-tested;
-  documented pinned-Hamlib differences remain visible in differential evidence.
+  documented Hamlib differences remain visible in differential evidence.
 
 - FT-950 and FTDX-1200 antenna selection/readback, strict AN0n0 reply
   validation and rigctld ANTn metadata. Setters preserve routing menus.
-  Eight differential cases agree with pinned Hamlib; hardware checks remain pending.
+  Eight differential cases agree with Hamlib 49d0aeb; hardware checks remain pending.
 
 - TS-2000, TS-870S, TS-570D and TS-570S two-antenna capability and short AN
-  selection/readback, verified against pinned backend masks and command paths.
+  selection/readback, verified against Hamlib backend masks and command paths.
   TS-2000's fixed-band AN0 reply maps to logical antenna 1 only on that model.
 
-- Pinned six-model split differential harness with explicit startup/state
+- Six-model split differential harness with explicit startup/state
   replies, cache controls, raw frame evidence and offline false-match checks.
 
 - `KenwoodSplitProfile` and an optional protocol initializer argument for
@@ -71,7 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   malformed-response, unsupported-speed and rigctld translation tests.
   Unmapped speeds reject before I/O; superfast requests are never silently
   converted to ordinary FAST.
-- IC-905 and IC-9100 AGC speed control/readback using manufacturer-verified
+- IC-905 and IC-9100 AGC speed control/readback using manufacturer-documented
   FAST/MID/SLOW byte mappings, with rigctld enum translation tests. Strict
   CI-V function reply widths reject trailing data. IC-7200 tone and IC-F8101
   tuning-step exclusions now have manufacturer evidence and no-I/O regressions.
@@ -89,7 +111,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   models fail without I/O; handheld busy parsing checks the exact band and 0/1
   flag with bounded unsolicited-line handling. Default and extended bridge
   response framing follow Hamlib, including netrigctl's optional VFOA token.
-- Pinned receiver-setting differential harness and complete catalog inventory
+- Receiver-setting differential harness and complete catalog inventory
   of the new read/write declarations. Existing audit commands now probe these
   setting directions. Hardware verification remains pending.
 
@@ -192,7 +214,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Icom RX options are preserved on every explicitly mapped option-bearing
   model; IC-7850/7851 per-port options are readable without changing selection.
   IC-7700/7800 use manufacturer-defined four-choice framing instead of the
-  pinned backend's inconsistent count/length.
+  Hamlib backend's inconsistent count/length.
 
 - Kenwood get_ant bridge replies now use ANTn labels and ANT_UNKNOWN for
   unreported separate TX/RX routing, matching the reference format instead of
@@ -202,7 +224,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TS-480SAT/HX routing reads documented FR/FT selectors, including reverse
   split. IF's independent split flag supports Boolean memory-state reads;
   routing in memory RX stops before the invalid FT query. Dedicated fixtures
-  retain differences from pinned Hamlib's shared IF path rather than hiding them.
+  retain differences from Hamlib's shared IF path rather than hiding them.
 
 - TS-990 split routing uses its dedicated TB path and fixed Main/Sub result.
   TS-890 Boolean split reads work with memory TX via TB. TS-570D/S compare

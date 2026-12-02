@@ -134,7 +134,7 @@ public struct RigctldResponse: Sendable {
             let text = setting == .repeaterShift ? (value == 0 ? "None" : value < 0 ? "-" : "+") : String(value)
             return "set_\(setting.rawValue): \(text)\n" + returnCode.description + Self.separator
         }
-        // Pinned Hamlib 49d0aeb rigctld: get_dcd is ARG_OUT with the
+        // Hamlib 49d0aeb rigctld: get_dcd is ARG_OUT with the
         // field label "DCD" (rigctl_parse.c:392,3581-3602).
         if command == .getDCD {
             let value = data.first.map { "DCD: \($0)\n" } ?? ""

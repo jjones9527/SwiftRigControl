@@ -4,9 +4,10 @@ Catalog-wide parity is **in progress**. There is no defensible overall
 completion percentage yet: the catalog inventory, implemented APIs, wire
 fixtures, differential results and hardware checks measure different things.
 
-Reference: pinned Hamlib `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`
-(2026-11-28), plus cited manufacturer command documentation. This report
-does not claim that revision is the current upstream head.
+Reference: Hamlib upstream master `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`
+(2026-11-28), plus cited manufacturer command documentation. It was still
+the upstream head on 2026-12-01. The project tracks upstream master rather
+than pinning; re-measure when upstream backends change (policy in `CLAUDE.md`).
 
 ## What is established
 
@@ -18,7 +19,7 @@ does not claim that revision is the current upstream head.
 | AGC | Seven completed speed tables in the outstanding eight-model Icom/Xiegu slice, including R75 superfast and X6200. X6100 exposes only unambiguous OFF/FAST; codes 2/3 require firmware evidence. |
 | Split corrections | Fourteen Kenwood factory entries now have source-backed default setter paths, including FR/FT, TS-570 FR-only disable, TS-940 SP and TS-990 CB/TB. TS-890 FT/TB, TS-990 TB, TS-570/480 FR/FT and Yaesu ST/FT readback corrections have fixtures; Main/Sub bridge identities are preserved. Requested/current/reverse/memory routing remains incomplete. |
 | Antenna corrections | [2026-12-01 completion audit](ANTENNA_COMPLETION_2026-12-01.md): all 137 entries accounted for, 49 multi-input declarations, portable read-only/fixed-port paths and one explicit manufacturer exclusion. Missing model paths and receiver/RX APIs implemented. New 20-case Yaesu differential retains two RX metadata differences and four extra-query cases. Hardware and firmware unknowns remain explicit. |
-| Latest validation | 1,602 Swift tests in 132 suites pass without compiler warnings. Public documentation checks, nine antenna/catalog-fixture checks, eight split-fixture checks, seven offline audit regressions and the parity client build pass. This is software validation, not hardware parity. |
+| Latest validation | 1,602 Swift tests in 132 suites pass without compiler warnings. Public documentation checks, nine antenna/catalog-fixture checks, eight split-fixture checks, seven offline audit regressions and the parity client build pass. CI now runs all 28 offline script regressions, including four reference-revision checks. This is software validation, not hardware parity. |
 
 See the [baseline coverage report](HAMLIB_COVERAGE_2026-11-30.md),
 [receiver-setting evidence](RECEIVER_SETTINGS_PARITY_2026-11-30.md),
@@ -47,7 +48,7 @@ See the [baseline coverage report](HAMLIB_COVERAGE_2026-11-30.md),
   verification; source discovery alone is not completed support.
 
 Unresolved evidence gaps include conflicting X6100 AGC documentation and
-TS-950S/SDX split behavior. The last pair has no split hooks in the pinned
+TS-950S/SDX split behavior. The last pair has no split hooks in Hamlib
 backend; that alone does not prove the hardware cannot perform split or
 justify inheriting another model's command path. Documented exclusions also
 remain: IC-718 tuning-step read ambiguity, no mapped IC-F8101 step table,

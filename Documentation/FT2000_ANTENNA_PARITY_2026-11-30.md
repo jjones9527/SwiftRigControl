@@ -28,7 +28,7 @@ Setters use AN01/AN02 plus existing ID verification. The catalog count is
 2. Index 5, indices outside 1–2 and nonzero bridge setter options reject
 before I/O. Custom capabilities cannot enable a mismatched profile.
 
-Pinned Hamlib `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`:
+Measured Hamlib revision: upstream master `49d0aeb3d6c6f2dd78623f973e057869ee8fa374`:
 
 - [ft2000.h:119](https://github.com/Hamlib/Hamlib/blob/49d0aeb3d6c6f2dd78623f973e057869ee8fa374/rigs/yaesu/ft2000.h#L119)
   declares two TX antennas;
@@ -58,6 +58,11 @@ compiler warnings. Public documentation, the parity client build, five
 Yaesu fixture checks and existing Kenwood/split/coverage checks pass.
 
 ## Remaining work
+
+> **Superseded in part (2026-12-01):** the [completion audit](ANTENNA_COMPLETION_2026-12-01.md)
+> added a provisional `setReceiveAntenna(_:vfo:)` for FT-2000 with read-before-write
+> and a verified postcondition. The open questions below still apply: the
+> setter is not manufacturer-established for FT-2000 and is not hardware-verified.
 
 The CAT table lists AN05 for the RX input. Absolute enable/disable behavior,
 repeat-command semantics and interaction with AN01/AN02 are not established

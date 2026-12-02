@@ -7,7 +7,7 @@ hardware verification is claimed.
 
 ## Evidence and implementation
 
-| Model | Primary evidence | Pinned Hamlib 49d0aeb comparison |
+| Model | Primary evidence | Hamlib 49d0aeb comparison |
 | --- | --- | --- |
 | IC-905 | [CI-V Reference Guide, revision 2](https://www.icomjapan.com/support/manual/3792/), p.5, `16 12` | `rigs/icom/ic905.c:174–179` has the same private table. The previous backlog incorrectly described it as missing. |
 | IC-9100 | [Instruction Manual, revision 2a](https://www.icomjapan.com/support/manual/1463/), p.185, `16 12` | `rigs/icom/ic9100.c` lacks a private AGC table. Generic `icom.c` fallback uses public enum-like defaults that conflict with the manual. Manufacturer bytes take precedence. |
@@ -30,7 +30,7 @@ directions. The full Swift suite passes **1,497 tests in 116 suites**;
 hardware suites skip without configured devices. Public DocC and the seven
 offline audit regressions also pass.
 
-The pinned setter comparison covers six cases: all three IC-905 frames and
+The setter comparison against Hamlib 49d0aeb covers six cases: all three IC-905 frames and
 IC-9100 SLOW match. IC-9100 FAST/MID deliberately differ: Hamlib emits
 `02`/`05`, while Swift emits the manufacturer's `01`/`02`. These two
 differences are corrections, not exact Hamlib matches. The
@@ -60,7 +60,7 @@ now records the reviewed manufacturer sources:
 - IC-718's manual lists `10` as a set command but supplies no Hz-to-code
   table or read command. The shared backend's code `01` alias for three
   values remains unresolved. The getter stays unavailable; existing
-  backend-derived write mappings are not newly manufacturer-verified.
+  backend-derived write mappings are not newly checked against manufacturer tables.
 
 No-I/O regressions cover these excluded directions using actual factories.
 This classification is not a hardware probe or a claim about undocumented

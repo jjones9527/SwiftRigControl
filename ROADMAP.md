@@ -1791,7 +1791,7 @@ jjones9527/SwiftRigControl#46–#51.
       supports explicit custom-adapter mapping. Hardware remains pending.
 - [x] TS-450S/690S explicit FR/FT split profiles and TS-940S SP toggles,
       with stateful, bridge and queued rejection/drain regressions. TS-950S/SDX
-      split hooks are absent from pinned Hamlib; manufacturer evidence and
+      split hooks are absent from Hamlib 49d0aeb; manufacturer evidence and
       capability reconciliation remain open.
 - [x] Differential-driven split reads: TS-990 TB with Main/Sub identity,
       TS-890 TB-only Boolean status, TS-570 FR/FT including reverse/memory
@@ -1800,7 +1800,7 @@ jjones9527/SwiftRigControl#46–#51.
       differences remain for manufacturer review, with full memory routing open.
 - [x] Manufacturer-backed TS-480SAT/HX FR/FT routing, IF memory split-state
       reads and no FT query in memory RX. The 12-case differential follow-up
-      preserves query/value differences from pinned Hamlib's shared IF path;
+      preserves query/value differences from Hamlib's shared IF path;
       older-model interpretation and hardware verification remain open.
 - [x] Catalog antenna command audit: 137 entries, 49 multi-input declarations,
       read-only FT-817/818 and fixed-port KX2/KX3 paths accounted for; IC-7100
@@ -1810,8 +1810,12 @@ jjones9527/SwiftRigControl#46–#51.
       [Completion evidence and limits](Documentation/ANTENNA_COMPLETION_2026-12-01.md)
       retain firmware ambiguity, hardware checks and unsupported receiver restoration.
 - [x] FT-2000 TX1/2 antenna paths and RX-input-aware readback; four measured
-      matches and two intentional RX metadata differences. Sparse RX-only
-      setters remain open; see [evidence](Documentation/FT2000_ANTENNA_PARITY_2026-11-30.md).
+      matches and two intentional RX metadata differences; see
+      [evidence](Documentation/FT2000_ANTENNA_PARITY_2026-11-30.md). A provisional
+      RX-input setter followed in the 2026-12-01 completion audit.
+- [ ] Hardware: confirm FT-2000/FTDX-5000/9000 `setReceiveAntenna` (AN<r>5
+      enable; whether re-sending the TX choice clears the RX flag). Until
+      then the setter stays documented as provisional.
 - [x] FTDX-3000 three-antenna paths and conditional menu-032 routing,
       with strict/concurrency fixtures. Nine reference read differences and
       three no-echo setter timeouts are retained, not counted as parity; see
@@ -1830,7 +1834,7 @@ jjones9527/SwiftRigControl#46–#51.
 - [x] Icom AGC tables for the IC-746 / 746PRO / 7400 / 756 family /
       R8600 / 7850 from Hamlib `agc_levels`.
 - [x] IC-905 / IC-9100 AGC FAST/MID/SLOW mappings verified against
-      manufacturer command tables. IC-905 also matches pinned Hamlib's
+      manufacturer command tables. IC-905 also matches Hamlib's
       private table; IC-9100 deliberately corrects the generic backend bytes.
       Factory, malformed-reply, rejection and bridge enum tests added.
       See [AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md); hardware pending.
@@ -1977,6 +1981,16 @@ parallelizable per-radio. Phases 5 and 6 are pull-based — do
 them when a concrete app need surfaces.
 
 ### Active parity execution plan
+
+**Release target:** the Unreleased work ships as **v1.5.0**. New public
+enum cases (`AGCSpeed.superfast`, targeted `RigctldCommand` antenna
+cases) break exhaustive switches, so it cannot ship as a patch.
+
+**Hamlib reference:** parity is measured against Hamlib upstream master,
+not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
+harnesses after pulling upstream when a backend we depend on changes.
+Current evidence was measured at `49d0aeb`, which was still upstream
+master on 2026-12-01.
 
 Scope now includes every catalog radio and new CAT-capable releases. The
 [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md) is the

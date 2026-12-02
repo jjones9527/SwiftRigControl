@@ -13,64 +13,34 @@ for remaining work, verification requirements and new-radio intake. This is
 an implementation goal; individual model capabilities and hardware verification
 status still apply.
 
-Unreleased work includes transaction protection across all 16 current physical
-protocol engines, including native SmartSDR, QMX, uSDX and Ten-Tec. Model-specific
-operation audits and hardware verification remain tracked in that plan.
+### Unreleased (planned v1.5.0)
 
-The [current catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-11-30.md)
-maps all 137 entries and records read/write outcomes for 129 serial entries;
-the eight native SmartSDR TCP slices remain unprobed by that harness.
+All of this is mock- and fixture-tested only; hardware verification is pending.
+v1.5.0 adds public enum cases (`AGCSpeed.superfast` and targeted
+`RigctldCommand` antenna cases), so exhaustive `switch` statements need updating.
 
-Unreleased receiver-setting APIs cover tuning steps, repeater direction/offset,
-and CTCSS/DCS values with model-specific read/write availability. DCD exposes
-carrier/squelch status through `rig.dcd(vfo:)` and `\get_dcd` for 87 catalog
-entries. Check `rig.readableReceiverSettings`, `rig.writableReceiverSettings`
-and `rig.supportsDCD` before use. See the [implementation and exceptions](Documentation/RECEIVER_SETTINGS_PARITY_2026-11-30.md)
-for units, receiver targeting, manufacturer-backed corrections and verification limits.
+- **Transaction safety:** all 16 physical protocol engines, including native
+  SmartSDR, QMX, uSDX and Ten-Tec, now run each operation without interleaving.
+- **Receiver settings and DCD:** tuning steps, repeater direction/offset,
+  CTCSS/DCS, and carrier status via `rig.dcd(vfo:)` / `\get_dcd`. Check
+  `rig.readableReceiverSettings`, `rig.writableReceiverSettings` and
+  `rig.supportsDCD` before use ([details](Documentation/RECEIVER_SETTINGS_PARITY_2026-11-30.md)).
+- **AGC:** manufacturer-documented mappings for IC-703, IC-706MKIIG, IC-905,
+  IC-9100, IC-R75 (with `AGCSpeed.superfast`), IC-R9500, X6200 and partial
+  X6100 ([AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md)).
+- **Split:** Kenwood and Yaesu split reads now check whether split is actually
+  on, not just which VFO transmits. Model-specific Kenwood routing (TS-990 CB/TB,
+  TS-890 FT/TB, TS-480/570 FR/FT, TS-940 SP) and Yaesu ST/FT routing
+  ([split audit](Documentation/SPLIT_STATUS_PARITY_2026-11-30.md)).
+- **Antenna:** all 137 catalog entries audited; new receiver-targeted
+  `antennaRouting(vfo:)` / `selectAntenna(_:vfo:)` and ANTn/ANT_UNKNOWN bridge
+  replies. FT-2000/FTDX-5000/9000 `setReceiveAntenna` is provisional
+  ([antenna audit](Documentation/ANTENNA_COMPLETION_2026-12-01.md)).
 
-IC-703, IC-706MKIIG, IC-905, IC-9100, IC-R75 and IC-R9500 AGC reads/writes
-now use manufacturer-verified speed mappings. See the
-[AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md) for wire tests,
-deliberate differences from Hamlib and hardware limits. IC-R75 now includes
-`AGCSpeed.superfast`; exhaustive switches need that new case. X6200 adds
-OFF/FAST/SLOW/AUTO; X6100 currently exposes only OFF/FAST because its
-published command table conflicts with its operating instructions.
-
-Split-state reads now distinguish the selected transmitter from actual split
-operation on Kenwood and Yaesu. See the [split status audit](Documentation/SPLIT_STATUS_PARITY_2026-11-30.md)
-for tested models and the remaining routing and hardware work. Yaesu ST
-routing now reads actual FT selection where required and preserves verified
-Main/Sub split routes.
-TS-990 split writes now use its CB/TB path, and split bridge requests reject
-unimplemented explicit routing instead of silently discarding those targets.
-Ten verified Kenwood factories now select receive A before transmit B/A;
-TS-890S reads transmit and split state independently through FT/TB; its
-Boolean split getter works with memory TX. TS-990S uses TB for Main/Sub
-routing. TS-570D/S and TS-480SAT/HX read explicit FR/FT routing, including reverse split; bridge reads
-preserve model-specific Main/Sub and `currVFO` names.
-TS-570D/S use their dedicated FR-only disable path; TS-940S uses SP toggles. Split profiles can now
-be selected independently of tone tables and level formats.
-
-See the [current parity status](Documentation/PARITY_STATUS_2026-11-30.md)
-for completed slices, evidence limits and the remaining work.
-
-TS-2000/870S/570D/570S antenna selection now has mapped short AN commands.
-Kenwood bridge antenna replies preserve ANTn and ANT_UNKNOWN fields; see the
-[antenna evidence](Documentation/KENWOOD_ANTENNA_PARITY_2026-11-30.md).
-
-FT-950 and FTDX-1200 now provide antenna selection/readback and matching
-rigctld ANTn replies; see the [Yaesu evidence and remaining work](Documentation/YAESU_ANTENNA_PARITY_2026-11-30.md).
-
-FTDX-3000 adds three antenna choices and menu-aware TX/RX bridge readback;
-[documented Hamlib differences and validation limits](Documentation/FTDX3000_ANTENNA_PARITY_2026-11-30.md) remain explicit.
-
-FT-2000 adds two transmit antenna choices and dedicated RX-input readback;
-see [mapping and remaining RX setter work](Documentation/FT2000_ANTENNA_PARITY_2026-11-30.md).
-
-The [antenna completion audit](Documentation/ANTENNA_COMPLETION_2026-12-01.md)
-now accounts for all 137 catalog entries, including receiver-targeted Yaesu
-routing, missing Icom/handheld/Orion commands and read-only portable paths.
-Unknown firmware routes remain explicit; hardware checks are still pending.
+See the [current parity status](Documentation/PARITY_STATUS_2026-11-30.md),
+the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-11-30.md)
+and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured
+against Hamlib upstream master.
 
 ## What's new in v1.4.1
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure four short-AN Kenwood profiles against pinned Hamlib.
+"""Measure four short-AN Kenwood profiles against current Hamlib.
 
 Uses the split harness's explicit startup fixture, reference failure guards,
 and cache controls. This compares software frames/values, not RF hardware.
@@ -69,12 +69,7 @@ def main():
     parser.add_argument("--radio", action="append", choices=MODELS)
     parser.add_argument("--json", required=True)
     args = parser.parse_args()
-    head = subprocess.run(["git", "-C", split.audit.BUILD, "rev-parse", "HEAD"],
-                          capture_output=True, text=True, check=True).stdout.strip()
-    version = subprocess.run([split.audit.RIGCTL, "--version"], capture_output=True,
-                             text=True, check=True).stdout.strip()
-    if head != split.PIN or split.PIN[:7] not in version:
-        parser.error("Reference source/build is not the pinned Hamlib revision")
+    head, version = split.audit.reference_revision()
     results = []
     for name in args.radio or MODELS:
         cases = [("\\get_ant 0", 1), ("\\get_ant 0", 2), ("\\set_ant 1 0", 2), ("\\set_ant 2 0", 1)]

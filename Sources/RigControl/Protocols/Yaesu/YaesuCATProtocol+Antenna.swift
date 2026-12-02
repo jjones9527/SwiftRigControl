@@ -51,6 +51,12 @@ extension YaesuCATProtocol {
     /// Enables/disables the dedicated RX input on FT-2000/FTDX-5000/FTDX-9000.
     /// Reads current state first and verifies both the RX flag and unchanged TX
     /// choice afterward. The RX selection is never resent after uncertain delivery.
+    ///
+    /// - Important: Provisional. Enabling sends `AN<r>5` per the FTDX-5000/9000
+    ///   CAT tables; disabling re-sends the current TX choice on the assumption
+    ///   that it clears the RX flag, which no manufacturer table states. No
+    ///   FT-2000 CAT table has been cited for this setter. Hardware confirmation
+    ///   is pending; an unmet postcondition throws instead of guessing.
     /// - Parameters:
     ///   - enabled: Whether the dedicated RX input should be selected.
     ///   - vfo: Receiver; FT-2000 accepts Main/A only.
@@ -105,13 +111,17 @@ extension YaesuCATProtocol {
     func ft2000AntennaRouting() async throws -> (current: Int, tx: Int, rx: Int) {
         guard receiverSettingsModel == .ft2000 else { throw RigError.unsupportedOperation("Not FT-2000") }
         let route = try await antennaRouting(vfo: .main)
-        return (route.selected, route.transmit!, route.receive!)
+        // FT-2000 routes are always decoded from AN, never left unknown.
+        guard let tx = route.transmit, let rx = route.receive else { throw RigError.invalidResponse }
+        return (route.selected, tx, rx)
     }
 
     func ftdx3000AntennaRouting() async throws -> (current: Int, tx: Int, rx: Int) {
         guard receiverSettingsModel == .ftdx3000 else { throw RigError.unsupportedOperation("Not FTDX-3000") }
         let route = try await antennaRouting(vfo: .main)
-        return (route.transmit!, route.transmit!, route.receive!)
+        // FTDX-3000 decodes EX032 for ANT3, so both routes are always known.
+        guard let tx = route.transmit, let rx = route.receive else { throw RigError.invalidResponse }
+        return (tx, tx, rx)
     }
 
     private struct AntennaProfile {
