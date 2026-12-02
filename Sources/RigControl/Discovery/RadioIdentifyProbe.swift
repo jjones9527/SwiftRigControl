@@ -20,14 +20,14 @@ internal struct RadioIdentifyProbe {
             return try await probeIcom(transport: transport, timeout: timeout)
 
         case .kenwood, .elecraft, .yaesu, .xiegu, .lab599, .flex, .qrpLabs, .hamgeek:
-            // Kenwood TH-handhelds (TH-D72, TH-D74, TH-D75) use the
-            // CR (`\r`) terminator and reply with an alphabetic
-            // model name like `ID TH-D72\r` per Hamlib `thd72.c`
-            // and `th.c`. Every other Kenwood-derived radio in this
-            // family — Elecraft, Yaesu, Xiegu, Lab599, Flex, and
+            // Kenwood handhelds and mobiles (TH-D72/74/75, TH-F6A/F7E,
+            // TM-D710/V71) use the CR (`\r`) terminator and reply with
+            // an alphabetic model name like `ID TH-D72\r` per Hamlib
+            // `kenwood.c:127-138`. Every other Kenwood-derived radio in
+            // this family — Elecraft, Yaesu, Xiegu, Lab599, Flex, and
             // Kenwood HF — uses the `;`-terminated `IDnnn;` shape.
-            if Self.isKenwoodTHHandheld(radio) {
-                return try await probeCR(transport: transport, timeout: timeout)
+            if let identity = Self.kenwoodCRIdentity(radio) {
+                return try await probeCR(expected: identity, transport: transport, timeout: timeout)
             }
             return try await probeSemicolon(transport: transport, timeout: timeout)
 
@@ -135,27 +135,50 @@ internal struct RadioIdentifyProbe {
         }
     }
 
-    /// True for the TH-handheld family (TH-D72, TH-D74, TH-D75) —
-    /// CR-terminated, alphabetic model-name reply. Hamlib treats
-    /// these as a separate backend (`thd72.c` / `th.c`) using
+    /// True for the Kenwood handheld/mobile family — CR-terminated,
+    /// alphabetic model-name reply. Hamlib treats these as separate
+    /// backends (`thd72.c`, `thd74.c`, `th.c`, `tmd710.c`) using
     /// `EOM_TH = '\r'` rather than the HF Kenwood `EOM_KEN = ';'`.
     static func isKenwoodTHHandheld(_ radio: RadioDefinition) -> Bool {
-        guard radio.manufacturer == .kenwood else { return false }
+        kenwoodCRIdentity(radio) != nil
+    }
+
+    /// The model token a CR-terminated Kenwood radio returns after
+    /// `ID `, from Hamlib's `kenwood_id_string_list`
+    /// (`kenwood.c:127-138`). Returns nil for `;`-terminated radios.
+    ///
+    /// Regional suffixes (TH-D72**A**, TM-D710**G**, TM-V71**A**) are not
+    /// part of the reply, so matching uses these base tokens.
+    static func kenwoodCRIdentity(_ radio: RadioDefinition) -> String? {
+        guard radio.manufacturer == .kenwood else { return nil }
         let model = radio.model.uppercased()
-        return model.hasPrefix("TH-D72")
-            || model.hasPrefix("TH-D74")
-            || model.hasPrefix("TH-D75")
+        let identities = ["TH-D72", "TH-D74", "TH-D75", "TM-D710", "TM-V71", "TH-F6", "TH-F7"]
+        return identities.first { model.hasPrefix($0) }
+    }
+
+    /// Whether a CR-family `ID` reply identifies the expected model.
+    /// `ID TH-D74` does not match a TH-D72 definition.
+    static func kenwoodCRReply(_ reply: String, matches expected: String) -> Bool {
+        guard let range = reply.range(of: "ID ", options: [.caseInsensitive, .anchored]) else {
+            return false
+        }
+        let token = reply[range.upperBound...].trimmingCharacters(in: .whitespaces).uppercased()
+        guard token.hasPrefix(expected) else { return false }
+        // Reject a longer model with the same prefix (e.g. TM-D7100).
+        let rest = token.dropFirst(expected.count)
+        return rest.first.map { !$0.isNumber } ?? true
     }
 
     // MARK: - Kenwood TH-handheld CR-terminated CAT
 
     /// Send `ID\r` and wait for a `\r`-terminated reply. The
-    /// TH-handhelds reply with `ID TH-D72\r` (or `ID TH-D74\r`,
+    /// handhelds/mobiles reply with `ID TH-D72\r` (or `ID TM-D710\r`,
     /// etc.) — the model name as text rather than a 3-digit code.
     /// The radio may have buffered APRS / GPS data preceding the
     /// reply; tolerate that by accepting the first frame ending
     /// in `\r` that starts with `ID `.
     private func probeCR(
+        expected: String,
         transport: any SerialTransport,
         timeout: TimeInterval
     ) async throws -> RadioProbeOutcome {
@@ -182,9 +205,11 @@ internal struct RadioIdentifyProbe {
                 sawAnyData = true
                 guard let text = String(data: data, encoding: .ascii) else { continue }
                 let trimmed = text.trimmingCharacters(in: CharacterSet(charactersIn: "\r\n"))
-                if let range = trimmed.range(of: "ID TH-D", options: .caseInsensitive) {
+                if let range = trimmed.range(of: "ID ", options: .caseInsensitive) {
                     let identity = String(trimmed[range.lowerBound...])
-                    return .matched(identityResponse: identity)
+                    return Self.kenwoodCRReply(identity, matches: expected)
+                        ? .matched(identityResponse: identity)
+                        : .wrongRadio(identityResponse: identity)
                 }
                 if trimmed == "?" {
                     return .wrongRadio(identityResponse: trimmed)

@@ -231,6 +231,27 @@ import Testing
         ])
     }
 
+    @Test func splitModeReadRestoresReceiveVFOAfterMalformedReply() async throws {
+        try await kenwoodProtocol.connect()
+        await mockTransport.reset()
+        await stubIDReply()
+
+        var ifResponse = Array(repeating: Character("0"), count: 33)
+        ifResponse[0] = "I"
+        ifResponse[1] = "F"
+        let ifData = String(ifResponse).data(using: .ascii)! + Data(";".utf8)
+        await mockTransport.setResponse(for: Data("IF;".utf8), response: ifData)
+        await mockTransport.setResponse(for: Data("MD;".utf8), response: Data("MDx;".utf8))
+
+        await #expect(throws: (any Error).self) { _ = try await kenwoodProtocol.getSplitMode() }
+
+        // The temporary FR1 must be undone even though the read failed.
+        let sent = await sentCommands()
+        #expect(sent.first == "IF;")
+        #expect(sent.contains("FR1;"))
+        #expect(sent.filter { $0 != "ID;" }.last == "FR0;")
+    }
+
     @Test func modeMappings() async throws {
         // Shared Kenwood table, Hamlib `rigs/kenwood/kenwood.c`
         // `kenwood_mode_table` (lines 142-168). `.standard` style

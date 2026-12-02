@@ -706,9 +706,9 @@ hardware. Phase 2 is complete.
 - [x] Symbol pages for every top-level public type are linked
       from the landing page's `Topics` section so the docs site
       surfaces them at the root.
-- [ ] DocC plugin + `swift package generate-documentation`
-      command — deferred to 3.3 (alongside the GitHub Pages
-      workflow that uses it).
+- [x] DocC plugin + `swift package generate-documentation`
+      command — `swift-docc-plugin` is in Package.swift and CI builds
+      DocC with warnings as errors (verified 2026-12-01).
 
 ### 3.2 Symbol-level DocC coverage
 
@@ -994,10 +994,14 @@ Each item is gated on a Hamlib cross-check (read `rigs/<vendor>/
       dB, volts, amps), capability gating, four-field
       `get_ant` response, scan kind mapping including STOP and
       bogus-name rejection.
-- [ ] **Hardware verification with `rigctl -m 2 -r localhost:4532`
-      against a Hamlib build.** Deferred — requires a Hamlib
-      install we can run side-by-side. Tracked as a manual
-      validation step for the next hardware-test session.
+- [x] **Side-by-side check with Hamlib's `rigctl -m 2`** (2026-12-01,
+      Hamlib `49d0aeb`, `RigctldEmulator -r DUMMY`). Frequency, mode,
+      VFO, split, PTT, RF power, S-meter, RIT, functions and power status
+      round-trip. Findings: (1) `\get_lock_mode` was missing, so every
+      netrigctl set_mode stalled ~8 s (`rig.c:2981`); fixed with daemon-wide
+      `\set_lock_mode`/`\get_lock_mode`. (2) `\chk_vfo` always answers 1,
+      while Hamlib rigctld defaults to 0 unless started with `-o`; this
+      forces clients into VFO-argument mode. Tracked in Milestone 2.
 
 **Phase 4 complete:** for each of the four verified radios, the
 Hamlib command surface that maps onto SwiftRigControl's
@@ -1268,45 +1272,28 @@ shallow clone at ``~/Developer/hamlib``:
 
 ### Implementation plan
 
-- [ ] **`TMD710Protocol` actor** under
-      ``Sources/RigControl/Protocols/Kenwood/``. Model on the
-      existing ``THD72Protocol`` (CR-terminated frame loop;
-      same ``readUntil(0x0D, ...)`` shape).
-- [ ] **Default baud rate 9600** with the radio's other
-      documented rates (19200, 38400, 57600) reachable through
-      the existing ``ConnectionType.serial(path:baudRate:)``
-      override.
-- [ ] **Frequency get/set via `FO`** — parse the packed
-      multi-field response per Hamlib `tmd710_do_get_freq` /
-      `tmd710_do_set_freq`. The TM-D710's `FO` format
-      differs slightly from the TH-D72's; pin a real-hardware
-      capture in the test before generalizing.
-- [ ] **Band selection via `BC`** — TM-D710 has independent
-      band-A / band-B which map cleanly onto `VFO.main` /
-      `VFO.sub` rather than `.a` / `.b`.
-- [ ] **PTT via `TX` / `RX`** (same as `THD72Protocol`).
-- [ ] **Mode set via the `FO` packed string's mode field** —
-      not a separate `MD` command on this radio.
-- [ ] **Discovery probe** updated for the TM-D710 / TM-V71:
-      send `TY\r`, accept any well-formed `TY K,...\r` reply.
-      (Currently `RadioIdentifyProbe` only knows about
-      `;`-terminated `ID` and Icom CI-V `0x19 0x00`.)
-- [ ] **New factories**
-      ``RadioDefinition.Kenwood.tmd710`` and
-      ``RadioDefinition.Kenwood.tmv71`` wired to the new
-      protocol. Default baud rate 9600 to match the radio's
-      menu default.
-- [ ] **Caps**: VHF/UHF dual-band FM, 50 W; per-band split
-      handled via separate Main/Sub `FO` write — not a CAT
-      `setSplit` command.
-- [ ] **Hardware verification** on the TM-D710 used in the v1.1
-      investigation (confirmed reachable at 9600 / CR /
-      rear PC port).
-- [ ] **MockTransport tests** pinning the captured wire bytes
-      (`TY K,0,3,1,0\r`, `MS VA3ZTF\r`, the `FO 0,...` reply
-      shape).
-- [ ] **CHANGELOG `[Unreleased]`** Added entry referencing the
-      tracked migration story.
+Status 2026-12-01 (Milestone 0 review): delivered as the shared
+`TMFamilyCAT` actor (Hamlib `tmd710.c`) rather than a dedicated
+`TMD710Protocol`. Items below are checked against the code.
+
+- [x] **Protocol actor**: `TMFamilyCAT` under `Protocols/Kenwood/`,
+      CR-terminated, transaction-protected.
+- [x] **Baud**: factory default 57600 matches Hamlib's
+      `serial_rate_max` with hardware handshake (`tmd710.c:267-272`);
+      9600–57600 reachable via `ConnectionType.serial(path:baudRate:)`.
+- [x] **Frequency and mode via `FO`** packed 13-field record, with
+      unrelated fields preserved on write; MockTransport tests.
+- [x] **PTT via `TX` / `RX`**.
+- [x] **Factories** `RadioDefinition.Kenwood.tmD710` / `.tmV71`.
+- [x] **Discovery**: `RadioIdentifyProbe` now matches `ID TM-D710` /
+      `ID TM-V71` (and TH-F6/TH-F7) from Hamlib's
+      `kenwood_id_string_list` (`kenwood.c:127-138`), rejecting other models.
+- [x] **CHANGELOG** entries shipped with the TM family work.
+- [ ] **Band selection via `BC`** — Hamlib `tmd710_set_vfo`/`get_vfo`
+      use `BC c,p` (`tmd710.c:685-697, 1995, 2037`); `TMFamilyCAT.selectVFO`
+      is currently a silent no-op. Tracked in completion-plan Milestone 2.
+- [ ] **Hardware verification** on the TM-D710 (opportunistic; see
+      the completion plan's hardware track).
 
 ### Stretch — generalize to a "Kenwood handheld/mobile
      family" protocol that backs TH-D75 and TM-V71 too
@@ -1745,31 +1732,12 @@ jjones9527/SwiftRigControl#46–#51.
       scan `0E 23`, IC-7760 caps / AGC / VOX delay, Elecraft VFO B mode
       (`MD$` / `DT$`), Icom VOX delay was VOX gain. Watch workflow keeps
       its watermark in the digest issue (main is protected).
-- [ ] Split mode (`X` / `x`) on radios whose mode command cannot address
-      VFO B (Kenwood `MD`, non-targetable Yaesu): both set and read
-      currently operate on the selected VFO. A temporary switch must query
-      and restore the actual receive VFO, including after failures; it
-      must not use Yaesu `selectVFO`, which sends `FT` and controls the TX
-      VFO. Hamlib newcat uses `VS` for receive VFO selection, subject to
-      model command support and memory-mode handling. Kenwood selection
-      varies by model: Hamlib uses `IF` status for some and `CB` for the
-      TS-990 main/sub path, with special handling during split transmit.
-      Audit each model before enabling a switch; reject unsupported cases
-      instead of silently changing the wrong VFO. Test restoration, malformed
-      selection responses, split state and concurrent operations. A shared
-      controller queue now serializes rigctld requests across handlers and
-      servers sharing that controller; direct library operations can still
-      interleave, so transaction-wide coordination remains necessary.
-      K2/KX2/KX3 and QMX split-mode requests now reject instead of using
-      the current VFO. TS-890S `SF` and Kenwood handheld/mobile `FO`
-      replies validate the requested VFO before read or rewrite. IC-7610
-      directly targets main/sub using `26`; other Icom/Xiegu split-mode
-      requests reject until selection can be restored. Hardware feedback
-      remains pending. Yaesu `get_split_vfo` now reports the actual `FT`/`ST`
-      transmit side through rigctld, and `VS` is enabled only for models
-      whose current Hamlib command table supports receive-VFO selection.
-      Remaining software work is transaction-wide serialization for direct
-      library calls; rigctld requests already share the controller queue.
+- [x] Split mode (`X` / `x`) on radios whose mode command cannot address
+      VFO B: Kenwood switches receive with `FR`/`CB` and Yaesu with `VS`
+      (only where `newcat.c:595` lists it), restoring the original receive
+      VFO on success and failure. Failure-path restore tests added
+      2026-12-01. Remaining rejections (no safe selector, e.g. FT-991/FT-891)
+      are reviewed per family in completion-plan Milestone 2.
 - [ ] Hardware: K3 / K4 split mode from WSJT-X; IC-7100 / IC-7600 VOX
       delay.
 - [x] Direct split-state getter corrections: Kenwood uses IF's split flag

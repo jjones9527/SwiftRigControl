@@ -58,19 +58,28 @@ settings and antenna routing, so it overstates gaps such as `get_dcd` (85),
 
 ## Milestone 1 — Upstream catch-up (small–medium)
 
-Unreviewed upstream commits:
+**Reviewed-implementation watermark: `3fd5b99` (2026-11-26).** Every
+upstream commit up to it has been ported or recorded as not applicable
+(see `HAMLIB_REVIEW_2026-11-13.md`). Digests #58, #66 and #68 were
+confirmed reviewed and closed on 2026-12-01. The notification watermark
+(the digest issue marker) is separate and may run ahead of this.
+
+The 18 commits from `3fd5b99` to upstream master `49d0aeb`:
 
 | Commit(s) | Area | Action |
 | --- | --- | --- |
 | `44bdd6c` `22f0c35` `de5b1a2` `8963b31` `98700ea` | K4 split prep, TX-VFO preservation, CAT resync/verification | Port into `ElecraftProtocol`'s K4 paths with fixtures |
-| `e49e472` `aa6c530` | K3 split verification after VFO B prep, band-recall delay | Port with fixtures |
-| `d0b184f` `7d35955` | K3 extended AGC/NB replies, VFO-targeted tuning steps | Port; extends receiver settings |
+| `e49e472` `aa6c530` `49d0aeb` | K3 split verification after VFO B prep, band-recall delay, split routing on first read | Port with fixtures |
+| `d0b184f` `7d35955` `e8d49c1` | K3 extended AGC/NB replies, VFO-targeted tuning steps, passband readback after mode writes | Port; extends receiver settings |
 | `4a9adfd` | Icom frames read before the echo | Audit our echo-skip receive loop (IC-7100/705) |
-| `45d56a1` | Refused `get_vfo` erasing VFO support | Check controller/bridge for the same failure mode |
-| `f3d4e6a` `d7818b9` | FT-2000 AGC caps | Compare with our FT-2000 AGC table |
 | `5194047` `41c2cfa` | Icom scope frequency/division parsing | Defer to Phase 6 scope work (no scope parser yet) |
-| `14c618f` | truSDX dedicated backend | New-radio intake (Milestone 8) |
-| `3b126ad` `cb39abd` `974c779` | Icom network backends | See Milestone 7 (decision needed) |
+| `46caa5f` `7fa28e6` `e32ca83` `eecfbd0` | Icom network backend: CI-V ping handling, retransmit requests | Fold into Milestone 7 |
+
+Older open items carried here: `dcd9013` (FTX-1 Sub `SH` width, needs a
+VFO-targeted IF filter), `45d56a1` (a refused `get_vfo` erasing VFO support;
+check our controller/bridge), `f3d4e6a`/`d7818b9` (FT-2000 AGC caps), and
+`14c618f` truSDX (Milestone 8). Advance the watermark to `49d0aeb` when this
+milestone completes.
 
 ## Milestone 2 — Split and bridge semantics (P04, P16; medium)
 
@@ -83,6 +92,16 @@ Unreviewed upstream commits:
   whether each is intentional or a fix.
 - P16: current-VFO reporting, requested TX VFO, passband arguments, and
   capability masks in `dump_state`/`dump_caps` vs Hamlib.
+- `\chk_vfo` always answers 1; Hamlib rigctld answers its `vfo_opt`, 0 by
+  default (`rigctl_parse.c:6217`). Default to 0, add `\set_vfo_opt`, and
+  keep VFO-argument parsing for clients that enable it. Check WSJT-X and
+  fldigi behaviour in both modes against the reference daemon.
+- rigctld command surface: Hamlib's table has 115 commands
+  (`rigctl_parse.c` `test_list`). Audit each against our parser (long name
+  and short code) and implement or document the rest. Found by the
+  Milestone 0 side-by-side run, which also fixed `\get_lock_mode`.
+- TM-D710/TM-V71 `selectVFO` is a silent no-op; Hamlib uses `BC c,p`
+  (`tmd710.c:1995, 2037`). Implement it or reject it explicitly.
 
 ## Milestone 3 — Levels and functions (P05, P13; large, per family)
 
@@ -181,7 +200,7 @@ policy). Milestone 7's design doc must state which applies.
 
 | Milestone | Status |
 | --- | --- |
-| 0 Re-baseline and housekeeping | Not started |
+| 0 Re-baseline and housekeeping | Done 2026-12-01 ([coverage](HAMLIB_COVERAGE_2026-12-01.md)) |
 | 1 Upstream catch-up | Not started |
 | 2 Split and bridge semantics | Not started |
 | 3 Levels and functions | Not started |

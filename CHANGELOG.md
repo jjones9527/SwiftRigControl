@@ -22,8 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 > **Release target: v1.5.0 (minor), not a patch, shipped once the [parity completion plan](Documentation/PARITY_COMPLETION_PLAN.md) is done.** `AGCSpeed.superfast` and
-> the targeted antenna cases on `RigctldCommand` (`setAntennaForVFO`,
-> `getAntennaForVFO`) are new public enum cases, which break exhaustive
+> the new `RigctldCommand` cases (`setAntennaForVFO`, `getAntennaForVFO`,
+> `setLockMode`, `getLockMode`) are new public enum cases, which break exhaustive
 > `switch` statements in client code. Those are additive but not
 > source-compatible, so this cannot ship as v1.4.2.
 
@@ -206,7 +206,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as applicable. TS-990S selection targets the operating main/sub band.
   Hardware verification remains pending.
 
+- Elecraft monitor gain through SupportsMonitorGain, RigController and
+  rigctld MONITOR_GAIN for K3/K3S/KX2/KX3/K4. Public 0–100 maps to
+  ML 0–60 for the current operating mode. K4 uses the K3-compatible
+  form documented in [Elecraft's reference](https://ftp.elecraft.com/K4/Manuals%20Downloads/K4ProgrammersReferencerev.D5.html).
+  Invalid readbacks are rejected; K2 remains unsupported.
+  Build passed; 1,685 tests passed, 57 skipped. Hardware checks pending.
+
+- Elecraft speech-compressor level through SupportsCompressorLevel,
+  RigController and rigctld COMP. Public levels 0–100 map to CP 0–40
+  for K3/K3S/KX2/KX3 (Hamlib), or 0–30 for K4 per
+  [Elecraft's reference](https://ftp.elecraft.com/K4/Manuals%20Downloads/K4ProgrammersReferencerev.D5.html).
+  Strict readback validation; K2 rejects the operation without commands.
+  Build passed; 1,672 tests passed, 57 skipped. Hardware checks pending.
+
+- Elecraft microphone gain through SupportsMicGain, RigController and
+  rigctld MICGAIN. The public 0–100 scale maps to MG 0–60 on K3/K3S
+  and 0–80 on KX2/KX3/K4, with strict readback validation. K2 returns
+  unsupported without sending commands. Hamlib supplies the K3/KX
+  scales; K4 follows [Elecraft's D5 reference](https://ftp.elecraft.com/K4/Manuals%20Downloads/K4ProgrammersReferencerev.D5.html).
+  Build passed; 1,658 tests passed, 57 skipped. Hardware checks pending.
+
+- K3/K3S high-resolution S-meter readings: query MCU firmware with RVM
+  on the first signal read, then use SMH for 4.37+ and Hamlib's
+  K3_SMH_CAL table. Cache the selection until reconnect. Older firmware
+  or an explicit RVM rejection uses standard SM; malformed replies and
+  transport errors remain errors. K4/KX keep standard SM pending
+  validation of their separate firmware versions.
+  Xcode build passed; 1,594 tests passed, 57 skipped. Hardware checks pending.
+
+- PowerSDR/Thetis RF power and SWR meter implementations through the
+  library and rigctld. ZZRM5 reports watts and watts / 100; ZZTX checks
+  return zero power in receive, including when TX ends during a read.
+  ZZRM8 retains the last SWR in receive or on a meter timeout (initially
+  zero). Malformed replies and other transport errors are surfaced.
+  Mock-tested: 1,545 passed, 57 skipped; hardware verification pending.
+
+- KX2/KX3 RF power and SWR meters through the library and rigctld.
+  Normalized power uses TQ/BG; watts use PO with OM amplifier detection
+  (whole watts with KXPA100, tenths otherwise). The combined library
+  reading queries both sources; RX skips BG but still reads PO.
+  ALC remains unavailable, matching Hamlib. Mock-tested only.
+
+- TS-890S calibrated RF power, SWR, ALC, compression, voltage and current
+  meters, and TS-990S SWR with its model-specific table and one-decimal
+  rounding. RM reads enable the requested meter, as Hamlib does, and use
+  an ID boundary to consume other enabled meter replies.
+- TS-890S power preserves Hamlib's watts-only level availability:
+  rigctld RFPOWER_METER_WATTS returns calibrated watts, while RFPOWER_METER
+  returns unavailable. The library still provides watts / 100 as a display
+  value, marked by `supportsNormalizedRFPower == false`.
+- TS-480HX/SAT and TS-2000 SWR, ALC, compression and normalized power
+  meters through the library and rigctld. TS-480 consumes the RM triple;
+  TS-2000 reads only the selected meter and follows Hamlib's zero fallback
+  for unselected meters. Main-receiver power checks TX status before SM0.
+- Normalized-only power readings expose no watts calibration
+  (`MeterReading.watts == nil`); rigctld returns unavailable for
+  `RFPOWER_METER_WATTS` on TS-480/2000 instead of applying an unrelated
+  calibration. Existing calibrated meters retain their behavior.
+- K3/K3S RF power, SWR and ALC meters through the library and rigctld.
+  Power/ALC follow the front-panel meter selection, return zero in RX,
+  and reject unavailable readings without changing that selection. Power
+  honors the standard and extended PC range formats; SWR uses SW.
+  Mock-tested only.
+- K4 RF power, SWR and ALC meters through the library and rigctld. Power
+  uses one `PO;` query with tenths-of-a-watt scaling (Hamlib `b7a9bfab7`).
+- TS-590S/SG RF power, SWR, compression and ALC meters. All three `RM;`
+  replies are consumed; power checks TX status before reading `SM0;`.
+  Normalized power and calibrated watts retain their distinct Hamlib
+  scales. These additions are mock-tested, not hardware-verified.
+
 ### Fixed
+
+- rigctld bridge: `\set_lock_mode` / `\get_lock_mode` are implemented as
+  server-wide state, as in Hamlib rigctld (`rigctl_parse.c:6550-6606`).
+  Hamlib's `rig_set_mode` queries the lock before every mode change
+  (`rig.c:2981`), so without it each `M` from a Hamlib network client
+  (`rigctl -m 2`, and apps using it) stalled about 8 seconds on a read
+  timeout. Verified with Hamlib `49d0aeb`'s own client: 8.2 s → 0.36 s.
+  **Migration:** exhaustive switches over `RigctldCommand` need the two
+  new cases.
+- Serial discovery now identifies TM-D710, TM-V71, TH-F6A and TH-F7E from
+  their CR-terminated `ID` replies (Hamlib `kenwood.c:127-138`), and a
+  handheld definition only matches its own model (a TH-D72 definition no
+  longer claims a TH-D74).
 
 - Antenna replies use ANTn/ANT_UNKNOWN labels consistently, including Icom
   RX-option replies and unknown Elecraft TX/RX metadata. Flex CAT variants
@@ -411,78 +494,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - G90 SWR queries reject non-BCD digits and mismatched replies instead of
   displaying a false reading (Hamlib `f78a899fe`). A NAK remains a command
   rejection. The separate G90 RFPOWER full-scale workaround is preserved.
-
-### Added
-
-- Elecraft monitor gain through SupportsMonitorGain, RigController and
-  rigctld MONITOR_GAIN for K3/K3S/KX2/KX3/K4. Public 0–100 maps to
-  ML 0–60 for the current operating mode. K4 uses the K3-compatible
-  form documented in [Elecraft's reference](https://ftp.elecraft.com/K4/Manuals%20Downloads/K4ProgrammersReferencerev.D5.html).
-  Invalid readbacks are rejected; K2 remains unsupported.
-  Build passed; 1,685 tests passed, 57 skipped. Hardware checks pending.
-
-- Elecraft speech-compressor level through SupportsCompressorLevel,
-  RigController and rigctld COMP. Public levels 0–100 map to CP 0–40
-  for K3/K3S/KX2/KX3 (Hamlib), or 0–30 for K4 per
-  [Elecraft's reference](https://ftp.elecraft.com/K4/Manuals%20Downloads/K4ProgrammersReferencerev.D5.html).
-  Strict readback validation; K2 rejects the operation without commands.
-  Build passed; 1,672 tests passed, 57 skipped. Hardware checks pending.
-
-- Elecraft microphone gain through SupportsMicGain, RigController and
-  rigctld MICGAIN. The public 0–100 scale maps to MG 0–60 on K3/K3S
-  and 0–80 on KX2/KX3/K4, with strict readback validation. K2 returns
-  unsupported without sending commands. Hamlib supplies the K3/KX
-  scales; K4 follows [Elecraft's D5 reference](https://ftp.elecraft.com/K4/Manuals%20Downloads/K4ProgrammersReferencerev.D5.html).
-  Build passed; 1,658 tests passed, 57 skipped. Hardware checks pending.
-
-- K3/K3S high-resolution S-meter readings: query MCU firmware with RVM
-  on the first signal read, then use SMH for 4.37+ and Hamlib's
-  K3_SMH_CAL table. Cache the selection until reconnect. Older firmware
-  or an explicit RVM rejection uses standard SM; malformed replies and
-  transport errors remain errors. K4/KX keep standard SM pending
-  validation of their separate firmware versions.
-  Xcode build passed; 1,594 tests passed, 57 skipped. Hardware checks pending.
-
-- PowerSDR/Thetis RF power and SWR meter implementations through the
-  library and rigctld. ZZRM5 reports watts and watts / 100; ZZTX checks
-  return zero power in receive, including when TX ends during a read.
-  ZZRM8 retains the last SWR in receive or on a meter timeout (initially
-  zero). Malformed replies and other transport errors are surfaced.
-  Mock-tested: 1,545 passed, 57 skipped; hardware verification pending.
-
-- KX2/KX3 RF power and SWR meters through the library and rigctld.
-  Normalized power uses TQ/BG; watts use PO with OM amplifier detection
-  (whole watts with KXPA100, tenths otherwise). The combined library
-  reading queries both sources; RX skips BG but still reads PO.
-  ALC remains unavailable, matching Hamlib. Mock-tested only.
-
-- TS-890S calibrated RF power, SWR, ALC, compression, voltage and current
-  meters, and TS-990S SWR with its model-specific table and one-decimal
-  rounding. RM reads enable the requested meter, as Hamlib does, and use
-  an ID boundary to consume other enabled meter replies.
-- TS-890S power preserves Hamlib's watts-only level availability:
-  rigctld RFPOWER_METER_WATTS returns calibrated watts, while RFPOWER_METER
-  returns unavailable. The library still provides watts / 100 as a display
-  value, marked by `supportsNormalizedRFPower == false`.
-- TS-480HX/SAT and TS-2000 SWR, ALC, compression and normalized power
-  meters through the library and rigctld. TS-480 consumes the RM triple;
-  TS-2000 reads only the selected meter and follows Hamlib's zero fallback
-  for unselected meters. Main-receiver power checks TX status before SM0.
-- Normalized-only power readings expose no watts calibration
-  (`MeterReading.watts == nil`); rigctld returns unavailable for
-  `RFPOWER_METER_WATTS` on TS-480/2000 instead of applying an unrelated
-  calibration. Existing calibrated meters retain their behavior.
-- K3/K3S RF power, SWR and ALC meters through the library and rigctld.
-  Power/ALC follow the front-panel meter selection, return zero in RX,
-  and reject unavailable readings without changing that selection. Power
-  honors the standard and extended PC range formats; SWR uses SW.
-  Mock-tested only.
-- K4 RF power, SWR and ALC meters through the library and rigctld. Power
-  uses one `PO;` query with tenths-of-a-watt scaling (Hamlib `b7a9bfab7`).
-- TS-590S/SG RF power, SWR, compression and ALC meters. All three `RM;`
-  replies are consumed; power checks TX status before reading `SM0;`.
-  Normalized power and calibrated watts retain their distinct Hamlib
-  scales. These additions are mock-tested, not hardware-verified.
 
 ## [1.4.1] - 2026-11-07
 

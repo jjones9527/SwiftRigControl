@@ -184,6 +184,45 @@ import Testing
         #expect(!RadioIdentifyProbe.isKenwoodTHHandheld(.Icom.ic7600()))
         #expect(!RadioIdentifyProbe.isKenwoodTHHandheld(.Yaesu.ftdx10))
     }
+
+    @Test func crIdentitiesFollowHamlibIDList() {
+        // Hamlib kenwood.c:127-138 kenwood_id_string_list.
+        #expect(RadioIdentifyProbe.kenwoodCRIdentity(.Kenwood.thd72A) == "TH-D72")
+        #expect(RadioIdentifyProbe.kenwoodCRIdentity(.Kenwood.thd74) == "TH-D74")
+        #expect(RadioIdentifyProbe.kenwoodCRIdentity(.Kenwood.tmD710) == "TM-D710")
+        #expect(RadioIdentifyProbe.kenwoodCRIdentity(.Kenwood.tmV71) == "TM-V71")
+        #expect(RadioIdentifyProbe.kenwoodCRIdentity(.Kenwood.thF6A) == "TH-F6")
+        #expect(RadioIdentifyProbe.kenwoodCRIdentity(.Kenwood.thF7E) == "TH-F7")
+        #expect(RadioIdentifyProbe.kenwoodCRIdentity(.Kenwood.ts890S) == nil)
+    }
+
+    @Test func crReplyMatchesOnlyTheExpectedModel() {
+        #expect(RadioIdentifyProbe.kenwoodCRReply("ID TH-D72", matches: "TH-D72"))
+        #expect(RadioIdentifyProbe.kenwoodCRReply("ID TM-D710G", matches: "TM-D710"))
+        #expect(!RadioIdentifyProbe.kenwoodCRReply("ID TH-D74", matches: "TH-D72"))
+        #expect(!RadioIdentifyProbe.kenwoodCRReply("ID TM-D7100", matches: "TM-D710"))
+        #expect(!RadioIdentifyProbe.kenwoodCRReply("FO 0,144", matches: "TM-D710"))
+    }
+
+    @Test func mobileProbeMatchesItsOwnIDAndRejectsAnother() async throws {
+        let transport = MockTransport()
+        await transport.setResponse(for: Data("ID\r".utf8), response: Data("ID TM-D710\r".utf8))
+        try await transport.open()
+        let matched = try await RadioIdentifyProbe(radio: .Kenwood.tmD710).run(transport: transport, timeout: 0.5)
+        guard case .matched(let identity) = matched else {
+            Issue.record("Expected a match, got \(matched)"); return
+        }
+        #expect(identity == "ID TM-D710")
+
+        let other = MockTransport()
+        await other.setResponse(for: Data("ID\r".utf8), response: Data("ID TM-V71\r".utf8))
+        try await other.open()
+        let rejected = try await RadioIdentifyProbe(radio: .Kenwood.tmD710).run(transport: other, timeout: 0.5)
+        guard case .wrongRadio(let reply) = rejected else {
+            Issue.record("Expected wrongRadio, got \(rejected)"); return
+        }
+        #expect(reply == "ID TM-V71")
+    }
 }
 
 // MARK: - Mock helpers

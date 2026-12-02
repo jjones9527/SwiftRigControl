@@ -58,14 +58,10 @@ extension RadioDefinition.Kenwood {
         }
     )
 
-    // MARK: - Removed in v1.1.0
-    //
-    // The TM-D710 and TM-V71 factories were removed after real-
-    // hardware testing on 2026-05-29 confirmed that
-    // `KenwoodProtocol` is structurally incompatible with these
-    // radios. See `Documentation/HAMLIB_PARITY.md` (or the v1.2
-    // roadmap) for the captured wire bytes and the planned
-    // `TMD710Protocol` design.
+    // TM-D710 / TM-V71: the original KenwoodProtocol-based factories
+    // were removed in v1.1.0 after hardware showed the HF protocol is
+    // incompatible. They returned on `TMFamilyCAT` (Hamlib `tmd710.c`);
+    // see `tmD710` and `tmV71` below.
 
     /// Kenwood TS-480SAT HF/6m all-mode transceiver
     public static let ts480SAT = RadioDefinition(

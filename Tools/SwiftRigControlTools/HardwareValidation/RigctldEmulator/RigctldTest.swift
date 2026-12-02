@@ -55,7 +55,13 @@ struct RigctldTest {
 
         // Determine radio type
         let radio: RadioDefinition
+        let useDummy = radioModel.uppercased() == "DUMMY"
         switch radioModel.uppercased() {
+        case "DUMMY":
+            // In-memory DummyCATProtocol: lets Hamlib's own client
+            // (`rigctl -m 2 -r localhost:4532`) exercise the bridge with
+            // no radio attached.
+            radio = RadioDefinition.dummy()
         case "IC-9700", "IC9700", "9700":
             radio = RadioDefinition.Icom.ic9700()
         case "IC-7610", "IC7610", "7610":
@@ -112,6 +118,11 @@ struct RigctldTest {
                     print("  Continuing in simulation mode...")
                     print("")
                 }
+            } else if useDummy {
+                rig = try RigController(radio: radio, connection: .mock)
+                try await rig.connect()
+                print("✓ Connected to in-memory dummy radio")
+                print("")
             } else {
                 rig = try RigController(
                     radio: radio,
@@ -165,7 +176,7 @@ struct RigctldTest {
           -s, --serial <path>      Serial port path (e.g., /dev/cu.usbserial-0)
           -b, --baud <rate>        Baud rate (default: 19200)
           -r, --radio <model>      Radio model (default: IC-7600)
-                                   Supported: IC-9700, IC-7610, IC-7300, IC-7600, IC-7100, IC-705
+                                   Supported: IC-9700, IC-7610, IC-7300, IC-7600, IC-7100, IC-705, DUMMY (in-memory)
           -h, --help               Show this help message
 
         Examples:
