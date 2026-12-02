@@ -146,14 +146,6 @@ extension RigctldCommandHandler {
             }
             return .ok(command: command)
 
-        case "IF", "VOXDELAY":
-            // Hamlib RIG_LEVEL_IF is IF shift in +/-Hz and VOXDELAY is
-            // tenths of a second (rig.h). Our setIFShift / setVOXDelay
-            // take a per-radio-scaled 0-100, and we don't model each
-            // radio's physical range, so we can't honor Hamlib's units.
-            // Through v1.3.1 "IF" set the IF *filter* and VOXDELAY
-            // expected 0.0-1.0; both misread real Hamlib clients.
-            return .error(.notSupported, command: command)
 
         case "IFFILTER":
             // Parse IF filter value - 1=FIL1, 2=FIL2, 3=FIL3
@@ -214,6 +206,15 @@ extension RigctldCommandHandler {
             return .ok(command: command)
 
         default:
+            // Hamlib-unit levels (VOXDELAY tenths of a second, IF Hz, PBT,
+            // BKINDL, ...), gated by the model's Hamlib declarations.
+            if let level = HamlibLevel(rawValue: name.uppercased()) {
+                guard let number = RigctldDecimal.parseDouble(value) else {
+                    throw RigError.invalidParameter("Invalid \(level.rawValue) value: \(value)")
+                }
+                try await rigController.setLevel(level, value: number)
+                return .ok(command: command)
+            }
             return .error(.notImplemented, command: command)
         }
     }
@@ -316,10 +317,6 @@ extension RigctldCommandHandler {
             let strength = try await rigController.signalStrength(cached: false)
             return RigctldResponse(value: String(strength.raw), command: command)
 
-        case "IF", "VOXDELAY":
-            // See setLevel: Hamlib's Hz / tenths-of-a-second units can't
-            // be honored.
-            return .error(.notSupported, command: command)
 
         case "IFFILTER":
             let filter = try await rigController.ifFilter()
@@ -397,6 +394,12 @@ extension RigctldCommandHandler {
             return floatResponse(try await rigController.ifShift(), command: command)
 
         default:
+            if let level = HamlibLevel(rawValue: name.uppercased()) {
+                let number = try await rigController.level(level)
+                // Hamlib prints floats with %f and integers with %d.
+                let text = level.unit == .integer ? String(Int(number.rounded())) : String(format: "%f", number)
+                return RigctldResponse(value: text, command: command)
+            }
             return .error(.notImplemented, command: command)
         }
     }

@@ -294,3 +294,20 @@ public protocol SupportsIFShift: CATProtocol {
     func setIFShift(_ level: Int) async throws
     func getIFShift() async throws -> Int
 }
+
+/// Radio-family wire support for ``HamlibLevel`` values in Hamlib units.
+///
+/// A conforming protocol encodes each level the family implements;
+/// ``RigController`` additionally gates every call on the model's Hamlib
+/// level declarations, so a family implementation need not know which
+/// models carry which level.
+public protocol SupportsHamlibLevels: CATProtocol {
+    /// Levels this protocol family can encode for reading.
+    var readableHamlibLevels: Set<HamlibLevel> { get async }
+    /// Levels this protocol family can encode for writing.
+    var writableHamlibLevels: Set<HamlibLevel> { get async }
+    /// Writes a level in Hamlib units.
+    func setHamlibLevel(_ level: HamlibLevel, value: Double) async throws
+    /// Reads a level in Hamlib units.
+    func hamlibLevel(_ level: HamlibLevel) async throws -> Double
+}

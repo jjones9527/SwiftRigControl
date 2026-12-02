@@ -61,7 +61,7 @@ extension IcomCIVProtocol {
     }
 
     /// The bytes after `1A` that address VOX delay on this model.
-    private func voxDelayPrefix() throws -> [UInt8] {
+    func voxDelayPrefix() throws -> [UInt8] {
         if radioModel == .ic7200 {
             return [0x03, 0x55]
         }
