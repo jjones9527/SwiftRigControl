@@ -18,7 +18,7 @@ import Testing
         #expect(route.enabled == enabled && route.txVFO == (selectors.1 == "1" ? .b : .a))
         #expect(await mock.recordedWrites == [Data("FR;".utf8), Data("FT;".utf8)])
         let response = await RigctldCommandHandler(rigController: rig).handle(.getSplitVFO)
-        #expect(response.formatDefault() == "\(enabled ? 1 : 0)\n\(selectors.1 == "1" ? "VFOB" : "VFOA")\nRPRT 0\n")
+        #expect(response.formatDefault() == "\(enabled ? 1 : 0)\n\(selectors.1 == "1" ? "VFOB" : "VFOA")\n")
         await rig.disconnect()
     }
 

@@ -199,13 +199,11 @@ import Testing
         // First line is AntCurr.
         let firstLine = formatted.split(separator: "\n").first ?? ""
         #expect(firstLine == "ANT1")
-        // Four antenna-info tokens on the data line + two more from
-        // the RPRT trailer (`RPRT 0`) that formatDefault now always
-        // emits per issue #15.  Total: 6.
+        // Four antenna-info tokens. get_ant is ARG_OUT in Hamlib, so a
+        // successful default reply has no RPRT trailer (rigctl_parse.c:2762).
         let tokens = formatted.split(whereSeparator: { $0.isWhitespace })
-        #expect(tokens.count == 6)
-        // Confirm the RPRT trailer is present.
-        #expect(formatted.hasSuffix("RPRT 0\n"))
+        #expect(tokens.count == 4)
+        #expect(!formatted.contains("RPRT"))
     }
 
     @Test func setAntOnSingleAntennaRadioErrors() async throws {

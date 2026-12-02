@@ -224,7 +224,7 @@ extension KenwoodProtocol {
         }
     }
 
-    private func receiveVFO() async throws -> VFO {
+    func receiveVFO() async throws -> VFO {
         if splitProfile == .ts990 {
             try await sendCommand("CB")
             let response = try await receiveResponse()

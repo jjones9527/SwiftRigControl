@@ -40,9 +40,6 @@ public struct RigctldResponse: Sendable {
     /// next command's response.
     public let suppressRPRTTrailer: Bool
 
-    /// Response separator character
-    private static let separator = "\n"
-
     /// Create a successful response
     ///
     /// - Parameters:
@@ -88,82 +85,33 @@ public struct RigctldResponse: Sendable {
     ///
     /// - Returns: Formatted response string
     public func formatDefault() -> String {
-        // Real Hamlib rigctld always terminates a default-protocol
-        // response with `RPRT <n>\n`, whether the response includes
-        // data or not.  Data (if present) goes on its own line(s),
-        // followed by the RPRT trailer.
-        //
-        // Historically we omitted the RPRT trailer for successful
-        // responses ("just the data, one value per line") — that
-        // works for read-side commands like `f` because the value
-        // itself terminates the response, but breaks Hamlib's
-        // client-side parser for write-side commands (`T 0`, `F <hz>`,
-        // `M USB 2400`) where an empty data set produced a bare `\n`.
-        // Hamlib's `netrigctl` treats the bare newline as an invalid
-        // response and returns `-5 Communication timed out`, which
-        // Direwolf logs as a "Hamlib Error: rig_set_ptt command"
-        // (jjones9527/SwiftRigControl#15).
-        //
-        // Fix: always emit `RPRT <n>\n` after the data.  Matches
-        // real Hamlib rigctld's wire format precisely.
-        var output = ""
-        if !data.isEmpty {
-            output += data.joined(separator: Self.separator) + Self.separator
-        }
-        // `\dump_state` / `\dump_caps` mirror Hamlib's `ARG_OUT`
-        // path — netrigctl reads exactly the fields inside the
-        // payload and stops. An RPRT trailer after that gets
-        // orphaned in the socket buffer.
-        if !suppressRPRTTrailer {
-            output += returnCode.description + Self.separator
-        }
-        return output
+        // Hamlib rigctld framing (see RigctldWireFormat): getters print only
+        // their values; commands without output end with `RPRT 0`; errors
+        // print `RPRT <code>`.
+        RigctldWireFormat.format(self, request: nil, vfoMode: false)
     }
 
     /// Format response for extended protocol
     ///
-    /// Returns verbose response with command echo, data, and return code.
+    /// Returns Hamlib's extended framing: `name:`, labeled values and the
+    /// return code. Use ``format(request:vfoMode:)`` to include the
+    /// arguments and VFO a client sent.
     ///
     /// - Returns: Formatted response string
     public func formatExtended() -> String {
-        if case .getReceiverSetting(let setting, _) = command {
-            let value = data.first.map { "\(setting.fieldLabel): \($0)\n" } ?? ""
-            return "get_\(setting.rawValue):\n" + value + returnCode.description + Self.separator
-        }
-        if case .setReceiverSetting(let setting, let value, _) = command {
-            let text = setting == .repeaterShift ? (value == 0 ? "None" : value < 0 ? "-" : "+") : String(value)
-            return "set_\(setting.rawValue): \(text)\n" + returnCode.description + Self.separator
-        }
-        // Hamlib 49d0aeb rigctld: get_dcd is ARG_OUT with the
-        // field label "DCD" (rigctl_parse.c:392,3581-3602).
-        if command == .getDCD {
-            let value = data.first.map { "DCD: \($0)\n" } ?? ""
-            return "get_dcd:\n" + value + returnCode.description + Self.separator
-        }
-        // get_lock_mode is ARG_OUT with the field label "Locked"
-        // (rigctl_parse.c:419,6576-6606).
-        if command == .getLockMode {
-            let value = data.first.map { "Locked: \($0)\n" } ?? ""
-            return "get_lock_mode:\n" + value + returnCode.description + Self.separator
-        }
-        var lines: [String] = []
+        guard let command else { return returnCode.description + "\n" }
+        let request = RigctldRequest(command: command, extended: true, separator: "\n", vfo: nil, arguments: [])
+        return RigctldWireFormat.format(self, request: request, vfoMode: false)
+    }
 
-        // Echo command with data if present
-        if let command = command {
-            if data.isEmpty {
-                lines.append("\(command.longName):")
-            } else {
-                lines.append("\(command.longName): \(data.joined(separator: " "))")
-            }
-        } else if !data.isEmpty {
-            // No command echo, just data
-            lines.append(contentsOf: data)
-        }
-
-        // Append return code
-        lines.append(returnCode.description)
-
-        return lines.joined(separator: Self.separator) + Self.separator
+    /// Formats the reply for a specific request, as Hamlib rigctld does.
+    ///
+    /// - Parameters:
+    ///   - request: The parsed request, including any `+`/separator prefix.
+    ///   - vfoMode: The connection's `vfo_opt`.
+    /// - Returns: The wire reply.
+    public func format(request: RigctldRequest, vfoMode: Bool) -> String {
+        RigctldWireFormat.format(self, request: request, vfoMode: vfoMode)
     }
 
     /// Format response based on protocol mode

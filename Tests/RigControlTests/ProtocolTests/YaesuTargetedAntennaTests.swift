@@ -93,7 +93,7 @@ import Testing
         await mock.setResponse(for: Data("VS;".utf8), response: Data("VS1;".utf8))
         await mock.setResponse(for: Data("AN1;".utf8), response: Data("AN120;".utf8))
         let result = await RigctldCommandHandler(rigController: rig).handle(.getAntenna(antenna: 0))
-        #expect(result.formatDefault() == "ANT2\n0\nANT2\nANT2\nRPRT 0\n")
+        #expect(result.formatDefault() == "ANT2\n0\nANT2\nANT2\n")
         #expect(await mock.recordedWrites == ["VS;", "AN1;"].map { Data($0.utf8) })
         await rig.disconnect()
     }
@@ -108,7 +108,7 @@ import Testing
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Data("AN1;".utf8), response: Data("AN141;".utf8))
-        #expect(await RigctldCommandHandler(rigController: rig).handle(command).formatDefault() == "ANT4\n0\nANT4\nANT5\nRPRT 0\n")
+        #expect(await RigctldCommandHandler(rigController: rig).handle(command).formatDefault() == "ANT4\n0\nANT4\nANT5\n")
         #expect(await mock.recordedWrites == [Data("AN1;".utf8)])
         await rig.disconnect()
     }

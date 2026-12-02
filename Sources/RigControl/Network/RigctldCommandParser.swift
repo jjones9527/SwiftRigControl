@@ -87,7 +87,7 @@ public struct RigctldCommandParser {
     /// does, for any radio with `hasVFOB: true`). Direwolf's
     /// `PTT RIG 2` path is the specific caller flagged by
     /// macwinlink-releases#54.
-    private static let vfoNames: Set<String> = [
+    static let vfoNames: Set<String> = [
         "VFOA", "VFOB", "VFOC",
         "currVFO", "VFO",
         "MEM",
@@ -144,6 +144,16 @@ public struct RigctldCommandParser {
     /// that honor the `vfo_opt=1` handshake, not per-VFO routing
     /// inside the library. A future v1.3 could plumb the VFO through
     /// as an optional field on the affected `RigctldCommand` cases.
+    /// Whether a command token (`f`, `\\get_freq`) takes a leading VFO
+    /// argument in VFO mode, i.e. its Hamlib entry lacks `ARG_NOVFO`.
+    static func acceptsLeadingVFO(commandToken token: String) -> Bool {
+        if token.hasPrefix("\\") {
+            return longFormsAcceptingLeadingVFO.contains(String(token.dropFirst()))
+        }
+        guard token.count == 1, let char = token.first else { return false }
+        return shortFormsAcceptingLeadingVFO.contains(char)
+    }
+
     private static func stripLeadingVFO(_ args: inout [String]) -> String? {
         guard let first = args.first, vfoNames.contains(first) else { return nil }
         args.removeFirst()
@@ -587,6 +597,13 @@ public struct RigctldCommandParser {
 
         case "chk_vfo":
             return .checkVFO
+
+        // Per-connection VFO mode (rigctl_parse.c:404, rigctld.c:1286).
+        case "set_vfo_opt":
+            guard args.count == 1, let value = Int(args[0]) else {
+                throw ParseError.invalidParameter("vfo option", value: args.joined(separator: " "))
+            }
+            return .setVFOOpt(value != 0)
 
         // Power state control
         case "set_powerstat":

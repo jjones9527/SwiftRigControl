@@ -70,6 +70,12 @@ public actor RigControlServer {
     /// disturbed. Matches Hamlib `rigctld -N`.
     public nonisolated let maxClients: Int
 
+    /// Initial VFO-argument mode for each connection, like `rigctld -o`
+    /// (`--vfo`). Hamlib's default is off: `\chk_vfo` answers 0 and clients
+    /// send commands without a VFO token. A client may change its own
+    /// connection with `\set_vfo_opt`.
+    public nonisolated let vfoMode: Bool
+
     /// Server state
     private var state: State = .stopped
 
@@ -81,16 +87,22 @@ public actor RigControlServer {
     /// ```swift
     /// // Serve at most four clients, e.g. WSJT-X, fldigi and two loggers.
     /// let server = RigControlServer(rigController: rig, maxClients: 4)
+    /// // Behave like `rigctld -o`: clients send a VFO on every command.
+    /// let vfoServer = RigControlServer(rigController: rig, vfoMode: true)
     /// ```
     ///
     /// - Parameters:
     ///   - rigController: The rig controller to serve
+    ///   - vfoMode: Start each connection in VFO-argument mode, as
+    ///     `rigctld -o` does (default off, as Hamlib).
     ///   - maxClients: Most clients served at once (default 32, as
     ///     Hamlib `rigctld`). Must be at least 1.
-    public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients) {
+    public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients,
+                vfoMode: Bool = false) {
         precondition(maxClients > 0, "maxClients must be at least 1")
         self.commandHandler = RigctldCommandHandler(rigController: rigController)
         self.maxClients = maxClients
+        self.vfoMode = vfoMode
     }
 
     /// Start the server
@@ -176,7 +188,8 @@ public actor RigControlServer {
 
         let session = ClientSession(
             connection: connection,
-            handler: commandHandler
+            handler: commandHandler,
+            vfoMode: vfoMode
         )
 
         sessions.append(session)
@@ -312,6 +325,9 @@ private actor ClientSession {
     /// Response mode (default or extended)
     private var responseMode: RigctldProtocol.ResponseMode = .default
 
+    /// This connection's `vfo_opt` (rigctld keeps it per client).
+    private var vfoMode: Bool
+
     /// Whether the session is active
     private var isActive = false
 
@@ -320,9 +336,10 @@ private actor ClientSession {
     /// for the fragmentation/coalescing rationale.
     private var lineBuffer = LineBuffer()
 
-    init(connection: NWConnection, handler: RigctldCommandHandler) {
+    init(connection: NWConnection, handler: RigctldCommandHandler, vfoMode: Bool) {
         self.connection = connection
         self.handler = handler
+        self.vfoMode = vfoMode
     }
 
     func start() async {
@@ -355,10 +372,10 @@ private actor ClientSession {
                 guard !line.isEmpty else { continue }
 
                 // Parse and execute command
-                let response = await processCommand(line)
+                let reply = await processCommand(line)
 
                 // Send response
-                try await send(response)
+                try await send(reply)
 
                 // Check for quit command
                 if case .quit = try? parser.parse(line) {
@@ -373,23 +390,36 @@ private actor ClientSession {
         }
     }
 
-    private func processCommand(_ line: String) async -> RigctldResponse {
+    private func processCommand(_ line: String) async -> String {
+        let request: RigctldRequest
         do {
-            let command = try parser.parse(line)
-
-            // Handle protocol control commands
-            if case .setExtendedResponse(let enabled) = command {
-                responseMode = enabled ? .extended : .default
-                return .ok(command: command)
-            }
-
-            // Execute command
-            return await handler.handle(command)
+            request = try RigctldRequest.parse(line, parser: parser)
         } catch is RigctldCommandParser.ParseError {
-            return .error(.invalidParam)
+            return RigctldResponse.error(.invalidParam).formatDefault()
         } catch {
-            return .error(.internalError)
+            return RigctldResponse.error(.internalError).formatDefault()
         }
+        // A session in extended mode (`\set_ext_response 1`) answers every
+        // command as if it carried Hamlib's `+` prefix.
+        let effective = responseMode == .extended && !request.extended
+            ? RigctldRequest(command: request.command, extended: true, separator: "\n",
+                             vfo: request.vfo, arguments: request.arguments)
+            : request
+
+        let response: RigctldResponse
+        switch request.command {
+        case .setExtendedResponse(let enabled):
+            responseMode = enabled ? .extended : .default
+            response = .ok(command: request.command)
+        case .checkVFO:
+            response = RigctldResponse(value: vfoMode ? "1" : "0", command: request.command)
+        case .setVFOOpt(let enabled):
+            vfoMode = enabled
+            response = .ok(command: request.command)
+        default:
+            response = await handler.handle(request.command)
+        }
+        return response.format(request: effective, vfoMode: vfoMode)
     }
 
     // MARK: - I/O
@@ -435,8 +465,7 @@ private actor ClientSession {
         }
     }
 
-    private func send(_ response: RigctldResponse) async throws {
-        let formatted = response.format(mode: responseMode)
+    private func send(_ formatted: String) async throws {
         guard let data = formatted.data(using: .utf8) else {
             throw RigControlServerError.encodingError
         }

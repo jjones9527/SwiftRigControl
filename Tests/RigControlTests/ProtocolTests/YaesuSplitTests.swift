@@ -77,7 +77,7 @@ import Testing
             .handle(.getSplitVFO)
 
         #expect(response.returnCode == .ok)
-        #expect(response.formatDefault() == "1\nVFOB\nRPRT 0\n")
+        #expect(response.formatDefault() == "1\nVFOB\n")
     }
 
     @Test func rigctldSplitReadUsesActualTransmitSelection() async throws {
@@ -93,7 +93,7 @@ import Testing
             .handle(.getSplitVFO)
 
         #expect(response.returnCode == .ok)
-        #expect(response.formatDefault() == "0\nVFOB\nRPRT 0\n")
+        #expect(response.formatDefault() == "0\nVFOB\n")
     }
 
     @Test func ft891UsesST() async throws {

@@ -14,7 +14,7 @@ import Testing
         #expect(try await rig.antenna() == tx)
         let result = await RigctldCommandHandler(rigController: rig).handle(.getAntenna(antenna: 0))
         let rx = rxOnly == 1 ? 5 : tx
-        #expect(result.formatDefault() == "ANT\(tx)\n0\nANT\(tx)\nANT\(rx)\nRPRT 0\n")
+        #expect(result.formatDefault() == "ANT\(tx)\n0\nANT\(tx)\nANT\(rx)\n")
         #expect(await mock.recordedWrites == ["AN0;", "AN0;"].map { Data($0.utf8) })
         await rig.disconnect()
     }

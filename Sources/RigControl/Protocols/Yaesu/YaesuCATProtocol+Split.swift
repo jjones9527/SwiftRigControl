@@ -200,7 +200,7 @@ extension YaesuCATProtocol {
         }
     }
 
-    private func receiveVFO() async throws -> VFO {
+    func receiveVFO() async throws -> VFO {
         guard quirks.supportsReceiveVFOSelection else {
             throw RigError.unsupportedOperation(
                 "Receive VFO selection is not supported by this Yaesu radio"

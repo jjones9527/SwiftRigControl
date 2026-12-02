@@ -41,10 +41,10 @@ import Testing
         let (parser, handler, rig) = try await session()
         #expect(try await run("J 500", parser, handler) == ["RPRT 0"])
         #expect(try await rig.getRIT(cached: false) == RITXITState(enabled: true, offset: 500))
-        #expect(try await run("j", parser, handler) == ["500", "RPRT 0"])
+        #expect(try await run("j", parser, handler) == ["500"])
         #expect(try await run("J 0", parser, handler) == ["RPRT 0"])
         #expect(try await rig.getRIT(cached: false).enabled == false)
-        #expect(try await run("j", parser, handler) == ["0", "RPRT 0"])
+        #expect(try await run("j", parser, handler) == ["0"])
     }
 
     // MARK: - Split TX VFO
@@ -52,9 +52,9 @@ import Testing
     @Test func splitOffReportsVFOAAsTXVFO() async throws {
         let (parser, handler, _) = try await session()
         _ = try await run("S 0 VFOA", parser, handler)
-        #expect(try await run("s", parser, handler) == ["0", "VFOA", "RPRT 0"])
+        #expect(try await run("s", parser, handler) == ["0", "VFOA"])
         _ = try await run("S 1 VFOB", parser, handler)
-        #expect(try await run("s", parser, handler) == ["1", "VFOB", "RPRT 0"])
+        #expect(try await run("s", parser, handler) == ["1", "VFOB"])
     }
 
     // MARK: - Levels
@@ -63,23 +63,24 @@ import Testing
         let (parser, handler, rig) = try await session()
         let strength = try await rig.signalStrength(cached: false)
         let lines = try await run("l STRENGTH", parser, handler)
-        #expect(lines == [String(strength.decibels - 54), "RPRT 0"])
-        #expect(try await run("l RAWSTR", parser, handler) == [String(strength.raw), "RPRT 0"])
+        #expect(lines == [String(strength.decibels - 54)])
+        #expect(try await run("l RAWSTR", parser, handler) == [String(strength.raw)])
     }
 
     @Test func noiseBlankerAndReductionLevelsAreFloats() async throws {
         let (parser, handler, _) = try await session()
         #expect(try await run("L NR 0.5", parser, handler) == ["RPRT 0"])
-        #expect(try await run("l NR", parser, handler) == ["0.498039", "RPRT 0"])
+        #expect(try await run("l NR", parser, handler) == ["0.498039"])
         #expect(try await run("L NR 0", parser, handler) == ["RPRT 0"])
-        #expect(try await run("l NR", parser, handler) == ["0.000000", "RPRT 0"])
+        #expect(try await run("l NR", parser, handler) == ["0.000000"])
         #expect(try await run("L NB 0.25", parser, handler) == ["RPRT 0"])
         let nb = try await run("l NB", parser, handler)
-        #expect(nb.last == "RPRT 0")
+        // Getters print only their value (Hamlib ARG_OUT: no RPRT).
+        #expect(nb.count == 1)
         #expect(Double(nb[0]).map { abs($0 - 64.0 / 255.0) < 0.000_01 } == true)
         // Out-of-range floats clamp to full scale (RigctldDecimal), never trap.
         #expect(try await run("L NR 1.5", parser, handler) == ["RPRT 0"])
-        #expect(try await run("l NR", parser, handler) == ["1.000000", "RPRT 0"])
+        #expect(try await run("l NR", parser, handler) == ["1.000000"])
     }
 
     @Test func ifShiftAndVOXDelayInHamlibUnitsAreNotSupported() async throws {
@@ -98,16 +99,16 @@ import Testing
     @Test func noiseBlankerAndReductionFunctionsToggle() async throws {
         let (parser, handler, _) = try await session()
         #expect(try await run("U NB 1", parser, handler) == ["RPRT 0"])
-        #expect(try await run("u NB", parser, handler) == ["1", "RPRT 0"])
+        #expect(try await run("u NB", parser, handler) == ["1"])
         #expect(try await run("U NB 0", parser, handler) == ["RPRT 0"])
-        #expect(try await run("u NB", parser, handler) == ["0", "RPRT 0"])
+        #expect(try await run("u NB", parser, handler) == ["0"])
         #expect(try await run("U NR 1", parser, handler) == ["RPRT 0"])
-        #expect(try await run("u NR", parser, handler) == ["1", "RPRT 0"])
+        #expect(try await run("u NR", parser, handler) == ["1"])
         // Turning NR on again keeps the level Hamlib clients set.
         _ = try await run("L NR 0.2", parser, handler)
         _ = try await run("U NR 1", parser, handler)
-        #expect(try await run("l NR", parser, handler) == ["0.200000", "RPRT 0"])
+        #expect(try await run("l NR", parser, handler) == ["0.200000"])
         #expect(try await run("U NR 0", parser, handler) == ["RPRT 0"])
-        #expect(try await run("u NR", parser, handler) == ["0", "RPRT 0"])
+        #expect(try await run("u NR", parser, handler) == ["0"])
     }
 }

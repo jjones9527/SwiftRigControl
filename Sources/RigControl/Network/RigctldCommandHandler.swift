@@ -103,8 +103,8 @@ public actor RigctldCommandHandler {
             return .ok(command: command)
 
         case .getVFO:
-            // SwiftRigControl doesn't track current VFO, default to VFOA
-            return .vfo("VFOA", command: command)
+            // Hamlib rig_get_vfo: backend readback, else the last set_vfo.
+            return .vfo(try await rigController.currentVFO().rigctldName, command: command)
 
         // PTT control
         case .setPTT(let enabled):
@@ -299,8 +299,13 @@ public actor RigctldCommandHandler {
             return await dumpState()
 
         case .checkVFO:
-            // SwiftRigControl always uses VFO mode
-            return RigctldResponse(value: "1", command: command)
+            // Without a session (direct handler use) report Hamlib rigctld's
+            // default; RigControlServer answers from the connection's vfo_opt.
+            return RigctldResponse(value: "0", command: command)
+
+        case .setVFOOpt:
+            // Session state; a bare handler accepts it without effect.
+            return .ok(command: command)
 
         // Protocol control
         case .setExtendedResponse:

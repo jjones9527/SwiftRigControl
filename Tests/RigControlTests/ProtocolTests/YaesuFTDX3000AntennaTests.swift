@@ -29,7 +29,7 @@ import Testing
         await mock.setResponse(for: Data("EX032;".utf8), response: Data("EX032\(menu);".utf8))
         let tx = selected == 3 && menu != 0 ? menu : selected
         let result = await RigctldCommandHandler(rigController: rig).handle(.getAntenna(antenna: 0))
-        #expect(result.formatDefault() == "ANT\(tx)\n0\nANT\(tx)\nANT\(selected)\nRPRT 0\n")
+        #expect(result.formatDefault() == "ANT\(tx)\n0\nANT\(tx)\nANT\(selected)\n")
         let expected = selected == 3 ? ["AN0;", "EX032;"] : ["AN0;"]
         #expect(await mock.recordedWrites == expected.map { Data($0.utf8) })
         await rig.disconnect()

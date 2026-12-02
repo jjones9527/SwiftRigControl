@@ -288,6 +288,10 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Check VFO mode (\chk_vfo)
     case checkVFO
 
+    /// Turn the connection's VFO-argument mode on or off (`\set_vfo_opt`).
+    /// Handled by the server session, as rigctld keeps it per client.
+    case setVFOOpt(Bool)
+
     // MARK: - Power State
 
     /// Set power state (\set_powerstat) — remote on/off
@@ -360,6 +364,7 @@ public enum RigctldCommand: Sendable, Equatable {
         case .dumpCapabilities: return "dump_caps"
         case .dumpState: return "dump_state"
         case .checkVFO: return "chk_vfo"
+        case .setVFOOpt: return "set_vfo_opt"
         case .setExtendedResponse: return "set_ext_response"
         case .quit: return "quit"
         }

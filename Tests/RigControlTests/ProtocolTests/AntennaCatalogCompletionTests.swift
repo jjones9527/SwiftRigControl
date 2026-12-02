@@ -79,7 +79,7 @@ import Testing
         let address = try #require(definition.civAddress)
         let query = Data([0xfe,0xfe,address,0xe0,0x1a,0x05,0x03,0x07,0xfd])
         await mock.setResponse(for: query, response: Data([0xfe,0xfe,0xe0,address,0x1a,0x05,0x03,0x07,1,0xfd]))
-        #expect(await handler.handle(.getAntenna(antenna: 3)).formatDefault() == "ANT3\n1\nANT_UNKNOWN\nANT_UNKNOWN\nRPRT 0\n")
+        #expect(await handler.handle(.getAntenna(antenna: 3)).formatDefault() == "ANT3\n1\nANT_UNKNOWN\nANT_UNKNOWN\n")
         #expect(await mock.recordedWrites == [query])
         await rig.disconnect()
     }
