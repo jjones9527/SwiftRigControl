@@ -79,8 +79,11 @@ SwiftRigControl includes a ready-to-use test tool:
 # Run with the in-memory dummy radio (no serial connection)
 .build/debug/RigctldEmulator -r DUMMY
 
-# Drive it with Hamlib's own network client (VFO-argument mode,
-# because this server answers \chk_vfo with 1)
+# Drive it with Hamlib's own network client
+rigctl -m 2 -r localhost:4532 f
+
+# VFO-argument mode, like rigctld -o
+.build/debug/RigctldEmulator -r DUMMY -o
 rigctl -m 2 -r localhost:4532 f VFOA
 
 # Connect to real radio
@@ -107,13 +110,14 @@ nc localhost 4532
 
 ## Protocol Modes
 
-The rigctld protocol supports two response modes:
+Replies follow Hamlib rigctld byte for byte (verified against Hamlib
+`49d0aeb`; see [bridge parity](BRIDGE_PARITY_2026-12-02.md)).
 
 ### Default Protocol
 
-Minimal responses containing only the requested data. Best for machine-to-machine communication.
+Getters print only their values. Commands without output (setters) end
+with `RPRT 0`. Errors always print `RPRT <code>`.
 
-**Example:**
 ```
 Client: f\n
 Server: 14230000\n
@@ -121,29 +125,45 @@ Server: 14230000\n
 Client: m\n
 Server: USB\n
 Server: 2400\n
+
+Client: F 14074000\n
+Server: RPRT 0\n
 ```
 
 ### Extended Response Protocol
 
-Verbose responses with command echo and return codes. Best for interactive use and debugging.
+Prefix any command with `+` for a labeled reply, or with `;`, `|` or `,` to
+use that character as the separator:
 
-**Example:**
 ```
-Client: \get_freq\n
-Server: get_freq: 14230000\n
+Client: +f\n
+Server: get_freq:\n
+Server: Frequency: 14230000\n
 Server: RPRT 0\n
 
-Client: \get_mode\n
-Server: get_mode: USB 2400\n
+Client: +F 14074000\n
+Server: set_freq: 14074000\n
 Server: RPRT 0\n
+
+Client: ;m\n
+Server: get_mode:;Mode: USB;Passband: 2400;RPRT 0\n
 ```
 
-**Enable Extended Protocol:**
-```
-Client: \set_ext_response 1\n
-Server: set_ext_response:\n
-Server: RPRT 0\n
-```
+`\set_ext_response 1` (a SwiftRigControl extension) answers every later
+command on the connection as if it carried `+`.
+
+### VFO Mode
+
+Like rigctld, each connection starts with VFO arguments off: `\chk_vfo`
+answers `0` and commands take no VFO token. A client may switch its own
+connection with `\set_vfo_opt 1`; then each VFO-capable command takes a
+leading VFO (`f VFOA`, `F VFOB 7074000`). Start every connection in VFO mode,
+as `rigctld -o` does, with `RigControlServer(rigController:vfoMode: true)`.
+
+Untargeted frequency and mode commands act on the VFO last selected with
+`V` (or reported by the radio). A VFO token reaches frequency and mode;
+levels, functions and RIT/XIT return `RPRT -12` (VFO not targetable) for a
+VFO other than the current one.
 
 ## Command Reference
 
@@ -287,6 +307,8 @@ on disable. This does not establish model-wide RX/TX targeting parity.
 | Set Split Freq | `I` | `\set_split_freq` | `<hz>` | Sets TX frequency |
 | Get Split Mode | `x` | `\get_split_mode` | None | Returns TX mode |
 | Set Split Mode | `X` | `\set_split_mode` | `<mode> [passband]` | Sets TX mode |
+| Get Split Freq+Mode | `k` | `\get_split_freq_mode` | None | TX frequency, mode and passband |
+| Set Split Freq+Mode | `K` | `\set_split_freq_mode` | `<hz> <mode> [passband]` | Sets both; K3/K3S/K4 use one verified transaction |
 
 **Examples:**
 ```
@@ -305,6 +327,17 @@ X LSB 2400          # Set TX mode to LSB
 | Check VFO | N/A | `\chk_vfo` | None | Checks if VFO mode is on |
 | Set Lock Mode | N/A | `\set_lock_mode` | `<n>` | Sets the server-wide mode lock (shared by all clients, never sent to the radio) |
 | Get Lock Mode | N/A | `\get_lock_mode` | None | Returns the mode lock (0 = unlocked). Hamlib clients query it before every mode change |
+| Set VFO Option | N/A | `\set_vfo_opt` | `<0|1>` | Turns VFO-argument mode on or off for this connection |
+| Get Info | `_` | `\get_info` | None | Radio description |
+| Dump Caps | `1` | `\dump_caps` | None | Short form of `\dump_caps` |
+| Get VFO Info | N/A | `\get_vfo_info` | `<vfo>` | Frequency, mode, passband, split and satellite mode of one VFO |
+| Get VFO List | N/A | `\get_vfo_list` | None | The radio's VFO names |
+| Client Version | N/A | `\client_version` | `<text>` | Accepted and ignored |
+| Transceive | `A` / `a` | `\set_trn` / `\get_trn` | — | Deprecated in Hamlib; answers `RPRT -18` |
+
+Other Hamlib commands (memory, parameters, clock, DTMF, voice memory, raw
+passthrough, streaming, password) are recognised and answered `RPRT -11`.
+Raw passthrough is deliberately not exposed.
 
 ### Power Conversion Commands
 

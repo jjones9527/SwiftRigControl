@@ -316,7 +316,9 @@ extension RadioCapabilitiesDatabase.Kenwood {
     /// RTTY only).
     public static let ts950S = RigCapabilities(
         hasVFOB: true,
-        hasSplit: true,
+        // ts950.c registers no set_split_vfo / get_split_vfo, so Hamlib's
+        // rig_set_split_vfo returns RIG_ENAVAIL (rig.c); no CAT split.
+        hasSplit: false,
         // Hamlib exposes RAWSTR readback only; the TS-950 backend has
         // no settable RFPOWER level and therefore cannot honor `PC`.
         powerControl: false,
@@ -355,7 +357,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
     /// Hamlib `rigs/kenwood/ts950.c` (`ts950sdx_caps`).
     public static let ts950SDX = RigCapabilities(
         hasVFOB: true,
-        hasSplit: true,
+        hasSplit: false,  // As TS-950S: no split hooks in ts950.c
         powerControl: false,  // Same CAT surface as TS-950S
         maxPower: 150,
         supportedModes: [.lsb, .usb, .cw, .rtty, .am, .fm],

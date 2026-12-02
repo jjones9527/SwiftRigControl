@@ -1967,6 +1967,12 @@ verified writes, K3/K3S verified frequency/split/data-mode writes, K3 AGC/NB
 reply forms, VFO-targeted K3 steps and FTX-1 Sub IF width. Reviewed
 watermark is now `49d0aeb`.
 
+**Milestone 2 (2026-12-02):** rigctld bridge framing now matches Hamlib
+(16 → 76 of 122 identical framings, 44 differing only by Dummy features);
+per-connection `vfo_opt`, VFO targeting, `get_vfo` readback, per-radio
+`dump_state` masks, new info commands, Icom split mode and TM-D710 VFO
+selection. See [bridge parity](Documentation/BRIDGE_PARITY_2026-12-02.md).
+
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
 harnesses after pulling upstream when a backend we depend on changes.

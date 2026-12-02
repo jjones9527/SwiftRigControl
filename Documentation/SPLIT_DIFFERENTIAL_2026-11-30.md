@@ -63,6 +63,10 @@ suites pass without compiler warnings; hardware verification remains pending.
 
 ## Unresolved differences
 
+> **Resolved 2026-12-02** as an intentional difference; see the
+> [bridge parity report](BRIDGE_PARITY_2026-12-02.md#split-differential-re-run).
+> Hamlib's `VFOA` comes from its cached current VFO, not the radio.
+
 For **TS-940S, TS-450S and TS-690S**, initial RX B with split off produces:
 
 | Reference | Swift |
