@@ -28,16 +28,29 @@ extension RigController {
         emit(.frequencyChanged(vfo: vfo, hz: hz))
     }
 
-    /// Applies a rigctld split-frequency request using the K4's combined
-    /// split transaction when the underlying radio supports it.
+    /// Applies a rigctld split-frequency request (`I`) the way Hamlib's
+    /// `rig_set_split_freq` does for Elecraft radios (`rig.c:4877-4960`).
+    ///
+    /// - K3 / K3S, not transmitting: the combined verified transaction
+    ///   (VFO B first, then split), as `rig_has_fixed_k3_split` selects.
+    /// - K4 and a transmitting K3: verified split on, then VFO B.
+    /// - Other radios keep writing VFO B only (completion-plan Milestone 2
+    ///   reviews Hamlib's generic "enable split first" behaviour).
     internal func setRigctldSplitFrequency(_ hz: UInt64) async throws {
-        if let elecraft = proto as? ElecraftProtocol, elecraft.model == .k4 {
-            try await elecraft.setK4SplitFrequencyMode(hz, mode: nil)
-            await stateCache.invalidate("freq_\(VFO.b)")
-            emit(.frequencyChanged(vfo: .b, hz: hz))
-        } else {
+        guard let elecraft = proto as? ElecraftProtocol,
+              [.k3, .k3S, .k4].contains(elecraft.model) else {
             try await setFrequency(hz, vfo: .b)
+            return
         }
+        let transmitting: Bool = await stateCache.getIfValid("ptt", maxAge: .greatestFiniteMagnitude) ?? false
+        if elecraft.model != .k4, !transmitting {
+            try await elecraft.setSplitFrequencyMode(hz, mode: nil)
+        } else {
+            try await elecraft.setSplit(true)
+            try await elecraft.setFrequency(hz, vfo: .b)
+        }
+        await stateCache.invalidate("freq_\(VFO.b)")
+        emit(.frequencyChanged(vfo: .b, hz: hz))
     }
 
     /// Gets the current operating frequency of the specified VFO.

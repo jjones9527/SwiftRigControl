@@ -25,6 +25,9 @@ extension RigController {
             throw RigError.notConnected
         }
         try await proto.setPTT(enabled)
+        // Last commanded PTT state, like Hamlib's cached routing.ptt; split
+        // routing uses it, and polling then won't re-emit this change.
+        await stateCache.store(enabled, forKey: "ptt")
         emit(.pttChanged(enabled: enabled))
     }
 

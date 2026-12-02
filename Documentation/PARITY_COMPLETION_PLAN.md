@@ -58,28 +58,30 @@ settings and antenna routing, so it overstates gaps such as `get_dcd` (85),
 
 ## Milestone 1 — Upstream catch-up (small–medium)
 
-**Reviewed-implementation watermark: `3fd5b99` (2026-11-26).** Every
-upstream commit up to it has been ported or recorded as not applicable
-(see `HAMLIB_REVIEW_2026-11-13.md`). Digests #58, #66 and #68 were
-confirmed reviewed and closed on 2026-12-01. The notification watermark
-(the digest issue marker) is separate and may run ahead of this.
+**Reviewed-implementation watermark: `49d0aeb` (2026-12-02).** Every
+upstream commit up to upstream master has been ported, recorded as already
+matching, or deferred with a milestone. The notification watermark (the
+digest issue marker) is separate.
 
-The 18 commits from `3fd5b99` to upstream master `49d0aeb`:
+Outcome for the 18 commits `3fd5b99`..`49d0aeb` and older carried items:
 
-| Commit(s) | Area | Action |
+| Commit(s) | Area | Outcome |
 | --- | --- | --- |
-| `44bdd6c` `22f0c35` `de5b1a2` `8963b31` `98700ea` | K4 split prep, TX-VFO preservation, CAT resync/verification | Port into `ElecraftProtocol`'s K4 paths with fixtures |
-| `e49e472` `aa6c530` `49d0aeb` | K3 split verification after VFO B prep, band-recall delay, split routing on first read | Port with fixtures |
-| `d0b184f` `7d35955` `e8d49c1` | K3 extended AGC/NB replies, VFO-targeted tuning steps, passband readback after mode writes | Port; extends receiver settings |
-| `4a9adfd` | Icom frames read before the echo | Audit our echo-skip receive loop (IC-7100/705) |
-| `5194047` `41c2cfa` | Icom scope frequency/division parsing | Defer to Phase 6 scope work (no scope parser yet) |
-| `46caa5f` `7fa28e6` `e32ca83` `eecfbd0` | Icom network backend: CI-V ping handling, retransmit requests | Fold into Milestone 7 |
-
-Older open items carried here: `dcd9013` (FTX-1 Sub `SH` width, needs a
-VFO-targeted IF filter), `45d56a1` (a refused `get_vfo` erasing VFO support;
-check our controller/bridge), `f3d4e6a`/`d7818b9` (FT-2000 AGC caps), and
-`14c618f` truSDX (Milestone 8). Advance the watermark to `49d0aeb` when this
-milestone completes.
+| `98700ea` | K4 CAT exchange tracking/recovery | Ported: ID-boundary recovery after interrupted K4 exchanges (`ElecraftProtocol+CATBoundary.swift`) |
+| `8963b31` | K4 verified frequency/split | Ported: read-first, single send, two matching readbacks; `FT`-only split (`+K4Verified.swift`) |
+| `44bdd6c` `22f0c35` | K4 split prep; FT-based TX VFO | Already matched; combined path now uses the verified writes |
+| `de5b1a2` | K4 sync after raw exchanges | Not applicable: no raw CAT passthrough API |
+| `e49e472` `aa6c530` | K3 verified split/frequency/data mode; band-recall delay | Ported (`+K3Verified.swift`), plus upstream `reverse_audio_data` readback |
+| `d0b184f` | K3 K22 AGC / NB reply forms | Ported |
+| `7d35955` | K3 VFO-targeted steps | Ported at protocol level (`performVFOOperation(_:vfo:)`); rigctld VFO-token retention is Milestone 2 |
+| `49d0aeb` `e8d49c1` | K3 split routing cache; passband cache after mode write | Already matched: controller reads split/VFO B uncached and does not cache passband |
+| `4a9adfd` | Icom frames between echo and reply | Not affected (frames parsed from their own bytes); regression tests added. CI-V collision retry (`frame.c:343-367`) moved to Milestone 6 |
+| `45d56a1` | Refused get_vfo erasing shared caps | Not applicable: no shared mutable caps in Swift |
+| `f3d4e6a` `d7818b9` | FT-2000 AGC caps | Already matched (OFF/FAST/MEDIUM/SLOW/AUTO) |
+| `dcd9013` | FTX-1 Sub `SH` width | Ported: `setIFFilter(_:vfo:)` / `getIFFilter(vfo:)` |
+| `5194047` `41c2cfa` | Icom scope parsing | Phase 6 (no scope parser yet) |
+| `46caa5f` `7fa28e6` `e32ca83` `eecfbd0` | Icom network backend | Milestone 7 |
+| `14c618f` | truSDX backend | Milestone 8 |
 
 ## Milestone 2 — Split and bridge semantics (P04, P16; medium)
 
@@ -102,6 +104,13 @@ milestone completes.
   Milestone 0 side-by-side run, which also fixed `\get_lock_mode`.
 - TM-D710/TM-V71 `selectVFO` is a silent no-op; Hamlib uses `BC c,p`
   (`tmd710.c:1995, 2037`). Implement it or reject it explicitly.
+- Generic split frequency: Hamlib's `rig_set_split_freq` enables split
+  first when it is off (`rig.c:4908-4925`); ours writes VFO B only, except
+  on Elecraft K3/K3S/K4 (Milestone 1). Decide per family.
+- VFO-token retention in the bridge: the parser discards every leading VFO
+  argument, so `G VFOB UP` (and other targeted operations) cannot reach
+  `performVFOOperation(_:vfo:)`. Retain the VFO where the protocol can
+  target it; reject it where it cannot.
 
 ## Milestone 3 — Levels and functions (P05, P13; large, per family)
 
@@ -139,6 +148,9 @@ generic layouts.
 - **Native SmartSDR TCP harness** so the 8 unprobed slices get measured
   outcomes (currently inventory-only).
 - Serial framing/baud/flow-control variants; TCP bridge behaviour.
+- Icom CI-V collision handling: Hamlib reads to `FD` or `FC` and resends
+  the command on a collision, up to 20 times at 500 ms (`frame.c:343-367`).
+  Ours fails closed with `invalidResponse`.
 
 ## Milestone 7 — Icom network (LAN) control (large; in scope)
 
@@ -201,7 +213,7 @@ policy). Milestone 7's design doc must state which applies.
 | Milestone | Status |
 | --- | --- |
 | 0 Re-baseline and housekeeping | Done 2026-12-01 ([coverage](HAMLIB_COVERAGE_2026-12-01.md)) |
-| 1 Upstream catch-up | Not started |
+| 1 Upstream catch-up | Done 2026-12-02 (watermark `49d0aeb`) |
 | 2 Split and bridge semantics | Not started |
 | 3 Levels and functions | Not started |
 | 4 Parameters and control | Not started |

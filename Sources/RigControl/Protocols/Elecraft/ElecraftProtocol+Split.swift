@@ -14,6 +14,19 @@ extension ElecraftProtocol {
             throw RigError.unsupportedOperation("Split operation not supported")
         }
 
+        if model == .k4 {
+            // Hamlib 8963b31 k4_set_split_vfo: FR cancels K4 split, so
+            // change routing with FT alone and confirm the readback.
+            try await setK4SplitInTransaction(enabled)
+            return
+        }
+
+        if usesK3VerifiedWrites {
+            // Hamlib e49e472 k3_set_split_vfo: FT1 / FR0, confirmed by FT.
+            try await setK3SplitInTransaction(enabled)
+            return
+        }
+
         if enabled {
             // Split: RX on VFO A, TX on VFO B
             try await sendSetCommand("FR0")
@@ -78,6 +91,46 @@ extension ElecraftProtocol {
         }
     }
 
+    /// Prepares VFO B and enables split as one verified transaction on the
+    /// K3, K3S or K4 (Hamlib `k3_set_split_freq_mode` / `k4_set_split_freq_mode`).
+    ///
+    /// VFO B's frequency is written first, because a band change can recall
+    /// a stored mode, then its mode (if given), then split is enabled and
+    /// confirmed. Incompatible modes or band recall can leave a K3 out of
+    /// split; that is reported as an error rather than success.
+    ///
+    /// ```swift
+    /// try await k3.setSplitFrequencyMode(14_076_000, mode: .dataUSB)
+    /// ```
+    /// - Parameters:
+    ///   - frequency: The transmit frequency in Hertz.
+    ///   - mode: The transmit mode, or nil to keep VFO B's mode.
+    /// - Throws: `RigError.unsupportedOperation` on other Elecraft models, or
+    ///   a command/verification error if the radio refuses a step.
+    public func setSplitFrequencyMode(_ frequency: UInt64, mode: Mode?) async throws {
+        try await withCATTransaction {
+            switch model {
+            case .k4:
+                try await setK4SplitFrequencyModeInTransaction(frequency, mode: mode)
+            case .k3, .k3S:
+                try await setK3SplitFrequencyModeInTransaction(frequency, mode: mode)
+            default:
+                throw RigError.unsupportedOperation(
+                    "Combined split frequency/mode is only supported by the K3, K3S and K4"
+                )
+            }
+        }
+    }
+
+    func setK3SplitFrequencyModeInTransaction(_ frequency: UInt64, mode: Mode?) async throws {
+        try await setFrequencyInTransaction(frequency, vfo: .b)
+        if let mode {
+            try await setModeInTransaction(mode, vfo: .b)
+        }
+        // Band recall and incompatible modes can both leave split off (e49e472).
+        try await setK3SplitInTransaction(true)
+    }
+
     func setK4SplitFrequencyModeInTransaction(_ frequency: UInt64, mode: Mode?) async throws {
         guard model == .k4 else {
             throw RigError.unsupportedOperation(
@@ -96,10 +149,8 @@ extension ElecraftProtocol {
             }
         }
 
+        // setSplitInTransaction confirms FT1 on the K4 (8963b31).
         try await setSplitInTransaction(true)
-        guard try await getSplitInTransaction() else {
-            throw RigError.commandFailed("K4 did not enable split")
-        }
     }
 
 

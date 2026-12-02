@@ -96,15 +96,57 @@ import Testing
 
     // MARK: - Elecraft K3 family (MD + DT)
 
-    @Test func k3DataUSBSendsMD6ThenDT0() async throws {
+    /// K3 packet modes select DATA before DT, because changing DT can
+    /// recall the saved orientation, then confirm both (Hamlib e49e472
+    /// k3_set_data_mode).
+    @Test func k3DataUSBSelectsDataBeforeDTAndConfirms() async throws {
         let (mock, proto) = try await connect(RadioDefinition.Elecraft.k3)
-        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
+        let id = Self.ascii("ID017;")
+        await mock.setChunkedResponse([Self.ascii("MD2;"), id, Self.ascii("DT1;"), id, Self.ascii("DT0;"), Self.ascii("MD6;")])
         try await proto.setMode(.dataUSB, vfo: .a)
-        #expect(await sent(mock) == ["MD6;", "ID;", "DT0;", "ID;"])
+        #expect(await sent(mock) == ["MD;", "MD6;", "ID;", "DT;", "DT0;", "ID;", "DT;", "MD;"])
+    }
+
+    @Test func k3DataLSBSetsReverseAfterDT() async throws {
+        let (mock, proto) = try await connect(RadioDefinition.Elecraft.k3)
+        let id = Self.ascii("ID017;")
+        await mock.setChunkedResponse([
+            Self.ascii("MD2;"), id, Self.ascii("DT1;"), id, Self.ascii("DT0;"), Self.ascii("MD6;"), id, Self.ascii("MD9;"),
+        ])
+        try await proto.setMode(.dataLSB, vfo: .a)
+        #expect(await sent(mock) == ["MD;", "MD6;", "ID;", "DT;", "DT0;", "ID;", "DT;", "MD;", "MD9;", "ID;", "MD;"])
+    }
+
+    @Test func k3DataModeRefusedOrientationThrows() async throws {
+        let (mock, proto) = try await connect(RadioDefinition.Elecraft.k3)
+        let id = Self.ascii("ID017;")
+        // Already DATA, DT already DATA A, but MD9 does not take.
+        await mock.setChunkedResponse([Self.ascii("MD6;"), Self.ascii("DT0;"), Self.ascii("MD6;"), id, Self.ascii("MD6;")])
+        await #expect(throws: RigError.self) { try await proto.setMode(.dataLSB, vfo: .a) }
+    }
+
+    @Test(arguments: [(Mode.dataUSB, "MD6;", "DT0;"), (Mode.dataLSB, "MD9;", "DT0;")])
+    func k3PacketModesReadBack(mode: Mode, md: String, dt: String) async throws {
+        let (mock, proto) = try await connect(RadioDefinition.Elecraft.k3)
+        await mock.setResponse(for: Self.ascii("MD;"), response: Self.ascii(md))
+        await mock.setResponse(for: Self.ascii("DT;"), response: Self.ascii(dt))
+        #expect(try await proto.getMode(vfo: .a) == mode)
+    }
+
+    /// Upstream e49e472: under DATA-REV the K3/K3S/K4 reverse the sideband
+    /// for PSK D and AFSK A; KX2/KX3 keep the non-reversed reading.
+    @Test(arguments: [
+        (RadioDefinition.Elecraft.k3, "DT3;", Mode.dataLSB), (.Elecraft.k3, "DT1;", .dataUSB),
+        (.Elecraft.kx3, "DT3;", .dataUSB), (.Elecraft.kx3, "DT1;", .dataLSB),
+    ])
+    func dataRevReadbackFollowsUpstreamOrientation(radio: RadioDefinition, dt: String, mode: Mode) async throws {
+        let (mock, proto) = try await connect(radio)
+        await mock.setResponse(for: Self.ascii("MD;"), response: Self.ascii("MD9;"))
+        await mock.setResponse(for: Self.ascii("DT;"), response: Self.ascii(dt))
+        #expect(try await proto.getMode(vfo: .a) == mode)
     }
 
     @Test(arguments: [
-        (Mode.dataUSB, "MD6;", "DT0;"), (Mode.dataLSB, "MD9;", "DT0;"),
         (Mode.rtty, "MD6;", "DT2;"), (Mode.rttyR, "MD9;", "DT2;"),
     ])
     func k3DataModesRoundTrip(mode: Mode, md: String, dt: String) async throws {

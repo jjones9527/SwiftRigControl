@@ -31,6 +31,10 @@ extension ElecraftProtocol {
         }
 
         let (code, dataSubMode) = try Self.k3ModeCommand(for: mode)
+        if usesK3VerifiedWrites {
+            try await setK3ModeInTransaction(mode, vfo: vfo, code: code, dataSubMode: dataSubMode)
+            return
+        }
         // VFO B is `MD$` on the whole K3 family, and its data sub-mode
         // `DT$` on the K4 (k3_set_mode, k3.c:1219-1224, 1285-1291).
         // Through v1.3.1 the `vfo` argument was ignored, so rigctld `X`
@@ -66,7 +70,8 @@ extension ElecraftProtocol {
         // DATA / DATA-REV: the sub-mode decides what the mode is
         // (k3_get_mode, k3.c:1053-1120).
         let dataSubMode = try await readSingleDigit(query: isB && isK4 ? "DT$" : "DT")
-        return try Self.k3Mode(forCode: code, dataSubMode: dataSubMode)
+        return try Self.k3Mode(forCode: code, dataSubMode: dataSubMode,
+                               reversesDataAudio: reversesDataAudio)
     }
 
     /// The K4, the one radio built with the `KY @` CW stop
@@ -81,7 +86,7 @@ extension ElecraftProtocol {
     }
 
     /// Sends `query` and reads the single digit after it (`MD2;` → 2).
-    private func readSingleDigit(query: String) async throws -> Int {
+    func readSingleDigit(query: String) async throws -> Int {
         try await sendCommand(query)
         let reply = try await receiveResponse()
         let chars = Array(reply)
@@ -121,15 +126,22 @@ extension ElecraftProtocol {
         }
     }
 
+    /// Whether DATA-REV (`MD9`) reverses the audio sideband on read, as
+    /// upstream `k3_get_mode`'s `reverse_audio_data` does for the K3, K3S
+    /// and K4 since `e49e472`. KX2 / KX3 keep the non-reversed reading.
+    var reversesDataAudio: Bool { model == .k3 || model == .k3S || model == .k4 }
+
     /// Decodes a K3-family `MD` code, plus the `DT` sub-mode for codes
     /// 6 and 9.
     ///
-    /// Follows `k3_get_mode` (`k3.c:1053-1120`): AFSK A (`DT1`) is
-    /// PKT-LSB, PSK D (`DT3`) is PKT-USB, FSK D (`DT2`) is RTTY. One
-    /// difference: `MD9` + `DT0` (DATA A reversed) reads back as
-    /// `.dataLSB`. Hamlib reports PKT-USB there, although its own
-    /// `k3_set_mode` sends that combination for PKT-LSB.
-    static func k3Mode(forCode code: Int, dataSubMode: Int?) throws -> Mode {
+    /// Follows `k3_get_mode`: AFSK A (`DT1`) is PKT-LSB, PSK D (`DT3`) and
+    /// DATA A (`DT0`) are PKT-USB, FSK D (`DT2`) is RTTY. Under `MD9`
+    /// (DATA-REV), K3/K3S/K4 reverse those sidebands (upstream `e49e472`),
+    /// so `MD9` + `DT0` reads back as `.dataLSB`, matching what
+    /// `k3_set_mode` sends for PKT-LSB. KX2 / KX3 keep upstream's
+    /// non-reversed table, except that `MD9` + `DT0` still reads as
+    /// `.dataLSB` so DATA-LSB round-trips (upstream reports PKT-USB there).
+    static func k3Mode(forCode code: Int, dataSubMode: Int?, reversesDataAudio: Bool = false) throws -> Mode {
         switch (code, dataSubMode) {
         case (1, _): return .lsb
         case (2, _): return .usb
@@ -137,8 +149,10 @@ extension ElecraftProtocol {
         case (4, _): return .fm
         case (5, _): return .am
         case (7, _): return .cwR
-        case (6, 0?), (6, 3?), (9, 3?): return .dataUSB
-        case (9, 0?), (6, 1?), (9, 1?): return .dataLSB
+        case (9, 3?): return reversesDataAudio ? .dataLSB : .dataUSB
+        case (9, 1?): return reversesDataAudio ? .dataUSB : .dataLSB
+        case (6, 0?), (6, 3?): return .dataUSB
+        case (9, 0?), (6, 1?): return .dataLSB
         case (6, 2?): return .rtty
         case (9, 2?): return .rttyR
         default:

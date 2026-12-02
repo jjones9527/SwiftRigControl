@@ -60,6 +60,15 @@ extension ElecraftProtocol {
             guard level <= 15 else { throw RigError.invalidResponse }
             return fields[2] == 49 ? .enabled(level: level) : .off
         }
+        if usesK3VerifiedWrites {
+            // K3/K3S: NBn, or NBn0 in the legacy level form; validate the
+            // suffix before trusting the flag (Hamlib d0b184f).
+            switch response {
+            case "NB0", "NB00": return .off
+            case "NB1", "NB10": return .enabled(level: 5)
+            default: throw RigError.invalidResponse
+            }
+        }
         // Response: NBn
         guard response.hasPrefix("NB"), response.count >= 3 else {
             throw RigError.invalidResponse
