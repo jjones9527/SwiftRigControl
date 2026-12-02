@@ -1,0 +1,2285 @@
+{
+  "reference": "rigctl Hamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit",
+  "results": [
+    {
+      "command": "f",
+      "verdict": "MATCH",
+      "hamlib": "145000000\n",
+      "swift": "14200000\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+f",
+      "verdict": "MATCH",
+      "hamlib": "get_freq:\nFrequency: 145000000\nRPRT 0\n",
+      "swift": "get_freq:\nFrequency: 14200000\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_freq:",
+        "Frequency: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_freq:",
+        "Frequency: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "F 14074000",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+F 14074000",
+      "verdict": "MATCH",
+      "hamlib": "set_freq: 14074000\nRPRT 0\n",
+      "swift": "set_freq: 14074000\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_freq: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_freq: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "m",
+      "verdict": "MATCH",
+      "hamlib": "FM\n15000\n",
+      "swift": "USB\n2400\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>",
+        "<v>"
+      ]
+    },
+    {
+      "command": "+m",
+      "verdict": "MATCH",
+      "hamlib": "get_mode:\nMode: FM\nPassband: 15000\nRPRT 0\n",
+      "swift": "get_mode:\nMode: USB\nPassband: 2400\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_mode:",
+        "Mode: <v>",
+        "Passband: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_mode:",
+        "Mode: <v>",
+        "Passband: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "M USB 2400",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+M USB 2400",
+      "verdict": "MATCH",
+      "hamlib": "set_mode: USB 2400\nRPRT 0\n",
+      "swift": "set_mode: USB 2400\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_mode: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_mode: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "v",
+      "verdict": "MATCH",
+      "hamlib": "VFOA\n",
+      "swift": "VFOA\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+v",
+      "verdict": "MATCH",
+      "hamlib": "get_vfo:\nVFO: VFOA\nRPRT 0\n",
+      "swift": "get_vfo:\nVFO: VFOA\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_vfo:",
+        "VFO: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_vfo:",
+        "VFO: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "V VFOA",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+V VFOA",
+      "verdict": "MATCH",
+      "hamlib": "set_vfo: VFOA\nRPRT 0\n",
+      "swift": "set_vfo: VFOA\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_vfo: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_vfo: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "t",
+      "verdict": "MATCH",
+      "hamlib": "0\n",
+      "swift": "0\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+t",
+      "verdict": "MATCH",
+      "hamlib": "get_ptt:\nPTT: 0\nRPRT 0\n",
+      "swift": "get_ptt:\nPTT: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_ptt:",
+        "PTT: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_ptt:",
+        "PTT: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "T 0",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+T 0",
+      "verdict": "MATCH",
+      "hamlib": "set_ptt: 0\nRPRT 0\n",
+      "swift": "set_ptt: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_ptt: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_ptt: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "s",
+      "verdict": "MATCH",
+      "hamlib": "0\nNone\n",
+      "swift": "0\nVFOA\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>",
+        "<v>"
+      ]
+    },
+    {
+      "command": "+s",
+      "verdict": "MATCH",
+      "hamlib": "get_split_vfo:\nSplit: 0\nTX VFO: None\nRPRT 0\n",
+      "swift": "get_split_vfo:\nSplit: 0\nTX VFO: VFOA\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_split_vfo:",
+        "Split: <v>",
+        "TX VFO: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_split_vfo:",
+        "Split: <v>",
+        "TX VFO: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "S 0 VFOA",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+S 0 VFOA",
+      "verdict": "MATCH",
+      "hamlib": "set_split_vfo: 0 VFOA\nRPRT 0\n",
+      "swift": "set_split_vfo: 0 VFOA\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_split_vfo: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_split_vfo: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "i",
+      "verdict": "MATCH",
+      "hamlib": "0\n",
+      "swift": "14200000\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+i",
+      "verdict": "MATCH",
+      "hamlib": "get_split_freq:\nTX Frequency: 0\nRPRT 0\n",
+      "swift": "get_split_freq:\nTX Frequency: 14200000\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_split_freq:",
+        "TX Frequency: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_split_freq:",
+        "TX Frequency: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "I 14075000",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+I 14075000",
+      "verdict": "MATCH",
+      "hamlib": "set_split_freq: 14075000\nRPRT 0\n",
+      "swift": "set_split_freq: 14075000\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_split_freq: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_split_freq: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "x",
+      "verdict": "MATCH",
+      "hamlib": "FM\n15000\n",
+      "swift": "USB\n2400\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>",
+        "<v>"
+      ]
+    },
+    {
+      "command": "+x",
+      "verdict": "MATCH",
+      "hamlib": "get_split_mode:\nTX Mode: FM\nTX Passband: 15000\nRPRT 0\n",
+      "swift": "get_split_mode:\nTX Mode: USB\nTX Passband: 2400\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_split_mode:",
+        "TX Mode: <v>",
+        "TX Passband: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_split_mode:",
+        "TX Mode: <v>",
+        "TX Passband: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "X USB 2400",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+X USB 2400",
+      "verdict": "MATCH",
+      "hamlib": "set_split_mode: USB 2400\nRPRT 0\n",
+      "swift": "set_split_mode: USB 2400\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_split_mode: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_split_mode: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "l RFPOWER",
+      "verdict": "MATCH",
+      "hamlib": "0\n",
+      "swift": "0.500000\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+l RFPOWER",
+      "verdict": "MATCH",
+      "hamlib": "get_level: RFPOWER\n0\nRPRT 0\n",
+      "swift": "get_level: RFPOWER\n0.500000\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_level: <v>",
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_level: <v>",
+        "<v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "L RFPOWER 0.5",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+L RFPOWER 0.5",
+      "verdict": "MATCH",
+      "hamlib": "set_level: RFPOWER 0.5\nRPRT 0\n",
+      "swift": "set_level: RFPOWER 0.5\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_level: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_level: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "l AF",
+      "verdict": "MATCH",
+      "hamlib": "0\n",
+      "swift": "0.501961\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+l AF",
+      "verdict": "MATCH",
+      "hamlib": "get_level: AF\n0\nRPRT 0\n",
+      "swift": "get_level: AF\n0.501961\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_level: <v>",
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_level: <v>",
+        "<v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "l STRENGTH",
+      "verdict": "MATCH",
+      "hamlib": "-24\n",
+      "swift": "-36\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+l STRENGTH",
+      "verdict": "MATCH",
+      "hamlib": "get_level: STRENGTH\n-25\nRPRT 0\n",
+      "swift": "get_level: STRENGTH\n-36\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_level: <v>",
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_level: <v>",
+        "<v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "u NB",
+      "verdict": "MATCH",
+      "hamlib": "0\n",
+      "swift": "0\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+u NB",
+      "verdict": "MATCH",
+      "hamlib": "get_func: NB\n0\nRPRT 0\n",
+      "swift": "get_func: NB\n0\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_func: <v>",
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_func: <v>",
+        "<v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "U NB 0",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+U NB 0",
+      "verdict": "MATCH",
+      "hamlib": "set_func: NB 0\nRPRT 0\n",
+      "swift": "set_func: NB 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_func: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_func: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "j",
+      "verdict": "MATCH",
+      "hamlib": "0\n",
+      "swift": "0\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+j",
+      "verdict": "MATCH",
+      "hamlib": "get_rit:\nRIT: 0\nRPRT 0\n",
+      "swift": "get_rit:\nRIT: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_rit:",
+        "RIT: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_rit:",
+        "RIT: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "J 0",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+J 0",
+      "verdict": "MATCH",
+      "hamlib": "set_rit: 0\nRPRT 0\n",
+      "swift": "set_rit: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_rit: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_rit: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "z",
+      "verdict": "MATCH",
+      "hamlib": "0\n",
+      "swift": "0\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+z",
+      "verdict": "MATCH",
+      "hamlib": "get_xit:\nXIT: 0\nRPRT 0\n",
+      "swift": "get_xit:\nXIT: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_xit:",
+        "XIT: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_xit:",
+        "XIT: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "Z 0",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+Z 0",
+      "verdict": "MATCH",
+      "hamlib": "set_xit: 0\nRPRT 0\n",
+      "swift": "set_xit: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_xit: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_xit: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "n",
+      "verdict": "CAPABILITY",
+      "hamlib": "0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+n",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_ts:\nTuning Step: 0\nRPRT 0\n",
+      "swift": "get_ts:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_ts:",
+        "Tuning Step: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_ts:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "N 100",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+N 100",
+      "verdict": "CAPABILITY",
+      "hamlib": "set_ts: 100\nRPRT 0\n",
+      "swift": "set_ts: 100\nRPRT -11\n",
+      "hamlib_shape": [
+        "set_ts: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_ts: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "r",
+      "verdict": "CAPABILITY",
+      "hamlib": "None\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+r",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_rptr_shift:\nRepeater Shift: None\nRPRT 0\n",
+      "swift": "get_rptr_shift:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_rptr_shift:",
+        "Repeater Shift: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_rptr_shift:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "R +",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+R +",
+      "verdict": "CAPABILITY",
+      "hamlib": "set_rptr_shift: +\nRPRT 0\n",
+      "swift": "set_rptr_shift: +\nRPRT -11\n",
+      "hamlib_shape": [
+        "set_rptr_shift: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_rptr_shift: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "o",
+      "verdict": "CAPABILITY",
+      "hamlib": "0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+o",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_rptr_offs:\nRepeater Offset: 0\nRPRT 0\n",
+      "swift": "get_rptr_offs:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_rptr_offs:",
+        "Repeater Offset: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_rptr_offs:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "O 600000",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+O 600000",
+      "verdict": "CAPABILITY",
+      "hamlib": "set_rptr_offs: 600000\nRPRT 0\n",
+      "swift": "set_rptr_offs: 600000\nRPRT -11\n",
+      "hamlib_shape": [
+        "set_rptr_offs: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_rptr_offs: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "c",
+      "verdict": "CAPABILITY",
+      "hamlib": "0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+c",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_ctcss_tone:\nCTCSS Tone: 0\nRPRT 0\n",
+      "swift": "get_ctcss_tone:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_ctcss_tone:",
+        "CTCSS Tone: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_ctcss_tone:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "C 885",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+C 885",
+      "verdict": "CAPABILITY",
+      "hamlib": "set_ctcss_tone: 885\nRPRT 0\n",
+      "swift": "set_ctcss_tone: 885\nRPRT -11\n",
+      "hamlib_shape": [
+        "set_ctcss_tone: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_ctcss_tone: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "d",
+      "verdict": "CAPABILITY",
+      "hamlib": "0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+d",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_dcs_code:\nDCS Code: 0\nRPRT 0\n",
+      "swift": "get_dcs_code:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_dcs_code:",
+        "DCS Code: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_dcs_code:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "D 23",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+D 23",
+      "verdict": "CAPABILITY",
+      "hamlib": "set_dcs_code: 23\nRPRT 0\n",
+      "swift": "set_dcs_code: 23\nRPRT -11\n",
+      "hamlib_shape": [
+        "set_dcs_code: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_dcs_code: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "y 0",
+      "verdict": "CAPABILITY",
+      "hamlib": "ANT_NONE\n0\nANT_UNKNOWN \nANT_UNKNOWN \n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+y 0",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_ant: 0\nAntCurr: ANT_NONE\nOption: 0\nAntTx: ANT_UNKNOWN \nAntRx: ANT_UNKNOWN \nRPRT 0\n",
+      "swift": "get_ant: 0\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_ant: <v>",
+        "AntCurr: <v>",
+        "Option: <v>",
+        "AntTx: <v>",
+        "AntRx: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_ant: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "Y 1 0",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+Y 1 0",
+      "verdict": "CAPABILITY",
+      "hamlib": "set_ant: 1 0\nRPRT 0\n",
+      "swift": "set_ant: 1 0\nRPRT -11\n",
+      "hamlib_shape": [
+        "set_ant: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_ant: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "G UP",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+G UP",
+      "verdict": "CAPABILITY",
+      "hamlib": "vfo_op: UP\nRPRT 0\n",
+      "swift": "vfo_op: UP\nRPRT -11\n",
+      "hamlib_shape": [
+        "vfo_op: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "vfo_op: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\get_powerstat",
+      "verdict": "MATCH",
+      "hamlib": "1\n",
+      "swift": "1\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+\\get_powerstat",
+      "verdict": "MATCH",
+      "hamlib": "get_powerstat:\nPower Status: 1\nRPRT 0\n",
+      "swift": "get_powerstat:\nPower Status: 1\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_powerstat:",
+        "Power Status: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_powerstat:",
+        "Power Status: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\set_powerstat 1",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+\\set_powerstat 1",
+      "verdict": "MATCH",
+      "hamlib": "set_powerstat: 1\nRPRT 0\n",
+      "swift": "set_powerstat: 1\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_powerstat: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_powerstat: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\get_lock_mode",
+      "verdict": "MATCH",
+      "hamlib": "0\nRPRT 0\n",
+      "swift": "0\nRPRT 0\n",
+      "hamlib_shape": [
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "<v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+\\get_lock_mode",
+      "verdict": "MATCH",
+      "hamlib": "get_lock_mode:\nLocked: 0\nRPRT 0\n",
+      "swift": "get_lock_mode:\nLocked: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_lock_mode:",
+        "Locked: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_lock_mode:",
+        "Locked: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\set_lock_mode 0",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+\\set_lock_mode 0",
+      "verdict": "MATCH",
+      "hamlib": "set_lock_mode: 0\nRPRT 0\n",
+      "swift": "set_lock_mode: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "set_lock_mode: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_lock_mode: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\chk_vfo",
+      "verdict": "MATCH",
+      "hamlib": "0\n",
+      "swift": "0\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+\\chk_vfo",
+      "verdict": "MATCH",
+      "hamlib": "ChkVFO: 0\n",
+      "swift": "ChkVFO: 0\n",
+      "hamlib_shape": [
+        "ChkVFO: <v>"
+      ],
+      "swift_shape": [
+        "ChkVFO: <v>"
+      ]
+    },
+    {
+      "command": "\\get_dcd",
+      "verdict": "CAPABILITY",
+      "hamlib": "0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+\\get_dcd",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_dcd:\nDCD: 1\nRPRT 0\n",
+      "swift": "get_dcd:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_dcd:",
+        "DCD: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_dcd:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\get_ctcss_sql",
+      "verdict": "CAPABILITY",
+      "hamlib": "0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+\\get_ctcss_sql",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_ctcss_sql:\nCTCSS Squelch: 0\nRPRT 0\n",
+      "swift": "get_ctcss_sql:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_ctcss_sql:",
+        "CTCSS Squelch: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_ctcss_sql:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\set_ctcss_sql 885",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+\\set_ctcss_sql 885",
+      "verdict": "CAPABILITY",
+      "hamlib": "set_ctcss_sql: 885\nRPRT 0\n",
+      "swift": "set_ctcss_sql: 885\nRPRT -11\n",
+      "hamlib_shape": [
+        "set_ctcss_sql: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_ctcss_sql: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\get_dcs_sql",
+      "verdict": "CAPABILITY",
+      "hamlib": "0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+\\get_dcs_sql",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_dcs_sql:\nDCS Squelch: 0\nRPRT 0\n",
+      "swift": "get_dcs_sql:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_dcs_sql:",
+        "DCS Squelch: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_dcs_sql:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\set_dcs_sql 23",
+      "verdict": "CAPABILITY",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+\\set_dcs_sql 23",
+      "verdict": "CAPABILITY",
+      "hamlib": "set_dcs_sql: 23\nRPRT 0\n",
+      "swift": "set_dcs_sql: 23\nRPRT -11\n",
+      "hamlib_shape": [
+        "set_dcs_sql: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "set_dcs_sql: <v>",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\send_morse CQ",
+      "verdict": "MATCH",
+      "hamlib": "RPRT -1\n",
+      "swift": "RPRT -1\n",
+      "hamlib_shape": [
+        "RPRT -1"
+      ],
+      "swift_shape": [
+        "RPRT -1"
+      ]
+    },
+    {
+      "command": "+\\send_morse CQ",
+      "verdict": "MATCH",
+      "hamlib": "send_morse: CQ\nRPRT -1\n",
+      "swift": "send_morse: CQ\nRPRT -1\n",
+      "hamlib_shape": [
+        "send_morse: <v>",
+        "RPRT -1"
+      ],
+      "swift_shape": [
+        "send_morse: <v>",
+        "RPRT -1"
+      ]
+    },
+    {
+      "command": "\\stop_morse",
+      "verdict": "MATCH",
+      "hamlib": "RPRT 0\n",
+      "swift": "RPRT 0\n",
+      "hamlib_shape": [
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+\\stop_morse",
+      "verdict": "MATCH",
+      "hamlib": "stop_morse:\nRPRT 0\n",
+      "swift": "stop_morse:\nRPRT 0\n",
+      "hamlib_shape": [
+        "stop_morse:",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "stop_morse:",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\power2mW 0.5 14074000 USB",
+      "verdict": "MATCH",
+      "hamlib": "50000\n",
+      "swift": "50000\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+\\power2mW 0.5 14074000 USB",
+      "verdict": "MATCH",
+      "hamlib": "power2mW: 0.5 14074000 USB\nPower mW: 50000\nRPRT 0\n",
+      "swift": "power2mW: 0.5 14074000 USB\nPower mW: 50000\nRPRT 0\n",
+      "hamlib_shape": [
+        "power2mW: <v>",
+        "Power mW: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "power2mW: <v>",
+        "Power mW: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\mW2power 50000 14074000 USB",
+      "verdict": "MATCH",
+      "hamlib": "0.500000\n",
+      "swift": "0.500000\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+\\mW2power 50000 14074000 USB",
+      "verdict": "MATCH",
+      "hamlib": "mW2power: 50000 14074000 USB\nPower [0.0..1.0]: 0.500000\nRPRT 0\n",
+      "swift": "mW2power: 50000 14074000 USB\nPower [0.0..1.0]: 0.500000\nRPRT 0\n",
+      "hamlib_shape": [
+        "mW2power: <v>",
+        "Power [0.0..1.0]: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "mW2power: <v>",
+        "Power [0.0..1.0]: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\get_vfo_info VFOA",
+      "verdict": "MATCH",
+      "hamlib": "14074000\nUSB\n2400\n1\n0\n",
+      "swift": "14074000\nUSB\n2400\n0\n0\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>"
+      ]
+    },
+    {
+      "command": "+\\get_vfo_info VFOA",
+      "verdict": "MATCH",
+      "hamlib": "get_vfo_info: VFOA\nFreq: 14074000\nMode: USB\nWidth: 2400\nSplit: 1\nSatMode: 0\nRPRT 0\n",
+      "swift": "get_vfo_info: VFOA\nFreq: 14074000\nMode: USB\nWidth: 2400\nSplit: 0\nSatMode: 0\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_vfo_info: <v>",
+        "Freq: <v>",
+        "Mode: <v>",
+        "Width: <v>",
+        "Split: <v>",
+        "SatMode: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_vfo_info: <v>",
+        "Freq: <v>",
+        "Mode: <v>",
+        "Width: <v>",
+        "Split: <v>",
+        "SatMode: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\get_vfo_list",
+      "verdict": "MATCH",
+      "hamlib": "VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \u0000\n",
+      "swift": "VFOA VFOB\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+\\get_vfo_list",
+      "verdict": "MATCH",
+      "hamlib": "get_vfo_list:\nVFOs: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \u0001\nRPRT 0\n",
+      "swift": "get_vfo_list:\nVFOs: VFOA VFOB\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_vfo_list:",
+        "VFOs: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_vfo_list:",
+        "VFOs: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "\\get_rig_info",
+      "verdict": "CAPABILITY",
+      "hamlib": "VFO=VFOA Freq=14074000 Mode=USB Width=2400 RX=1 TX=0\nVFO=VFOB Freq=14075000 Mode=USB Width=2400 RX=0 TX=1\nSplit=1 SatMode=0\nRig=Dummy\nApp=Hamlib\nVersion=20241103 1.1.0\nModel=1\nCRC=0xd7301f28\n\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+\\get_rig_info",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_rig_info:\nVFO=VFOA Freq=14074000 Mode=USB Width=2400 RX=1 TX=0\nVFO=VFOB Freq=14075000 Mode=USB Width=2400 RX=0 TX=1\nSplit=1 SatMode=0\nRig=Dummy\nApp=Hamlib\nVersion=20241103 1.1.0\nModel=1\nCRC=0xd7301f28\n\nRPRT 0\n",
+      "swift": "get_rig_info:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_rig_info:",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_rig_info:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\get_modes",
+      "verdict": "CAPABILITY",
+      "hamlib": "AM CW USB LSB RTTY FM WFM CWR CW-R RTTYR RTTY-R\u0000\nBandwidths:\n\tAM\tNormal: 8.0000 kHz,\tNarrow: 2.4000 kHz,\tWide: 10.0000 kHz\n\tCW\tNormal: 500.0 Hz,\tNarrow: 50.0 Hz,\tWide: 2.4000 kHz\n\tUSB\tNormal: 2.4000 kHz,\tNarrow: 1.8000 kHz,\tWide: 3.0000 kHz\n\tLSB\tNormal: 2.4000 kHz,\tNarrow: 1.8000 kHz,\tWide: 3.0000 kHz\n\tRTTY\tNormal: 300.0 Hz,\tNarrow: 50.0 Hz,\tWide: 2.4000 kHz\n\tFM\tNormal: 15.0000 kHz,\tNarrow: 8.0000 kHz,\tWide: 0.0 Hz\n\tWFM\tNormal: 230.0000 kHz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n\tCWR\tNormal: 500.0 Hz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n\tRTTYR\tNormal: 300.0 Hz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+\\get_modes",
+      "verdict": "CAPABILITY",
+      "hamlib": "get_modes:\nModes: AM CW USB LSB RTTY FM WFM CWR CW-R RTTYR RTTY-R AM CW USB LSB RTTY FM WFM CWR CW-R RTTYR RTTY-R\u0001\nBandwidths:\n\tAM\tNormal: 8.0000 kHz,\tNarrow: 2.4000 kHz,\tWide: 10.0000 kHz\n\tCW\tNormal: 500.0 Hz,\tNarrow: 50.0 Hz,\tWide: 2.4000 kHz\n\tUSB\tNormal: 2.4000 kHz,\tNarrow: 1.8000 kHz,\tWide: 3.0000 kHz\n\tLSB\tNormal: 2.4000 kHz,\tNarrow: 1.8000 kHz,\tWide: 3.0000 kHz\n\tRTTY\tNormal: 300.0 Hz,\tNarrow: 50.0 Hz,\tWide: 2.4000 kHz\n\tFM\tNormal: 15.0000 kHz,\tNarrow: 8.0000 kHz,\tWide: 0.0 Hz\n\tWFM\tNormal: 230.0000 kHz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n\tCWR\tNormal: 500.0 Hz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n\tRTTYR\tNormal: 300.0 Hz,\tNarrow: 0.0 Hz,\tWide: 0.0 HzRPRT 0\n",
+      "swift": "get_modes:\nRPRT -11\n",
+      "hamlib_shape": [
+        "get_modes:",
+        "Modes: <v>",
+        "Bandwidths:",
+        "\tAM\tNormal: <v>",
+        "\tCW\tNormal: <v>",
+        "\tUSB\tNormal: <v>",
+        "\tLSB\tNormal: <v>",
+        "\tRTTY\tNormal: <v>",
+        "\tFM\tNormal: <v>",
+        "\tWFM\tNormal: <v>",
+        "\tCWR\tNormal: <v>",
+        "\tRTTYR\tNormal: <v>"
+      ],
+      "swift_shape": [
+        "get_modes:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\hamlib_version",
+      "verdict": "CAPABILITY",
+      "hamlib": "rigctl(d), Hamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit\n\nCopyright (C) 2000-2012 Stephane Fillod\nCopyright (C) 2000-2003 Frank Singleton\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\nRPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+\\hamlib_version",
+      "verdict": "CAPABILITY",
+      "hamlib": "hamlib_version:\nrigctl(d), Hamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit\n\nCopyright (C) 2000-2012 Stephane Fillod\nCopyright (C) 2000-2003 Frank Singleton\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\nRPRT 0\n",
+      "swift": "hamlib_version:\nRPRT -11\n",
+      "hamlib_shape": [
+        "hamlib_version:",
+        "rigctl(d), Hamlib 5.0.0~git 2026-11-28T04: <v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "hamlib_version:",
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "\\get_trn",
+      "verdict": "MATCH",
+      "hamlib": "RPRT -18\n",
+      "swift": "RPRT -18\n",
+      "hamlib_shape": [
+        "RPRT -18"
+      ],
+      "swift_shape": [
+        "RPRT -18"
+      ]
+    },
+    {
+      "command": "+\\get_trn",
+      "verdict": "MATCH",
+      "hamlib": "get_trn:\nRPRT -18\n",
+      "swift": "get_trn:\nRPRT -18\n",
+      "hamlib_shape": [
+        "get_trn:",
+        "RPRT -18"
+      ],
+      "swift_shape": [
+        "get_trn:",
+        "RPRT -18"
+      ]
+    },
+    {
+      "command": "\\get_split_freq_mode",
+      "verdict": "MATCH",
+      "hamlib": "14075000\nUSB\n2400\n",
+      "swift": "14075000\nUSB\n2400\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>",
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>",
+        "<v>",
+        "<v>"
+      ]
+    },
+    {
+      "command": "+\\get_split_freq_mode",
+      "verdict": "MATCH",
+      "hamlib": "get_split_freq_mode:\nTX Frequency: 14075000\nTX Mode: USB\nTX Passband: 2400\nRPRT 0\n",
+      "swift": "get_split_freq_mode:\nTX Frequency: 14075000\nTX Mode: USB\nTX Passband: 2400\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_split_freq_mode:",
+        "TX Frequency: <v>",
+        "TX Mode: <v>",
+        "TX Passband: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_split_freq_mode:",
+        "TX Frequency: <v>",
+        "TX Mode: <v>",
+        "TX Passband: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "_",
+      "verdict": "MATCH",
+      "hamlib": "Nothing much (dummy)\n",
+      "swift": "Dummy Dummy\n",
+      "hamlib_shape": [
+        "<v>"
+      ],
+      "swift_shape": [
+        "<v>"
+      ]
+    },
+    {
+      "command": "+_",
+      "verdict": "MATCH",
+      "hamlib": "get_info:\nInfo: Nothing much (dummy)\nRPRT 0\n",
+      "swift": "get_info:\nInfo: Dummy Dummy\nRPRT 0\n",
+      "hamlib_shape": [
+        "get_info:",
+        "Info: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "get_info:",
+        "Info: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "1",
+      "verdict": "DIFF",
+      "hamlib": "Caps dump for model: 1\nModel name:\tDummy\nMfg name:\tHamlib\nHamlib version:\tHamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit\nBackend version:\t20240709.0\nBackend copyright:\tLGPL\nBackend status:\tStable\nRig type:\tOther \nPTT type:\tRig capable\nDCD type:\tRig capable\nPort type:\tNone\nWrite delay: 0ms, timeout 0ms, 0 retry\nPost write delay: 0ms\nHas targetable VFO: Y\nTargetable features: FREQ MODE RITXIT PTT SPECTRUM\nHas async data support: N\nAnnounce: 0x0\nMax RIT: -9.990kHz/+9.990kHz\nMax XIT: -9.990kHz/+9.990kHz\nMax IF-SHIFT: -10.0kHz/+10.0kHz\nPreamp: 10dB\nAttenuator: 10dB 20dB 30dB\nAGC levels: 0=OFF 1=SUPERFAST 2=FAST 5=MEDIUM 3=SLOW 6=AUTO 4=USER\nCTCSS: 67.0 69.3 71.9 74.4 77.0 79.7 82.5 85.4 88.5 91.5 94.8 97.4 100.0 103.5 107.2 110.9 114.8 118.8 123.0 127.3 131.8 136.5 141.3 146.2 151.4 156.7 159.8 162.2 165.5 167.9 171.3 173.8 177.3 179.9 183.5 186.2 189.9 192.8 196.6 199.5 203.5 206.5 210.7 218.1 225.7 229.1 233.6 241.8 250.3 254.1 Hz, 50 tones\nDCS: 17 23 25 26 31 32 36 43 47 50 51 53 54 65 71 72 73 74 114 115 116 122 125 131 132 134 143 145 152 155 156 162 165 172 174 205 212 223 225 226 243 244 245 246 251 252 255 261 263 265 266 271 274 306 311 315 325 331 332 343 346 351 356 364 365 371 411 412 413 423 431 432 445 446 452 454 455 462 464 465 466 503 506 516 523 526 532 546 565 606 612 624 627 631 632 654 662 664 703 712 723 731 732 734 743 754, 106 codes\nGet functions: FAGC NB COMP VOX TONE TSQL SBKIN FBKIN ANF NR AIP APF MON MN RF ARO LOCK MUTE VSC REV SQL ABM BC MBC RIT AFC SATMODE SCOPE RESUME TBURST TUNER XIT NB2 CSQL AFLT ANL BC2 DUAL_WATCH DIVERSITY DSQL SCEN SLICE TRANSCEIVE SPECTRUM SPECTRUM_HOLD SEND_MORSE SEND_VOICE_MEM OVF_STATUS SYNC \nSet functions: FAGC NB COMP VOX TONE TSQL SBKIN FBKIN ANF NR AIP APF MON MN RF ARO LOCK MUTE VSC REV SQL ABM BC MBC RIT AFC SATMODE SCOPE RESUME TBURST TUNER XIT NB2 CSQL AFLT ANL BC2 DUAL_WATCH DIVERSITY DSQL SCEN SLICE TRANSCEIVE SPECTRUM SPECTRUM_HOLD SEND_MORSE SEND_VOICE_MEM OVF_STATUS SYNC \nExtra functions:\n\tMGEF\n\t\tType: CHECKBUTTON\n\t\tDefault: \n\t\tLabel: Magic ext func\n\t\tTooltip: Magic ext function, as an example\nGet level: PREAMP(0..0/0) ATT(0..0/0) VOXDELAY(0..0/0) AF(0.000000..0.000000/0.000000) RF(0.000000..1.000000/0.003922) SQL(0.000000..0.000000/0.000000) IF(0..0/0) APF(0.000000..0.000000/0.000000) NR(0.000000..0.000000/0.000000) PBT_IN(0.000000..0.000000/0.000000) PBT_OUT(0.000000..0.000000/0.000000) CWPITCH(0..0/10) RFPOWER(0.050000..1.000000/0.001957) MICGAIN(0.000000..0.000000/0.000000) KEYSPD(0..0/0) NOTCHF(0..0/0) COMP(0.000000..0.000000/0.000000) AGC(0..0/0) BKINDL(0..0/0) BAL(0.000000..0.000000/0.000000) METER(0..0/0) VOXGAIN(0.000000..0.000000/0.000000) ANTIVOX(0.000000..0.000000/0.000000) SLOPE_LOW(0..0/0) SLOPE_HIGH(0..0/0) BKIN_DLYMS(0..0/0) RAWSTR(0..0/0) SWR(0.000000..0.000000/0.000000) ALC(0.000000..0.000000/0.000000) STRENGTH(0..0/0) RFPOWER_METER(0.000000..1.000000/0.003922) COMP_METER(0.000000..0.000000/0.000000) VD_METER(0.000000..0.000000/0.000000) ID_METER(0.000000..0.000000/0.000000) NOTCHF_RAW(0.000000..0.000000/0.000000) MONITOR_GAIN(0.000000..0.000000/0.000000) NB(0.000000..0.000000/0.000000) RFPOWER_METER_WATTS(0.000000..100.000000/0.003922) SPECTRUM_MODE(0..0/0) SPECTRUM_SPAN(0..0/0) SPECTRUM_EDGE_LOW(0..0/0) SPECTRUM_EDGE_HIGH(0..0/0) SPECTRUM_SPEED(0..2/1) SPECTRUM_REF(-30.000000..10.000000/0.500000) SPECTRUM_AVG(0..3/1) SPECTRUM_ATT(0..0/0) TEMP_METER(0.000000..0.000000/0.000000) BAND_SELECT(0..0/0) USB_AF(0.000000..0.000000/0.000000) USB_AF_INPUT(0.000000..0.000000/0.000000) AGC_TIME(0.000000..0.000000/0.000000) \nSet level: PREAMP(0..0/0) ATT(0..0/0) VOXDELAY(0..0/0) AF(0.000000..0.000000/0.000000) RF(0.000000..1.000000/0.003922) SQL(0.000000..0.000000/0.000000) IF(0..0/0) APF(0.000000..0.000000/0.000000) NR(0.000000..0.000000/0.000000) PBT_IN(0.000000..0.000000/0.000000) PBT_OUT(0.000000..0.000000/0.000000) CWPITCH(0..0/10) RFPOWER(0.050000..1.000000/0.001957) MICGAIN(0.000000..0.000000/0.000000) KEYSPD(0..0/0) NOTCHF(0..0/0) COMP(0.000000..0.000000/0.000000) AGC(0..0/0) BKINDL(0..0/0) BAL(0.000000..0.000000/0.000000) METER(0..0/0) VOXGAIN(0.000000..0.000000/0.000000) ANTIVOX(0.000000..0.000000/0.000000) SLOPE_LOW(0..0/0) SLOPE_HIGH(0..0/0) BKIN_DLYMS(0..0/0) NOTCHF_RAW(0.000000..0.000000/0.000000) MONITOR_GAIN(0.000000..0.000000/0.000000) NB(0.000000..0.000000/0.000000) SPECTRUM_MODE(0..0/0) SPECTRUM_SPAN(0..0/0) SPECTRUM_EDGE_LOW(0..0/0) SPECTRUM_EDGE_HIGH(0..0/0) SPECTRUM_SPEED(0..2/1) SPECTRUM_REF(-30.000000..10.000000/0.500000) SPECTRUM_AVG(0..3/1) SPECTRUM_ATT(0..0/0) BAND_SELECT(0..0/0) USB_AF(0.000000..0.000000/0.000000) USB_AF_INPUT(0.000000..0.000000/0.000000) AGC_TIME(0.000000..0.000000/0.000000) \nExtra levels:\n\tMGL\n\t\tType: NUMERIC\n\t\tDefault: \n\t\tLabel: Magic level\n\t\tTooltip: Magic level, as an example\n\t\tRange: 0.000000..1.000000/0.001000\n\tMGF\n\t\tType: CHECKBUTTON\n\t\tDefault: \n\t\tLabel: Magic func\n\t\tTooltip: Magic function, as an example\n\tMGO\n\t\tType: BUTTON\n\t\tDefault: \n\t\tLabel: Magic Op\n\t\tTooltip: Magic Op, as an example\n\tMGC\n\t\tType: COMBO\n\t\tDefault: VALUE1\n\t\tLabel: Magic combo\n\t\tTooltip: Magic combo, as an example\n\t\tValues: 0=\"VALUE1\" 1=\"VALUE2\" 2=\"NONE\"\nGet parameters: ANN(0..0/0) APO(0..0/0) BACKLIGHT(0..1/0.004) BEEP(0..1/0) TIME(0..0/0) BAT(0..0/0) KEYLIGHT(0..0/0) SCREENSAVER(0..3/1) AFIF(0..0/0) BANDSELECT(BANDUNUSED,BAND70CM,BAND33CM,BAND23CM) KEYERTYPE(STRAIGHT,BUG,PADDLE) AFIF_LAN(0..0/0) AFIF_WLAN(0..0/0) AFIF_ACC(0..0/0) \nSet parameters: ANN(0..0/0) APO(0..0/0) BACKLIGHT(0..1/0.004) BEEP(0..1/0) TIME(0..0/0) KEYLIGHT(0..0/0) SCREENSAVER(0..3/1) AFIF(0..0/0) BANDSELECT(BANDUNUSED,BAND70CM,BAND33CM,BAND23CM) KEYERTYPE(STRAIGHT,BUG,PADDLE) AFIF_LAN(0..0/0) AFIF_WLAN(0..0/0) AFIF_ACC(0..0/0) \nExtra parameters:\n\tMGP\n\t\tType: NUMERIC\n\t\tDefault: \n\t\tLabel: Magic parm\n\t\tTooltip: Magic parameter, as an example\n\t\tRange: 0.000000..1.000000/0.001000\nMode list: AM CW USB LSB RTTY FM WFM CWR RTTYR\nVFO list: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \nVFO Ops: CPY XCHG FROM_VFO TO_VFO MCL UP DOWN BAND_UP BAND_DOWN LEFT RIGHT TUNE TOGGLE \nScan Ops: MEM SLCT PRIO PROG DELTA VFO PLT STOP \nNumber of banks:\t0\nMemory name desc size:\t0\nMemories:\n\t0..18:   \tMEM\n\t  Mem caps: BANK ANT FREQ MODE WIDTH SPLIT TXFREQ TXMODE TXWIDTH SPLIT RPTRSHIFT RPTROFS TS RIT XIT FUNC LEVEL TONE CTCSS DCSCODE DCSSQL SCANGRP FLAG NAME EXTLVL \n\t19..19:   \tCALL\n\t  Mem caps: \n\t20..21:   \tEDGE\n\t  Mem caps: \nTX ranges #1 for Dummy#1:\n\t150000 Hz - 1500000000 Hz\n\t\tVFO list: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \n\t\tMode list: AM CW USB LSB RTTY FM WFM CWR RTTYR\n\t\tAntenna list: ANT1 ANT2 ANT3 ANT4 ANT5 \n\t\tLow power: 5 W, High power: 100 W\nRX ranges #1 for Dummy#1:\n\t150000 Hz - 1500000000 Hz\n\t\tVFO list: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \n\t\tMode list: AM CW USB LSB RTTY FM WFM CWR RTTYR\n\t\tAntenna list: ANT1 ANT2 ANT3 ANT4 ANT5 \nTX ranges #2 for Dummy#2:\nRX ranges #2 for Dummy#2:\n\t150000 Hz - 1500000000 Hz\n\t\tVFO list: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \n\t\tMode list: AM CW USB LSB RTTY FM WFM CWR RTTYR\n\t\tAntenna list: ANT1 ANT2 ANT3 ANT4 \nTX ranges #3 for TBD:\nRX ranges #3 for TBD:\nTX ranges #4 for TBD:\nRX ranges #4 for TBD:\nTX ranges #5 for TBD:\nRX ranges #5 for TBD:\nTX ranges #1 status for Dummy#1:\tOK (0)\nRX ranges #1 status for Dummy#1:\tOK (0)\nTX ranges #2 status for Dummy#2:\tOK (0)\nRX ranges #2 status for Dummy#2:\tOK (0)\nTX ranges #3 status for TBD:\tOK (0)\nRX ranges #3 status for TBD:\tOK (0)\nTX ranges #4 status for TBD:\tOK (0)\nRX ranges #4 status for TBD:\tOK (0)\nTX ranges #5 status for TBD:\tOK (0)\nRX ranges #5 status for TBD:\tOK (0)\nTuning steps:\n\t1.0 Hz:   \tAM CW USB LSB RTTY FM WFM CWR RTTYR\n\tANY:   \tAM CW USB LSB RTTY FM WFM CWR RTTYR\nTuning steps status:\tOK (0)\nFilters:\n\t2.4000 kHz:   \t USB LSB\n\t1.8000 kHz:   \t USB LSB\n\t3.0000 kHz:   \t USB LSB\n\tANY:   \t USB LSB\n\t500.0 Hz:   \t CW\n\t2.4000 kHz:   \t CW\n\t50.0 Hz:   \t CW\n\tANY:   \t CW\n\t300.0 Hz:   \t RTTY\n\t2.4000 kHz:   \t RTTY\n\t50.0 Hz:   \t RTTY\n\tANY:   \t RTTY\n\t8.0000 kHz:   \tAM\n\t2.4000 kHz:   \tAM\n\t10.0000 kHz:   \tAM\n\t15.0000 kHz:   \t FM\n\t8.0000 kHz:   \t FM\n\t230.0000 kHz:   \t WFM\nBandwidths:\n\tAM\tNormal: 8.0000 kHz,\tNarrow: 2.4000 kHz,\tWide: 10.0000 kHz\n\tCW\tNormal: 500.0 Hz,\tNarrow: 50.0 Hz,\tWide: 2.4000 kHz\n\tUSB\tNormal: 2.4000 kHz,\tNarrow: 1.8000 kHz,\tWide: 3.0000 kHz\n\tLSB\tNormal: 2.4000 kHz,\tNarrow: 1.8000 kHz,\tWide: 3.0000 kHz\n\tRTTY\tNormal: 300.0 Hz,\tNarrow: 50.0 Hz,\tWide: 2.4000 kHz\n\tFM\tNormal: 15.0000 kHz,\tNarrow: 8.0000 kHz,\tWide: 0.0 Hz\n\tWFM\tNormal: 230.0000 kHz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n\tCWR\tNormal: 500.0 Hz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n\tRTTYR\tNormal: 300.0 Hz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\nSpectrum scopes: 0=\"Main\" 1=\"Sub\"\nSpectrum modes: 1=CENTER 2=FIXED 3=CENTER_SCROLL 4=FIXED_SCROLL \nSpectrum spans: 5000 10000 20000 50000 100000 200000 500000 1000000 2000000 5000000 \nSpectrum averaging modes: 0=\"OFF\" 1=\"2\" 2=\"3\" 3=\"4\" \nSpectrum attenuator: 10dB 20dB 30dB\nHas data streaming support: Y\nData streaming capabilities:\n\ttype=AUDIO_RX formats=PCM_F32,OPUS rates=8000,16000,24000,48000,96000 channels=1,2 max_streams=4 flags=NONE tx_horizon_ms=0\n\ttype=AUDIO_TX formats=PCM_F32,OPUS rates=8000,16000,24000,48000,96000 channels=1,2 max_streams=4 flags=TIMED_TX_COARSE,TIMED_TX_SAMPLE,BURST_PTT tx_horizon_ms=30000\n\ttype=IQ_RX formats=IQ_CF32 rates=24000,48000,96000,192000 channels=1,2,3,4 max_streams=4 flags=NONE tx_horizon_ms=0\n\ttype=IQ_TX formats=IQ_CF32 rates=24000,48000,96000,192000 channels=1,2,3,4 max_streams=4 flags=TIMED_TX_COARSE,TIMED_TX_SAMPLE,BURST_PTT tx_horizon_ms=30000\nHas priv data:\tN\nHas Init:\tY\nHas Cleanup:\tY\nHas Open:\tY\nHas Close:\tY\nCan set Conf:\tY\nCan get Conf:\tY\nCan set Frequency:\tY\nCan get Frequency:\tY\nCan set Mode:\tY\nCan get Mode:\tY\nCan set VFO:\tY\nCan get VFO:\tY\nCan set PTT:\tY\nCan get PTT:\tY\nCan get DCD:\tY\nCan set Repeater Duplex:\tY\nCan get Repeater Duplex:\tY\nCan set Repeater Offset:\tY\nCan get Repeater Offset:\tY\nCan set Split Freq:\tY\nCan get Split Freq:\tY\nCan set Split Mode:\tY\nCan get Split Mode:\tY\nCan set Split VFO:\tY\nCan get Split VFO:\tY\nCan set Tuning Step:\tY\nCan get Tuning Step:\tY\nCan set RIT:\tY\nCan get RIT:\tY\nCan set XIT:\tY\nCan get XIT:\tY\nCan set CTCSS:\tY\nCan get CTCSS:\tY\nCan set DCS:\tY\nCan get DCS:\tY\nCan set CTCSS Squelch:\tY\nCan get CTCSS Squelch:\tY\nCan set DCS Squelch:\tY\nCan get DCS Squelch:\tY\nCan set Power Stat:\tY\nCan get Power Stat:\tY\nCan Reset:\tN\nCan get Ant:\tY\nCan set Ant:\tY\nCan set Transceive:\tY\nCan get Transceive:\tY\nCan set Func:\tY\nCan get Func:\tY\nCan set Level:\tY\nCan get Level:\tY\nCan set Param:\tY\nCan get Param:\tY\nCan send DTMF:\tY\nCan recv DTMF:\tY\nCan send Morse:\tY\nCan stop Morse:\tY\nCan wait Morse:\tN\nCan send Voice:\tY\nCan decode Events:\tN\nCan set Bank:\tY\nCan set Mem:\tY\nCan get Mem:\tY\nCan set Channel:\tY\nCan get Channel:\tY\nCan ctl Mem/VFO:\tY\nCan Scan:\tY\nCan get Info:\tY\nCan get power2mW:\tY\nCan get mW2power:\tY\n\nOverall backend warnings: 0   \nRPRT 0\n",
+      "swift": "Caps dump for model: Dummy Dummy\nModel name: Dummy Dummy\nMfg name: SwiftRigControl\nBackend: SwiftRigControl\nRig type: Transceiver\nPTT type: RIG\nDCD type: NONE\nCan get DCD: N\nCan get Tuning Step: N\nCan set Tuning Step: N\nCan get Repeater Shift: N\nCan set Repeater Shift: N\nCan get Repeater Offset: N\nCan set Repeater Offset: N\nCan get CTCSS Tone: N\nCan set CTCSS Tone: N\nCan get CTCSS Squelch: N\nCan set CTCSS Squelch: N\nCan get DCS Code: N\nCan set DCS Code: N\nCan get DCS Squelch: N\nCan set DCS Squelch: N\nHas priv data: 1\nFreq range:\nModes:\n  D-STAR\n  RTTYR\n  PKTUSB\n  CW\n  PKTAM\n  PKTLSB\n  PKTFM\n  RTTY\n  FMN\n  FM\n  AMN\n  LSB\n  C4FM\n  WFM\n  USB\n  AM\n  CWR\n  PKTFMN\nVFO ops: TOGGLE COPY\nSplit: Yes\nMax power: 100 W\nHas set level: AF RF SQL PREAMP ATT RFPOWER AGC NB NR IF\nHas get level: AF RF SQL PREAMP ATT RFPOWER AGC NB NR IF\nHas set powerstat: Yes\nRPRT 0\n",
+      "hamlib_shape": [
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "+1",
+      "verdict": "DIFF",
+      "hamlib": "dump_caps:\nCaps dump for model: 1\nModel name:\tDummy\nMfg name:\tHamlib\nHamlib version:\tHamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit\nBackend version:\t20240709.0\nBackend copyright:\tLGPL\nBackend status:\tStable\nRig type:\tOther \nPTT type:\tRig capable\nDCD type:\tRig capable\nPort type:\tNone\nWrite delay: 0ms, timeout 0ms, 0 retry\nPost write delay: 0ms\nHas targetable VFO: Y\nTargetable features: FREQ MODE RITXIT PTT SPECTRUM\nHas async data support: N\nAnnounce: 0x0\nMax RIT: -9.990kHz/+9.990kHz\nMax XIT: -9.990kHz/+9.990kHz\nMax IF-SHIFT: -10.0kHz/+10.0kHz\nPreamp: 10dB\nAttenuator: 10dB 20dB 30dB\nAGC levels: 0=OFF 1=SUPERFAST 2=FAST 5=MEDIUM 3=SLOW 6=AUTO 4=USER\nCTCSS: 67.0 69.3 71.9 74.4 77.0 79.7 82.5 85.4 88.5 91.5 94.8 97.4 100.0 103.5 107.2 110.9 114.8 118.8 123.0 127.3 131.8 136.5 141.3 146.2 151.4 156.7 159.8 162.2 165.5 167.9 171.3 173.8 177.3 179.9 183.5 186.2 189.9 192.8 196.6 199.5 203.5 206.5 210.7 218.1 225.7 229.1 233.6 241.8 250.3 254.1 Hz, 50 tones\nDCS: 17 23 25 26 31 32 36 43 47 50 51 53 54 65 71 72 73 74 114 115 116 122 125 131 132 134 143 145 152 155 156 162 165 172 174 205 212 223 225 226 243 244 245 246 251 252 255 261 263 265 266 271 274 306 311 315 325 331 332 343 346 351 356 364 365 371 411 412 413 423 431 432 445 446 452 454 455 462 464 465 466 503 506 516 523 526 532 546 565 606 612 624 627 631 632 654 662 664 703 712 723 731 732 734 743 754, 106 codes\nGet functions: FAGC NB COMP VOX TONE TSQL SBKIN FBKIN ANF NR AIP APF MON MN RF ARO LOCK MUTE VSC REV SQL ABM BC MBC RIT AFC SATMODE SCOPE RESUME TBURST TUNER XIT NB2 CSQL AFLT ANL BC2 DUAL_WATCH DIVERSITY DSQL SCEN SLICE TRANSCEIVE SPECTRUM SPECTRUM_HOLD SEND_MORSE SEND_VOICE_MEM OVF_STATUS SYNC \nSet functions: FAGC NB COMP VOX TONE TSQL SBKIN FBKIN ANF NR AIP APF MON MN RF ARO LOCK MUTE VSC REV SQL ABM BC MBC RIT AFC SATMODE SCOPE RESUME TBURST TUNER XIT NB2 CSQL AFLT ANL BC2 DUAL_WATCH DIVERSITY DSQL SCEN SLICE TRANSCEIVE SPECTRUM SPECTRUM_HOLD SEND_MORSE SEND_VOICE_MEM OVF_STATUS SYNC \nExtra functions:\n\tMGEF\n\t\tType: CHECKBUTTON\n\t\tDefault: \n\t\tLabel: Magic ext func\n\t\tTooltip: Magic ext function, as an example\nGet level: PREAMP(0..0/0) ATT(0..0/0) VOXDELAY(0..0/0) AF(0.000000..0.000000/0.000000) RF(0.000000..1.000000/0.003922) SQL(0.000000..0.000000/0.000000) IF(0..0/0) APF(0.000000..0.000000/0.000000) NR(0.000000..0.000000/0.000000) PBT_IN(0.000000..0.000000/0.000000) PBT_OUT(0.000000..0.000000/0.000000) CWPITCH(0..0/10) RFPOWER(0.050000..1.000000/0.001957) MICGAIN(0.000000..0.000000/0.000000) KEYSPD(0..0/0) NOTCHF(0..0/0) COMP(0.000000..0.000000/0.000000) AGC(0..0/0) BKINDL(0..0/0) BAL(0.000000..0.000000/0.000000) METER(0..0/0) VOXGAIN(0.000000..0.000000/0.000000) ANTIVOX(0.000000..0.000000/0.000000) SLOPE_LOW(0..0/0) SLOPE_HIGH(0..0/0) BKIN_DLYMS(0..0/0) RAWSTR(0..0/0) SWR(0.000000..0.000000/0.000000) ALC(0.000000..0.000000/0.000000) STRENGTH(0..0/0) RFPOWER_METER(0.000000..1.000000/0.003922) COMP_METER(0.000000..0.000000/0.000000) VD_METER(0.000000..0.000000/0.000000) ID_METER(0.000000..0.000000/0.000000) NOTCHF_RAW(0.000000..0.000000/0.000000) MONITOR_GAIN(0.000000..0.000000/0.000000) NB(0.000000..0.000000/0.000000) RFPOWER_METER_WATTS(0.000000..100.000000/0.003922) SPECTRUM_MODE(0..0/0) SPECTRUM_SPAN(0..0/0) SPECTRUM_EDGE_LOW(0..0/0) SPECTRUM_EDGE_HIGH(0..0/0) SPECTRUM_SPEED(0..2/1) SPECTRUM_REF(-30.000000..10.000000/0.500000) SPECTRUM_AVG(0..3/1) SPECTRUM_ATT(0..0/0) TEMP_METER(0.000000..0.000000/0.000000) BAND_SELECT(0..0/0) USB_AF(0.000000..0.000000/0.000000) USB_AF_INPUT(0.000000..0.000000/0.000000) AGC_TIME(0.000000..0.000000/0.000000) \nSet level: PREAMP(0..0/0) ATT(0..0/0) VOXDELAY(0..0/0) AF(0.000000..0.000000/0.000000) RF(0.000000..1.000000/0.003922) SQL(0.000000..0.000000/0.000000) IF(0..0/0) APF(0.000000..0.000000/0.000000) NR(0.000000..0.000000/0.000000) PBT_IN(0.000000..0.000000/0.000000) PBT_OUT(0.000000..0.000000/0.000000) CWPITCH(0..0/10) RFPOWER(0.050000..1.000000/0.001957) MICGAIN(0.000000..0.000000/0.000000) KEYSPD(0..0/0) NOTCHF(0..0/0) COMP(0.000000..0.000000/0.000000) AGC(0..0/0) BKINDL(0..0/0) BAL(0.000000..0.000000/0.000000) METER(0..0/0) VOXGAIN(0.000000..0.000000/0.000000) ANTIVOX(0.000000..0.000000/0.000000) SLOPE_LOW(0..0/0) SLOPE_HIGH(0..0/0) BKIN_DLYMS(0..0/0) NOTCHF_RAW(0.000000..0.000000/0.000000) MONITOR_GAIN(0.000000..0.000000/0.000000) NB(0.000000..0.000000/0.000000) SPECTRUM_MODE(0..0/0) SPECTRUM_SPAN(0..0/0) SPECTRUM_EDGE_LOW(0..0/0) SPECTRUM_EDGE_HIGH(0..0/0) SPECTRUM_SPEED(0..2/1) SPECTRUM_REF(-30.000000..10.000000/0.500000) SPECTRUM_AVG(0..3/1) SPECTRUM_ATT(0..0/0) BAND_SELECT(0..0/0) USB_AF(0.000000..0.000000/0.000000) USB_AF_INPUT(0.000000..0.000000/0.000000) AGC_TIME(0.000000..0.000000/0.000000) \nExtra levels:\n\tMGL\n\t\tType: NUMERIC\n\t\tDefault: \n\t\tLabel: Magic level\n\t\tTooltip: Magic level, as an example\n\t\tRange: 0.000000..1.000000/0.001000\n\tMGF\n\t\tType: CHECKBUTTON\n\t\tDefault: \n\t\tLabel: Magic func\n\t\tTooltip: Magic function, as an example\n\tMGO\n\t\tType: BUTTON\n\t\tDefault: \n\t\tLabel: Magic Op\n\t\tTooltip: Magic Op, as an example\n\tMGC\n\t\tType: COMBO\n\t\tDefault: VALUE1\n\t\tLabel: Magic combo\n\t\tTooltip: Magic combo, as an example\n\t\tValues: 0=\"VALUE1\" 1=\"VALUE2\" 2=\"NONE\"\nGet parameters: ANN(0..0/0) APO(0..0/0) BACKLIGHT(0..1/0.004) BEEP(0..1/0) TIME(0..0/0) BAT(0..0/0) KEYLIGHT(0..0/0) SCREENSAVER(0..3/1) AFIF(0..0/0) BANDSELECT(BANDUNUSED,BAND70CM,BAND33CM,BAND23CM) KEYERTYPE(STRAIGHT,BUG,PADDLE) AFIF_LAN(0..0/0) AFIF_WLAN(0..0/0) AFIF_ACC(0..0/0) \nSet parameters: ANN(0..0/0) APO(0..0/0) BACKLIGHT(0..1/0.004) BEEP(0..1/0) TIME(0..0/0) KEYLIGHT(0..0/0) SCREENSAVER(0..3/1) AFIF(0..0/0) BANDSELECT(BANDUNUSED,BAND70CM,BAND33CM,BAND23CM) KEYERTYPE(STRAIGHT,BUG,PADDLE) AFIF_LAN(0..0/0) AFIF_WLAN(0..0/0) AFIF_ACC(0..0/0) \nExtra parameters:\n\tMGP\n\t\tType: NUMERIC\n\t\tDefault: \n\t\tLabel: Magic parm\n\t\tTooltip: Magic parameter, as an example\n\t\tRange: 0.000000..1.000000/0.001000\nMode list: AM CW USB LSB RTTY FM WFM CWR RTTYR\nVFO list: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \nVFO Ops: CPY XCHG FROM_VFO TO_VFO MCL UP DOWN BAND_UP BAND_DOWN LEFT RIGHT TUNE TOGGLE \nScan Ops: MEM SLCT PRIO PROG DELTA VFO PLT STOP \nNumber of banks:\t0\nMemory name desc size:\t0\nMemories:\n\t0..18:   \tMEM\n\t  Mem caps: BANK ANT FREQ MODE WIDTH SPLIT TXFREQ TXMODE TXWIDTH SPLIT RPTRSHIFT RPTROFS TS RIT XIT FUNC LEVEL TONE CTCSS DCSCODE DCSSQL SCANGRP FLAG NAME EXTLVL \n\t19..19:   \tCALL\n\t  Mem caps: \n\t20..21:   \tEDGE\n\t  Mem caps: \nTX ranges #1 for Dummy#1:\n\t150000 Hz - 1500000000 Hz\n\t\tVFO list: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \n\t\tMode list: AM CW USB LSB RTTY FM WFM CWR RTTYR\n\t\tAntenna list: ANT1 ANT2 ANT3 ANT4 ANT5 \n\t\tLow power: 5 W, High power: 100 W\nRX ranges #1 for Dummy#1:\n\t150000 Hz - 1500000000 Hz\n\t\tVFO list: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \n\t\tMode list: AM CW USB LSB RTTY FM WFM CWR RTTYR\n\t\tAntenna list: ANT1 ANT2 ANT3 ANT4 ANT5 \nTX ranges #2 for Dummy#2:\nRX ranges #2 for Dummy#2:\n\t150000 Hz - 1500000000 Hz\n\t\tVFO list: VFOA VFOB VFOC SubA SubB MainA MainB Sub Main MEM \n\t\tMode list: AM CW USB LSB RTTY FM WFM CWR RTTYR\n\t\tAntenna list: ANT1 ANT2 ANT3 ANT4 \nTX ranges #3 for TBD:\nRX ranges #3 for TBD:\nTX ranges #4 for TBD:\nRX ranges #4 for TBD:\nTX ranges #5 for TBD:\nRX ranges #5 for TBD:\nTX ranges #1 status for Dummy#1:\tOK (0)\nRX ranges #1 status for Dummy#1:\tOK (0)\nTX ranges #2 status for Dummy#2:\tOK (0)\nRX ranges #2 status for Dummy#2:\tOK (0)\nTX ranges #3 status for TBD:\tOK (0)\nRX ranges #3 status for TBD:\tOK (0)\nTX ranges #4 status for TBD:\tOK (0)\nRX ranges #4 status for TBD:\tOK (0)\nTX ranges #5 status for TBD:\tOK (0)\nRX ranges #5 status for TBD:\tOK (0)\nTuning steps:\n\t1.0 Hz:   \tAM CW USB LSB RTTY FM WFM CWR RTTYR\n\tANY:   \tAM CW USB LSB RTTY FM WFM CWR RTTYR\nTuning steps status:\tOK (0)\nFilters:\n\t2.4000 kHz:   \t USB LSB\n\t1.8000 kHz:   \t USB LSB\n\t3.0000 kHz:   \t USB LSB\n\tANY:   \t USB LSB\n\t500.0 Hz:   \t CW\n\t2.4000 kHz:   \t CW\n\t50.0 Hz:   \t CW\n\tANY:   \t CW\n\t300.0 Hz:   \t RTTY\n\t2.4000 kHz:   \t RTTY\n\t50.0 Hz:   \t RTTY\n\tANY:   \t RTTY\n\t8.0000 kHz:   \tAM\n\t2.4000 kHz:   \tAM\n\t10.0000 kHz:   \tAM\n\t15.0000 kHz:   \t FM\n\t8.0000 kHz:   \t FM\n\t230.0000 kHz:   \t WFM\nBandwidths:\n\tAM\tNormal: 8.0000 kHz,\tNarrow: 2.4000 kHz,\tWide: 10.0000 kHz\n\tCW\tNormal: 500.0 Hz,\tNarrow: 50.0 Hz,\tWide: 2.4000 kHz\n\tUSB\tNormal: 2.4000 kHz,\tNarrow: 1.8000 kHz,\tWide: 3.0000 kHz\n\tLSB\tNormal: 2.4000 kHz,\tNarrow: 1.8000 kHz,\tWide: 3.0000 kHz\n\tRTTY\tNormal: 300.0 Hz,\tNarrow: 50.0 Hz,\tWide: 2.4000 kHz\n\tFM\tNormal: 15.0000 kHz,\tNarrow: 8.0000 kHz,\tWide: 0.0 Hz\n\tWFM\tNormal: 230.0000 kHz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n\tCWR\tNormal: 500.0 Hz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n\tRTTYR\tNormal: 300.0 Hz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\nSpectrum scopes: 0=\"Main\" 1=\"Sub\"\nSpectrum modes: 1=CENTER 2=FIXED 3=CENTER_SCROLL 4=FIXED_SCROLL \nSpectrum spans: 5000 10000 20000 50000 100000 200000 500000 1000000 2000000 5000000 \nSpectrum averaging modes: 0=\"OFF\" 1=\"2\" 2=\"3\" 3=\"4\" \nSpectrum attenuator: 10dB 20dB 30dB\nHas data streaming support: Y\nData streaming capabilities:\n\ttype=AUDIO_RX formats=PCM_F32,OPUS rates=8000,16000,24000,48000,96000 channels=1,2 max_streams=4 flags=NONE tx_horizon_ms=0\n\ttype=AUDIO_TX formats=PCM_F32,OPUS rates=8000,16000,24000,48000,96000 channels=1,2 max_streams=4 flags=TIMED_TX_COARSE,TIMED_TX_SAMPLE,BURST_PTT tx_horizon_ms=30000\n\ttype=IQ_RX formats=IQ_CF32 rates=24000,48000,96000,192000 channels=1,2,3,4 max_streams=4 flags=NONE tx_horizon_ms=0\n\ttype=IQ_TX formats=IQ_CF32 rates=24000,48000,96000,192000 channels=1,2,3,4 max_streams=4 flags=TIMED_TX_COARSE,TIMED_TX_SAMPLE,BURST_PTT tx_horizon_ms=30000\nHas priv data:\tN\nHas Init:\tY\nHas Cleanup:\tY\nHas Open:\tY\nHas Close:\tY\nCan set Conf:\tY\nCan get Conf:\tY\nCan set Frequency:\tY\nCan get Frequency:\tY\nCan set Mode:\tY\nCan get Mode:\tY\nCan set VFO:\tY\nCan get VFO:\tY\nCan set PTT:\tY\nCan get PTT:\tY\nCan get DCD:\tY\nCan set Repeater Duplex:\tY\nCan get Repeater Duplex:\tY\nCan set Repeater Offset:\tY\nCan get Repeater Offset:\tY\nCan set Split Freq:\tY\nCan get Split Freq:\tY\nCan set Split Mode:\tY\nCan get Split Mode:\tY\nCan set Split VFO:\tY\nCan get Split VFO:\tY\nCan set Tuning Step:\tY\nCan get Tuning Step:\tY\nCan set RIT:\tY\nCan get RIT:\tY\nCan set XIT:\tY\nCan get XIT:\tY\nCan set CTCSS:\tY\nCan get CTCSS:\tY\nCan set DCS:\tY\nCan get DCS:\tY\nCan set CTCSS Squelch:\tY\nCan get CTCSS Squelch:\tY\nCan set DCS Squelch:\tY\nCan get DCS Squelch:\tY\nCan set Power Stat:\tY\nCan get Power Stat:\tY\nCan Reset:\tN\nCan get Ant:\tY\nCan set Ant:\tY\nCan set Transceive:\tY\nCan get Transceive:\tY\nCan set Func:\tY\nCan get Func:\tY\nCan set Level:\tY\nCan get Level:\tY\nCan set Param:\tY\nCan get Param:\tY\nCan send DTMF:\tY\nCan recv DTMF:\tY\nCan send Morse:\tY\nCan stop Morse:\tY\nCan wait Morse:\tN\nCan send Voice:\tY\nCan decode Events:\tN\nCan set Bank:\tY\nCan set Mem:\tY\nCan get Mem:\tY\nCan set Channel:\tY\nCan get Channel:\tY\nCan ctl Mem/VFO:\tY\nCan Scan:\tY\nCan get Info:\tY\nCan get power2mW:\tY\nCan get mW2power:\tY\n\nOverall backend warnings: 0   \nRPRT 0\n",
+      "swift": "dump_caps:\nCaps dump for model: Dummy Dummy\nModel name: Dummy Dummy\nMfg name: SwiftRigControl\nBackend: SwiftRigControl\nRig type: Transceiver\nPTT type: RIG\nDCD type: NONE\nCan get DCD: N\nCan get Tuning Step: N\nCan set Tuning Step: N\nCan get Repeater Shift: N\nCan set Repeater Shift: N\nCan get Repeater Offset: N\nCan set Repeater Offset: N\nCan get CTCSS Tone: N\nCan set CTCSS Tone: N\nCan get CTCSS Squelch: N\nCan set CTCSS Squelch: N\nCan get DCS Code: N\nCan set DCS Code: N\nCan get DCS Squelch: N\nCan set DCS Squelch: N\nHas priv data: 1\nFreq range:\nModes:\n  D-STAR\n  RTTYR\n  PKTUSB\n  CW\n  PKTAM\n  PKTLSB\n  PKTFM\n  RTTY\n  FMN\n  FM\n  AMN\n  LSB\n  C4FM\n  WFM\n  USB\n  AM\n  CWR\n  PKTFMN\nVFO ops: TOGGLE COPY\nSplit: Yes\nMax power: 100 W\nHas set level: AF RF SQL PREAMP ATT RFPOWER AGC NB NR IF\nHas get level: AF RF SQL PREAMP ATT RFPOWER AGC NB NR IF\nHas set powerstat: Yes\nRPRT 0\n",
+      "hamlib_shape": [
+        "dump_caps:",
+        "Caps dump for model: <v>",
+        "Model name: <v>",
+        "Mfg name: <v>",
+        "Hamlib version: <v>",
+        "Backend version: <v>",
+        "Backend copyright: <v>",
+        "Backend status: <v>",
+        "Rig type: <v>",
+        "PTT type: <v>",
+        "DCD type: <v>",
+        "Port type: <v>",
+        "Write delay: <v>",
+        "Post write delay: <v>",
+        "Has targetable VFO: <v>",
+        "Targetable features: <v>",
+        "Has async data support: <v>",
+        "Announce: <v>",
+        "Max RIT: <v>",
+        "Max XIT: <v>",
+        "Max IF-SHIFT: <v>",
+        "Preamp: <v>",
+        "Attenuator: <v>",
+        "AGC levels: <v>",
+        "CTCSS: <v>",
+        "DCS: <v>",
+        "Get functions: <v>",
+        "Set functions: <v>",
+        "Extra functions:",
+        "<v>",
+        "\t\tType: <v>",
+        "\t\tDefault:",
+        "\t\tLabel: <v>",
+        "\t\tTooltip: <v>",
+        "Get level: <v>",
+        "Set level: <v>",
+        "Extra levels:",
+        "<v>",
+        "\t\tType: <v>",
+        "\t\tDefault:",
+        "\t\tLabel: <v>",
+        "\t\tTooltip: <v>",
+        "\t\tRange: <v>",
+        "<v>",
+        "\t\tType: <v>",
+        "\t\tDefault:",
+        "\t\tLabel: <v>",
+        "\t\tTooltip: <v>",
+        "<v>",
+        "\t\tType: <v>",
+        "\t\tDefault:",
+        "\t\tLabel: <v>",
+        "\t\tTooltip: <v>",
+        "<v>",
+        "\t\tType: <v>",
+        "\t\tDefault: <v>",
+        "\t\tLabel: <v>",
+        "\t\tTooltip: <v>",
+        "\t\tValues: <v>",
+        "Get parameters: <v>",
+        "Set parameters: <v>",
+        "Extra parameters:",
+        "<v>",
+        "\t\tType: <v>",
+        "\t\tDefault:",
+        "\t\tLabel: <v>",
+        "\t\tTooltip: <v>",
+        "\t\tRange: <v>",
+        "Mode list: <v>",
+        "VFO list: <v>",
+        "VFO Ops: <v>",
+        "Scan Ops: <v>",
+        "Number of banks: <v>",
+        "Memory name desc size: <v>",
+        "Memories:",
+        "\t0..18: <v>",
+        "\t  Mem caps: <v>",
+        "\t19..19: <v>",
+        "\t  Mem caps:",
+        "\t20..21: <v>",
+        "\t  Mem caps:",
+        "TX ranges #1 for Dummy#1:",
+        "<v>",
+        "\t\tVFO list: <v>",
+        "\t\tMode list: <v>",
+        "\t\tAntenna list: <v>",
+        "\t\tLow power: <v>",
+        "RX ranges #1 for Dummy#1:",
+        "<v>",
+        "\t\tVFO list: <v>",
+        "\t\tMode list: <v>",
+        "\t\tAntenna list: <v>",
+        "TX ranges #2 for Dummy#2:",
+        "RX ranges #2 for Dummy#2:",
+        "<v>",
+        "\t\tVFO list: <v>",
+        "\t\tMode list: <v>",
+        "\t\tAntenna list: <v>",
+        "TX ranges #3 for TBD:",
+        "RX ranges #3 for TBD:",
+        "TX ranges #4 for TBD:",
+        "RX ranges #4 for TBD:",
+        "TX ranges #5 for TBD:",
+        "RX ranges #5 for TBD:",
+        "TX ranges #1 status for Dummy#1: <v>",
+        "RX ranges #1 status for Dummy#1: <v>",
+        "TX ranges #2 status for Dummy#2: <v>",
+        "RX ranges #2 status for Dummy#2: <v>",
+        "TX ranges #3 status for TBD: <v>",
+        "RX ranges #3 status for TBD: <v>",
+        "TX ranges #4 status for TBD: <v>",
+        "RX ranges #4 status for TBD: <v>",
+        "TX ranges #5 status for TBD: <v>",
+        "RX ranges #5 status for TBD: <v>",
+        "Tuning steps:",
+        "\t1.0 Hz: <v>",
+        "\tANY: <v>",
+        "Tuning steps status: <v>",
+        "Filters:",
+        "\t2.4000 kHz: <v>",
+        "\t1.8000 kHz: <v>",
+        "\t3.0000 kHz: <v>",
+        "\tANY: <v>",
+        "\t500.0 Hz: <v>",
+        "\t2.4000 kHz: <v>",
+        "\t50.0 Hz: <v>",
+        "\tANY: <v>",
+        "\t300.0 Hz: <v>",
+        "\t2.4000 kHz: <v>",
+        "\t50.0 Hz: <v>",
+        "\tANY: <v>",
+        "\t8.0000 kHz: <v>",
+        "\t2.4000 kHz: <v>",
+        "\t10.0000 kHz: <v>",
+        "\t15.0000 kHz: <v>",
+        "\t8.0000 kHz: <v>",
+        "\t230.0000 kHz: <v>",
+        "Bandwidths:",
+        "\tAM\tNormal: <v>",
+        "\tCW\tNormal: <v>",
+        "\tUSB\tNormal: <v>",
+        "\tLSB\tNormal: <v>",
+        "\tRTTY\tNormal: <v>",
+        "\tFM\tNormal: <v>",
+        "\tWFM\tNormal: <v>",
+        "\tCWR\tNormal: <v>",
+        "\tRTTYR\tNormal: <v>",
+        "Spectrum scopes: <v>",
+        "Spectrum modes: <v>",
+        "Spectrum spans: <v>",
+        "Spectrum averaging modes: <v>",
+        "Spectrum attenuator: <v>",
+        "Has data streaming support: <v>",
+        "Data streaming capabilities:",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "Has priv data: <v>",
+        "Has Init: <v>",
+        "Has Cleanup: <v>",
+        "Has Open: <v>",
+        "Has Close: <v>",
+        "Can set Conf: <v>",
+        "Can get Conf: <v>",
+        "Can set Frequency: <v>",
+        "Can get Frequency: <v>",
+        "Can set Mode: <v>",
+        "Can get Mode: <v>",
+        "Can set VFO: <v>",
+        "Can get VFO: <v>",
+        "Can set PTT: <v>",
+        "Can get PTT: <v>",
+        "Can get DCD: <v>",
+        "Can set Repeater Duplex: <v>",
+        "Can get Repeater Duplex: <v>",
+        "Can set Repeater Offset: <v>",
+        "Can get Repeater Offset: <v>",
+        "Can set Split Freq: <v>",
+        "Can get Split Freq: <v>",
+        "Can set Split Mode: <v>",
+        "Can get Split Mode: <v>",
+        "Can set Split VFO: <v>",
+        "Can get Split VFO: <v>",
+        "Can set Tuning Step: <v>",
+        "Can get Tuning Step: <v>",
+        "Can set RIT: <v>",
+        "Can get RIT: <v>",
+        "Can set XIT: <v>",
+        "Can get XIT: <v>",
+        "Can set CTCSS: <v>",
+        "Can get CTCSS: <v>",
+        "Can set DCS: <v>",
+        "Can get DCS: <v>",
+        "Can set CTCSS Squelch: <v>",
+        "Can get CTCSS Squelch: <v>",
+        "Can set DCS Squelch: <v>",
+        "Can get DCS Squelch: <v>",
+        "Can set Power Stat: <v>",
+        "Can get Power Stat: <v>",
+        "Can Reset: <v>",
+        "Can get Ant: <v>",
+        "Can set Ant: <v>",
+        "Can set Transceive: <v>",
+        "Can get Transceive: <v>",
+        "Can set Func: <v>",
+        "Can get Func: <v>",
+        "Can set Level: <v>",
+        "Can get Level: <v>",
+        "Can set Param: <v>",
+        "Can get Param: <v>",
+        "Can send DTMF: <v>",
+        "Can recv DTMF: <v>",
+        "Can send Morse: <v>",
+        "Can stop Morse: <v>",
+        "Can wait Morse: <v>",
+        "Can send Voice: <v>",
+        "Can decode Events: <v>",
+        "Can set Bank: <v>",
+        "Can set Mem: <v>",
+        "Can get Mem: <v>",
+        "Can set Channel: <v>",
+        "Can get Channel: <v>",
+        "Can ctl Mem/VFO: <v>",
+        "Can Scan: <v>",
+        "Can get Info: <v>",
+        "Can get power2mW: <v>",
+        "Can get mW2power: <v>",
+        "Overall backend warnings: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "dump_caps:",
+        "Caps dump for model: <v>",
+        "Model name: <v>",
+        "Mfg name: <v>",
+        "Backend: <v>",
+        "Rig type: <v>",
+        "PTT type: <v>",
+        "DCD type: <v>",
+        "Can get DCD: <v>",
+        "Can get Tuning Step: <v>",
+        "Can set Tuning Step: <v>",
+        "Can get Repeater Shift: <v>",
+        "Can set Repeater Shift: <v>",
+        "Can get Repeater Offset: <v>",
+        "Can set Repeater Offset: <v>",
+        "Can get CTCSS Tone: <v>",
+        "Can set CTCSS Tone: <v>",
+        "Can get CTCSS Squelch: <v>",
+        "Can set CTCSS Squelch: <v>",
+        "Can get DCS Code: <v>",
+        "Can set DCS Code: <v>",
+        "Can get DCS Squelch: <v>",
+        "Can set DCS Squelch: <v>",
+        "Has priv data: <v>",
+        "Freq range:",
+        "Modes:",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "<v>",
+        "VFO ops: <v>",
+        "Split: <v>",
+        "Max power: <v>",
+        "Has set level: <v>",
+        "Has get level: <v>",
+        "Has set powerstat: <v>",
+        "RPRT 0"
+      ]
+    },
+    {
+      "command": "3",
+      "verdict": "CAPABILITY",
+      "hamlib": "model: Dummy\nRPRT 0\n",
+      "swift": "RPRT -11\n",
+      "hamlib_shape": [
+        "<v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "RPRT -11"
+      ]
+    },
+    {
+      "command": "+3",
+      "verdict": "CAPABILITY",
+      "hamlib": "dump_conf:\nmodel: Dummy\nRPRT 0\n",
+      "swift": "dump_conf:\nRPRT -11\n",
+      "hamlib_shape": [
+        "dump_conf:",
+        "model: <v>",
+        "RPRT 0"
+      ],
+      "swift_shape": [
+        "dump_conf:",
+        "RPRT -11"
+      ]
+    }
+  ]
+}

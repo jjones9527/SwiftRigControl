@@ -87,7 +87,7 @@ public struct RigctldCommandParser {
     /// does, for any radio with `hasVFOB: true`). Direwolf's
     /// `PTT RIG 2` path is the specific caller flagged by
     /// macwinlink-releases#54.
-    private static let vfoNames: Set<String> = [
+    static let vfoNames: Set<String> = [
         "VFOA", "VFOB", "VFOC",
         "currVFO", "VFO",
         "MEM",
@@ -101,10 +101,11 @@ public struct RigctldCommandParser {
     /// does *not* carry `ARG_NOVFO` — i.e. the ones that accept a
     /// leading canonical VFO argument under `vfo_opt=1`.
     /// Cross-checked against `tests/rigctl_parse.c` lines ~287-352:
-    /// F/f, M/m, I/i, X/x, S/s, L/l, U/u, T/t, Y/y. `V`/`v` take
-    /// the VFO as their own semantic arg. `b`/`g`/`G` and the
-    /// dump/power/probe families are `ARG_NOVFO`.
-    private static let shortFormsAcceptingLeadingVFO: Set<Character> = [
+    /// F/f, M/m, I/i, X/x, S/s, L/l, U/u, T/t, Y/y, J/j, Z/z, and
+    /// G (vfo_op) / g (scan), which are `ARG_IN` without `ARG_NOVFO`
+    /// (rigctl_parse.c:346-347). `V`/`v` take the VFO as their own
+    /// semantic arg; `b` and the dump/power/probe families are `ARG_NOVFO`.
+    static let shortFormsAcceptingLeadingVFO: Set<Character> = [
         "F", "f", "M", "m", "I", "i", "X", "x", "S", "s",
         "L", "l", "U", "u", "T", "t", "Y", "y", "J", "j", "Z", "z",
     ]
@@ -113,7 +114,7 @@ public struct RigctldCommandParser {
     /// does *not* carry `ARG_NOVFO`. Same rules as the short-form
     /// set, expressed as the `\set_*` / `\get_*` names netrigctl
     /// actually sends over the wire.
-    private static let longFormsAcceptingLeadingVFO: Set<String> = [
+    static let longFormsAcceptingLeadingVFO: Set<String> = [
         "set_freq", "get_freq",
         "set_mode", "get_mode",
         "set_split_freq", "get_split_freq",
@@ -182,6 +183,11 @@ public struct RigctldCommandParser {
             throw ParseError.unknownCommand(input)
         }
         var args = parts.dropFirst().map(String.init)
+
+        if let name = Self.sessionShortForms[char],
+           let command = try parseSessionCommand(name, args: args) {
+            return command
+        }
 
         let receiverShortForms: [Character: String] = [
             "N": "set_ts", "n": "get_ts", "R": "set_rptr_shift", "r": "get_rptr_shift",
@@ -378,6 +384,7 @@ public struct RigctldCommandParser {
         // Antenna (Phase 4.5) — Hamlib `Y`/`y` short forms
         // Scanning (Phase 4.5) — Hamlib `g` short form
         case "g":
+            if Self.leadingVFO(commandToken: "g", args: args) != nil { args.removeFirst() }
             guard let fct = args.first else {
                 throw ParseError.missingParameter("scan function")
             }
@@ -386,6 +393,7 @@ public struct RigctldCommandParser {
 
         // VFO operation (v1.1) — Hamlib `G` short form
         case "G":
+            if Self.leadingVFO(commandToken: "G", args: args) != nil { args.removeFirst() }
             guard let op = args.first else {
                 throw ParseError.missingParameter("vfo operation")
             }
@@ -419,6 +427,8 @@ public struct RigctldCommandParser {
         if let command = try parseReceiverSetting(String(commandName), args: args) { return command }
 
         if let command = try parseAntennaCommand(String(commandName), args: args) { return command }
+
+        if let command = try parseSessionCommand(String(commandName), args: args) { return command }
 
         // Same VFO-strip logic as the short-form parser — real
         // Hamlib rigctld accepts `\set_ptt VFOA 1` etc. under
@@ -588,6 +598,13 @@ public struct RigctldCommandParser {
         case "chk_vfo":
             return .checkVFO
 
+        // Per-connection VFO mode (rigctl_parse.c:404, rigctld.c:1286).
+        case "set_vfo_opt":
+            guard args.count == 1, let value = Int(args[0]) else {
+                throw ParseError.invalidParameter("vfo option", value: args.joined(separator: " "))
+            }
+            return .setVFOOpt(value != 0)
+
         // Power state control
         case "set_powerstat":
             guard let onStr = args.first else {
@@ -648,6 +665,7 @@ public struct RigctldCommandParser {
             return .getFunc(name: name)
 
         case "scan":
+            if Self.leadingVFO(commandToken: "\\scan", args: args) != nil { args.removeFirst() }
             guard let fct = args.first else {
                 throw ParseError.missingParameter("scan function")
             }
@@ -655,6 +673,7 @@ public struct RigctldCommandParser {
             return .scan(function: fct, channel: ch)
 
         case "vfo_op":
+            if Self.leadingVFO(commandToken: "\\vfo_op", args: args) != nil { args.removeFirst() }
             guard let op = args.first else {
                 throw ParseError.missingParameter("vfo operation")
             }

@@ -1,0 +1,116 @@
+import Foundation
+
+// MARK: - Split (transmit VFO) mode
+//
+// Hamlib icom_set_split_mode / icom_get_split_mode (icom.c), in order:
+//
+// 1. Radios with RIG_TARGETABLE_MODE address the other VFO directly with
+//    `26` and selector 01 (the unselected VFO): IC-705, IC-7300/MK2,
+//    IC-7610, IC-9700, IC-7760, IC-785x, IC-905.
+// 2. Otherwise, radios with XCHG and without `no_xchg` swap VFOs
+//    (`07 B0`), set or read the mode, and swap back.
+// 3. Otherwise, select the TX VFO, set or read, and select RX again.
+//
+// SwiftRigControl's split model receives on A/Main and transmits on
+// B/Sub, so the TX VFO is B. Paths 2 and 3 restore the original
+// selection even when the mode command fails.
+
+extension IcomCIVProtocol {
+
+    /// Models Hamlib flags with RIG_TARGETABLE_MODE.
+    static let hamlibTargetableModeModels: Set<IcomRadioModel> = [
+        .ic705, .ic7300, .ic7300mk2, .ic7610, .ic9700, .ic7760, .ic7850, .ic7851, .ic905,
+    ]
+
+    /// Models whose Hamlib priv caps set `no_xchg` (XCHG flickers or is absent).
+    static let hamlibNoExchangeModels: Set<IcomRadioModel> = [
+        .ic2730, .ic705, .ic7300, .ic7300mk2, .ic905, .ic910h, .ic9100, .ic9700, .icf8101,
+        .id31, .id4100, .id51, .id5100, .id52Plus,
+    ]
+
+    /// Whether this radio has a safe way to address the split TX VFO's mode.
+    var supportsSplitModeTargeting: Bool {
+        Self.hamlibTargetableModeModels.contains(radioModel) || usesExchangeForSplitMode
+            || (capabilities.requiresVFOSelection && commandSet.selectVFOCommand(.b) != nil)
+    }
+
+    private var usesExchangeForSplitMode: Bool {
+        capabilities.supportedVFOOperations.contains(.exchange)
+            && !Self.hamlibNoExchangeModels.contains(radioModel)
+    }
+
+    /// Sets the split transmit VFO's mode without changing the operator's
+    /// receive selection.
+    ///
+    /// ```swift
+    /// try await ic7300.setSplitMode(.dataUSB)
+    /// ```
+    /// - Parameter mode: The transmit mode.
+    /// - Throws: `RigError.unsupportedOperation` when the radio offers no
+    ///   safe way to address the TX VFO, or a command error.
+    public func setSplitMode(_ mode: Mode) async throws {
+        try await withCATTransaction {
+            if Self.hamlibTargetableModeModels.contains(radioModel) {
+                let frame = CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode],
+                                     data: [0x01, try modeToIcomCode(mode), isDataMode(mode) ? 0x01 : 0x00,
+                                            modeFilter(for: mode)])
+                try await sendFrame(frame)
+                guard try await receiveFrame().isAck else {
+                    throw RigError.commandFailed("Radio rejected split mode \(mode)")
+                }
+                return
+            }
+            try await withTransmitVFOSelected { try await self.setModeInTransaction(mode, vfo: $0) }
+        }
+    }
+
+    /// Reads the split transmit VFO's mode without changing the selection.
+    /// - Returns: The transmit mode.
+    /// - Throws: `RigError.unsupportedOperation` when the TX VFO cannot be
+    ///   addressed, or a protocol error.
+    public func getSplitMode() async throws -> Mode {
+        try await withCATTransaction {
+            if Self.hamlibTargetableModeModels.contains(radioModel) {
+                try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode], data: [0x01]))
+                let response = try await receiveFrame()
+                guard response.command == [CIVFrame.Command.targetableMode], response.data.count == 4,
+                      response.data[0] == 0x01, response.data[2] <= 3,
+                      (1...3).contains(response.data[3]) else { throw RigError.invalidResponse }
+                return try icomCodeToMode(response.data[1], filter: response.data[3],
+                                          isData: response.data[2] != 0)
+            }
+            return try await withTransmitVFOSelected { try await self.getModeInTransaction(vfo: $0) }
+        }
+    }
+
+    /// Runs `body` with the TX VFO's settings reachable, then restores the
+    /// original selection, also when `body` throws. `body` receives the
+    /// VFO to address.
+    private func withTransmitVFOSelected<T: Sendable>(
+        _ body: (VFO) async throws -> T
+    ) async throws -> T {
+        if usesExchangeForSplitMode {
+            try await performVFOOperationInTransaction(.exchange)
+            do {
+                let result = try await body(.a)
+                try await performVFOOperationInTransaction(.exchange)
+                return result
+            } catch {
+                try? await performVFOOperationInTransaction(.exchange)
+                throw error
+            }
+        }
+        guard capabilities.requiresVFOSelection, commandSet.selectVFOCommand(.b) != nil else {
+            throw RigError.unsupportedOperation("Split mode is not safely targetable on this radio")
+        }
+        try await selectVFOInTransaction(.b)
+        do {
+            let result = try await body(.b)
+            try await selectVFOInTransaction(.a)
+            return result
+        } catch {
+            try? await selectVFOInTransaction(.a)
+            throw error
+        }
+    }
+}

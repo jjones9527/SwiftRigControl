@@ -112,6 +112,14 @@ Outcome for the 18 commits `3fd5b99`..`49d0aeb` and older carried items:
   `performVFOOperation(_:vfo:)`. Retain the VFO where the protocol can
   target it; reject it where it cannot.
 
+**Outcome (2026-12-02):** Hamlib reply framing, per-connection `vfo_opt`,
+VFO targeting, `get_vfo` readback, capability-based `dump_state` masks,
+info/combined-split commands, Icom split mode, generic split-frequency
+enable, TM-D710 `BC` selection and the TS-950 split decision. Follow-ups:
+Hamlib-format `dump_caps` content; `get_rig_info` / `get_modes` /
+`hamlib_version`; a fuller Dummy radio (tuning step, repeater, tones,
+antenna, VFO ops, DCD) so the bridge differential can compare values.
+
 ## Milestone 3 — Levels and functions (P05, P13; large, per family)
 
 Largest measured `no` rows, re-ranked by Milestone 0's refresh:
@@ -214,7 +222,7 @@ policy). Milestone 7's design doc must state which applies.
 | --- | --- |
 | 0 Re-baseline and housekeeping | Done 2026-12-01 ([coverage](HAMLIB_COVERAGE_2026-12-01.md)) |
 | 1 Upstream catch-up | Done 2026-12-02 (watermark `49d0aeb`) |
-| 2 Split and bridge semantics | Not started |
+| 2 Split and bridge semantics | Done 2026-12-02 ([bridge parity](BRIDGE_PARITY_2026-12-02.md)) |
 | 3 Levels and functions | Not started |
 | 4 Parameters and control | Not started |
 | 5 Memory channels | Not started |

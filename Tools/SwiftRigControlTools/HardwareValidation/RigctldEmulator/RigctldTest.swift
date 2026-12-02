@@ -20,6 +20,7 @@ struct RigctldTest {
         var serialPort: String?
         var baudRate: UInt32 = 19200
         var radioModel: String = "IC-7600"
+        var vfoMode = false
 
         var i = 1
         while i < arguments.count {
@@ -44,6 +45,9 @@ struct RigctldTest {
                     radioModel = arguments[i + 1]
                     i += 1
                 }
+            case "-o", "--vfo":
+                // Like rigctld -o: clients send a VFO with each command.
+                vfoMode = true
             case "-h", "--help":
                 printUsage()
                 return
@@ -135,7 +139,7 @@ struct RigctldTest {
         }
 
         // Start rigctld server
-        let server = RigControlServer(rigController: rig)
+        let server = RigControlServer(rigController: rig, vfoMode: vfoMode)
 
         do {
             try await server.start(port: port)
@@ -175,6 +179,7 @@ struct RigctldTest {
           -p, --port <port>        TCP port to listen on (default: 4532)
           -s, --serial <path>      Serial port path (e.g., /dev/cu.usbserial-0)
           -b, --baud <rate>        Baud rate (default: 19200)
+          -o, --vfo                VFO-argument mode, as rigctld -o
           -r, --radio <model>      Radio model (default: IC-7600)
                                    Supported: IC-9700, IC-7610, IC-7300, IC-7600, IC-7100, IC-705, DUMMY (in-memory)
           -h, --help               Show this help message

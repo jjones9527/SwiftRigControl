@@ -16,7 +16,7 @@ import Testing
         #expect(try await rig.antenna() == antenna)
         let handler = RigctldCommandHandler(rigController: rig)
         let result = await handler.handle(.getAntenna(antenna: 0))
-        #expect(result.formatDefault() == "ANT\(antenna)\n0\nANT\(antenna)\nANT\(antenna)\nRPRT 0\n")
+        #expect(result.formatDefault() == "ANT\(antenna)\n0\nANT\(antenna)\nANT\(antenna)\n")
         #expect(await mock.recordedWrites == ["AN0\(antenna);", "ID;", "AN0;", "AN0;"].map { Data($0.utf8) })
         await mock.reset()
         await mock.setResponse(for: Data("ID;".utf8), response: Data("ID0310;".utf8))

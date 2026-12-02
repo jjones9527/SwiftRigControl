@@ -24,7 +24,7 @@ import Testing
         await mock.setResponse(for: Data("FT;".utf8), response: Data("FT1;".utf8))
         let response = await RigctldCommandHandler(rigController: rig).handle(.getSplitVFO)
         let expectedName = split ? fixture.1 : fixture.2
-        #expect(response.formatDefault() == "\(split ? 1 : 0)\n\(expectedName)\nRPRT 0\n")
+        #expect(response.formatDefault() == "\(split ? 1 : 0)\n\(expectedName)\n")
         if fixture.0.model == "TS-990S" {
             #expect(await mock.recordedWrites == [Data("TB;".utf8)])
         }

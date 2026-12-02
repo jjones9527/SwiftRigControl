@@ -57,8 +57,6 @@ import Testing
 
     @Test(arguments: [
         "\\",                                   // bare long-command prefix
-        "w 0xFE 0xFE 0x94 0xE0 0x03 0xFD",      // send_raw: not implemented
-        "\\send_raw icom FE FE 94 E0 03 FD",
         "x41",                                  // Hamlib raw-hex prefix
         "\\0x41",
         "F " + String(repeating: "9", count: 4096),
@@ -70,5 +68,15 @@ import Testing
         #expect(throws: (any Error).self) {
             try RigctldCommandParser().parse(input)
         }
+    }
+
+    /// Raw passthrough is deliberately not exposed: recognised and answered
+    /// RPRT -11 (not available) rather than as an unknown command.
+    @Test(arguments: [
+        ("w 0xFE 0xFE 0x94 0xE0 0x03 0xFD", "send_cmd"),
+        ("\\send_raw icom FE FE 94 E0 03 FD", "send_raw"),
+    ])
+    func rawPassthroughIsRecognisedButUnsupported(input: String, name: String) throws {
+        #expect(try RigctldCommandParser().parse(input) == .unsupported(name: name))
     }
 }

@@ -19,7 +19,7 @@ import Testing
         let query = fixture.0.model == "TS-990S" ? "AN0;" : "AN;"
         await mock.setResponse(for: Data(query.utf8), response: Data(fixture.1.utf8))
         let result = await RigctldCommandHandler(rigController: rig).handle(.getAntenna(antenna: 0))
-        #expect(result.formatDefault() == "ANT\(fixture.2)\n0\nANT_UNKNOWN\nANT_UNKNOWN\nRPRT 0\n")
+        #expect(result.formatDefault() == "ANT\(fixture.2)\n0\nANT_UNKNOWN\nANT_UNKNOWN\n")
         #expect(await mock.recordedWrites == [Data(query.utf8)])
         await rig.disconnect()
     }
@@ -47,7 +47,7 @@ import Testing
         let handler = RigctldCommandHandler(rigController: rig)
         #expect(await handler.handle(.setAntenna(antenna: antenna, option: nil)).returnCode == .ok)
         let result = await handler.handle(.getAntenna(antenna: 0))
-        #expect(result.formatDefault() == "ANT\(antenna)\n0\nANT_UNKNOWN\nANT_UNKNOWN\nRPRT 0\n")
+        #expect(result.formatDefault() == "ANT\(antenna)\n0\nANT_UNKNOWN\nANT_UNKNOWN\n")
         #expect(await mock.recordedWrites == ["AN\(antenna);", "ID;", "AN;"].map { Data($0.utf8) })
         await rig.disconnect()
     }
@@ -85,7 +85,7 @@ import Testing
         if definition.model == "TS-2000" {
             #expect(try await rig.antenna() == 1)
             let result = await RigctldCommandHandler(rigController: rig).handle(.getAntenna(antenna: 0))
-            #expect(result.formatDefault() == "ANT1\n0\nANT_UNKNOWN\nANT_UNKNOWN\nRPRT 0\n")
+            #expect(result.formatDefault() == "ANT1\n0\nANT_UNKNOWN\nANT_UNKNOWN\n")
         } else {
             await #expect(throws: RigError.self) { _ = try await rig.antenna() }
         }

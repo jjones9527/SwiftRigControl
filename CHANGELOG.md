@@ -22,13 +22,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 > **Release target: v1.5.0 (minor), not a patch, shipped once the [parity completion plan](Documentation/PARITY_COMPLETION_PLAN.md) is done.** `AGCSpeed.superfast` and
-> the new `RigctldCommand` cases (`setAntennaForVFO`, `getAntennaForVFO`,
-> `setLockMode`, `getLockMode`) are new public enum cases, which break exhaustive
+> the new `RigctldCommand` cases (antenna targeting, lock mode, VFO option,
+> info and split-freq-mode commands, `unsupported`) and
+> `RigctldProtocol.ReturnCode.deprecated` are new public enum cases, which break exhaustive
 > `switch` statements in client code. Those are additive but not
 > source-compatible, so this cannot ship as v1.4.2.
 
 ### Changed
 
+- **rigctld reply framing now matches Hamlib rigctld byte for byte**
+  (completion-plan Milestone 2, [bridge parity](Documentation/BRIDGE_PARITY_2026-12-02.md)).
+  Default-mode getters print only their values, without the `RPRT 0` we used
+  to append; setters still end with `RPRT 0`. The per-command `+` and
+  separator prefixes work. **Migration:** code that parsed our replies and
+  expected `RPRT 0` after a getter must stop waiting for it.
+  `RigctldResponse.formatDefault()` follows the same rule.
+- **`\chk_vfo` answers 0 by default**, as rigctld does without `-o`, so
+  Hamlib clients no longer switch into VFO-argument mode. Use
+  `RigControlServer(rigController:vfoMode: true)` for `rigctld -o`
+  behaviour; clients can also send `\set_vfo_opt`.
+- TS-950S/SDX no longer advertise CAT split: `ts950.c` registers no split
+  hooks, so Hamlib reports `RIG_ENAVAIL`.
 - `RigController.setPTT` records the commanded PTT state, as Hamlib's
   cached routing does. rigctld split routing uses it, and polling no longer
   re-emits a change the controller just made.
@@ -46,6 +60,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- rigctld: `_` / `\get_info`, `1` (`dump_caps`), `K` / `k`, `\get_vfo_info`,
+  `\get_vfo_list`, `\client_version` and `\set_vfo_opt`; `A` / `a` answer
+  `RPRT -18` as Hamlib does. 50 more Hamlib command names are recognised and
+  answered `RPRT -11` instead of an unknown-command error.
+- `RigController.currentVFO()`: reads Kenwood `IF`/`CB`, Yaesu `VS` or TM-D710
+  `BC`, else the last selected VFO. `RigctldCommandHandler.handle(_:)` for a
+  parsed `RigctldRequest`, which carries the VFO token and prefix.
+- `IcomCIVProtocol.setSplitMode(_:)` / `getSplitMode()` (icom_set_split_mode):
+  `26 01` on Hamlib's targetable models, `XCHG` swap, or select-and-restore.
+- `Scripts/hamlib-bridge-diff.py`: compares our server's reply framing with
+  Hamlib rigctld command by command.
 - Upstream Hamlib catch-up (completion-plan Milestone 1, `3fd5b99`..`49d0aeb`).
   New API on concrete actors:
   - `ElecraftProtocol.setSplitFrequencyMode(_:mode:)`: the K3/K3S/K4
@@ -290,6 +315,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- rigctld `get_vfo` always answered `VFOA`; `F`/`f`/`M`/`m` always used VFO A,
+  so `V VFOB` followed by `F <hz>` retuned VFO A. Both now follow the selected
+  VFO, and a VFO token is honoured or rejected with `RPRT -12`.
+- rigctld `dump_state` function/level masks are built per radio. The fixed
+  function mask made Hamlib clients refuse NB, NR, VOX and other functions
+  before sending them.
+- rigctld `I` enables split before writing the transmit VFO, as
+  `rig_set_split_freq` does.
+- rigctld `X` / `x` work on Icom radios other than the IC-7610.
+- TM-D710/TM-V71 `selectVFO` sends `VM n,0` + `BC n,n` (tmd710.c); it was a
+  silent no-op.
 - K4 CAT boundary recovery (`98700ea`): after a timeout, malformed reply or
   cancellation, the next operation flushes input and re-opens the stream
   with `ID;`, so a late reply is never read as the next command's answer.

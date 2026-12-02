@@ -221,33 +221,18 @@ extension RigctldCommandHandler {
         lines.append("")                                         // attenuator list
 
         // ---- Function / level / parm bitmasks ----
-        // netrigctl parses each with `strtoll(buf, NULL, 0)` — any
-        // hex or decimal integer works. We advertise the level bits
-        // we actually implement in `RigctldCommandHandler` and
-        // leave the rest at zero. The exact numeric values here
-        // mirror the Hamlib `RIG_LEVEL_*` / `RIG_FUNC_*` bit
-        // positions, but netrigctl treats them as opaque flags for
-        // its own advertise-what-you-support probing.
-        //
-        // Values chosen:
-        //   has_get_func / has_set_func:
-        //     RIG_FUNC_TUNER (1<<12) = 0x1000 — safe superset
-        //     covering the compressor/VOX/lock/tuner surface we
-        //     expose. Real per-radio filtering happens inside
-        //     `handle(.setFunc/.getFunc)`.
-        //   has_get_level / has_set_level:
-        //     A conservative constant that includes the levels our
-        //     `RigctldCommandHandler+LevelControl.swift` handles
-        //     (AF, RF, SQL, RFPOWER, AGC, PREAMP, ATT, IF, NR, NB,
-        //     RAWSTR, STRENGTH, KEYSPD, CWPITCH, MICGAIN). Exact
-        //     bits documented at `hamlib/include/hamlib/rig.h`
-        //     `RIG_LEVEL_*`.
-        //   has_get_parm / has_set_parm: 0 — we expose no `\get_parm`
-        //     / `\set_parm` surface.
-        lines.append("0x1000")                                   // has_get_func
-        lines.append("0x1000")                                   // has_set_func
-        lines.append("0xffffffff")                               // has_get_level
-        lines.append("0xffffffff")                               // has_set_level
+        // netrigctl parses each with `strtoll(buf, NULL, 0)` and copies
+        // them into the client's caps; Hamlib then refuses any function
+        // or level outside them before sending. Bits follow rig.h
+        // RIG_FUNC_* / RIG_LEVEL_*. has_get_parm / has_set_parm stay 0
+        // until `\get_parm` / `\set_parm` exist (completion-plan Milestone 4).
+        // Masks are built per radio (RigctldCommandHandler+CapabilityMasks).
+        let functions = await hamlibFunctionMask()
+        let levels = await hamlibLevelMasks()
+        lines.append("0x" + String(functions, radix: 16))       // has_get_func
+        lines.append("0x" + String(functions, radix: 16))       // has_set_func
+        lines.append("0x" + String(levels.get, radix: 16))      // has_get_level
+        lines.append("0x" + String(levels.set, radix: 16))      // has_set_level
         lines.append("0")                                        // has_get_parm
         lines.append("0")                                        // has_set_parm
 

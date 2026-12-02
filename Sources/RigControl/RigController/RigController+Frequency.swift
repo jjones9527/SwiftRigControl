@@ -34,11 +34,20 @@ extension RigController {
     /// - K3 / K3S, not transmitting: the combined verified transaction
     ///   (VFO B first, then split), as `rig_has_fixed_k3_split` selects.
     /// - K4 and a transmitting K3: verified split on, then VFO B.
-    /// - Other radios keep writing VFO B only (completion-plan Milestone 2
-    ///   reviews Hamlib's generic "enable split first" behaviour).
+    /// - Other radios: Hamlib's generic path (rig.c:4908-4925) turns split
+    ///   on if it is off, then writes the transmit VFO. A radio that cannot
+    ///   report split state is enabled unconditionally, as Hamlib does when
+    ///   its cached routing is unknown.
     internal func setRigctldSplitFrequency(_ hz: UInt64) async throws {
         guard let elecraft = proto as? ElecraftProtocol,
               [.k3, .k3S, .k4].contains(elecraft.model) else {
+            let enabled: Bool
+            do {
+                enabled = try await isSplitEnabled()
+            } catch RigError.unsupportedOperation {
+                enabled = false
+            }
+            if !enabled { try await setSplit(true) }
             try await setFrequency(hz, vfo: .b)
             return
         }

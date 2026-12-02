@@ -42,6 +42,8 @@ public actor RigctldCommandHandler {
                 response = try await executeCommand(command)
             } catch let error as RigError {
                 response = mapRigError(error, command: command)
+            } catch is VFONotTargetable {
+                response = .error(.vfoNotTargetable, command: command)
             } catch {
                 response = .error(.internalError, command: command)
             }
@@ -67,32 +69,33 @@ public actor RigctldCommandHandler {
             return elecraft.family == .k3
         }
         if let icom = proto as? IcomCIVProtocol {
-            return icom.radioModel == .ic7610
+            // 26 01, XCHG or select-and-restore (icom_set_split_mode).
+            return await icom.supportsSplitModeTargeting
         }
         return true
     }
 
     // MARK: - Command Execution
 
-    private func executeCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
+    func executeCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
         switch command {
         // Frequency control
         case .setFrequency(let hz):
-            try await rigController.setFrequency(hz, vfo: .a)
+            try await rigController.setFrequency(hz, vfo: await targetVFO())
             return .ok(command: command)
 
         case .getFrequency:
-            let freq = try await rigController.frequency(vfo: .a, cached: false)
+            let freq = try await rigController.frequency(vfo: await targetVFO(), cached: false)
             return .frequency(freq, command: command)
 
         // Mode control
         case .setMode(let modeStr, _):
             let mode = try parseMode(modeStr)
-            try await rigController.setMode(mode, vfo: .a)
+            try await rigController.setMode(mode, vfo: await targetVFO())
             return .ok(command: command)
 
         case .getMode:
-            let mode = try await rigController.mode(vfo: .a, cached: false)
+            let mode = try await rigController.mode(vfo: await targetVFO(), cached: false)
             let passband = defaultPassband(for: mode)
             return .mode(formatMode(mode), passband: passband, command: command)
 
@@ -103,8 +106,8 @@ public actor RigctldCommandHandler {
             return .ok(command: command)
 
         case .getVFO:
-            // SwiftRigControl doesn't track current VFO, default to VFOA
-            return .vfo("VFOA", command: command)
+            // Hamlib rig_get_vfo: backend readback, else the last set_vfo.
+            return .vfo(try await rigController.currentVFO().rigctldName, command: command)
 
         // PTT control
         case .setPTT(let enabled):
@@ -178,18 +181,22 @@ public actor RigctldCommandHandler {
         // RIT / XIT. Hamlib's offset of 0 resets the clarifier; we turn
         // it off. `j` / `z` report the offset, 0 when off.
         case .setRIT(let hz):
+            try await requireCurrentVFOTarget()
             try await rigController.setRIT(hz == 0 ? .disabled : RITXITState(enabled: true, offset: hz))
             return .ok(command: command)
 
         case .getRIT:
+            try await requireCurrentVFOTarget()
             let state = try await rigController.getRIT(cached: false)
             return RigctldResponse(value: String(state.enabled ? state.offset : 0), command: command)
 
         case .setXIT(let hz):
+            try await requireCurrentVFOTarget()
             try await rigController.setXIT(hz == 0 ? .disabled : RITXITState(enabled: true, offset: hz))
             return .ok(command: command)
 
         case .getXIT:
+            try await requireCurrentVFOTarget()
             let state = try await rigController.getXIT(cached: false)
             return RigctldResponse(value: String(state.enabled ? state.offset : 0), command: command)
 
@@ -222,6 +229,8 @@ public actor RigctldCommandHandler {
                     try await yaesu.setSplitMode(mode)
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
                     try await kenwood.setSplitMode(mode)
+                } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
+                    try await icom.setSplitMode(mode)
                 } else {
                     try await rigController.setMode(mode, vfo: .b)
                 }
@@ -241,6 +250,8 @@ public actor RigctldCommandHandler {
                     mode = try await yaesu.getSplitMode()
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
                     mode = try await kenwood.getSplitMode()
+                } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
+                    mode = try await icom.getSplitMode()
                 } else {
                     mode = try await rigController.mode(vfo: .b, cached: false)
                 }
@@ -268,9 +279,11 @@ public actor RigctldCommandHandler {
 
         // Level commands
         case .setLevel(let name, let value):
+            try await requireCurrentVFOTarget()
             return try await setLevel(name: name, value: value, command: command)
 
         case .getLevel(let name):
+            try await requireCurrentVFOTarget()
             return try await getLevel(name: name, command: command)
 
         // Power state
@@ -299,8 +312,17 @@ public actor RigctldCommandHandler {
             return await dumpState()
 
         case .checkVFO:
-            // SwiftRigControl always uses VFO mode
-            return RigctldResponse(value: "1", command: command)
+            // Without a session (direct handler use) report Hamlib rigctld's
+            // default; RigControlServer answers from the connection's vfo_opt.
+            return RigctldResponse(value: "0", command: command)
+
+        case .setVFOOpt:
+            // Session state; a bare handler accepts it without effect.
+            return .ok(command: command)
+
+        case .getInfo, .getVFOInfo, .getVFOList, .setSplitFreqMode, .getSplitFreqMode,
+             .transceive, .clientVersion, .unsupported:
+            return try await executeSessionCommand(command)
 
         // Protocol control
         case .setExtendedResponse:
@@ -313,9 +335,11 @@ public actor RigctldCommandHandler {
 
         // Function toggles (Phase 4.5)
         case .setFunc(let name, let enabled):
+            try await requireCurrentVFOTarget()
             return try await setFunc(name: name, enabled: enabled, command: command)
 
         case .getFunc(let name):
+            try await requireCurrentVFOTarget()
             return try await getFunc(name: name, command: command)
 
         // Antenna selection (Phase 4.5)

@@ -19,7 +19,7 @@ import Testing
         #expect(await mock.recordedWrites == [Data("FR;".utf8), Data("FT;".utf8)])
         let response = await RigctldCommandHandler(rigController: rig).handle(.getSplitVFO)
         let name = expected ? (selectors.1 == "1" ? "VFOB" : "VFOA") : "currVFO"
-        #expect(response.formatDefault() == "\(expected ? 1 : 0)\n\(name)\nRPRT 0\n")
+        #expect(response.formatDefault() == "\(expected ? 1 : 0)\n\(name)\n")
         await rig.disconnect()
     }
 

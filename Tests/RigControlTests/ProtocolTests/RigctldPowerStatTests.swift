@@ -64,7 +64,7 @@ import Testing
         #expect(response.data == ["1"])
         // Default-protocol wire format must be `1\nRPRT 0\n`
         // (see v1.2.9 RPRT trailer fix, issue #15).
-        #expect(response.formatDefault() == "1\nRPRT 0\n")
+        #expect(response.formatDefault() == "1\n")
     }
 
     /// `\get_powerstat` on an IC-9700 that times out on the
@@ -79,7 +79,7 @@ import Testing
 
         #expect(response.returnCode == .ok)
         #expect(response.data == ["0"])
-        #expect(response.formatDefault() == "0\nRPRT 0\n")
+        #expect(response.formatDefault() == "0\n")
     }
 
     // MARK: - set_powerstat

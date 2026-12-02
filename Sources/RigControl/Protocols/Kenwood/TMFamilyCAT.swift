@@ -166,6 +166,17 @@ public actor TMFamilyCAT:
 
     // MARK: - VFO
 
+    /// Selects band A (`.a`/`.main`) or B (`.b`/`.sub`) for control and PTT.
+    ///
+    /// Hamlib `tmd710_set_vfo` (`tmd710.c:1960-2010`) puts the band in VFO
+    /// mode with `VM n,0`, then moves control and PTT to it with `BC n,n`.
+    /// Each command must be echoed back. Frequency, mode and receiver
+    /// settings keep addressing a band directly through `FO`. Through
+    /// v1.4.1 this was a silent no-op.
+    ///
+    /// - Parameter vfo: The band to select.
+    /// - Throws: `RigError.commandFailed` if the radio rejects or does not
+    ///   echo a command.
     public func selectVFO(_ vfo: VFO) async throws {
         try await withCATTransaction {
             try await selectVFOInTransaction(vfo)
@@ -173,13 +184,34 @@ public actor TMFamilyCAT:
     }
 
     func selectVFOInTransaction(_ vfo: VFO) async throws {
-        // VFO selection on the TM family is embedded in the FO
-        // command's vfo field, not a separate command. Fetching a
-        // freq / mode / etc. with a specific `vfo:` argument
-        // already routes to the correct VFO. selectVFO is therefore
-        // a no-op on this family — front-panel VFO switching is
-        // the intended workflow when the operator wants the radio
-        // to *display* a different VFO.
+        let band = (vfo == .b || vfo == .sub) ? 1 : 0
+        try await sendEchoedCommand("VM \(band),0")
+        try await sendEchoedCommand("BC \(band),\(band)")
+    }
+
+    /// Reads the control band from `BC c,p` (Hamlib `tmd710_get_vfo_num`).
+    func selectedVFO() async throws -> VFO {
+        try await withCATTransaction {
+            try await sendCommand("BC")
+            let reply = try await receiveResponse()
+            guard reply.hasPrefix("BC "), let control = reply.dropFirst(3).split(separator: ",").first else {
+                throw RigError.invalidResponse
+            }
+            switch control {
+            case "0": return .a
+            case "1": return .b
+            default: throw RigError.invalidResponse
+            }
+        }
+    }
+
+    /// Sends a set command that the TM family echoes; rejects `?`/`N`.
+    private func sendEchoedCommand(_ command: String) async throws {
+        try await sendCommand(command)
+        let reply = try await receiveResponse()
+        guard reply == command else {
+            throw RigError.commandFailed("Radio did not accept \(command) (replied \(reply))")
+        }
     }
 
     // MARK: - Signal strength

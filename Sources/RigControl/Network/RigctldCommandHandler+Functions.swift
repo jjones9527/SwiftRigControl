@@ -28,6 +28,13 @@ extension RigctldCommandHandler {
         default:
             return .error(.invalidParam, command: command)
         }
+        // K3/K3S step VFO B directly (UPB/DNB, Hamlib 7d35955).
+        if let target = Self.requestedVFO, !target.isSameReceiver(as: await rigController.lastSelectedVFO()),
+           let elecraft = await rigController.rawProtocol as? ElecraftProtocol {
+            try await elecraft.performVFOOperation(mapped, vfo: target)
+            return .ok(command: command)
+        }
+        try await requireCurrentVFOTarget()
         try await rigController.performVFOOperation(mapped)
         return .ok(command: command)
     }
