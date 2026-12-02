@@ -69,7 +69,8 @@ public actor RigctldCommandHandler {
             return elecraft.family == .k3
         }
         if let icom = proto as? IcomCIVProtocol {
-            return icom.radioModel == .ic7610
+            // 26 01, XCHG or select-and-restore (icom_set_split_mode).
+            return await icom.supportsSplitModeTargeting
         }
         return true
     }
@@ -228,6 +229,8 @@ public actor RigctldCommandHandler {
                     try await yaesu.setSplitMode(mode)
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
                     try await kenwood.setSplitMode(mode)
+                } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
+                    try await icom.setSplitMode(mode)
                 } else {
                     try await rigController.setMode(mode, vfo: .b)
                 }
@@ -247,6 +250,8 @@ public actor RigctldCommandHandler {
                     mode = try await yaesu.getSplitMode()
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
                     mode = try await kenwood.getSplitMode()
+                } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
+                    mode = try await icom.getSplitMode()
                 } else {
                     mode = try await rigController.mode(vfo: .b, cached: false)
                 }

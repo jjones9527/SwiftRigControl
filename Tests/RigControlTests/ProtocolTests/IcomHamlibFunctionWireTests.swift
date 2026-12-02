@@ -193,15 +193,60 @@ import Testing
         #expect(await mock.recordedWrites == [query])
     }
 
-    @Test(arguments: [RadioDefinition.Icom.ic7100(), .Icom.ic7600(), .Icom.ic7300(), .Xiegu.g90])
-    func rigctldRejectsSplitModeWhenReceiverSelectionWouldChange(radio: RadioDefinition) async throws {
-        let (rig, _, mock, _) = try await make(radio)
+    /// icom_set_split_mode: targetable radios address the unselected VFO
+    /// with 26 01 (IC-7300 included, as Hamlib flags RIG_TARGETABLE_MODE).
+    @Test func ic7300SplitModeUsesUnselectedVFOSelector() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.ic7300())
+        let set = frame(address, [0x26, 0x01, 0x01, 0x00, 0x01])
+        await mock.setResponse(for: set, response: ack(address))
         let handler = RigctldCommandHandler(rigController: rig)
-        let set = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
-        let get = await handler.handle(.getSplitMode)
-        #expect(set.returnCode == .notSupported)
-        #expect(get.returnCode == .notSupported)
-        #expect(await mock.recordedWrites.isEmpty)
+        #expect(await handler.handle(.setSplitMode(mode: "USB", passband: nil)).returnCode == .ok)
+        #expect(await mock.recordedWrites == [set])
+    }
+
+    /// Non-targetable radios without no_xchg swap with XCHG (07 B0), set the
+    /// mode, and swap back.
+    @Test func ic7600SplitModeExchangesAndRestores() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.ic7600())
+        let xchg = frame(address, [0x07, 0xB0])
+        await mock.setResponse(for: xchg, response: ack(address))
+        let handler = RigctldCommandHandler(rigController: rig)
+        _ = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
+        let writes = await mock.recordedWrites
+        #expect(writes.first == xchg)
+        #expect(writes.last == xchg)
+        #expect(writes.count > 2)
+    }
+
+    @Test func ic7600SplitModeRestoresAfterARejectedMode() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.ic7600())
+        let xchg = frame(address, [0x07, 0xB0])
+        await mock.setResponse(for: xchg, response: ack(address))
+        // Learn the mode frames from a successful run, then NAK them.
+        try await proto.setSplitMode(.usb)
+        let modeFrames = await mock.recordedWrites.filter { $0 != xchg }
+        await mock.reset()
+        await mock.setResponse(for: xchg, response: ack(address))
+        for modeFrame in modeFrames {
+            await mock.setResponse(for: modeFrame, response: Data([0xFE, 0xFE, 0xE0, address, 0xFA, 0xFD]))
+        }
+        await #expect(throws: RigError.self) { try await proto.setSplitMode(.usb) }
+        let writes = await mock.recordedWrites
+        #expect(writes.first == xchg)
+        #expect(writes.last == xchg)
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic7100(), .Xiegu.g90])
+    func splitModeEitherRestoresOrRefusesBeforeIO(radio: RadioDefinition) async throws {
+        let (rig, proto, mock, _) = try await make(radio)
+        let response = await RigctldCommandHandler(rigController: rig).handle(.setSplitMode(mode: "USB", passband: nil))
+        let writes = await mock.recordedWrites
+        if await proto.supportsSplitModeTargeting {
+            #expect(!writes.isEmpty)
+        } else {
+            #expect(response.returnCode == .notSupported)
+            #expect(writes.isEmpty)
+        }
     }
 
     @Test func ic7610SplitModeDirectlyTargetsSubReceiver() async throws {
