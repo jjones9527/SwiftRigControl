@@ -33,7 +33,7 @@ the reason and required evidence visible until the gap is resolved.
 | ID | Work | Completion evidence | Current status |
 | --- | --- | --- | --- |
 | P01 | Refresh the catalog-to-Hamlib model mapping, aliases and firmware variants | Every catalog entry maps to a precise backend or has an explicit manufacturer-only reference | 137 entries mapped against 49d0aeb; original ID-52 address/value commands independently checked and Orion II label corrected; other shared-variant/manual audits remain |
-| P02 | Generate a current model/operation gap matrix | Separate Swift API, rigctld, wire and hardware coverage; preserve unsupported-direction distinctions | Refreshed 129 serial entries and 10,637 operation-directions excluding scope; 8 TCP slices inventoried but unprobed; independent Swift API/wire/hardware evidence still pending |
+| P02 | Generate a current model/operation gap matrix | Separate Swift API, rigctld, wire and hardware coverage; preserve unsupported-direction distinctions | Re-measured 2026-12-01 on current `main` ([report](HAMLIB_COVERAGE_2026-12-01.md)): bridge gaps 1,410 → 623, wire-accepted 4,388 → 4,694; 8 TCP slices still unprobed (Milestone 6); independent Swift API/wire/hardware evidence still pending |
 | P03 | Serialize direct library CAT operations | Ordinary reads/writes cannot interrupt split, mode/filter, antenna-option or meter transactions; cancellation and failures release ownership | Implemented and concurrency-tested across all 16 current physical protocol actors; per-model operation audits remain separate |
 | P04 | Complete split targeting | Honor requested RX/TX VFOs, query actual routing, restore temporary selections on success/failure, reject replies for the wrong receiver | Partial; getter corrections, strict status checks, Yaesu ST TX routes, TS-890 FT/TB and TS-570/480 FR/FT reads, TS-990 TB reads/CB-TB writes and ten Kenwood FR/FT setters, TS-940 SP toggles and TS-570 FR-only disable tested; explicit split profiles separate routing from level formats. Bridge rejects unimplemented reverse targets/receive prefixes before writes. Memory routing, other setters and remaining families still need audit; see [split status report](SPLIT_STATUS_PARITY_2026-11-30.md) |
 | P05 | Finish level/function capability manifests | Model-specific read/write sets, correct preamp/attenuator stages and scaling, no undocumented writes | Partial; Icom/Xiegu audit pending |
@@ -115,7 +115,9 @@ all radios in a family implement a command just because one does.
   documentation and field-validation requests in the operation matrix.
 - Distinguish the digest's **notification watermark** from the last
   **reviewed implementation revision**. Delivered notifications do not prove
-  their changes have been ported or evaluated.
+  their changes have been ported or evaluated. Current reviewed implementation revision:
+  `3fd5b99` (2026-11-26); the 18 commits up to `49d0aeb` are queued in
+  [Milestone 1](PARITY_COMPLETION_PLAN.md#milestone-1--upstream-catch-up-smallmedium).
 
 ## Validation and reporting
 

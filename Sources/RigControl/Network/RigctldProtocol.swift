@@ -296,6 +296,19 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Get power state (\get_powerstat)
     case getPowerStat
 
+    // MARK: - Mode Lock
+
+    /// Set the daemon-wide mode lock (`\set_lock_mode`).
+    ///
+    /// Hamlib rigctld stores this value for all clients and never sends it
+    /// to the radio (`rigctl_parse.c:6550-6573`). Hamlib clients skip mode
+    /// changes while it is non-zero.
+    case setLockMode(Int)
+
+    /// Read the daemon-wide mode lock (`\get_lock_mode`). Hamlib's
+    /// `rig_set_mode` (`rig.c:2981`) queries this before every mode change.
+    case getLockMode
+
     // MARK: - Protocol Control
 
     /// Set extended response protocol (\set_ext_response)
@@ -342,6 +355,8 @@ public enum RigctldCommand: Sendable, Equatable {
         case .stopMorse: return "stop_morse"
         case .setPowerStat: return "set_powerstat"
         case .getPowerStat: return "get_powerstat"
+        case .setLockMode: return "set_lock_mode"
+        case .getLockMode: return "get_lock_mode"
         case .dumpCapabilities: return "dump_caps"
         case .dumpState: return "dump_state"
         case .checkVFO: return "chk_vfo"

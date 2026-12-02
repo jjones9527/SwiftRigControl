@@ -601,6 +601,22 @@ public struct RigctldCommandParser {
         case "get_powerstat":
             return .getPowerStat
 
+        // Daemon-wide mode lock (rigctl_parse.c:6550-6606), ARG_NOVFO.
+        case "set_lock_mode":
+            guard let lockStr = args.first else {
+                throw ParseError.missingParameter("lock mode")
+            }
+            guard args.count == 1, let lock = Int(lockStr) else {
+                throw ParseError.invalidParameter("lock mode", value: args.joined(separator: " "))
+            }
+            return .setLockMode(lock)
+
+        case "get_lock_mode":
+            guard args.isEmpty else {
+                throw ParseError.invalidParameter("get_lock_mode arguments", value: args.joined(separator: " "))
+            }
+            return .getLockMode
+
         // Protocol control
         case "set_ext_response":
             guard let enabledStr = args.first else {

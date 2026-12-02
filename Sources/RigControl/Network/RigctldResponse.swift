@@ -140,6 +140,12 @@ public struct RigctldResponse: Sendable {
             let value = data.first.map { "DCD: \($0)\n" } ?? ""
             return "get_dcd:\n" + value + returnCode.description + Self.separator
         }
+        // get_lock_mode is ARG_OUT with the field label "Locked"
+        // (rigctl_parse.c:419,6576-6606).
+        if command == .getLockMode {
+            let value = data.first.map { "Locked: \($0)\n" } ?? ""
+            return "get_lock_mode:\n" + value + returnCode.description + Self.separator
+        }
         var lines: [String] = []
 
         // Echo command with data if present

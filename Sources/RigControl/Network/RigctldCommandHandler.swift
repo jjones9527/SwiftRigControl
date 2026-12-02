@@ -17,6 +17,10 @@ public actor RigctldCommandHandler {
     /// it.
     let rigController: RigController
 
+    /// Daemon-wide `\set_lock_mode` value, shared by every client of this
+    /// handler like Hamlib rigctld's static `lock_mode`. Starts unlocked.
+    private var lockMode = 0
+
     /// Initialize with a rig controller
     ///
     /// - Parameter rigController: The rig controller to execute commands on
@@ -277,6 +281,15 @@ public actor RigctldCommandHandler {
         case .getPowerStat:
             let on = try await rigController.getPowerState()
             return RigctldResponse(value: on ? "1" : "0", command: command)
+
+        // Mode lock is daemon state, never radio I/O: one handler serves
+        // every client of a RigControlServer, as Hamlib's static lock_mode.
+        case .setLockMode(let lock):
+            lockMode = lock
+            return .ok(command: command)
+
+        case .getLockMode:
+            return RigctldResponse(value: String(lockMode), command: command)
 
         // Information commands
         case .dumpCapabilities:

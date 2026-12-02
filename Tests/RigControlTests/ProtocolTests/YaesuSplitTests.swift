@@ -104,6 +104,25 @@ import Testing
         #expect(try await proto.getSplit() == true)
     }
 
+    /// FTDX-3000 has VS but no per-VFO MD target (newcat.c:595), so split
+    /// mode switches receive to B and must switch back, even on failure.
+    @Test func splitModeSwitchesReceiveAndRestoresOnSuccess() async throws {
+        let (mock, proto) = try await connect(.Yaesu.ftdx3000, replies: ["VS;": "VS0;"])
+        try await proto.setSplitMode(.usb)
+        let sent = await sets(mock)
+        #expect(sent.first == "VS;")
+        #expect(sent[1] == "VS1;")
+        #expect(sent.last == "VS0;")
+    }
+
+    @Test func splitModeReadRestoresReceiveAfterMalformedReply() async throws {
+        let (mock, proto) = try await connect(.Yaesu.ftdx3000, replies: ["VS;": "VS0;", "MD0;": "MD0Z;"])
+        await #expect(throws: (any Error).self) { _ = try await proto.getSplitMode() }
+        let sent = await sets(mock)
+        #expect(sent.contains("VS1;"))
+        #expect(sent.last == "VS0;")
+    }
+
     @Test
     func rigctldRejectsUntargetableSplitMode() async throws {
         let radio = RadioDefinition.Yaesu.ft991A

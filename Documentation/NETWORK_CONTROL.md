@@ -76,14 +76,18 @@ await server.stop()
 SwiftRigControl includes a ready-to-use test tool:
 
 ```bash
-# Run with simulated radio (no serial connection)
-.build/debug/RigctldTest
+# Run with the in-memory dummy radio (no serial connection)
+.build/debug/RigctldEmulator -r DUMMY
+
+# Drive it with Hamlib's own network client (VFO-argument mode,
+# because this server answers \chk_vfo with 1)
+rigctl -m 2 -r localhost:4532 f VFOA
 
 # Connect to real radio
-.build/debug/RigctldTest -s /dev/cu.usbserial-0 -b 19200 -r IC-7600
+.build/debug/RigctldEmulator -s /dev/cu.usbserial-0 -b 19200 -r IC-7600
 
 # Use custom port
-.build/debug/RigctldTest -p 4533
+.build/debug/RigctldEmulator -p 4533
 ```
 
 ### Connecting Clients
@@ -299,6 +303,8 @@ X LSB 2400          # Set TX mode to LSB
 | Dump Caps | N/A | `\dump_caps` | None | Returns radio capabilities |
 | Dump State | N/A | `\dump_state` | None | Returns radio state info |
 | Check VFO | N/A | `\chk_vfo` | None | Checks if VFO mode is on |
+| Set Lock Mode | N/A | `\set_lock_mode` | `<n>` | Sets the server-wide mode lock (shared by all clients, never sent to the radio) |
+| Get Lock Mode | N/A | `\get_lock_mode` | None | Returns the mode lock (0 = unlocked). Hamlib clients query it before every mode change |
 
 ### Power Conversion Commands
 
@@ -463,7 +469,7 @@ rigctl -m 2 -r localhost:4532 m
 
 1. **Start the test server:**
    ```bash
-   .build/debug/RigctldTest -p 4532
+   .build/debug/RigctldEmulator -p 4532
    ```
 
 2. **Connect with netcat:**
@@ -543,7 +549,7 @@ final class RigctldProtocolTests: XCTestCase {
 
 - Port may already be in use by another rigctld instance
 - Check with: `lsof -i :4532`
-- Kill existing process or use different port: `.build/debug/RigctldTest -p 4533`
+- Kill existing process or use different port: `.build/debug/RigctldEmulator -p 4533`
 
 ### No Response from Server
 
