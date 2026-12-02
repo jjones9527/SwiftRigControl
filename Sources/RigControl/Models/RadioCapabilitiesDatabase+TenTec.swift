@@ -49,10 +49,11 @@ extension RadioCapabilitiesDatabase {
         hasATU: true,
         supportsSignalStrength: true,
         requiresVFOSelection: true,
-        requiresModeFilter: false
+        requiresModeFilter: false,
+        antennaCount: 2
     )
 
-    /// Ten-Tec Orion II (TT-599) — updated flagship with improved IF DSP
+    /// Ten-Tec Orion II (TT-566) — updated flagship with improved IF DSP
     public static let tenTecOrionII = RigCapabilities(
         hasVFOB: true,
         hasSplit: true,
@@ -65,7 +66,8 @@ extension RadioCapabilitiesDatabase {
         hasATU: true,
         supportsSignalStrength: true,
         requiresVFOSelection: true,
-        requiresModeFilter: false
+        requiresModeFilter: false,
+        antennaCount: 2
     )
 
     /// Ten-Tec Eagle (TT-599 variant) — single-receiver Orion-protocol radio

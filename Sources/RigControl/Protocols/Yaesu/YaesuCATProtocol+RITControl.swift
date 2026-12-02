@@ -28,6 +28,12 @@ extension YaesuCATProtocol {
     ///   and offset in Hz, -9999 to +9999)
     /// - Throws: `RigError` if operation fails
     public func setRIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setRITInTransaction(state)
+        }
+    }
+
+    func setRITInTransaction(_ state: RITXITState) async throws {
         if quirks.usesFTX1ClarifierCommands {
             try await setFTX1Clarifier(state, transmit: false)
             return
@@ -64,6 +70,12 @@ extension YaesuCATProtocol {
     /// - Returns: Current RIT state including enabled status and offset
     /// - Throws: `RigError` if operation fails
     public func getRIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getRITInTransaction()
+        }
+    }
+
+    func getRITInTransaction() async throws -> RITXITState {
         if quirks.usesFTX1ClarifierCommands {
             return try await getFTX1Clarifier(transmit: false)
         }
@@ -108,6 +120,12 @@ extension YaesuCATProtocol {
     /// - Parameter state: The desired XIT state (enabled/disabled and offset)
     /// - Throws: `RigError` if operation fails or unsupported
     public func setXIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setXITInTransaction(state)
+        }
+    }
+
+    func setXITInTransaction(_ state: RITXITState) async throws {
         if quirks.usesFTX1ClarifierCommands {
             try await setFTX1Clarifier(state, transmit: true)
             return
@@ -131,6 +149,12 @@ extension YaesuCATProtocol {
     /// - Returns: Current XIT state including enabled status and offset
     /// - Throws: `RigError.unsupportedOperation` if XIT not supported
     public func getXIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getXITInTransaction()
+        }
+    }
+
+    func getXITInTransaction() async throws -> RITXITState {
         if quirks.usesFTX1ClarifierCommands {
             return try await getFTX1Clarifier(transmit: true)
         }

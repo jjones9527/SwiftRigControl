@@ -25,10 +25,22 @@ import Foundation
 extension KenwoodProtocol {
 
     public func setFunction(_ function: RigFunction, enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setFunctionInTransaction(function, enabled: enabled)
+        }
+    }
+
+    func setFunctionInTransaction(_ function: RigFunction, enabled: Bool) async throws {
         try await sendSetCommand(try kenwoodSetCommand(for: function, enabled: enabled))
     }
 
     public func getFunction(_ function: RigFunction) async throws -> Bool {
+        try await withCATTransaction {
+            try await getFunctionInTransaction(function)
+        }
+    }
+
+    func getFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
         let (query, replyPrefix) = try kenwoodQuery(for: function)
         try await sendCommand(query)
         let response = try await receiveResponse()

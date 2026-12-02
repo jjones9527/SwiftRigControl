@@ -358,13 +358,13 @@ extension StandardIcomCommandSet {
         StandardIcomCommandSet(civAddress: 0x86, vfoModel: .mainSub, supportsDataMode: false)
     }
 
-    /// ID-52A/E / ID-52A Plus2 dual-band V/U D-STAR handheld (2020/2024)
+    /// Original ID-52A/E dual-band V/U D-STAR handheld (2020).
     /// - VFO Model: Main/Sub (logical dual-watch)
     /// - 9600 baud, 5W max, FM + D-STAR. Successor to ID-51.
-    /// - Per Hamlib `id52plus.c`, uses 0xB4 default CI-V address.
+    /// - Icom ID-52A/E CI-V Reference Guide, page 4: default address 0xA6.
     public static var id52: StandardIcomCommandSet {
         StandardIcomCommandSet(
-            civAddress: 0xB4,
+            civAddress: 0xA6,
             vfoModel: .mainSub,
             requiresModeFilter: true,
             supportsDataMode: false
@@ -373,7 +373,12 @@ extension StandardIcomCommandSet {
 
     /// ID-52A/E PLUS, matching Hamlib `id52plus.c`.
     public static var id52Plus: StandardIcomCommandSet {
-        id52
+        StandardIcomCommandSet(
+            civAddress: 0xB4,
+            vfoModel: .mainSub,
+            requiresModeFilter: true,
+            supportsDataMode: false
+        )
     }
 
     /// IC-92AD / IC-E92D dual-band D-STAR handheld (2008)

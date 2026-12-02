@@ -90,6 +90,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSignalStrength: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .tuner, .vox],
         preampLevels: [12]
@@ -132,6 +133,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSignalStrength: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .tuner, .vox],
         preampLevels: [12]
@@ -443,7 +445,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        antennaCount: 1
+        antennaCount: 2
     )
 
     /// Kenwood TH-F7E — European dual-band variant of TH-F6A.
@@ -478,6 +480,6 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        antennaCount: 1
+        antennaCount: 2
     )
 }

@@ -33,8 +33,8 @@ public struct RigctldResponse: Sendable {
     /// Whether to omit the trailing `RPRT <n>\n` in default-protocol
     /// output. Real Hamlib rigctld omits the RPRT trailer for
     /// commands declared with `ARG_OUT` that carry their own
-    /// protocol-defined terminators inside the payload — notably
-    /// `\dump_state` and `\dump_caps`. netrigctl reads a fixed
+    /// protocol-defined terminators inside the payload — including
+    /// `\get_dcd`, `\dump_state` and `\dump_caps`. netrigctl reads a fixed
     /// number of fields off the wire for these; a stray `RPRT 0\n`
     /// afterwards stays in the socket buffer and corrupts the very
     /// next command's response.
@@ -49,8 +49,8 @@ public struct RigctldResponse: Sendable {
     ///   - data: Response data lines
     ///   - command: Command that was executed (optional, for extended protocol)
     ///   - suppressRPRTTrailer: Omit the trailing `RPRT` line in
-    ///     default protocol mode. Only correct for `\dump_state`
-    ///     and `\dump_caps`.
+    ///     default protocol mode for successful ARG_OUT responses, such as
+    ///     `\get_dcd`, `\dump_state` and `\dump_caps`.
     public init(data: [String], command: RigctldCommand? = nil, suppressRPRTTrailer: Bool = false) {
         self.data = data
         self.command = command
@@ -126,6 +126,20 @@ public struct RigctldResponse: Sendable {
     ///
     /// - Returns: Formatted response string
     public func formatExtended() -> String {
+        if case .getReceiverSetting(let setting, _) = command {
+            let value = data.first.map { "\(setting.fieldLabel): \($0)\n" } ?? ""
+            return "get_\(setting.rawValue):\n" + value + returnCode.description + Self.separator
+        }
+        if case .setReceiverSetting(let setting, let value, _) = command {
+            let text = setting == .repeaterShift ? (value == 0 ? "None" : value < 0 ? "-" : "+") : String(value)
+            return "set_\(setting.rawValue): \(text)\n" + returnCode.description + Self.separator
+        }
+        // Hamlib 49d0aeb rigctld: get_dcd is ARG_OUT with the
+        // field label "DCD" (rigctl_parse.c:392,3581-3602).
+        if command == .getDCD {
+            let value = data.first.map { "DCD: \($0)\n" } ?? ""
+            return "get_dcd:\n" + value + returnCode.description + Self.separator
+        }
         var lines: [String] = []
 
         // Echo command with data if present

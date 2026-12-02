@@ -25,6 +25,12 @@ extension IcomCIVProtocol {
     // MARK: - CW speed
 
     public func setCWSpeed(_ speed: CWSpeed) async throws {
+        try await withCATTransaction {
+            try await setCWSpeedInTransaction(speed)
+        }
+    }
+
+    func setCWSpeedInTransaction(_ speed: CWSpeed) async throws {
         guard capabilities.supportsCWKeyer else {
             throw RigError.unsupportedOperation("CW keyer not supported by this radio")
         }
@@ -43,6 +49,12 @@ extension IcomCIVProtocol {
     }
 
     public func getCWSpeed() async throws -> CWSpeed {
+        try await withCATTransaction {
+            try await getCWSpeedInTransaction()
+        }
+    }
+
+    func getCWSpeedInTransaction() async throws -> CWSpeed {
         guard capabilities.supportsCWKeyer else {
             throw RigError.unsupportedOperation("CW keyer not supported by this radio")
         }
@@ -61,6 +73,12 @@ extension IcomCIVProtocol {
     // MARK: - CW pitch
 
     public func setCWPitch(_ pitch: CWPitch) async throws {
+        try await withCATTransaction {
+            try await setCWPitchInTransaction(pitch)
+        }
+    }
+
+    func setCWPitchInTransaction(_ pitch: CWPitch) async throws {
         guard capabilities.supportsCWKeyer else {
             throw RigError.unsupportedOperation("CW keyer not supported by this radio")
         }
@@ -79,6 +97,12 @@ extension IcomCIVProtocol {
     }
 
     public func getCWPitch() async throws -> CWPitch {
+        try await withCATTransaction {
+            try await getCWPitchInTransaction()
+        }
+    }
+
+    func getCWPitchInTransaction() async throws -> CWPitch {
         guard capabilities.supportsCWKeyer else {
             throw RigError.unsupportedOperation("CW keyer not supported by this radio")
         }
@@ -97,6 +121,12 @@ extension IcomCIVProtocol {
     // MARK: - Break-in mode
 
     public func setBreakIn(_ mode: BreakInMode) async throws {
+        try await withCATTransaction {
+            try await setBreakInInTransaction(mode)
+        }
+    }
+
+    func setBreakInInTransaction(_ mode: BreakInMode) async throws {
         guard capabilities.supportsCWKeyer else {
             throw RigError.unsupportedOperation("Break-in not supported by this radio")
         }
@@ -119,6 +149,12 @@ extension IcomCIVProtocol {
     }
 
     public func getBreakIn() async throws -> BreakInMode {
+        try await withCATTransaction {
+            try await getBreakInInTransaction()
+        }
+    }
+
+    func getBreakInInTransaction() async throws -> BreakInMode {
         guard capabilities.supportsCWKeyer else {
             throw RigError.unsupportedOperation("Break-in not supported by this radio")
         }
@@ -141,6 +177,12 @@ extension IcomCIVProtocol {
     // MARK: - Send / stop CW
 
     public func sendCW(_ text: String) async throws {
+        try await withCATTransaction {
+            try await sendCWInTransaction(text)
+        }
+    }
+
+    func sendCWInTransaction(_ text: String) async throws {
         guard capabilities.supportsSendCW else {
             throw RigError.unsupportedOperation("CW text send not supported by this radio")
         }
@@ -165,6 +207,12 @@ extension IcomCIVProtocol {
     }
 
     public func stopCW() async throws {
+        try await withCATTransaction {
+            try await stopCWInTransaction()
+        }
+    }
+
+    func stopCWInTransaction() async throws {
         guard capabilities.supportsSendCW else {
             throw RigError.unsupportedOperation("CW text send not supported by this radio")
         }

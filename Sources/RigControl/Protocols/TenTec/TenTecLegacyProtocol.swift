@@ -49,7 +49,11 @@ public actor TenTecLegacyProtocol:
     SupportsSignalStrength
 {
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
+    let supportsLocalTuningStep: Bool
+    var localTuningStep = 100
 
     /// Command terminator (CR = 0x0D)
     private static let cr: UInt8 = 0x0D
@@ -78,20 +82,30 @@ public actor TenTecLegacyProtocol:
     /// - Parameters:
     ///   - transport: Serial transport to communicate over.
     ///   - capabilities: Capability set for the chosen model.
-    public init(transport: any SerialTransport, capabilities: RigCapabilities) {
+    ///   - supportsLocalTuningStep: Enables Pegasus's local software increment, matching Hamlib TT-550.
+    public init(transport: any SerialTransport, capabilities: RigCapabilities, supportsLocalTuningStep: Bool = false) {
         self.transport = transport
         self.capabilities = capabilities
+        self.supportsLocalTuningStep = supportsLocalTuningStep
     }
 
     // MARK: - Connection
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await transport.open()
         try await transport.flush()
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
     // MARK: - Frequency Control
@@ -102,6 +116,12 @@ public actor TenTecLegacyProtocol:
     /// `vfo` argument is accepted for `CATProtocol` conformance but
     /// ignored on-wire.
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         let (ctf, ftf, btf) = Self.tuningFactors(
             freqHz: Int(hz),
             mode: cachedMode,
@@ -172,12 +192,24 @@ public actor TenTecLegacyProtocol:
 
     /// Returns the cached frequency (legacy protocol has no reliable frequency query).
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         return cachedFrequency
     }
 
     // MARK: - Mode Control
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         guard let modeChar = legacyModeCode(mode) else {
             throw RigError.unsupportedOperation("Mode \(mode) not supported by Ten-Tec legacy protocol")
         }
@@ -188,29 +220,59 @@ public actor TenTecLegacyProtocol:
 
     /// Returns the cached mode (legacy protocol has no mode query command).
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         return cachedMode
     }
 
     // MARK: - PTT Control
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         // Legacy Ten-Tec radios use hardware PTT only — no CAT PTT command
         throw RigError.unsupportedOperation("PTT via CAT not supported on Ten-Tec legacy radios")
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         throw RigError.unsupportedOperation("PTT via CAT not supported on Ten-Tec legacy radios")
     }
 
     // MARK: - VFO Control
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // Legacy protocol does not support VFO B switching
     }
 
     // MARK: - Signal Strength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // X\r queries signal strength — returns 3 bytes
         let bytes: [UInt8] = [0x58, Self.cr]  // 'X', CR
         try await transport.write(Data(bytes))

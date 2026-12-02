@@ -12,8 +12,10 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts890S,
+                receiverSettingsModel: .ts890s,
                 modeStyle: .setFrequencyAndMode,
-                levelProfile: .ts890S
+                levelProfile: .ts890S,
+                dcdProfile: .single
             )
         }
     )
@@ -29,8 +31,10 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts990S,
+                receiverSettingsModel: .ts990s,
                 modeStyle: .operatingMode,
-                levelProfile: .ts990S
+                levelProfile: .ts990S,
+                dcdProfile: .dualReceiver
             )
         }
     )
@@ -46,8 +50,10 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts590SG,
+                receiverSettingsModel: .ts590sg,
                 modeStyle: .dataSubMode,
-                levelProfile: .ts590SG
+                levelProfile: .ts590SG,
+                dcdProfile: .mainOfTwo
             )
         }
     )
@@ -71,7 +77,9 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts480SAT,
-                levelProfile: .ts480
+                levelProfile: .ts480,
+                dcdProfile: .mainOfTwo,
+                splitProfile: .ts480
             )
         }
     )
@@ -87,7 +95,9 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts2000,
-                levelProfile: .ts2000
+                receiverSettingsModel: .ts2000,
+                levelProfile: .ts2000,
+                dcdProfile: .dualReceiver
             )
         }
     )
@@ -103,8 +113,10 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts590S,
+                receiverSettingsModel: .ts590s,
                 modeStyle: .dataSubMode,
-                levelProfile: .ts590S
+                levelProfile: .ts590S,
+                dcdProfile: .mainOfTwo
             )
         }
     )
@@ -118,7 +130,9 @@ extension RadioDefinition.Kenwood {
         protocolFactory: { transport in
             KenwoodProtocol(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.Kenwood.ts870S
+                capabilities: RadioCapabilitiesDatabase.Kenwood.ts870S,
+                receiverSettingsModel: .ts870s,
+                dcdProfile: .single
             )
         }
     )
@@ -133,7 +147,9 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts480HX,
-                levelProfile: .ts480
+                levelProfile: .ts480,
+                dcdProfile: .mainOfTwo,
+                splitProfile: .ts480
             )
         }
     )
@@ -241,6 +257,7 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts850S,
+                receiverSettingsModel: .ts850s,
                 levelProfile: .noAttenuator
             )
         }
@@ -259,7 +276,9 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts570D,
-                levelProfile: .ts570
+                receiverSettingsModel: .ts570d,
+                levelProfile: .ts570,
+                dcdProfile: .single
             )
         }
     )
@@ -277,7 +296,9 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts570S,
-                levelProfile: .ts570
+                receiverSettingsModel: .ts570s,
+                levelProfile: .ts570,
+                dcdProfile: .single
             )
         }
     )
@@ -299,7 +320,9 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts450S,
-                levelProfile: .noAttenuator
+                levelProfile: .noAttenuator,
+                dcdProfile: .single,
+                splitProfile: .frFT
             )
         }
     )
@@ -319,7 +342,9 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts690S,
-                levelProfile: .noAttenuator
+                levelProfile: .noAttenuator,
+                dcdProfile: .single,
+                splitProfile: .frFT
             )
         }
     )
@@ -340,7 +365,8 @@ extension RadioDefinition.Kenwood {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts940S,
-                levelProfile: .noAttenuator
+                levelProfile: .noAttenuator,
+                splitProfile: .sp
             )
         }
     )
@@ -361,7 +387,9 @@ extension RadioDefinition.Kenwood {
         protocolFactory: { transport in
             KenwoodProtocol(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.Kenwood.ts950S
+                capabilities: RadioCapabilitiesDatabase.Kenwood.ts950S,
+                receiverSettingsModel: .ts950s,
+                dcdProfile: .single
             )
         }
     )
@@ -380,7 +408,9 @@ extension RadioDefinition.Kenwood {
         protocolFactory: { transport in
             KenwoodProtocol(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.Kenwood.ts950SDX
+                capabilities: RadioCapabilitiesDatabase.Kenwood.ts950SDX,
+                receiverSettingsModel: .ts950sdx,
+                dcdProfile: .single
             )
         }
     )

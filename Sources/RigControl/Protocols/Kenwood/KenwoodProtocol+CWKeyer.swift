@@ -17,16 +17,34 @@ import Foundation
 extension KenwoodProtocol: SupportsCWKeyer {
 
     public func setCWSpeed(_ speed: CWSpeed) async throws {
+        try await withCATTransaction {
+            try await setCWSpeedInTransaction(speed)
+        }
+    }
+
+    func setCWSpeedInTransaction(_ speed: CWSpeed) async throws {
         try requireKeyer()
         try await sendSetCommand(String(format: "KS%03d", speed.wpm))
     }
 
     public func getCWSpeed() async throws -> CWSpeed {
+        try await withCATTransaction {
+            try await getCWSpeedInTransaction()
+        }
+    }
+
+    func getCWSpeedInTransaction() async throws -> CWSpeed {
         try requireKeyer()
         return CWSpeed(wpm: try await readNumber("KS"))
     }
 
     public func setCWPitch(_ pitch: CWPitch) async throws {
+        try await withCATTransaction {
+            try await setCWPitchInTransaction(pitch)
+        }
+    }
+
+    func setCWPitchInTransaction(_ pitch: CWPitch) async throws {
         try requireKeyer()
         switch levelProfile.cwPitch {
         case .none:
@@ -41,6 +59,12 @@ extension KenwoodProtocol: SupportsCWKeyer {
     }
 
     public func getCWPitch() async throws -> CWPitch {
+        try await withCATTransaction {
+            try await getCWPitchInTransaction()
+        }
+    }
+
+    func getCWPitchInTransaction() async throws -> CWPitch {
         try requireKeyer()
         switch levelProfile.cwPitch {
         case .none:
@@ -58,6 +82,12 @@ extension KenwoodProtocol: SupportsCWKeyer {
     /// FBKIN on / off. Turning break-in off is a menu setting, so `.off`
     /// throws.
     public func setBreakIn(_ mode: BreakInMode) async throws {
+        try await withCATTransaction {
+            try await setBreakInInTransaction(mode)
+        }
+    }
+
+    func setBreakInInTransaction(_ mode: BreakInMode) async throws {
         try requireKeyer()
         guard levelProfile.breakInViaDelay else {
             throw RigError.unsupportedOperation("Break-in has no CAT command on this radio")
@@ -71,6 +101,12 @@ extension KenwoodProtocol: SupportsCWKeyer {
     }
 
     public func getBreakIn() async throws -> BreakInMode {
+        try await withCATTransaction {
+            try await getBreakInInTransaction()
+        }
+    }
+
+    func getBreakInInTransaction() async throws -> BreakInMode {
         try requireKeyer()
         guard levelProfile.breakInViaDelay else {
             throw RigError.unsupportedOperation("Break-in has no CAT command on this radio")

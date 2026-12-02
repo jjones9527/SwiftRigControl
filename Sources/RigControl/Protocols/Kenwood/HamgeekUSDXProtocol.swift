@@ -7,6 +7,8 @@ import Foundation
 /// only when PTT is released. This actor models those wire semantics directly.
 public actor HamgeekUSDXProtocol: CATProtocol {
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities = RadioCapabilitiesDatabase.Hamgeek.usdx
 
     private static let terminator: UInt8 = 0x3B
@@ -20,18 +22,40 @@ public actor HamgeekUSDXProtocol: CATProtocol {
     }
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await transport.open()
         try await transport.flush()
     }
 
-    public func disconnect() async { await transport.close() }
+    public func disconnect() async {
+        await transactionGate.acquire()
+        await transport.close()
+        await transactionGate.release()
+    }
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         try requireVFOA(vfo)
         try await writeOnly(String(format: "FA%011llu", hz))
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         try requireVFOA(vfo)
         let response = try await transact("FA")
         guard response.hasPrefix("FA"), response.count >= 13,
@@ -42,6 +66,12 @@ public actor HamgeekUSDXProtocol: CATProtocol {
     }
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         try requireVFOA(vfo)
         let code: Int
         switch mode {
@@ -58,6 +88,12 @@ public actor HamgeekUSDXProtocol: CATProtocol {
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         try requireVFOA(vfo)
         let response = try await transact("MD")
         guard response.count >= 3 else { throw RigError.invalidResponse }
@@ -72,6 +108,12 @@ public actor HamgeekUSDXProtocol: CATProtocol {
     }
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         if enabled {
             try await writeOnly("TX")
         } else {
@@ -81,9 +123,23 @@ public actor HamgeekUSDXProtocol: CATProtocol {
     }
 
     /// Hamlib reports receive because the firmware exposes no reliable TX query.
-    public func getPTT() async throws -> Bool { false }
+    public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
+        false
+    }
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         try requireVFOA(vfo) // VFO A is permanently selected; send nothing.
     }
 

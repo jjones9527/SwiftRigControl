@@ -18,23 +18,59 @@ import Foundation
 extension YaesuCATProtocol {
 
     public func setMicGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setMicGainInTransaction(level)
+        }
+    }
+
+    func setMicGainInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: "MG", level: level, width: 3)
     }
     public func getMicGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getMicGainInTransaction()
+        }
+    }
+
+    func getMicGainInTransaction() async throws -> Int {
         try await getLevel(prefix: "MG", width: 3)
     }
 
     public func setCompressorLevel(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setCompressorLevelInTransaction(level)
+        }
+    }
+
+    func setCompressorLevelInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: "PL", level: level, width: 3)
     }
     public func getCompressorLevel() async throws -> Int {
+        try await withCATTransaction {
+            try await getCompressorLevelInTransaction()
+        }
+    }
+
+    func getCompressorLevelInTransaction() async throws -> Int {
         try await getLevel(prefix: "PL", width: 3)
     }
 
     public func setMonitorGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setMonitorGainInTransaction(level)
+        }
+    }
+
+    func setMonitorGainInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: monitorGainPrefix, level: level, width: 3)
     }
     public func getMonitorGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getMonitorGainInTransaction()
+        }
+    }
+
+    func getMonitorGainInTransaction() async throws -> Int {
         try await getLevel(prefix: monitorGainPrefix, width: 3)
     }
 
@@ -49,20 +85,50 @@ extension YaesuCATProtocol {
     }
 
     public func setVOXGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setVOXGainInTransaction(level)
+        }
+    }
+
+    func setVOXGainInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: "VG", level: level, width: 3)
     }
     public func getVOXGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getVOXGainInTransaction()
+        }
+    }
+
+    func getVOXGainInTransaction() async throws -> Int {
         try await getLevel(prefix: "VG", width: 3)
     }
 
     public func setVOXDelay(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setVOXDelayInTransaction(level)
+        }
+    }
+
+    func setVOXDelayInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: "VD", level: level, width: 4)
     }
     public func getVOXDelay() async throws -> Int {
+        try await withCATTransaction {
+            try await getVOXDelayInTransaction()
+        }
+    }
+
+    func getVOXDelayInTransaction() async throws -> Int {
         try await getLevel(prefix: "VD", width: 4)
     }
 
     public func setIFShift(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setIFShiftInTransaction(level)
+        }
+    }
+
+    func setIFShiftInTransaction(_ level: Int) async throws {
         // IS takes ±5-digit signed Hz. Map 0-100 to ±1200 Hz
         // (typical FT-991 / FT-710 IF-shift range).
         let centred = (level - 50) * 24
@@ -71,6 +137,12 @@ extension YaesuCATProtocol {
         try await sendSetCommand(cmd)
     }
     public func getIFShift() async throws -> Int {
+        try await withCATTransaction {
+            try await getIFShiftInTransaction()
+        }
+    }
+
+    func getIFShiftInTransaction() async throws -> Int {
         try await sendCommand("IS0")
         let response = try await receiveResponse()
         // Response: IS0[+/-]NNNN;

@@ -24,6 +24,12 @@ import Foundation
 extension YaesuCATProtocol {
 
     public func performVFOOperation(_ op: VFOOperation) async throws {
+        try await withCATTransaction {
+            try await performVFOOperationInTransaction(op)
+        }
+    }
+
+    func performVFOOperationInTransaction(_ op: VFOOperation) async throws {
         let command: String
 
         switch op {

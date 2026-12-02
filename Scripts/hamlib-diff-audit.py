@@ -51,6 +51,34 @@ BUILD = os.path.expanduser(os.environ.get("HAMLIB_BUILD", "~/Developer/hamlib-bu
 RIGCTL = os.path.join(BUILD, "tests", "rigctl")
 CLIENT = os.path.join(ROOT, "Tools", "SwiftRigControlTools", ".build", "debug", "HamlibDiffClient")
 HEX_LINE = re.compile(r"^0[0-9a-f]{3}\s+((?:[0-9a-f]{2} )+)")
+REVISION = re.compile(r"SHA=([0-9a-f]{7,40})")
+
+
+def reference_revision(rigctl=None, build=None):
+    """Return (sha, version text) for the Hamlib build being measured.
+
+    SwiftRigControl tracks upstream Hamlib master rather than a pinned
+    revision, so any build is accepted. Evidence records the SHA that rigctl
+    reports. When the source checkout (HAMLIB_SRC; else the build directory
+    if it is a git checkout; else ~/Developer/hamlib) is ahead of the build,
+    a warning asks for a rebuild so measurements reflect current upstream.
+    """
+    build = build or BUILD
+    rigctl = rigctl or os.path.join(build, "tests", "rigctl")
+    version = subprocess.run([rigctl, "--version"], capture_output=True,
+                             text=True, check=True).stdout.strip()
+    match = REVISION.search(version)
+    if not match:
+        raise SystemExit(f"Cannot identify the Hamlib revision from: {version}")
+    sha = match[1]
+    default = build if os.path.isdir(os.path.join(build, ".git")) else "~/Developer/hamlib"
+    source = os.path.expanduser(os.environ.get("HAMLIB_SRC", default))
+    head = subprocess.run(["git", "-C", source, "rev-parse", "HEAD"],
+                          capture_output=True, text=True)
+    if head.returncode == 0 and not head.stdout.strip().startswith(sha):
+        print(f"warning: rigctl is {sha} but {source} is at {head.stdout.strip()[:7]}; "
+              "rebuild to measure current upstream", file=sys.stderr)
+    return sha, version
 
 # (catalog full name, Hamlib model, simulator, framing). Each side uses
 # its own default baud rate; a pty ignores it.

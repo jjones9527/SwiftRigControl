@@ -153,4 +153,28 @@ import Testing
             }
         }
     }
+
+    @Test(arguments: [AGCSpeed.medium, .slow, .auto, .superfast])
+    func x6100AmbiguousSpeedsRejectWithoutWriting(speed: AGCSpeed) async throws {
+        // The v1.1.8 manual's wire table and front-panel list disagree on
+        // codes 2/3. Only the unambiguous OFF/FAST mapping is enabled.
+        let model = IcomRadioModel.xieguX6100
+        let mock = MockTransport()
+        let proto = IcomCIVProtocol(
+            transport: mock,
+            civAddress: model.defaultCIVAddress,
+            radioModel: model,
+            commandSet: StandardIcomCommandSet(
+                civAddress: model.defaultCIVAddress,
+                vfoModel: .currentOnly
+            ),
+            capabilities: RigCapabilities()
+        )
+        try await proto.connect()
+
+        await #expect(throws: RigError.self) {
+            try await proto.setAGC(speed)
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
 }

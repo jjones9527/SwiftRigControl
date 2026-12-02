@@ -15,6 +15,12 @@ extension YaesuCATProtocol {
     /// Through v1.3.1 only the FTX-1 could send CW, and the check was the
     /// FTX-1 clarifier quirk, which the FT-710 also sets.
     public func sendCW(_ text: String) async throws {
+        try await withCATTransaction {
+            try await sendCWInTransaction(text)
+        }
+    }
+
+    func sendCWInTransaction(_ text: String) async throws {
         guard capabilities.supportsSendCW else {
             throw RigError.unsupportedOperation("CW text send not supported by this radio")
         }
@@ -55,6 +61,12 @@ extension YaesuCATProtocol {
     /// Stops FTX-1 CW-message playback (`KY00`). Hamlib has no stop for
     /// the other newcat radios, so they throw.
     public func stopCW() async throws {
+        try await withCATTransaction {
+            try await stopCWInTransaction()
+        }
+    }
+
+    func stopCWInTransaction() async throws {
         guard capabilities.supportsSendCW, quirks.cwMessageStyle == .ftx1 else {
             throw RigError.unsupportedOperation("Stopping CW playback is not supported by this radio")
         }

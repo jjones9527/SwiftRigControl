@@ -30,6 +30,10 @@ extension YaesuCATProtocol {
         /// `newcat.c:8327`.
         public internal(set) var supportsSTSplit: Bool
 
+        /// Accepts the FT-891's `ST2` split-with-5-kHz-offset status.
+        /// Shared newcat ST replies otherwise allow only 0/1.
+        public internal(set) var supportsOffsetSplitStatus: Bool
+
         /// `true` when the radio's `FT` command uses the `FT2;` /
         /// `FT3;` numeric encoding for VFO A/B (with `FT0;`/`FT1;`
         /// reserved for toggling the TX function). Applies to
@@ -44,6 +48,11 @@ extension YaesuCATProtocol {
         /// no `FT` command per `newcat.c:516`. Without `FT`, split
         /// operation cannot be established via the newcat protocol.
         public let supportsFTVFOSelection: Bool
+
+        /// `true` when `VS;` / `VS0;` / `VS1;` can inspect and select
+        /// the receive VFO. Hamlib uses this for temporary receive-VFO
+        /// switches when a non-targetable command must operate on VFO B.
+        public internal(set) var supportsReceiveVFOSelection: Bool
 
         /// Number of decimal digits the radio's `FA` / `FB` frequency
         /// commands expect on the wire. Modern newcat radios use 9
@@ -270,8 +279,10 @@ extension YaesuCATProtocol {
         /// Creates a quirks preset; every parameter defaults to modern-newcat behavior.
         public init(
             supportsSTSplit: Bool = false,
+            supportsOffsetSplitStatus: Bool = false,
             usesFT23ForVFOSelection: Bool = false,
             supportsFTVFOSelection: Bool = true,
+            supportsReceiveVFOSelection: Bool = false,
             frequencyDigits: Int = 9,
             modeCodeTable: [Mode: Character]? = nil,
             requiresMemoryModeEscape: Bool = false,
@@ -281,8 +292,10 @@ extension YaesuCATProtocol {
             usesFTX1ClarifierCommands: Bool = false
         ) {
             self.supportsSTSplit = supportsSTSplit
+            self.supportsOffsetSplitStatus = supportsOffsetSplitStatus
             self.usesFT23ForVFOSelection = usesFT23ForVFOSelection
             self.supportsFTVFOSelection = supportsFTVFOSelection
+            self.supportsReceiveVFOSelection = supportsReceiveVFOSelection
             self.frequencyDigits = frequencyDigits
             self.modeCodeTable = modeCodeTable
             self.requiresMemoryModeEscape = requiresMemoryModeEscape
@@ -397,9 +410,9 @@ extension YaesuCATProtocol {
             filterCommandStyle: .qualifierOnly
         )
 
-        /// FT-891 — no `FT` command per `newcat.c:516`. Split via
-        /// newcat is not available on this radio; both split and
-        /// TX VFO selection must throw `unsupportedOperation`. SH
+        /// FT-891 — no `FT` command per `newcat.c:516`. Its dedicated
+        /// backend uses ST for split and also accepts ST2 (+5 kHz).
+        /// Explicit TX VFO selection remains unavailable. SH
         /// uses `SH%c%d%02d;` with the narrow flag always `1`
         /// per Hamlib `newcat.c:9207`.
         public static let ft891 = Quirks(
@@ -407,6 +420,7 @@ extension YaesuCATProtocol {
             // (ft891.c:377-420), although the shared newcat table
             // lists no ST for it.
             supportsSTSplit: true,
+            supportsOffsetSplitStatus: true,
             usesFT23ForVFOSelection: false,
             supportsFTVFOSelection: false,
             filterCommandStyle: .vfoAndNarrow(narrowAlwaysOn: true)
@@ -420,6 +434,13 @@ extension YaesuCATProtocol {
         public func withFT23VFOSelection(_ enabled: Bool) -> Quirks {
             var copy = self
             copy.usesFT23ForVFOSelection = enabled
+            return copy
+        }
+
+        /// Returns a copy with receive-VFO selection support overridden.
+        public func withReceiveVFOSelection(_ enabled: Bool = true) -> Quirks {
+            var copy = self
+            copy.supportsReceiveVFOSelection = enabled
             return copy
         }
 

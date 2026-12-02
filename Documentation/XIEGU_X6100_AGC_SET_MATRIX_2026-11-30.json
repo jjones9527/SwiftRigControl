@@ -1,0 +1,18 @@
+{
+ "X6100": {
+  "L AGC 0": [
+   "FE FE A4 E0 16 12 00 FD"
+  ],
+  "L AGC 2": [
+   "FE FE A4 E0 16 12 02 FD"
+  ]
+ },
+ "X6100 (ours)": {
+  "L AGC 0": [
+   "FE FE A4 E0 16 12 00 FD"
+  ],
+  "L AGC 2": [
+   "FE FE A4 E0 16 12 01 FD"
+  ]
+ }
+}

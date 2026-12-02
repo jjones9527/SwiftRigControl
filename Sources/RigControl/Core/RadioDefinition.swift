@@ -337,7 +337,7 @@ public struct RadioDefinition: Sendable {
 
         /// 8-N-1 with RTS/CTS hardware flow control. Ten-Tec
         /// profile — Jupiter (TT-538), Pegasus (TT-550), Orion
-        /// (TT-565), Orion II (TT-599), Eagle, Omni VII.
+        /// (TT-565), Orion II (TT-566), Eagle, Omni VII.
         ///
         /// Hamlib specifies hardware handshake uniformly across
         /// the Ten-Tec HF line — the CAT ports on these radios do

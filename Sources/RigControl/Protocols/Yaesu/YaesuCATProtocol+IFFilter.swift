@@ -38,6 +38,12 @@ extension YaesuCATProtocol {
     /// - Parameter filter: The desired IF filter slot
     /// - Throws: `RigError` if the command fails
     public func setIFFilter(_ filter: IFFilter) async throws {
+        try await withCATTransaction {
+            try await setIFFilterInTransaction(filter)
+        }
+    }
+
+    func setIFFilterInTransaction(_ filter: IFFilter) async throws {
         let highCut: Int
         switch filter {
         case .filter1: highCut = 7   // wide
@@ -77,6 +83,12 @@ extension YaesuCATProtocol {
     /// - Returns: The closest matching filter slot
     /// - Throws: `RigError` if the command fails
     public func getIFFilter() async throws -> IFFilter {
+        try await withCATTransaction {
+            try await getIFFilterInTransaction()
+        }
+    }
+
+    func getIFFilterInTransaction() async throws -> IFFilter {
         let query: String
         switch quirks.filterCommandStyle {
         case .zeroWithoutQualifier, .doubleZero:

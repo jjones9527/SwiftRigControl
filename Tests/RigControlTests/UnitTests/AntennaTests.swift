@@ -81,9 +81,9 @@ import Testing
 
     // MARK: - Per-radio capability promotion (Hamlib cross-check)
 
-    @Test func ic7100HasTwoAntennas() {
-        // Hamlib IC7100_HF_ANTS = RIG_ANT_1 | RIG_ANT_2.
-        #expect(RadioCapabilitiesDatabase.Icom.ic7100.antennaCount == 2)
+    @Test func ic7100HasNoSelectableAntenna() {
+        // Its HF and VHF/UHF connectors are assigned by band.
+        #expect(RadioCapabilitiesDatabase.Icom.ic7100.antennaCount == 1)
     }
 
     @Test func ic7600HasTwoAntennas() {

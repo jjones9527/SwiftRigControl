@@ -52,8 +52,8 @@ public actor RigControlServer {
         case stopping
     }
 
-    /// The rig controller to serve
-    private let rigController: RigController
+    /// Shared by all client sessions to serialize complete commands.
+    private let commandHandler: RigctldCommandHandler
 
     /// TCP listener
     private var listener: NWListener?
@@ -89,7 +89,7 @@ public actor RigControlServer {
     ///     Hamlib `rigctld`). Must be at least 1.
     public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients) {
         precondition(maxClients > 0, "maxClients must be at least 1")
-        self.rigController = rigController
+        self.commandHandler = RigctldCommandHandler(rigController: rigController)
         self.maxClients = maxClients
     }
 
@@ -176,7 +176,7 @@ public actor RigControlServer {
 
         let session = ClientSession(
             connection: connection,
-            rigController: rigController
+            handler: commandHandler
         )
 
         sessions.append(session)
@@ -320,9 +320,9 @@ private actor ClientSession {
     /// for the fragmentation/coalescing rationale.
     private var lineBuffer = LineBuffer()
 
-    init(connection: NWConnection, rigController: RigController) {
+    init(connection: NWConnection, handler: RigctldCommandHandler) {
         self.connection = connection
-        self.handler = RigctldCommandHandler(rigController: rigController)
+        self.handler = handler
     }
 
     func start() async {

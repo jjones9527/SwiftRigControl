@@ -8,6 +8,8 @@ import Foundation
 /// Kenwood-compatible CAT bridge represented by `RadioDefinition.Flex.flex6000`.
 public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     /// Zero-based SmartSDR slice index (`0...7`, corresponding to A–H).
@@ -39,16 +41,30 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     }
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await transport.open()
         try await transport.flush()
         try await perform("sub slice \(slice)")
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         try requireVFOA(vfo)
         let mhz = String(format: "%.6f", Double(hz) / 1_000_000)
         try await perform("slice tune \(slice) \(mhz) autopan=1")
@@ -56,6 +72,12 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         try requireVFOA(vfo)
         try await refreshSlice()
         guard let frequency else { throw RigError.invalidResponse }
@@ -63,6 +85,12 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     }
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         try requireVFOA(vfo)
         let smartSDRMode = try Self.smartSDRMode(for: mode)
         try await perform("slice set \(slice) mode=\(smartSDRMode)")
@@ -70,6 +98,12 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         try requireVFOA(vfo)
         try await refreshSlice()
         guard let mode else { throw RigError.invalidResponse }
@@ -77,6 +111,12 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     }
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         if enabled {
             try await perform("dax audio set \(slice + 1) tx=1")
         }
@@ -87,15 +127,33 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         try await refreshSlice()
         return transmitSlice && transmitting
     }
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         try requireVFOA(vfo)
     }
 
     public func sendCW(_ text: String) async throws {
+        try await withCATTransaction {
+            try await sendCWInTransaction(text)
+        }
+    }
+
+    func sendCWInTransaction(_ text: String) async throws {
         guard capabilities.supportsSendCW else {
             throw RigError.unsupportedOperation("CW text send not supported by this radio")
         }
@@ -112,6 +170,12 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     }
 
     public func stopCW() async throws {
+        try await withCATTransaction {
+            try await stopCWInTransaction()
+        }
+    }
+
+    func stopCWInTransaction() async throws {
         guard capabilities.supportsSendCW else {
             throw RigError.unsupportedOperation("CW text send not supported by this radio")
         }

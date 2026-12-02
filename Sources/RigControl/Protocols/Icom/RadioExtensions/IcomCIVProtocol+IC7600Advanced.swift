@@ -12,6 +12,12 @@ extension IcomCIVProtocol {
     /// Set filter width (IC-7600)
     /// Command: 0x1A 0x03 [filter index 0-49]
     public func setFilterWidthIC7600(_ index: UInt8) async throws {
+        try await withCATTransaction {
+            try await setFilterWidthIC7600InTransaction(index)
+        }
+    }
+
+    func setFilterWidthIC7600InTransaction(_ index: UInt8) async throws {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("setFilterWidthIC7600 is only available on IC-7600")
         }
@@ -29,6 +35,12 @@ extension IcomCIVProtocol {
 
     /// Read filter width (IC-7600)
     public func getFilterWidthIC7600() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getFilterWidthIC7600InTransaction()
+        }
+    }
+
+    func getFilterWidthIC7600InTransaction() async throws -> UInt8 {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("getFilterWidthIC7600 is only available on IC-7600")
         }
@@ -70,6 +82,12 @@ extension IcomCIVProtocol {
     /// is NOT supported by the IC-7600 firmware and will be NAKed.
     /// Values outside `1...3` throw `commandFailed`.
     public func setAGCTimeConstantIC7600(_ value: UInt8) async throws {
+        try await withCATTransaction {
+            try await setAGCTimeConstantIC7600InTransaction(value)
+        }
+    }
+
+    func setAGCTimeConstantIC7600InTransaction(_ value: UInt8) async throws {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("setAGCTimeConstantIC7600 is only available on IC-7600")
         }
@@ -94,6 +112,12 @@ extension IcomCIVProtocol {
     /// `command=[0x1A], data=[0x04, value]`. Match against that
     /// shape rather than assuming a 2-byte command.
     public func getAGCTimeConstantIC7600() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getAGCTimeConstantIC7600InTransaction()
+        }
+    }
+
+    func getAGCTimeConstantIC7600InTransaction() async throws -> UInt8 {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("getAGCTimeConstantIC7600 is only available on IC-7600")
         }
@@ -118,6 +142,12 @@ extension IcomCIVProtocol {
     /// Exchange main/sub bands (IC-7600)
     /// Command: 0x07 0xB0
     public func exchangeBandsIC7600() async throws {
+        try await withCATTransaction {
+            try await exchangeBandsIC7600InTransaction()
+        }
+    }
+
+    func exchangeBandsIC7600InTransaction() async throws {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("exchangeBandsIC7600 is only available on IC-7600")
         }
@@ -136,6 +166,12 @@ extension IcomCIVProtocol {
     /// Equalize main/sub bands (IC-7600)
     /// Command: 0x07 0xB1
     public func equalizeBandsIC7600() async throws {
+        try await withCATTransaction {
+            try await equalizeBandsIC7600InTransaction()
+        }
+    }
+
+    func equalizeBandsIC7600InTransaction() async throws {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("equalizeBandsIC7600 is only available on IC-7600")
         }
@@ -154,6 +190,12 @@ extension IcomCIVProtocol {
     /// Set dualwatch (IC-7600)
     /// - Parameter enabled: true=ON, false=OFF
     public func setDualwatchIC7600(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setDualwatchIC7600InTransaction(enabled)
+        }
+    }
+
+    func setDualwatchIC7600InTransaction(_ enabled: Bool) async throws {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("setDualwatchIC7600 is only available on IC-7600")
         }
@@ -195,6 +237,12 @@ extension IcomCIVProtocol {
     /// Marked as unsupported pending an IC-7600 CI-V manual
     /// cross-check. PRs welcome.
     public func getBandEdgeIC7600() async throws -> (lower: UInt64, upper: UInt64) {
+        try await withCATTransaction {
+            try await getBandEdgeIC7600InTransaction()
+        }
+    }
+
+    func getBandEdgeIC7600InTransaction() async throws -> (lower: UInt64, upper: UInt64) {
         throw RigError.unsupportedOperation(
             "Band edge read is not reliably parseable without an IC-7600 manual cross-check. See doc comment for the captured frame layout."
         )
@@ -284,7 +332,7 @@ extension IcomCIVProtocol {
                 throw RigError.invalidResponse
             }
             return response.data[1]
-        } else if response.command.count >= 2 && response.data.count >= 1 {
+        } else if response.command.count == 2 && response.data.count == 1 {
             // Standard format: subcommand in command field
             guard response.command[0] == CIVFrame.Command.function,
                   response.command[1] == subCommand else {
@@ -305,6 +353,12 @@ extension IcomCIVProtocol {
     ///   - dataMode: 0x00=OFF, 0x01=D1, 0x02=D2, 0x03=D3
     ///   - filter: 0x00=OFF, 0x01=FIL1, 0x02=FIL2, 0x03=FIL3
     public func setDataModeIC7600(dataMode: UInt8, filter: UInt8) async throws {
+        try await withCATTransaction {
+            try await setDataModeIC7600InTransaction(dataMode: dataMode, filter: filter)
+        }
+    }
+
+    func setDataModeIC7600InTransaction(dataMode: UInt8, filter: UInt8) async throws {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("setDataModeIC7600 is only available on IC-7600")
         }
@@ -330,6 +384,12 @@ extension IcomCIVProtocol {
     /// Get current DATA mode and filter setting (IC-7600)
     /// Returns tuple: (dataMode: 0x00-0x03, filter: 0x00-0x03)
     public func getDataModeIC7600() async throws -> (dataMode: UInt8, filter: UInt8) {
+        try await withCATTransaction {
+            try await getDataModeIC7600InTransaction()
+        }
+    }
+
+    func getDataModeIC7600InTransaction() async throws -> (dataMode: UInt8, filter: UInt8) {
         guard radioModel == .ic7600 else {
             throw RigError.unsupportedOperation("getDataModeIC7600 is only available on IC-7600")
         }

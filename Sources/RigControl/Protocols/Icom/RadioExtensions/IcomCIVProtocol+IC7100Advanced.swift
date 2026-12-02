@@ -7,6 +7,12 @@ extension IcomCIVProtocol {
     /// Turn OFF the transceiver (IC-7100)
     /// Command: 0x18 0x00
     public func powerOffIC7100() async throws {
+        try await withCATTransaction {
+            try await powerOffIC7100InTransaction()
+        }
+    }
+
+    func powerOffIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("powerOffIC7100 is only available on IC-7100")
         }
@@ -26,6 +32,12 @@ extension IcomCIVProtocol {
     /// Command: Multiple 0xFE preambles + 0x18 0x01
     /// Note: Requires extra preamble codes based on baud rate
     public func powerOnIC7100() async throws {
+        try await withCATTransaction {
+            try await powerOnIC7100InTransaction()
+        }
+    }
+
+    func powerOnIC7100InTransaction() async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("powerOnIC7100 is only available on IC-7100")
         }
@@ -44,6 +56,12 @@ extension IcomCIVProtocol {
     /// Set RIT frequency (IC-7100)
     /// Command: 0x21 0x00 [freq BCD]
     public func setRITFrequencyIC7100(_ hz: Int) async throws {
+        try await withCATTransaction {
+            try await setRITFrequencyIC7100InTransaction(hz)
+        }
+    }
+
+    func setRITFrequencyIC7100InTransaction(_ hz: Int) async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("setRITFrequencyIC7100 is only available on IC-7100")
         }
@@ -77,6 +95,12 @@ extension IcomCIVProtocol {
 
     /// Read RIT frequency (IC-7100)
     public func getRITFrequencyIC7100() async throws -> Int {
+        try await withCATTransaction {
+            try await getRITFrequencyIC7100InTransaction()
+        }
+    }
+
+    func getRITFrequencyIC7100InTransaction() async throws -> Int {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("getRITFrequencyIC7100 is only available on IC-7100")
         }
@@ -124,6 +148,12 @@ extension IcomCIVProtocol {
     /// Set RIT ON/OFF (IC-7100)
     /// Command: 0x21 0x01 [ON/OFF]
     public func setRITIC7100(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setRITIC7100InTransaction(enabled)
+        }
+    }
+
+    func setRITIC7100InTransaction(_ enabled: Bool) async throws {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("setRITIC7100 is only available on IC-7100")
         }
@@ -141,6 +171,12 @@ extension IcomCIVProtocol {
 
     /// Read RIT ON/OFF status (IC-7100)
     public func getRITIC7100() async throws -> Bool {
+        try await withCATTransaction {
+            try await getRITIC7100InTransaction()
+        }
+    }
+
+    func getRITIC7100InTransaction() async throws -> Bool {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("getRITIC7100 is only available on IC-7100")
         }
@@ -177,6 +213,12 @@ extension IcomCIVProtocol {
     /// Command: 0x25 [VFO selector]
     /// VFO: 0x00=Selected VFO, 0x01=Unselected VFO
     public func readVFOFrequencyIC7100(_ vfoSelector: UInt8) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await readVFOFrequencyIC7100InTransaction(vfoSelector)
+        }
+    }
+
+    func readVFOFrequencyIC7100InTransaction(_ vfoSelector: UInt8) async throws -> UInt64 {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("readVFOFrequencyIC7100 is only available on IC-7100")
         }
@@ -198,6 +240,12 @@ extension IcomCIVProtocol {
     /// Command: 0x26 [VFO selector]
     /// VFO: 0x00=Selected VFO, 0x01=Unselected VFO
     public func readVFOModeIC7100(_ vfoSelector: UInt8) async throws -> (mode: Mode, dataMode: Bool, filter: UInt8) {
+        try await withCATTransaction {
+            try await readVFOModeIC7100InTransaction(vfoSelector)
+        }
+    }
+
+    func readVFOModeIC7100InTransaction(_ vfoSelector: UInt8) async throws -> (mode: Mode, dataMode: Bool, filter: UInt8) {
         guard radioModel == .ic7100 else {
             throw RigError.unsupportedOperation("readVFOModeIC7100 is only available on IC-7100")
         }

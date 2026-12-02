@@ -40,6 +40,12 @@ extension YaesuCATProtocol {
 
     /// Internal rigctld path; nil means this radio uses the catalog scale.
     func setDynamicPowerFraction(_ fraction: Double) async throws -> Int? {
+        try await withCATTransaction {
+            try await setDynamicPowerFractionInTransaction(fraction)
+        }
+    }
+
+    private func setDynamicPowerFractionInTransaction(_ fraction: Double) async throws -> Int? {
         guard quirks.usesFTX1PowerCommands else { return nil }
         guard fraction.isFinite, (0...1).contains(fraction) else {
             throw RigError.invalidParameter("Power fraction must be between 0 and 1")
@@ -63,6 +69,12 @@ extension YaesuCATProtocol {
 
     /// Reads the head and fractional watts together to avoid stale scaling.
     func dynamicPowerFraction() async throws -> Double? {
+        try await withCATTransaction {
+            try await dynamicPowerFractionInTransaction()
+        }
+    }
+
+    private func dynamicPowerFractionInTransaction() async throws -> Double? {
         guard quirks.usesFTX1PowerCommands else { return nil }
         try await sendCommand("PC")
         let reading = try Self.parseFTX1PowerReading(try await receiveResponse())

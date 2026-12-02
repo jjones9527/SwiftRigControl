@@ -7,6 +7,12 @@ extension IcomCIVProtocol {
     /// Set NR level (0-255) (IC-9700)
     /// Command: 0x14 0x06 [level BCD]
     public func setNRLevelIC9700(_ level: UInt8) async throws {
+        try await withCATTransaction {
+            try await setNRLevelIC9700InTransaction(level)
+        }
+    }
+
+    func setNRLevelIC9700InTransaction(_ level: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setNRLevelIC9700 is only available on IC-9700")
         }
@@ -25,6 +31,12 @@ extension IcomCIVProtocol {
 
     /// Read NR level (IC-9700)
     public func getNRLevelIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getNRLevelIC9700InTransaction()
+        }
+    }
+
+    func getNRLevelIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getNRLevelIC9700 is only available on IC-9700")
         }
@@ -68,6 +80,12 @@ extension IcomCIVProtocol {
     /// Set notch position (0-255) (IC-9700)
     /// Command: 0x14 0x0D [position BCD]
     public func setNotchPositionIC9700(_ position: UInt8) async throws {
+        try await withCATTransaction {
+            try await setNotchPositionIC9700InTransaction(position)
+        }
+    }
+
+    func setNotchPositionIC9700InTransaction(_ position: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setNotchPositionIC9700 is only available on IC-9700")
         }
@@ -86,6 +104,12 @@ extension IcomCIVProtocol {
 
     /// Read notch position (IC-9700)
     public func getNotchPositionIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getNotchPositionIC9700InTransaction()
+        }
+    }
+
+    func getNotchPositionIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getNotchPositionIC9700 is only available on IC-9700")
         }
@@ -117,6 +141,12 @@ extension IcomCIVProtocol {
     /// Set monitor gain (0-255) (IC-9700)
     /// Command: 0x14 0x15 [gain BCD]
     public func setMonitorGainIC9700(_ gain: UInt8) async throws {
+        try await withCATTransaction {
+            try await setMonitorGainIC9700InTransaction(gain)
+        }
+    }
+
+    func setMonitorGainIC9700InTransaction(_ gain: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setMonitorGainIC9700 is only available on IC-9700")
         }
@@ -135,6 +165,12 @@ extension IcomCIVProtocol {
 
     /// Read monitor gain (IC-9700)
     public func getMonitorGainIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getMonitorGainIC9700InTransaction()
+        }
+    }
+
+    func getMonitorGainIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getMonitorGainIC9700 is only available on IC-9700")
         }
@@ -166,6 +202,12 @@ extension IcomCIVProtocol {
     /// Set VOX gain (0-255) (IC-9700)
     /// Command: 0x14 0x16 [gain BCD]
     public func setVoxGainIC9700(_ gain: UInt8) async throws {
+        try await withCATTransaction {
+            try await setVoxGainIC9700InTransaction(gain)
+        }
+    }
+
+    func setVoxGainIC9700InTransaction(_ gain: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setVoxGainIC9700 is only available on IC-9700")
         }
@@ -184,6 +226,12 @@ extension IcomCIVProtocol {
 
     /// Read VOX gain (IC-9700)
     public func getVoxGainIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getVoxGainIC9700InTransaction()
+        }
+    }
+
+    func getVoxGainIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getVoxGainIC9700 is only available on IC-9700")
         }
@@ -215,6 +263,12 @@ extension IcomCIVProtocol {
     /// Set anti-VOX gain (0-255) (IC-9700)
     /// Command: 0x14 0x17 [gain BCD]
     public func setAntiVoxGainIC9700(_ gain: UInt8) async throws {
+        try await withCATTransaction {
+            try await setAntiVoxGainIC9700InTransaction(gain)
+        }
+    }
+
+    func setAntiVoxGainIC9700InTransaction(_ gain: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setAntiVoxGainIC9700 is only available on IC-9700")
         }
@@ -233,6 +287,12 @@ extension IcomCIVProtocol {
 
     /// Read anti-VOX gain (IC-9700)
     public func getAntiVoxGainIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getAntiVoxGainIC9700InTransaction()
+        }
+    }
+
+    func getAntiVoxGainIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getAntiVoxGainIC9700 is only available on IC-9700")
         }

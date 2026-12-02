@@ -19,6 +19,15 @@ extension RigctldCommandHandler {
         lines.append("Backend: SwiftRigControl")
         lines.append("Rig type: Transceiver")
         lines.append("PTT type: RIG")
+        let hasDCD = await rigController.supportsDCD
+        lines.append("DCD type: \(hasDCD ? "RIG" : "NONE")")
+        lines.append("Can get DCD: \(hasDCD ? "Y" : "N")")
+        let readable = await rigController.readableReceiverSettings
+        let writable = await rigController.writableReceiverSettings
+        for setting in ReceiverSetting.allCases {
+            lines.append("Can get \(setting.fieldLabel): \(readable.contains(setting) ? "Y" : "N")")
+            lines.append("Can set \(setting.fieldLabel): \(writable.contains(setting) ? "Y" : "N")")
+        }
         lines.append("Has priv data: 1")
 
         // Frequency ranges

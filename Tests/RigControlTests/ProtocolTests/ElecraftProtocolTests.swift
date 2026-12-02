@@ -352,6 +352,21 @@ import Testing
         #expect(splitEnabled)
     }
 
+    @Test(arguments: [("FT0;", false, "VFOA"), ("FT1;", true, "VFOB")])
+    func getSplitRoutingPreservesTransmitVFO(reply: String, enabled: Bool, expectedVFO: String) async throws {
+        try await elecraftProtocol.connect()
+        await mockTransport.reset()
+        await mockTransport.setResponse(
+            for: "FT;".data(using: .ascii)!,
+            response: reply.data(using: .ascii)!
+        )
+
+        let routing = try await elecraftProtocol.getSplitRouting()
+
+        #expect(routing.enabled == enabled)
+        #expect(routing.txVFO == (expectedVFO == "VFOB" ? .b : .a))
+    }
+
     // MARK: - Integration Tests
 
     @Test func completeWorkflow() async throws {

@@ -24,6 +24,12 @@ import Foundation
 extension IcomCIVProtocol {
 
     public func performVFOOperation(_ op: VFOOperation) async throws {
+        try await withCATTransaction {
+            try await performVFOOperationInTransaction(op)
+        }
+    }
+
+    func performVFOOperationInTransaction(_ op: VFOOperation) async throws {
         let command: [UInt8]
 
         switch op {

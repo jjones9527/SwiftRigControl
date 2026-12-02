@@ -36,9 +36,9 @@ print("rigctld bridge listening on 127.0.0.1:4532")
 ```
 
 Multiple Hamlib clients can connect to the same `RigControlServer`
-simultaneously — the server multiplexes commands onto the single
-``RigController`` and serializes via the controller's actor
-boundary.
+simultaneously — complete rigctld requests are serialized across handlers
+that share a ``RigController``, including separate server instances. Direct
+library calls are not covered by the rigctld request queue.
 
 ## Pointing WSJT-X at the bridge
 
@@ -93,6 +93,10 @@ The bridge covers the standard Hamlib client surface:
 | Frequency   | `f`, `F`, `i`, `I`                                                        |
 | Mode        | `m`, `M`, `x`, `X`                                                        |
 | PTT         | `t`, `T`                                                                  |
+| DCD/squelch | `\get_dcd` (per-model/link availability; band A)                         |
+| Tuning step | `N`, `n`, `\set_ts`, `\get_ts`                                        |
+| Repeater    | `R`, `r`, `O`, `o` (direction and Hz magnitude are separate)              |
+| Tone values | `C`, `c`, `D`, `d`, `\set_ctcss_sql`, `\get_ctcss_sql`, `\set_dcs_sql`, `\get_dcs_sql` |
 | VFO         | `v`, `V`                                                                  |
 | Split       | `s`, `S`                                                                  |
 | Levels      | `l`, `L` for AF, RF, SQL, PREAMP, ATT, RFPOWER, AGC, NB, NR, KEYSPD, CWPITCH, SWR, ALC, RFPOWER_METER, COMP_METER, VD_METER, ID_METER |

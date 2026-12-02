@@ -146,7 +146,7 @@ import Testing
         // reading the respective .c file at watermark 7bbde194b4c8.
         (.id31, 0xA0, "id31.c priv_caps"),
         (.id51, 0x86, "id51.c priv_caps"),
-        (.id52, 0xB4, "id52plus.c priv_caps"),
+        (.id52, 0xA6, "Icom original ID-52A/E CI-V guide page 4"),
         (.id52Plus, 0xB4, "id52plus.c priv_caps"),
         (.ic92d, 0x01, "ic92d.c priv_caps"),
 

@@ -14,6 +14,12 @@ extension IcomCIVProtocol {
     /// Command: 0x15 0x01
     /// Returns: 0x00=closed, 0x01=open
     public func getSquelchStatusIC9700() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSquelchStatusIC9700InTransaction()
+        }
+    }
+
+    func getSquelchStatusIC9700InTransaction() async throws -> Bool {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getSquelchStatusIC9700 is only available on IC-9700")
         }
@@ -33,6 +39,12 @@ extension IcomCIVProtocol {
     /// Read PO meter level (IC-9700)
     /// Command: 0x15 0x11
     public func getPOMeterLevelIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getPOMeterLevelIC9700InTransaction()
+        }
+    }
+
+    func getPOMeterLevelIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getPOMeterLevelIC9700 is only available on IC-9700")
         }
@@ -67,6 +79,12 @@ extension IcomCIVProtocol {
     /// Command: 0x16 0x12 [AGC code]
     /// Codes: 0x00=OFF, 0x01=FAST, 0x02=MID, 0x03=SLOW
     public func setAGCIC9700(_ code: UInt8) async throws {
+        try await withCATTransaction {
+            try await setAGCIC9700InTransaction(code)
+        }
+    }
+
+    func setAGCIC9700InTransaction(_ code: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setAGCIC9700 is only available on IC-9700")
         }
@@ -84,6 +102,12 @@ extension IcomCIVProtocol {
 
     /// Read AGC setting (IC-9700)
     public func getAGCIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getAGCIC9700InTransaction()
+        }
+    }
+
+    func getAGCIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getAGCIC9700 is only available on IC-9700")
         }
@@ -117,6 +141,12 @@ extension IcomCIVProtocol {
     /// Command: 0x16 0x45 [MON code]
     /// Codes: 0x00=OFF, 0x01=ON
     public func setMonitorIC9700(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setMonitorIC9700InTransaction(enabled)
+        }
+    }
+
+    func setMonitorIC9700InTransaction(_ enabled: Bool) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setMonitorIC9700 is only available on IC-9700")
         }
@@ -134,6 +164,12 @@ extension IcomCIVProtocol {
 
     /// Read monitor function setting (IC-9700)
     public func getMonitorIC9700() async throws -> Bool {
+        try await withCATTransaction {
+            try await getMonitorIC9700InTransaction()
+        }
+    }
+
+    func getMonitorIC9700InTransaction() async throws -> Bool {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getMonitorIC9700 is only available on IC-9700")
         }
@@ -167,6 +203,12 @@ extension IcomCIVProtocol {
     /// Command: 0x16 0x48 [notch code]
     /// Codes: 0x00=OFF, 0x01=ON
     public func setManualNotchIC9700(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setManualNotchIC9700InTransaction(enabled)
+        }
+    }
+
+    func setManualNotchIC9700InTransaction(_ enabled: Bool) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setManualNotchIC9700 is only available on IC-9700")
         }
@@ -184,6 +226,12 @@ extension IcomCIVProtocol {
 
     /// Read manual notch setting (IC-9700)
     public func getManualNotchIC9700() async throws -> Bool {
+        try await withCATTransaction {
+            try await getManualNotchIC9700InTransaction()
+        }
+    }
+
+    func getManualNotchIC9700InTransaction() async throws -> Bool {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getManualNotchIC9700 is only available on IC-9700")
         }
@@ -217,6 +265,12 @@ extension IcomCIVProtocol {
     /// Command: 0x16 0x50 [lock code]
     /// Codes: 0x00=OFF, 0x01=ON
     public func setDialLockIC9700(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setDialLockIC9700InTransaction(enabled)
+        }
+    }
+
+    func setDialLockIC9700InTransaction(_ enabled: Bool) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setDialLockIC9700 is only available on IC-9700")
         }
@@ -234,6 +288,12 @@ extension IcomCIVProtocol {
 
     /// Read dial lock setting (IC-9700)
     public func getDialLockIC9700() async throws -> Bool {
+        try await withCATTransaction {
+            try await getDialLockIC9700InTransaction()
+        }
+    }
+
+    func getDialLockIC9700InTransaction() async throws -> Bool {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getDialLockIC9700 is only available on IC-9700")
         }
@@ -267,6 +327,12 @@ extension IcomCIVProtocol {
     /// Command: 0x16 0x5B [squelch code]
     /// Codes: 0x00=OFF, 0x01=DSQL ON, 0x02=CSQL ON
     public func setDigitalSquelchIC9700(_ code: UInt8) async throws {
+        try await withCATTransaction {
+            try await setDigitalSquelchIC9700InTransaction(code)
+        }
+    }
+
+    func setDigitalSquelchIC9700InTransaction(_ code: UInt8) async throws {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("setDigitalSquelchIC9700 is only available on IC-9700")
         }
@@ -289,6 +355,12 @@ extension IcomCIVProtocol {
     /// prefix (only 0x14/0x15/0x1C are in that list), so the split
     /// is `command=[0x16], data=[0x5B, value]`. Match that shape.
     public func getDigitalSquelchIC9700() async throws -> UInt8 {
+        try await withCATTransaction {
+            try await getDigitalSquelchIC9700InTransaction()
+        }
+    }
+
+    func getDigitalSquelchIC9700InTransaction() async throws -> UInt8 {
         guard radioModel == .ic9700 else {
             throw RigError.unsupportedOperation("getDigitalSquelchIC9700 is only available on IC-9700")
         }

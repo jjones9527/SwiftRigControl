@@ -31,7 +31,7 @@ import Testing
     @Test func orionIIFactoryExists() {
         let radio = RadioDefinition.TenTec.orionII
         #expect(radio.manufacturer == .tentec)
-        #expect(radio.model == "Orion II (TT-599)")
+        #expect(radio.model == "Orion II (TT-566)")
     }
 
     @Test func eagleFactoryExists() {

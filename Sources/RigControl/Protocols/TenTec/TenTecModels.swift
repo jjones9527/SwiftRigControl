@@ -11,7 +11,9 @@ public enum TenTecModel: String, CaseIterable, Sendable {
     /// Ten-Tec Orion (TT-565) — HF/6m flagship, dual receiver
     case orion = "Orion (TT-565)"
 
-    /// Ten-Tec Orion II (TT-599) — updated flagship with improved DSP
+    /// Ten-Tec Orion II (TT-566) — updated flagship with improved DSP.
+    /// The legacy raw value is retained for source and persisted-value compatibility;
+    /// the catalog uses the correct TT-566 name from Ten-Tec's 566 manual.
     case orionII = "Orion II (TT-599)"
 
     /// Ten-Tec Eagle (TT-599) — single-receiver Orion variant

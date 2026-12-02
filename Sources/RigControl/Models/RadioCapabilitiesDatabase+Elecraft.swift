@@ -73,6 +73,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsALCMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [1]
@@ -181,6 +182,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsALCMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [1]
@@ -228,6 +230,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsALCMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 3,
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [10, 20, 30]

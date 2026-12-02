@@ -15,14 +15,16 @@ import Foundation
 /// ## Radio Support
 ///
 /// Not all radios support all AGC speeds:
-/// - IC-7600, IC-7300, IC-7610: Fast, Medium, Slow (no Off)
-/// - IC-9700, IC-7100, IC-705: Off, Fast, Medium, Slow
+/// - IC-7600, IC-7610, IC-7100, IC-905, IC-9100: Fast, Medium, Slow
+/// - IC-7300, IC-9700, IC-705: Off, Fast, Medium, Slow
+/// - IC-703, IC-706MKIIG: Fast, Slow
+/// - IC-R75: Off, Superfast, Fast, Slow
+/// - IC-R9500: Off, Fast, Medium, Slow
 /// - FTDX-10, FTDX-101: Off, Fast, Medium, Slow, Auto
 /// - TS-890S: Off, Fast, Medium, Slow
 ///
-/// When setting an unsupported mode, the radio will either:
-/// - Use the closest supported mode
-/// - Return an error (radio-dependent)
+/// Model-specific protocol implementations validate the requested speed;
+/// an unsupported speed can throw before any command is sent.
 public enum AGCSpeed: String, Sendable, Codable, CaseIterable {
     /// AGC disabled (manual RF gain control)
     ///
@@ -30,6 +32,12 @@ public enum AGCSpeed: String, Sendable, Codable, CaseIterable {
     /// overload and optimize signal-to-noise ratio. This requires constant
     /// adjustment as signal conditions change.
     case off = "OFF"
+
+    /// Superfast AGC response, distinct from ordinary FAST.
+    ///
+    /// IC-R75 exposes this state through CI-V. Other models reject it
+    /// unless their individual command mapping explicitly supports it.
+    case superfast = "SUPERFAST"
 
     /// Fast AGC response
     ///
@@ -76,6 +84,8 @@ public enum AGCSpeed: String, Sendable, Codable, CaseIterable {
         switch self {
         case .off:
             return "AGC Off"
+        case .superfast:
+            return "Superfast AGC"
         case .fast:
             return "Fast AGC"
         case .medium:
@@ -87,10 +97,12 @@ public enum AGCSpeed: String, Sendable, Codable, CaseIterable {
         }
     }
 
-    /// Typical attack time in milliseconds (approximate)
+    /// Typical attack time in milliseconds (approximate).
+    /// Returns zero for OFF or for SUPERFAST, whose timing is model-specific
+    /// and has no generic estimate. This is not a CAT time-constant setting.
     public var attackTime: Int {
         switch self {
-        case .off: return 0
+        case .off, .superfast: return 0
         case .fast: return 50
         case .medium: return 200
         case .slow: return 750
@@ -98,10 +110,12 @@ public enum AGCSpeed: String, Sendable, Codable, CaseIterable {
         }
     }
 
-    /// Typical decay time in milliseconds (approximate)
+    /// Typical decay time in milliseconds (approximate).
+    /// Returns zero for OFF or for SUPERFAST, whose timing is model-specific
+    /// and has no generic estimate. This is not a CAT time-constant setting.
     public var decayTime: Int {
         switch self {
-        case .off: return 0
+        case .off, .superfast: return 0
         case .fast: return 200
         case .medium: return 750
         case .slow: return 3500

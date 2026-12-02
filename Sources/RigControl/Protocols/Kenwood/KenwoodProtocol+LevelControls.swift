@@ -27,6 +27,12 @@ extension KenwoodProtocol {
     /// - Parameter level: Gain level 0–255
     /// - Throws: `RigError` if the command fails
     public func setAFGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setAFGainInTransaction(level)
+        }
+    }
+
+    func setAFGainInTransaction(_ level: Int) async throws {
         let clamped = min(max(level, 0), 255)
         let command = String(format: "AG0%03d", clamped)
         try await sendSetCommand(command)
@@ -39,6 +45,12 @@ extension KenwoodProtocol {
     /// - Returns: Gain level 0–255
     /// - Throws: `RigError` if the command fails
     public func getAFGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getAFGainInTransaction()
+        }
+    }
+
+    func getAFGainInTransaction() async throws -> Int {
         try await sendCommand("AG0")
         let response = try await receiveResponse()
         // Response: AG0nnn
@@ -62,6 +74,12 @@ extension KenwoodProtocol {
     /// - Parameter level: Gain level 0–255
     /// - Throws: `RigError` if the command fails
     public func setRFGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setRFGainInTransaction(level)
+        }
+    }
+
+    func setRFGainInTransaction(_ level: Int) async throws {
         let clamped = min(max(level, 0), 255)
         let maximum = levelProfile.rfGainMax
         let command = String(format: "RG%03d", (clamped * maximum + 127) / 255)
@@ -75,6 +93,12 @@ extension KenwoodProtocol {
     /// - Returns: Gain level 0–255
     /// - Throws: `RigError` if the command fails
     public func getRFGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getRFGainInTransaction()
+        }
+    }
+
+    func getRFGainInTransaction() async throws -> Int {
         try await sendCommand("RG")
         let response = try await receiveResponse()
         // Response: RGnnn
@@ -99,6 +123,12 @@ extension KenwoodProtocol {
     /// - Parameter level: Squelch threshold 0 (open) – 255 (closed)
     /// - Throws: `RigError` if the command fails
     public func setSquelch(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setSquelchInTransaction(level)
+        }
+    }
+
+    func setSquelchInTransaction(_ level: Int) async throws {
         let clamped = min(max(level, 0), 255)
         let prefix = levelProfile.squelchHasReceiverDigit ? "SQ0" : "SQ"
         try await sendSetCommand(prefix + String(format: "%03d", clamped))
@@ -111,6 +141,12 @@ extension KenwoodProtocol {
     /// - Returns: Squelch level 0–255
     /// - Throws: `RigError` if the command fails
     public func getSquelch() async throws -> Int {
+        try await withCATTransaction {
+            try await getSquelchInTransaction()
+        }
+    }
+
+    func getSquelchInTransaction() async throws -> Int {
         let prefix = levelProfile.squelchHasReceiverDigit ? "SQ0" : "SQ"
         try await sendCommand(prefix)
         let response = try await receiveResponse()
@@ -135,6 +171,12 @@ extension KenwoodProtocol {
     /// - Parameter level: 0 = off, 1 or 2 = on
     /// - Throws: `RigError.invalidParameter` for out-of-range values
     public func setPreamp(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setPreampInTransaction(level)
+        }
+    }
+
+    func setPreampInTransaction(_ level: Int) async throws {
         guard (0...2).contains(level) else {
             throw RigError.invalidParameter("Preamp level must be 0 (off) or 1/2 (on)")
         }
@@ -151,6 +193,12 @@ extension KenwoodProtocol {
     /// - Returns: 0 = off, 1 = on
     /// - Throws: `RigError` if the command fails
     public func getPreamp() async throws -> Int {
+        try await withCATTransaction {
+            try await getPreampInTransaction()
+        }
+    }
+
+    func getPreampInTransaction() async throws -> Int {
         try await sendCommand("PA")
         let response = try await receiveResponse()
         // Response: PAn
@@ -175,6 +223,12 @@ extension KenwoodProtocol {
     /// - Parameter filter: The desired IF filter slot
     /// - Throws: `RigError` if the command fails
     public func setIFFilter(_ filter: IFFilter) async throws {
+        try await withCATTransaction {
+            try await setIFFilterInTransaction(filter)
+        }
+    }
+
+    func setIFFilterInTransaction(_ filter: IFFilter) async throws {
         let highCut: Int
         switch filter {
         case .filter1: highCut = 7
@@ -192,6 +246,12 @@ extension KenwoodProtocol {
     /// - Returns: The closest matching filter slot
     /// - Throws: `RigError` if the command fails
     public func getIFFilter() async throws -> IFFilter {
+        try await withCATTransaction {
+            try await getIFFilterInTransaction()
+        }
+    }
+
+    func getIFFilterInTransaction() async throws -> IFFilter {
         try await sendCommand("SH")
         let response = try await receiveResponse()
         // Response: SHnn
@@ -217,6 +277,12 @@ extension KenwoodProtocol {
     /// - Parameter on: `true` to power on, `false` for standby
     /// - Throws: `RigError` if the command fails
     public func setPowerState(_ on: Bool) async throws {
+        try await withCATTransaction {
+            try await setPowerStateInTransaction(on)
+        }
+    }
+
+    func setPowerStateInTransaction(_ on: Bool) async throws {
         let command = on ? "PS1" : "PS0"
         try await sendCommand(command)
         _ = try? await receiveResponse()
@@ -229,6 +295,12 @@ extension KenwoodProtocol {
     ///
     /// - Returns: `true` if responding and powered on
     public func getPowerState() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPowerStateInTransaction()
+        }
+    }
+
+    func getPowerStateInTransaction() async throws -> Bool {
         do {
             try await sendCommand("PS")
             let response = try await receiveResponse()
@@ -249,6 +321,12 @@ extension KenwoodProtocol {
     /// - Parameter channel: The memory channel to recall
     /// - Throws: `RigError.invalidParameter` if out of range
     public func setMemoryChannel(_ channel: MemoryChannel) async throws {
+        try await withCATTransaction {
+            try await setMemoryChannelInTransaction(channel)
+        }
+    }
+
+    func setMemoryChannelInTransaction(_ channel: MemoryChannel) async throws {
         guard channel.number >= 1, channel.number <= 999 else {
             throw RigError.invalidParameter("Memory channel must be 1–999")
         }
@@ -268,6 +346,12 @@ extension KenwoodProtocol {
     /// - Returns: `MemoryChannel` populated with current VFO state
     /// - Throws: `RigError` if the command fails
     public func getMemoryChannel(_ number: Int) async throws -> MemoryChannel {
+        try await withCATTransaction {
+            try await getMemoryChannelInTransaction(number)
+        }
+    }
+
+    func getMemoryChannelInTransaction(_ number: Int) async throws -> MemoryChannel {
         try await sendCommand("MC")
         let response = try await receiveResponse()
         // Response: MCnnn
@@ -278,8 +362,8 @@ extension KenwoodProtocol {
         let end = response.index(start, offsetBy: 3)
         guard let channelNumber = Int(response[start..<end]) else { throw RigError.invalidResponse }
 
-        let frequency = try await getFrequency(vfo: .a)
-        let mode = try await getMode(vfo: .a)
+        let frequency = try await getFrequencyInTransaction(vfo: .a)
+        let mode = try await getModeInTransaction(vfo: .a)
 
         return MemoryChannel(
             number: channelNumber,
@@ -295,6 +379,12 @@ extension KenwoodProtocol {
     ///
     /// - Returns: 100 (conservative default for all supported Kenwood models)
     public func getMemoryChannelCount() async throws -> Int {
+        try await withCATTransaction {
+            try await getMemoryChannelCountInTransaction()
+        }
+    }
+
+    func getMemoryChannelCountInTransaction() async throws -> Int {
         return 100
     }
 
@@ -304,6 +394,12 @@ extension KenwoodProtocol {
     ///
     /// - Throws: `RigError.unsupportedOperation` always
     public func clearMemoryChannel(_ number: Int) async throws {
+        try await withCATTransaction {
+            try await clearMemoryChannelInTransaction(number)
+        }
+    }
+
+    func clearMemoryChannelInTransaction(_ number: Int) async throws {
         throw RigError.unsupportedOperation("Memory channel clear is not supported via Kenwood CAT protocol")
     }
 }

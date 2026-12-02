@@ -12,6 +12,12 @@ extension IcomCIVProtocol {
     /// - Parameter channel: Memory channel configuration to store
     /// - Throws: `RigError` if operation fails or channel number is invalid
     public func setMemoryChannel(_ channel: MemoryChannel) async throws {
+        try await withCATTransaction {
+            try await setMemoryChannelInTransaction(channel)
+        }
+    }
+
+    func setMemoryChannelInTransaction(_ channel: MemoryChannel) async throws {
         // Validate channel configuration
         try channel.validate(for: capabilities)
 
@@ -67,6 +73,12 @@ extension IcomCIVProtocol {
     /// - Returns: Memory channel configuration
     /// - Throws: `RigError` if operation fails, channel is empty, or number is invalid
     public func getMemoryChannel(_ number: Int) async throws -> MemoryChannel {
+        try await withCATTransaction {
+            try await getMemoryChannelInTransaction(number)
+        }
+    }
+
+    func getMemoryChannelInTransaction(_ number: Int) async throws -> MemoryChannel {
         // Build query command with channel number
         let channelBCD = encodeChannelNumber(number)
 
@@ -147,6 +159,12 @@ extension IcomCIVProtocol {
     /// - Returns: Number of memory channels
     /// - Throws: `RigError.unsupportedOperation` if memory not supported
     public func getMemoryChannelCount() async throws -> Int {
+        try await withCATTransaction {
+            try await getMemoryChannelCountInTransaction()
+        }
+    }
+
+    func getMemoryChannelCountInTransaction() async throws -> Int {
         // Return model-specific channel count
         // Common values: 99 (most radios), 100 (IC-7600), 109 (IC-7100/9700)
         switch radioModel {
@@ -215,6 +233,12 @@ extension IcomCIVProtocol {
     /// - Parameter number: Memory channel number to clear
     /// - Throws: `RigError` if operation fails or number is invalid
     public func clearMemoryChannel(_ number: Int) async throws {
+        try await withCATTransaction {
+            try await clearMemoryChannelInTransaction(number)
+        }
+    }
+
+    func clearMemoryChannelInTransaction(_ number: Int) async throws {
         // Build clear command with channel number
         let channelBCD = encodeChannelNumber(number)
 

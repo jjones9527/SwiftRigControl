@@ -100,7 +100,9 @@ extension RigctldCommandHandler {
             switch value {
             case "0", "OFF":
                 agcSpeed = .off
-            case "1", "SUPERFAST", "2", "FAST":
+            case "1", "SUPERFAST":
+                agcSpeed = .superfast
+            case "2", "FAST":
                 agcSpeed = .fast
             case "3", "SLOW":
                 agcSpeed = .slow
@@ -270,6 +272,7 @@ extension RigctldCommandHandler {
             let value: String
             switch agc {
             case .off:    value = "0"
+            case .superfast: value = "1"
             case .fast:   value = "2"
             case .slow:   value = "3"
             case .medium: value = "5"

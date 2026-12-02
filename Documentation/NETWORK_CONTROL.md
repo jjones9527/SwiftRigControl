@@ -1,6 +1,14 @@
 # Network Control (rigctld Protocol)
 
-SwiftRigControl includes a complete implementation of the Hamlib rigctld protocol, enabling remote control of amateur radio transceivers over TCP/IP networks.
+SwiftRigControl provides a rigctld-compatible server for its implemented radio operations over TCP/IP networks. Command availability depends on the model, direction and transport; the catalog-wide parity work is ongoing.
+
+Unreleased receiver-setting commands include tuning steps (`N/n`), repeater
+direction/offset (`R/r`, `O/o`), CTCSS/DCS values (`C/c`, `D/d`, and long SQL
+commands) and DCD (`\get_dcd`). Explicit setting VFO tokens are retained.
+See [receiver-setting units, availability and exceptions](RECEIVER_SETTINGS_PARITY_2026-11-30.md)
+before choosing tone-enable or receiver-targeting behavior. Successful setting
+getters return only their value in the default protocol; extended replies
+include the field label and RPRT status.
 
 ## Table of Contents
 - [Overview](#overview)
@@ -204,8 +212,12 @@ T 1                 # Enable PTT
 
 **Supported Levels:**
 - **AGC**: Automatic Gain Control speed
-  - Values: 0=OFF, 1=FAST, 2=MEDIUM, 3=SLOW, 4=AUTO
-  - Not all radios support all values (IC-7600/7300/7610 lack OFF)
+  - Hamlib enum values: 0=OFF, 1=SUPERFAST, 2=FAST, 3=SLOW, 5=MID, 6=AUTO
+  - Availability is model-specific; IC-703/IC-706MKIIG accept FAST/SLOW only.
+  - Superfast (1) maps independently on IC-R75; unsupported models reject it.
+    USER (4) is not represented by the public API and is rejected.
+  - X6200 supports OFF/FAST/SLOW/AUTO. X6100 currently accepts OFF/FAST only;
+    its conflicting published codes 2/3 remain unavailable.
 
 - **NB**: Noise Blanker (impulse noise suppression)
   - Values: 0=OFF, 1-255=enabled with level
@@ -223,9 +235,9 @@ T 1                 # Enable PTT
 
 **Examples:**
 ```
-l AGC               # Get current AGC: 1
-L AGC 1             # Set fast AGC
-L AGC 2             # Set medium AGC
+l AGC               # Get current AGC: 2 means FAST
+L AGC 2             # Set fast AGC
+L AGC 5             # Set medium AGC, if supported
 \get_level AGC      # Get AGC (long form)
 
 l NB                # Get NB state: 0 (off) or 1-255 (level)
@@ -246,6 +258,22 @@ L IF 3              # Select FIL3 (narrow filter for weak signals)
 ```
 
 ### Split Operation Commands
+
+Kenwood status reads use IF's split flag (TS-990 uses TB); transmit VFO B
+alone does not establish split. Yaesu FT-based reads compare TX with the
+selected receive VFO where VS is available. Malformed ST/FT replies fail;
+the FT-891 alone enables its documented ST2 (+5 kHz split) status through
+the preset's offset-split quirk. Explicit TX-target handling remains part
+of the [ongoing split audit](SPLIT_STATUS_PARITY_2026-11-30.md).
+
+The current split setter accepts an omitted TX argument or B/Sub when
+enabling the legacy route; explicit A/Main reverse split is not implemented
+and returns an error before I/O. Under `vfo_opt=1`, only A/Main receive
+prefixes are accepted for this setter; other prefixes, including `currVFO`,
+are rejected rather than discarded. Disabling split validates a supplied
+TX name but rejoins RX/TX through the model's existing path. TS-990 uses
+`CB0; TB1;` to enable and `TB0;` to disable, preserving receive selection
+on disable. This does not establish model-wide RX/TX targeting parity.
 
 | Command | Short | Long | Parameters | Description |
 |---------|-------|------|------------|-------------|

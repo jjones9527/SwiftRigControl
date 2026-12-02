@@ -20,9 +20,21 @@ import Foundation
 extension KenwoodProtocol {
 
     public func setMicGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setMicGainInTransaction(level)
+        }
+    }
+
+    func setMicGainInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: "MG", level: level, width: 3)
     }
     public func getMicGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getMicGainInTransaction()
+        }
+    }
+
+    func getMicGainInTransaction() async throws -> Int {
         try await getLevel(prefix: "MG", width: 3)
     }
 
@@ -30,40 +42,94 @@ extension KenwoodProtocol {
     /// level) on the TS-590 / TS-2000 / TS-480 / TS-990S / TX-500;
     /// through v1.3.1 this sent a single `PLnnn`.
     public func setCompressorLevel(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setCompressorLevelInTransaction(level)
+        }
+    }
+
+    func setCompressorLevelInTransaction(_ level: Int) async throws {
         let maximum = levelProfile.compressorMax
         let wire = String(format: "%03d", Self.scaleLevel(level, to: maximum))
         try await sendSetCommand("PL" + wire + (levelProfile.compressorHasTwoValues ? wire : ""))
     }
     public func getCompressorLevel() async throws -> Int {
+        try await withCATTransaction {
+            try await getCompressorLevelInTransaction()
+        }
+    }
+
+    func getCompressorLevelInTransaction() async throws -> Int {
         try await getLevel(prefix: "PL", width: 3, wireMax: levelProfile.compressorMax)
     }
 
     /// Monitor gain, 0–100 scaled to ``KenwoodLevelProfile/monitorGainMax``
     /// (`ML` 0–20 on the TS-590SG, 0–9 on the TS-590S / TS-2000 / TS-480).
     public func setMonitorGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setMonitorGainInTransaction(level)
+        }
+    }
+
+    func setMonitorGainInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: "ML", level: level, width: 3, wireMax: levelProfile.monitorGainMax)
     }
     public func getMonitorGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getMonitorGainInTransaction()
+        }
+    }
+
+    func getMonitorGainInTransaction() async throws -> Int {
         try await getLevel(prefix: "ML", width: 3, wireMax: levelProfile.monitorGainMax)
     }
 
     /// VOX gain, 0–100 scaled to ``KenwoodLevelProfile/voxGainMax``
     /// (`VG` 0–9, Hamlib `kenwood.c` RIG_LEVEL_VOXGAIN).
     public func setVOXGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setVOXGainInTransaction(level)
+        }
+    }
+
+    func setVOXGainInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: "VG", level: level, width: 3, wireMax: levelProfile.voxGainMax)
     }
     public func getVOXGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getVOXGainInTransaction()
+        }
+    }
+
+    func getVOXGainInTransaction() async throws -> Int {
         try await getLevel(prefix: "VG", width: 3, wireMax: levelProfile.voxGainMax)
     }
 
     public func setVOXDelay(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setVOXDelayInTransaction(level)
+        }
+    }
+
+    func setVOXDelayInTransaction(_ level: Int) async throws {
         try await setLevel(prefix: "VD", level: level, width: 4)
     }
     public func getVOXDelay() async throws -> Int {
+        try await withCATTransaction {
+            try await getVOXDelayInTransaction()
+        }
+    }
+
+    func getVOXDelayInTransaction() async throws -> Int {
         try await getLevel(prefix: "VD", width: 4)
     }
 
     public func setIFShift(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setIFShiftInTransaction(level)
+        }
+    }
+
+    func setIFShiftInTransaction(_ level: Int) async throws {
         // IS takes a 5-digit signed offset. We expose a 0-100
         // normalised level for symmetry with the other knobs;
         // 50 = centre (no shift), 0 = -1000 Hz, 100 = +1000 Hz.
@@ -73,6 +139,12 @@ extension KenwoodProtocol {
         try await sendSetCommand(cmd)
     }
     public func getIFShift() async throws -> Int {
+        try await withCATTransaction {
+            try await getIFShiftInTransaction()
+        }
+    }
+
+    func getIFShiftInTransaction() async throws -> Int {
         try await sendCommand("IS")
         let response = try await receiveResponse()
         guard response.hasPrefix("IS"),

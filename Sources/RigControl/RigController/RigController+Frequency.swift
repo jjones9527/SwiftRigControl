@@ -28,6 +28,18 @@ extension RigController {
         emit(.frequencyChanged(vfo: vfo, hz: hz))
     }
 
+    /// Applies a rigctld split-frequency request using the K4's combined
+    /// split transaction when the underlying radio supports it.
+    internal func setRigctldSplitFrequency(_ hz: UInt64) async throws {
+        if let elecraft = proto as? ElecraftProtocol, elecraft.model == .k4 {
+            try await elecraft.setK4SplitFrequencyMode(hz, mode: nil)
+            await stateCache.invalidate("freq_\(VFO.b)")
+            emit(.frequencyChanged(vfo: .b, hz: hz))
+        } else {
+            try await setFrequency(hz, vfo: .b)
+        }
+    }
+
     /// Gets the current operating frequency of the specified VFO.
     ///
     /// - Parameters:

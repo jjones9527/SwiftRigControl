@@ -46,6 +46,12 @@ extension YaesuCATProtocol {
     /// - Returns: The signal strength
     /// - Throws: `RigError` if the command fails
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         try await sendCommand("SM0")
         let response = try await receiveResponse()
         guard response.hasPrefix("SM"), response.count >= 4,

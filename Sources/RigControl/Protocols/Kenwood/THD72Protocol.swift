@@ -32,10 +32,13 @@ public actor THD72Protocol:
     CATProtocol,
     SupportsPower,
     SupportsSplit,
-    SupportsSignalStrength
+    SupportsSignalStrength,
+    SupportsDCD
 {
 
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     /// Which specific TH-family radio is on the other end. Different
@@ -47,10 +50,10 @@ public actor THD72Protocol:
     /// uses.
     public let family: Family
 
-    private let responseTimeout: TimeInterval = 2.0
+    let responseTimeout: TimeInterval = 2.0
 
     /// CR terminator used by TH-series Kenwood handhelds (EOM_TH in Hamlib).
-    private static let terminator: UInt8 = 0x0D  // '\r'
+    static let terminator: UInt8 = 0x0D  // '\r'
 
     /// Which TH-family radio this protocol instance is driving.
     ///
@@ -124,17 +127,31 @@ public actor THD72Protocol:
     // MARK: - Connection
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await transport.open()
         try await transport.flush()
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
     // MARK: - Frequency Control
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         var info = try await fetchFOString(vfo: vfo)
         // Frequency occupies characters 5–14 (10 digits) in the FO string
         let freqString = String(format: "%010llu", hz)
@@ -149,6 +166,12 @@ public actor THD72Protocol:
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let info = try await fetchFOString(vfo: vfo)
         return try parseFrequency(from: info)
     }
@@ -156,6 +179,12 @@ public actor THD72Protocol:
     // MARK: - Mode Control
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         if family == .thd74 {
             let modeIndex = try modeToTHD74Index(mode)
             let vfoChar = vfoCharacter(vfo)
@@ -176,12 +205,18 @@ public actor THD72Protocol:
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         if family == .thd74 {
             let vfoChar = vfoCharacter(vfo)
             try await sendCommand("MD \(vfoChar)")
             let response = try await receiveResponse()
             let fields = response.split(separator: " ", maxSplits: 1)
-            guard fields.count == 2 else { throw RigError.invalidResponse }
+            guard fields.count == 2, fields[0] == "MD" else { throw RigError.invalidResponse }
             let values = fields[1].split(separator: ",")
             guard values.count == 2, values[0] == Substring(vfoChar),
                   let index = Int(values[1]) else {
@@ -197,6 +232,12 @@ public actor THD72Protocol:
     // MARK: - PTT Control
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         // Pre-select the correct VFO bank for transmit
         try await sendCommand("BC 0")
         _ = try await receiveResponse()
@@ -206,6 +247,12 @@ public actor THD72Protocol:
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         // The TH-D72 has no query command for TX state; return false conservatively.
         return false
     }
@@ -213,6 +260,12 @@ public actor THD72Protocol:
     // MARK: - VFO Control
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         let cmd: String
         switch vfo {
         case .a, .main: cmd = "BC 0"
@@ -234,6 +287,12 @@ public actor THD72Protocol:
     ///
     /// This matches the threshold logic Hamlib uses for this radio.
     public func setPower(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setPowerInTransaction(level)
+        }
+    }
+
+    func setPowerInTransaction(_ level: Int) async throws {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
         }
@@ -254,6 +313,12 @@ public actor THD72Protocol:
     }
 
     public func getPower() async throws -> Int {
+        try await withCATTransaction {
+            try await getPowerInTransaction()
+        }
+    }
+
+    func getPowerInTransaction() async throws -> Int {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
         }
@@ -278,6 +343,12 @@ public actor THD72Protocol:
     // MARK: - Split
 
     public func setSplit(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSplitInTransaction(enabled)
+        }
+    }
+
+    func setSplitInTransaction(_ enabled: Bool) async throws {
         guard capabilities.hasSplit else {
             throw RigError.unsupportedOperation("Split operation not supported")
         }
@@ -296,6 +367,12 @@ public actor THD72Protocol:
     }
 
     public func getSplit() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSplitInTransaction()
+        }
+    }
+
+    func getSplitInTransaction() async throws -> Bool {
         guard capabilities.hasSplit else {
             throw RigError.unsupportedOperation("Split operation not supported")
         }
@@ -313,6 +390,12 @@ public actor THD72Protocol:
     // MARK: - Signal Strength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // The TH-D72 / TH-D72A does NOT expose a numeric S-meter
         // via CAT. Real-hardware testing on 2026-05-29 (and Hamlib
         // `rigs/kenwood/thd72.c` — `THD72_LEVEL_ALL` includes only
@@ -341,6 +424,22 @@ public actor THD72Protocol:
     /// This is the closest TH-D72 equivalent to a signal-strength
     /// query, but it's a single bit — not a scaled S-units value.
     public func getBusy(vfo: VFO) async throws -> Bool {
+        try await withCATTransaction {
+            try await getBusyInTransaction(vfo: vfo)
+        }
+    }
+
+    /// Reads the selected band's busy flag as DCD receive status.
+    /// - Parameter vfo: A/Main for band A, B/Sub for band B.
+    /// - Returns: True when the selected band reports carrier/squelch open.
+    /// - Throws: A transport error or malformed/rejected response error.
+    public func getDCD(vfo: VFO) async throws -> Bool {
+        try await withCATTransaction {
+            try await getBusyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getBusyInTransaction(vfo: VFO) async throws -> Bool {
         let bandChar = vfoCharacter(vfo)
         try await sendCommand("BY \(bandChar)")
         // The TH-D72 may have buffered APRS / NMEA lines preceding
@@ -348,136 +447,21 @@ public actor THD72Protocol:
         // actual `BY n,m` frame.
         for _ in 0..<32 {
             let response = try await receiveResponse()
-            if let range = response.range(of: "BY \(bandChar),") {
-                let after = response[range.upperBound...]
-                let flag = after.prefix(while: { $0.isASCII && $0.isNumber })
-                if let value = Int(flag) {
-                    return value != 0
+            if response == "?" || response == "N" {
+                throw RigError.commandFailed("Radio rejected BY \(bandChar)")
+            }
+            let prefix = "BY \(bandChar),"
+            if response.hasPrefix(prefix) {
+                // Hamlib th.c:1850-1872 and thd74.c:1536-1565 accept
+                // a single 0/1 status digit; never treat arbitrary numbers
+                // or trailing garbage as an asserted carrier indication.
+                switch response.dropFirst(prefix.count) {
+                case "0": return false
+                case "1": return true
+                default: throw RigError.invalidResponse
                 }
             }
         }
         throw RigError.invalidResponse
-    }
-
-    // MARK: - Private: FO string helpers
-
-    /// Fetches the packed frequency-object string for the given VFO.
-    /// Command: `FO n` — response: `FO n,<52-char payload>`
-    private func fetchFOString(vfo: VFO) async throws -> String {
-        let vfoChar = vfoCharacter(vfo)
-        try await sendCommand("FO \(vfoChar)")
-        let response = try await receiveResponse()
-        // Response starts with "FO n," — payload begins at index 5
-        guard response.hasPrefix("FO "), response.count >= 17 else {
-            throw RigError.invalidResponse
-        }
-        return response
-    }
-
-    /// Writes back a modified FO string to set frequency, mode, or other fields.
-    /// The radio echoes the command; consume that echo.
-    private func sendFOString(_ foString: String) async throws {
-        try await sendCommand(foString)
-        _ = try await receiveResponse()  // consume echo
-    }
-
-    /// Parses the 10-digit frequency from an FO response string.
-    /// Frequency starts at character index 5 (after "FO n,").
-    private func parseFrequency(from foString: String) throws -> UInt64 {
-        let chars = Array(foString)
-        guard chars.count >= 15 else { throw RigError.invalidResponse }
-        let freqString = String(chars[5..<15])
-        guard let freq = UInt64(freqString) else { throw RigError.invalidResponse }
-        return freq
-    }
-
-    /// Parses the mode from the mode-field of an FO response string.
-    /// Position depends on the ``Family`` variant — 51 for TH-D72,
-    /// 31 for TH-D74.
-    /// 0 = FM, 1 = FM-N, 2 = AM
-    private func parseMode(from foString: String) throws -> Mode {
-        let offset = family.modeCharOffset
-        let minLen = family.minimumResponseLength
-        guard foString.count >= minLen else { throw RigError.invalidResponse }
-        let modeChar = foString[foString.index(foString.startIndex, offsetBy: offset)]
-        switch modeChar {
-        case "0": return .fm
-        case "1": return .fmN
-        case "2": return .am
-        default:  throw RigError.invalidResponse
-        }
-    }
-
-    /// Maps a Mode to the TH-D72 mode index used in the FO string.
-    private func modeToTHD72Index(_ mode: Mode) throws -> Int {
-        switch mode {
-        case .fm:  return 0
-        case .fmN: return 1
-        case .am:  return 2
-        default:
-            throw RigError.unsupportedOperation("Mode \(mode) not supported by TH-D72")
-        }
-    }
-
-    /// TH-D74/TH-D75 `MD band,mode` mapping from Hamlib `thd74_mode_table`.
-    private func modeToTHD74Index(_ mode: Mode) throws -> Int {
-        switch mode {
-        case .fm: return 0
-        case .dstar: return 1
-        case .am: return 2
-        case .lsb: return 3
-        case .usb: return 4
-        case .cw: return 5
-        case .fmN: return 6
-        case .wfm: return 8
-        case .cwR: return 9
-        default:
-            throw RigError.unsupportedOperation("Mode \(mode) not supported by TH-D74/TH-D75")
-        }
-    }
-
-    private func modeFromTHD74Index(_ index: Int) throws -> Mode {
-        switch index {
-        case 0: return .fm
-        case 1, 7: return .dstar
-        case 2: return .am
-        case 3: return .lsb
-        case 4: return .usb
-        case 5: return .cw
-        case 6: return .fmN
-        case 8: return .wfm
-        case 9: return .cwR
-        default: throw RigError.invalidResponse
-        }
-    }
-
-    private func vfoCharacter(_ vfo: VFO) -> String {
-        switch vfo {
-        case .a, .main: return "0"
-        case .b, .sub:  return "1"
-        }
-    }
-
-    // MARK: - Private: Transport
-
-    private func sendCommand(_ command: String) async throws {
-        var data = command.data(using: .ascii) ?? Data()
-        data.append(THD72Protocol.terminator)
-        try await transport.write(data)
-    }
-
-    private func receiveResponse() async throws -> String {
-        let data = try await transport.readUntil(
-            terminator: THD72Protocol.terminator,
-            timeout: responseTimeout
-        )
-        var responseData = data
-        if responseData.last == THD72Protocol.terminator {
-            responseData.removeLast()
-        }
-        guard let response = String(data: responseData, encoding: .ascii) else {
-            throw RigError.invalidResponse
-        }
-        return response
     }
 }

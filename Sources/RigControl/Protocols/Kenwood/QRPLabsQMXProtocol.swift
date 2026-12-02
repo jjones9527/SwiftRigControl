@@ -8,6 +8,8 @@ import Foundation
 /// those two commands exactly as Hamlib's QMX backend does.
 public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
     private let kenwood: KenwoodProtocol
@@ -28,6 +30,12 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     }
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await kenwood.connect()
 
         // Firmware with Menu Manager reports `MM6W` or `MM12W`. Older
@@ -40,31 +48,105 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
         }
     }
 
-    public func disconnect() async { await kenwood.disconnect() }
+    public func disconnect() async {
+        await transactionGate.acquire()
+        await kenwood.disconnect()
+        await transactionGate.release()
+    }
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         try await kenwood.setFrequency(hz, vfo: vfo)
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         try await kenwood.getFrequency(vfo: vfo)
     }
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         try await kenwood.setMode(mode, vfo: vfo)
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         try await kenwood.getMode(vfo: vfo)
     }
 
-    public func setPTT(_ enabled: Bool) async throws { try await kenwood.setPTT(enabled) }
-    public func getPTT() async throws -> Bool { try await kenwood.getPTT() }
-    public func selectVFO(_ vfo: VFO) async throws { try await kenwood.selectVFO(vfo) }
-    public func setSplit(_ enabled: Bool) async throws { try await kenwood.setSplit(enabled) }
-    public func getSplit() async throws -> Bool { try await kenwood.getSplit() }
+    public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
+        try await kenwood.setPTT(enabled)
+    }
+    public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
+        try await kenwood.getPTT()
+    }
+    public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
+        try await kenwood.selectVFO(vfo)
+    }
+    public func setSplit(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setSplitInTransaction(enabled)
+        }
+    }
+
+    func setSplitInTransaction(_ enabled: Bool) async throws {
+        try await kenwood.setSplit(enabled)
+    }
+    public func getSplit() async throws -> Bool {
+        try await withCATTransaction {
+            try await getSplitInTransaction()
+        }
+    }
+
+    func getSplitInTransaction() async throws -> Bool {
+        try await kenwood.getSplit()
+    }
 
     public func getRFPowerOut() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getRFPowerOutInTransaction()
+        }
+    }
+
+    func getRFPowerOutInTransaction() async throws -> MeterReading {
         let response = try await transact("PC")
         let tenths = try parseMeter(response, prefix: "PC")
         let watts = Double(tenths) / 10.0
@@ -74,6 +156,12 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     }
 
     public func getSWR() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getSWRInTransaction()
+        }
+    }
+
+    func getSWRInTransaction() async throws -> MeterReading {
         let response = try await transact("SW")
         let hundredths = try parseMeter(response, prefix: "SW")
         let ratio = Double(hundredths) / 100.0
@@ -82,10 +170,42 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
                             physicalValue: ratio)
     }
 
-    public func getALC() async throws -> MeterReading { throw unsupported("ALC") }
-    public func getComp() async throws -> MeterReading { throw unsupported("compressor") }
-    public func getVoltage() async throws -> MeterReading { throw unsupported("voltage") }
-    public func getCurrent() async throws -> MeterReading { throw unsupported("current") }
+    public func getALC() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getALCInTransaction()
+        }
+    }
+
+    func getALCInTransaction() async throws -> MeterReading {
+        throw unsupported("ALC")
+    }
+    public func getComp() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCompInTransaction()
+        }
+    }
+
+    func getCompInTransaction() async throws -> MeterReading {
+        throw unsupported("compressor")
+    }
+    public func getVoltage() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getVoltageInTransaction()
+        }
+    }
+
+    func getVoltageInTransaction() async throws -> MeterReading {
+        throw unsupported("voltage")
+    }
+    public func getCurrent() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCurrentInTransaction()
+        }
+    }
+
+    func getCurrentInTransaction() async throws -> MeterReading {
+        throw unsupported("current")
+    }
 
     private func unsupported(_ name: String) -> RigError {
         .unsupportedOperation("QMX does not expose a \(name) meter")

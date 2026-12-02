@@ -4,9 +4,9 @@ import Foundation
 ///
 /// Icom's `0x16 0x12` AGC byte is **model-specific** — it is *not*
 /// Hamlib's `RIG_AGC_*` enum (`OFF=0, FAST=2, SLOW=3, MEDIUM=5`) and
-/// not the generic `D_AGC_*` defaults in `icom_defs.h`. Every radio
-/// we dispatch to declares `.agc_levels_present = 1` in Hamlib with
-/// its own table, and Hamlib translates through that table on both
+/// not the generic `D_AGC_*` defaults in `icom_defs.h`. Mappings come
+/// from model-specific Hamlib tables or verified manufacturer commands
+/// (including legacy models). Hamlib translates its model-specific tables on both
 /// set (`icom.c` `RIG_LEVEL_AGC` in `icom_set_level`) and get
 /// (`icom_get_level`, rejecting unknown bytes with `-RIG_EPROTO`).
 ///
@@ -21,7 +21,7 @@ extension IcomCIVProtocol {
     /// Sets the AGC speed for Icom radios.
     ///
     /// The speed is translated to the radio's own CI-V byte using the
-    /// per-model `agc_levels` table from Hamlib.
+    /// verified per-model table from Hamlib or the manufacturer.
     ///
     /// ```swift
     /// try await proto.setAGC(.fast)
@@ -33,6 +33,12 @@ extension IcomCIVProtocol {
     ///   not available on this model; `RigError.commandFailed` if the
     ///   radio rejects the command.
     public func setAGC(_ speed: AGCSpeed) async throws {
+        try await withCATTransaction {
+            try await setAGCInTransaction(speed)
+        }
+    }
+
+    func setAGCInTransaction(_ speed: AGCSpeed) async throws {
         guard let table = Self.agcTable(for: radioModel) else {
             throw RigError.unsupportedOperation("AGC control not implemented for \(radioModel.rawValue)")
         }
@@ -51,6 +57,12 @@ extension IcomCIVProtocol {
     ///   known AGC table; `RigError.invalidResponse` if the radio
     ///   reports a byte outside the table (Hamlib: `-RIG_EPROTO`).
     public func getAGC() async throws -> AGCSpeed {
+        try await withCATTransaction {
+            try await getAGCInTransaction()
+        }
+    }
+
+    func getAGCInTransaction() async throws -> AGCSpeed {
         guard let table = Self.agcTable(for: radioModel) else {
             throw RigError.unsupportedOperation("AGC control not implemented for \(radioModel.rawValue)")
         }
@@ -63,26 +75,32 @@ extension IcomCIVProtocol {
 
     // MARK: - AGC Mapping
 
-    /// Per-model AGC translation table, mirroring each radio's
-    /// `agc_levels` in its Hamlib `icom_priv_caps`.
+    /// Per-model AGC translation table from Hamlib's `icom_priv_caps`
+    /// or an explicitly cited manufacturer command table.
     ///
     /// - Parameter model: The Icom (or CI-V clone) model.
     /// - Returns: `(speed, CI-V byte)` pairs, or `nil` when the model
     ///   has no table we have cross-checked.
     static func agcTable(for model: IcomRadioModel) -> [(speed: AGCSpeed, code: UInt8)]? {
         switch model {
-        case .ic7600, .ic7610, .ic7100, .ic7000, .ic7760:
+        case .ic7600, .ic7610, .ic7100, .ic7000, .ic7760, .ic905, .ic9100:
             // ic7600.c:161-167, ic7610.c:167-173, ic7100.c:199-205,
             // ic7000.c:192+ — FAST/MID/SLOW only, no OFF. The IC-7760
             // rejects OFF (Hamlib 04f897d dropped it from ic7760.c).
+            // IC-905: ic905.c:174-179 and CI-V guide (revision 2), p.5.
+            // IC-9100: Instruction Manual revision 2a, p.185, 16/12.
+            // Its missing Hamlib private table falls back to incorrect generic
+            // enum bytes; the manufacturer's FAST=01/MID=02/SLOW=03 wins.
             return [(.fast, 0x01), (.medium, 0x02), (.slow, 0x03)]
 
         case .ic7300, .ic7300mk2, .ic9700, .ic705,
-             .ic7700, .ic7800, .ic7851, .ic7850:
+             .ic7700, .ic7800, .ic7851, .ic7850, .icr9500:
             // ic7300.c:454-460 (IC-7300), :563-569 (MK2), :670-676
             // (IC-9700), :726-732 (IC-705); ic7700.c:125+,
             // ic7800.c:137+, ic785x.c:156-162 (the
             // IC-7850 and IC-7851 share it; the IC-7850 was missing).
+            // IC-R9500: Instruction Manual revision 03, p.13-4, 16/12:
+            // OFF=0/FAST=1/MID=2/SLOW=3, unlike generic Hamlib fallback.
             // Hamlib notes that on the IC-7300 family OFF is really
             // driven by the AGC time constant, but still maps it to
             // 0x00 here — we match that for parity.
@@ -91,6 +109,18 @@ extension IcomCIVProtocol {
         case .ic7200:
             // ic7200.c:106+ — no MID; SLOW is 0x02.
             return [(.off, 0x00), (.fast, 0x01), (.slow, 0x02)]
+
+        case .ic703, .ic706mkiig:
+            // IC-703 Instruction Manual, p.72, 16/12: FAST=1/SLOW=2.
+            // IC-706MKIIG Japanese Instruction Manual revision 7a, p.72, 16/12,
+            // also explicitly specifies 1=FAST/2=SLOW.
+            // No OFF or MID value is documented for this command.
+            return [(.fast, 0x01), (.slow, 0x02)]
+
+        case .icr75:
+            // IC-R75 Instruction Manual revision 5, p.41: OFF=0,
+            // S-FAST=1/FAST=2/SLOW=3; superfast is distinct from FAST.
+            return [(.off, 0x00), (.superfast, 0x01), (.fast, 0x02), (.slow, 0x03)]
 
         case .ic7410:
             // ic7410.c:102+ — order is reversed: SLOW=1, MID=2, FAST=3.
@@ -106,17 +136,25 @@ extension IcomCIVProtocol {
             // icr8600_priv_caps: FAST/MID/SLOW, no OFF.
             return [(.fast, 0x01), (.medium, 0x02), (.slow, 0x03)]
 
-        case .xieguG90:
+        case .xieguG90, .xieguX6200:
             // xiegu.c g90_priv_caps (upstream 5ac54e5b): OFF/FAST/SLOW/AUTO,
             // no MID.
+            // X6200: Radioddity's firmware V1.0.6 CI-V guide, pp.7–8,
+            // explicitly documents the same mapping for reads and writes.
             return [(.off, 0x00), (.fast, 0x01), (.slow, 0x02), (.auto, 0x03)]
+
+        case .xieguX6100:
+            // Radioddity Extended Manual v1.1.8, p.119: OFF=0/FAST=1.
+            // Codes 2/3 are called MID/SLOW there, but p.33 lists only
+            // OFF/FAST/SLOW/AUTO. Keep the ambiguous values unavailable
+            // until a firmware-specific trace or corrected table resolves it.
+            return [(.off, 0x00), (.fast, 0x01)]
 
         default:
             // The remaining models have no `agc_levels` in Hamlib, which
             // then sends the generic D_AGC_* bytes (icom_defs.h:235-241:
             // FAST 0x02, MID 0x05). Those don't match the CI-V manuals we
-            // have (IC-9100: FAST 01, MID 02, SLOW 03), so we don't copy
-            // them.
+            // have, so we don't copy them without model-specific evidence.
             return nil
         }
     }

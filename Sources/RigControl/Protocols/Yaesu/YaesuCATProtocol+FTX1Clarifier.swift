@@ -48,12 +48,18 @@ extension YaesuCATProtocol {
     ///   address `vfo`, `RigError.invalidParameter` for an out-of-range
     ///   offset, or a transport/protocol error.
     public func setRIT(_ state: RITXITState, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setRITInTransaction(state, vfo: vfo)
+        }
+    }
+
+    func setRITInTransaction(_ state: RITXITState, vfo: VFO) async throws {
         if quirks.usesFTX1ClarifierCommands {
             try await setFTX1Clarifier(state, transmit: false, side: Self.ftx1ClarifierSide(for: vfo))
             return
         }
         try requireMainClarifier(vfo, feature: "RIT")
-        try await setRIT(state)
+        try await setRITInTransaction(state)
     }
 
     /// Gets the RIT state of a specific VFO side.
@@ -65,11 +71,17 @@ extension YaesuCATProtocol {
     /// - Throws: `RigError.unsupportedOperation` if this radio can't
     ///   address `vfo`, or a transport/protocol error.
     public func getRIT(vfo: VFO) async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getRITInTransaction(vfo: vfo)
+        }
+    }
+
+    func getRITInTransaction(vfo: VFO) async throws -> RITXITState {
         if quirks.usesFTX1ClarifierCommands {
             return try await getFTX1Clarifier(transmit: false, side: Self.ftx1ClarifierSide(for: vfo))
         }
         try requireMainClarifier(vfo, feature: "RIT")
-        return try await getRIT()
+        return try await getRITInTransaction()
     }
 
     /// Sets the XIT state on a specific VFO side.
@@ -86,12 +98,18 @@ extension YaesuCATProtocol {
     ///   address `vfo`, `RigError.invalidParameter` for an out-of-range
     ///   offset, or a transport/protocol error.
     public func setXIT(_ state: RITXITState, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setXITInTransaction(state, vfo: vfo)
+        }
+    }
+
+    func setXITInTransaction(_ state: RITXITState, vfo: VFO) async throws {
         if quirks.usesFTX1ClarifierCommands {
             try await setFTX1Clarifier(state, transmit: true, side: Self.ftx1ClarifierSide(for: vfo))
             return
         }
         try requireMainClarifier(vfo, feature: "XIT")
-        try await setXIT(state)
+        try await setXITInTransaction(state)
     }
 
     /// Gets the XIT state of a specific VFO side.
@@ -103,11 +121,17 @@ extension YaesuCATProtocol {
     /// - Throws: `RigError.unsupportedOperation` if this radio can't
     ///   address `vfo`, or a transport/protocol error.
     public func getXIT(vfo: VFO) async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getXITInTransaction(vfo: vfo)
+        }
+    }
+
+    func getXITInTransaction(vfo: VFO) async throws -> RITXITState {
         if quirks.usesFTX1ClarifierCommands {
             return try await getFTX1Clarifier(transmit: true, side: Self.ftx1ClarifierSide(for: vfo))
         }
         try requireMainClarifier(vfo, feature: "XIT")
-        return try await getXIT()
+        return try await getXITInTransaction()
     }
 
     /// Non-FTX-1 newcat RIT/XIT commands have no VFO parameter, so only

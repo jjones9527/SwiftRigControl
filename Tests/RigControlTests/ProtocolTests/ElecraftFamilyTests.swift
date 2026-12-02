@@ -29,6 +29,61 @@ import Testing
         .Elecraft.k3, .Elecraft.k3S, .Elecraft.k4, .Elecraft.kx2, .Elecraft.kx3,
     ]
 
+    @Test(arguments: [RadioDefinition.Elecraft.k2, .Elecraft.kx2, .Elecraft.kx3])
+    func rigctldRejectsUntargetableSplitMode(radio: RadioDefinition) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
+        let get = await handler.handle(.getSplitMode)
+        #expect(set.returnCode == .notSupported)
+        #expect(get.returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test(arguments: [RadioDefinition.Elecraft.k3, .Elecraft.k3S, .Elecraft.k4])
+    func rigctldReadsDirectVFOBMode(radio: RadioDefinition) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("MD$;"), response: Self.ascii("MD$2;"))
+        let response = await RigctldCommandHandler(rigController: rig).handle(.getSplitMode)
+        #expect(response.returnCode == .ok)
+        #expect(await mock.recordedWrites == [Self.ascii("MD$;")])
+    }
+
+    @Test(arguments: ["MD2;", "MD$20;", "MD$;", "MD$Z;"])
+    func k3RejectsMalformedOrWrongVFOModeReply(reply: String) async throws {
+        let (mock, proto) = try await connect(.Elecraft.k3)
+        await mock.setResponse(for: Self.ascii("MD$;"), response: Self.ascii(reply))
+        await #expect(throws: RigError.self) { _ = try await proto.getMode(vfo: .b) }
+    }
+
+    @Test(arguments: [(RadioDefinition.Elecraft.k3, 2), (.Elecraft.k3S, 2), (.Elecraft.k4, 3)])
+    func antennaSelectionUsesShortANForm(radio: RadioDefinition, count: Int) async throws {
+        let (mock, proto) = try await connect(radio)
+        await mock.setResponse(for: Self.ascii("AN;"), response: Self.ascii("AN\(count);"))
+        try await proto.selectAntenna(count)
+        #expect(try await proto.getAntenna() == count)
+        #expect(await sent(mock) == ["AN\(count);", "ID;", "AN;"])
+        #expect(radio.capabilities.antennaCount == count)
+    }
+
+    @Test func elecraftAntennaReadRejectsTrailingData() async throws {
+        let (mock, proto) = try await connect(.Elecraft.k3)
+        await mock.setResponse(for: Self.ascii("AN;"), response: Self.ascii("AN1junk;"))
+        await #expect(throws: RigError.self) { _ = try await proto.getAntenna() }
+    }
+
+    @Test func k4AntennaRejectsOutOfRangeWithoutWriting() async throws {
+        let (mock, proto) = try await connect(.Elecraft.k4)
+        await #expect(throws: RigError.self) { try await proto.selectAntenna(4) }
+        #expect(await sent(mock).isEmpty)
+    }
+
     // MARK: - Family identity
 
     @Test func factoriesUseTheirHamlibFamily() async throws {
@@ -39,6 +94,76 @@ import Testing
             let expected: ElecraftProtocol.Family = definition.model.hasPrefix("KX") ? .kx : .k3
             #expect(proto.family == expected, "\(definition.model)")
         }
+    }
+
+    @Test func factoriesExposeTheSpecificModelForSplitRouting() async throws {
+        let expected: [(RadioDefinition, ElecraftProtocol.Model)] = [
+            (.Elecraft.k2, .k2), (.Elecraft.k3, .k3), (.Elecraft.k3S, .k3S),
+            (.Elecraft.k4, .k4), (.Elecraft.kx2, .kx2), (.Elecraft.kx3, .kx3),
+        ]
+        for (definition, model) in expected {
+            let (_, proto) = try await connect(definition)
+            #expect(proto.model == model, "\(definition.model)")
+        }
+    }
+
+    @Test func k4CombinedSplitFrequencyPreservesExistingTransmitMode() async throws {
+        let (mock, k4) = try await connect(.Elecraft.k4)
+        await mock.setResponse(for: Self.ascii("ID;"), response: Self.idReply)
+        await mock.setResponse(for: Self.ascii("FT;"), response: Self.ascii("FT1;"))
+
+        try await k4.setK4SplitFrequencyMode(7_075_000, mode: nil)
+
+        #expect(await sent(mock) == [
+            "FB00007075000;", "ID;", "FR0;", "ID;", "FT1;", "ID;", "FT;",
+        ])
+    }
+
+    @Test func rigctldK4SplitFrequencyUsesCombinedTransaction() async throws {
+        let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Self.idQuery, response: Self.idReply)
+        await mock.setResponse(for: Self.ascii("FT;"), response: Self.ascii("FT1;"))
+
+        let response = await RigctldCommandHandler(rigController: rig)
+            .handle(.setSplitFrequency(hz: 7_075_000))
+
+        #expect(response.returnCode == .ok)
+        #expect(await mock.recordedWrites.map { String(data: $0, encoding: .ascii) ?? "" } == [
+            "FB00007075000;", "ID;", "FR0;", "ID;", "FT1;", "ID;", "FT;",
+        ])
+    }
+
+    @Test func rigctldK4SplitVFOReportsTheFTTransmitSelection() async throws {
+        let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("FT;"), response: Self.ascii("FT1;"))
+
+        let response = await RigctldCommandHandler(rigController: rig)
+            .handle(.getSplitVFO)
+
+        #expect(response.returnCode == .ok)
+        #expect(response.data == ["1", "VFOB"])
+        #expect(await mock.recordedWrites.map { String(data: $0, encoding: .ascii) ?? "" } == ["FT;"])
+    }
+
+    @Test func k4CombinedSplitFrequencySetsOnlyTransmitMode() async throws {
+        let (mock, k4) = try await connect(.Elecraft.k4)
+        await mock.setChunkedResponse([
+            Self.idReply, Self.ascii("MD$6;"), Self.ascii("DT$2;"), Self.idReply,
+            Self.ascii("MD$2;"), Self.idReply, Self.idReply, Self.ascii("FT1;"),
+        ])
+
+        try await k4.setK4SplitFrequencyMode(14_100_000, mode: .usb)
+
+        #expect(await sent(mock) == [
+            "FB00014100000;", "ID;", "MD$;", "DT$;", "MD$2;", "ID;", "MD$;", "FR0;",
+            "ID;", "FT1;", "ID;", "FT;",
+        ])
     }
 
     @Test func inferenceNoLongerTakesKXRadiosForK2() {

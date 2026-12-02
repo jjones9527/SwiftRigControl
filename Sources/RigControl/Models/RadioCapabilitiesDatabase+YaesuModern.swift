@@ -104,6 +104,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsALCMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
         preampLevels: [10, 17]
@@ -156,6 +157,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCurrentMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 4,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
         preampLevels: [10, 20]
@@ -208,6 +210,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCurrentMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 2,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
         preampLevels: [10, 20]
@@ -301,6 +304,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsALCMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        antennaCount: 4,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .noiseBlanker2, .vox],
         preampLevels: [10]

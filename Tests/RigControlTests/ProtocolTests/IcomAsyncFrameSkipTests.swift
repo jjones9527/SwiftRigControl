@@ -22,6 +22,14 @@ import Testing
 /// again1`).
 @Suite struct IcomAsyncFrameSkipTests {
 
+    private actor AsyncStateRecorder {
+        var state: IcomCIVProtocol.AsyncState?
+
+        func record(_ state: IcomCIVProtocol.AsyncState?) {
+            self.state = state
+        }
+    }
+
     // MARK: - Frame builders
 
     private static func pttEcho(civAddr: UInt8, enabled: Bool) -> Data {
@@ -46,6 +54,11 @@ import Testing
     private static func transceiveModeBroadcast(civAddr: UInt8) -> Data {
         // FE FE 00 <from> 01 <mode byte> FD (Hamlib C_SND_MODE async path)
         Data([0xFE, 0xFE, 0x00, civAddr, 0x01, 0x00, 0xFD])
+    }
+
+    private static func transceivePTTBroadcast(civAddr: UInt8, enabled: Bool) -> Data {
+        // FE FE 00 <from> 1C 00 <state> FD
+        Data([0xFE, 0xFE, 0x00, civAddr, 0x1C, 0x00, enabled ? 0x01 : 0x00, 0xFD])
     }
 
     private static func spectrumScopeBroadcast(civAddr: UInt8) -> Data {
@@ -107,6 +120,88 @@ import Testing
             Self.ack(civAddr: 0x88),
         ])
         try await proto.setPTT(true)
+    }
+
+    /// A scope frame can arrive before the controller echo itself. This is
+    /// the ordering covered by Hamlib's received-length fix: the unsolicited
+    /// frame must be discarded as one complete frame, then the echo and ACK
+    /// must still be consumed normally.
+    @Test func setPTTSucceedsWhenSpectrumScopeArrivesBeforeEcho() async throws {
+        let (proto, _) = try await Self.makeIC7100Protocol(delivering: [
+            Self.spectrumScopeBroadcast(civAddr: 0x88),
+            Self.pttEcho(civAddr: 0x88, enabled: true),
+            Self.ack(civAddr: 0x88),
+        ])
+        try await proto.setPTT(true)
+    }
+
+    @Test func unsolicitedFrequencyUpdatesTheProtocolStateBridge() async throws {
+        let (proto, _) = try await Self.makeIC7100Protocol(delivering: [
+            Self.transceiveFrequencyBroadcast(civAddr: 0x88),
+            Self.pttEcho(civAddr: 0x88, enabled: true),
+            Self.ack(civAddr: 0x88),
+        ])
+        let recorder = AsyncStateRecorder()
+        await proto.setAsyncFrameHandler { frame in
+            await recorder.record(try? await proto.asyncState(for: frame))
+        }
+
+        try await proto.setPTT(true)
+        #expect(await recorder.state == .frequency(vfo: .a, hz: 14_300_000))
+    }
+
+    @Test func unsolicitedModeUpdatesTheProtocolStateBridge() async throws {
+        let (proto, _) = try await Self.makeIC7100Protocol(delivering: [
+            Self.transceiveModeBroadcast(civAddr: 0x88),
+            Self.pttEcho(civAddr: 0x88, enabled: true),
+            Self.ack(civAddr: 0x88),
+        ])
+        let recorder = AsyncStateRecorder()
+        await proto.setAsyncFrameHandler { frame in
+            await recorder.record(try? await proto.asyncState(for: frame))
+        }
+
+        try await proto.setPTT(true)
+        #expect(await recorder.state == .mode(vfo: .a, mode: .lsb))
+    }
+
+    @Test func unsolicitedPTTUpdatesTheProtocolStateBridge() async throws {
+        let (proto, _) = try await Self.makeIC7100Protocol(delivering: [
+            Self.transceivePTTBroadcast(civAddr: 0x88, enabled: true),
+            Self.pttEcho(civAddr: 0x88, enabled: true),
+            Self.ack(civAddr: 0x88),
+        ])
+        let recorder = AsyncStateRecorder()
+        await proto.setAsyncFrameHandler { frame in
+            await recorder.record(try? await proto.asyncState(for: frame))
+        }
+
+        try await proto.setPTT(true)
+        #expect(await recorder.state == .ptt(enabled: true))
+    }
+
+    @Test func controllerAppliesUnsolicitedFrequencyToItsCache() async throws {
+        let rig = try RigController(radio: .Icom.ic7100(), connection: .mock)
+        try await rig.connect()
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+        let mock = try #require(await proto.transport as? MockSerialTransport)
+
+        // Allow the controller's event subscriber registration task to
+        // settle before the transaction can deliver the broadcast.
+        _ = rig.events
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        await mock.setChunkedResponse([
+            Self.transceiveFrequencyBroadcast(civAddr: 0x88),
+            Self.pttEcho(civAddr: 0x88, enabled: true),
+            Self.ack(civAddr: 0x88),
+        ])
+        try await rig.setPTT(true)
+
+        // The frequency was never queried explicitly. A cached read proves
+        // that RigController's connection hook consumed the async frame.
+        #expect(try await rig.frequency(vfo: .a, cached: true) == 14_300_000)
+        await rig.disconnect()
     }
 
     /// Stack of async frames — realistic bus with operator VFO knob

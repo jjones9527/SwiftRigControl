@@ -1,0 +1,567 @@
+{
+  "reference": "49d0aeb3d6c6f2dd78623f973e057869ee8fa374",
+  "version": "rigctl Hamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit",
+  "fixture": "Explicit Kenwood split state; cache_timeout=0; pause=1s; no hardware/RF validation",
+  "results": [
+    {
+      "command": "s",
+      "status": "MATCH-OTHER-QUERY",
+      "hamlib_tx": [
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "IF;"
+      ],
+      "ours_query": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "0",
+        "VFOA"
+      ],
+      "ours_values": [
+        "0",
+        "VFOA"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000020000000;"
+      ],
+      "ours_rx": [
+        "FR0;",
+        "FT0;"
+      ],
+      "radio": "Kenwood TS-480SAT",
+      "model": 2028,
+      "initial_receive": 0,
+      "initial_split": false
+    },
+    {
+      "command": "s",
+      "status": "MATCH-OTHER-QUERY",
+      "hamlib_tx": [
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "IF;"
+      ],
+      "ours_query": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "1",
+        "VFOB"
+      ],
+      "ours_values": [
+        "1",
+        "VFOB"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000020010000;"
+      ],
+      "ours_rx": [
+        "FR0;",
+        "FT1;"
+      ],
+      "radio": "Kenwood TS-480SAT",
+      "model": 2028,
+      "initial_receive": 0,
+      "initial_split": true
+    },
+    {
+      "command": "s",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "IF;"
+      ],
+      "ours_query": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "0",
+        "VFOA"
+      ],
+      "ours_values": [
+        "0",
+        "VFOB"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000021000000;"
+      ],
+      "ours_rx": [
+        "FR1;",
+        "FT1;"
+      ],
+      "radio": "Kenwood TS-480SAT",
+      "model": 2028,
+      "initial_receive": 1,
+      "initial_split": false
+    },
+    {
+      "command": "s",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "IF;"
+      ],
+      "ours_query": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "1",
+        "VFOB"
+      ],
+      "ours_values": [
+        "1",
+        "VFOA"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000021010000;"
+      ],
+      "ours_rx": [
+        "FR1;",
+        "FT0;"
+      ],
+      "radio": "Kenwood TS-480SAT",
+      "model": 2028,
+      "initial_receive": 1,
+      "initial_split": true
+    },
+    {
+      "command": "S 1 VFOB",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "IF;",
+        "FR0;",
+        "FT1;",
+        "ID;",
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR0;",
+        "ID;",
+        "FT1;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "FR0;",
+        "FT1;"
+      ],
+      "ours_set": [
+        "FR0;",
+        "FT1;"
+      ],
+      "hamlib_query": [
+        "IF;",
+        "IF;"
+      ],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;",
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000020000000;",
+        "ID020;",
+        "IF00014074000000000000000000020010000;"
+      ],
+      "ours_rx": [
+        "ID020;",
+        "ID020;"
+      ],
+      "radio": "Kenwood TS-480SAT",
+      "model": 2028,
+      "initial_receive": 0,
+      "initial_split": false
+    },
+    {
+      "command": "S 0 VFOA",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "IF;",
+        "FR0;",
+        "FT0;",
+        "ID;",
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR0;",
+        "ID;",
+        "FT0;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "FR0;",
+        "FT0;"
+      ],
+      "ours_set": [
+        "FR0;",
+        "FT0;"
+      ],
+      "hamlib_query": [
+        "IF;",
+        "IF;"
+      ],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;",
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000020010000;",
+        "ID020;",
+        "IF00014074000000000000000000020000000;"
+      ],
+      "ours_rx": [
+        "ID020;",
+        "ID020;"
+      ],
+      "radio": "Kenwood TS-480SAT",
+      "model": 2028,
+      "initial_receive": 0,
+      "initial_split": true
+    },
+    {
+      "command": "s",
+      "status": "MATCH-OTHER-QUERY",
+      "hamlib_tx": [
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "IF;"
+      ],
+      "ours_query": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "0",
+        "VFOA"
+      ],
+      "ours_values": [
+        "0",
+        "VFOA"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000020000000;"
+      ],
+      "ours_rx": [
+        "FR0;",
+        "FT0;"
+      ],
+      "radio": "Kenwood TS-480HX",
+      "model": 2028,
+      "initial_receive": 0,
+      "initial_split": false
+    },
+    {
+      "command": "s",
+      "status": "MATCH-OTHER-QUERY",
+      "hamlib_tx": [
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "IF;"
+      ],
+      "ours_query": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "1",
+        "VFOB"
+      ],
+      "ours_values": [
+        "1",
+        "VFOB"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000020010000;"
+      ],
+      "ours_rx": [
+        "FR0;",
+        "FT1;"
+      ],
+      "radio": "Kenwood TS-480HX",
+      "model": 2028,
+      "initial_receive": 0,
+      "initial_split": true
+    },
+    {
+      "command": "s",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "IF;"
+      ],
+      "ours_query": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "0",
+        "VFOA"
+      ],
+      "ours_values": [
+        "0",
+        "VFOB"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000021000000;"
+      ],
+      "ours_rx": [
+        "FR1;",
+        "FT1;"
+      ],
+      "radio": "Kenwood TS-480HX",
+      "model": 2028,
+      "initial_receive": 1,
+      "initial_split": false
+    },
+    {
+      "command": "s",
+      "status": "VALUE-DIFF",
+      "hamlib_tx": [
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "IF;"
+      ],
+      "ours_query": [
+        "FR;",
+        "FT;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "1",
+        "VFOB"
+      ],
+      "ours_values": [
+        "1",
+        "VFOA"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000021010000;"
+      ],
+      "ours_rx": [
+        "FR1;",
+        "FT0;"
+      ],
+      "radio": "Kenwood TS-480HX",
+      "model": 2028,
+      "initial_receive": 1,
+      "initial_split": true
+    },
+    {
+      "command": "S 1 VFOB",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "IF;",
+        "FR0;",
+        "FT1;",
+        "ID;",
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR0;",
+        "ID;",
+        "FT1;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "FR0;",
+        "FT1;"
+      ],
+      "ours_set": [
+        "FR0;",
+        "FT1;"
+      ],
+      "hamlib_query": [
+        "IF;",
+        "IF;"
+      ],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;",
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000020000000;",
+        "ID020;",
+        "IF00014074000000000000000000020010000;"
+      ],
+      "ours_rx": [
+        "ID020;",
+        "ID020;"
+      ],
+      "radio": "Kenwood TS-480HX",
+      "model": 2028,
+      "initial_receive": 0,
+      "initial_split": false
+    },
+    {
+      "command": "S 0 VFOA",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "IF;",
+        "FR0;",
+        "FT0;",
+        "ID;",
+        "IF;"
+      ],
+      "ours_tx": [
+        "FR0;",
+        "ID;",
+        "FT0;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "FR0;",
+        "FT0;"
+      ],
+      "ours_set": [
+        "FR0;",
+        "FT0;"
+      ],
+      "hamlib_query": [
+        "IF;",
+        "IF;"
+      ],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;",
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "IF00014074000000000000000000020010000;",
+        "ID020;",
+        "IF00014074000000000000000000020000000;"
+      ],
+      "ours_rx": [
+        "ID020;",
+        "ID020;"
+      ],
+      "radio": "Kenwood TS-480HX",
+      "model": 2028,
+      "initial_receive": 0,
+      "initial_split": true
+    }
+  ]
+}

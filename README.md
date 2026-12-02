@@ -7,6 +7,41 @@ A native Swift library for controlling amateur radio transceivers on macOS.
 
 **Current release:** v1.4.1
 
+Ongoing development targets parity across the full catalog and newly released
+CAT-capable radios. See the [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md)
+for remaining work, verification requirements and new-radio intake. This is
+an implementation goal; individual model capabilities and hardware verification
+status still apply.
+
+### Unreleased (planned v1.5.0)
+
+All of this is mock- and fixture-tested only; hardware verification is pending.
+v1.5.0 adds public enum cases (`AGCSpeed.superfast` and targeted
+`RigctldCommand` antenna cases), so exhaustive `switch` statements need updating.
+
+- **Transaction safety:** all 16 physical protocol engines, including native
+  SmartSDR, QMX, uSDX and Ten-Tec, now run each operation without interleaving.
+- **Receiver settings and DCD:** tuning steps, repeater direction/offset,
+  CTCSS/DCS, and carrier status via `rig.dcd(vfo:)` / `\get_dcd`. Check
+  `rig.readableReceiverSettings`, `rig.writableReceiverSettings` and
+  `rig.supportsDCD` before use ([details](Documentation/RECEIVER_SETTINGS_PARITY_2026-11-30.md)).
+- **AGC:** manufacturer-documented mappings for IC-703, IC-706MKIIG, IC-905,
+  IC-9100, IC-R75 (with `AGCSpeed.superfast`), IC-R9500, X6200 and partial
+  X6100 ([AGC audit](Documentation/ICOM_AGC_PARITY_2026-11-30.md)).
+- **Split:** Kenwood and Yaesu split reads now check whether split is actually
+  on, not just which VFO transmits. Model-specific Kenwood routing (TS-990 CB/TB,
+  TS-890 FT/TB, TS-480/570 FR/FT, TS-940 SP) and Yaesu ST/FT routing
+  ([split audit](Documentation/SPLIT_STATUS_PARITY_2026-11-30.md)).
+- **Antenna:** all 137 catalog entries audited; new receiver-targeted
+  `antennaRouting(vfo:)` / `selectAntenna(_:vfo:)` and ANTn/ANT_UNKNOWN bridge
+  replies. FT-2000/FTDX-5000/9000 `setReceiveAntenna` is provisional
+  ([antenna audit](Documentation/ANTENNA_COMPLETION_2026-12-01.md)).
+
+See the [current parity status](Documentation/PARITY_STATUS_2026-11-30.md),
+the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-11-30.md)
+and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured
+against Hamlib upstream master.
+
 ## What's new in v1.4.1
 
 - CW text rejects CAT delimiters and control characters before sending.

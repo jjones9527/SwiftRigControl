@@ -4,6 +4,12 @@ extension ElecraftProtocol: SupportsTXMeters {
     /// K4 uses PO (Hamlib b7a9bfab7). K3/K3S use the selected bar graph
     /// and PC's range flag (Hamlib k3_get_bar_graph_level).
     public func getRFPowerOut() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getRFPowerOutInTransaction()
+        }
+    }
+
+    func getRFPowerOutInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsRFPowerMeter)
         if family == .kx { return try await readKXPower() }
         guard isK4 else { return try await readK3Power() }
@@ -15,6 +21,12 @@ extension ElecraftProtocol: SupportsTXMeters {
     }
 
     public func getSWR() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getSWRInTransaction()
+        }
+    }
+
+    func getSWRInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsSWRMeter)
         let raw: Int
         if isK4 {
@@ -29,6 +41,12 @@ extension ElecraftProtocol: SupportsTXMeters {
     }
 
     public func getALC() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getALCInTransaction()
+        }
+    }
+
+    func getALCInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsALCMeter)
         if !isK4 {
             let graph = try await readK3BarGraph()
@@ -47,14 +65,32 @@ extension ElecraftProtocol: SupportsTXMeters {
     }
 
     public func getComp() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCompInTransaction()
+        }
+    }
+
+    func getCompInTransaction() async throws -> MeterReading {
         throw RigError.unsupportedOperation("Compression meter is not implemented for this Elecraft")
     }
 
     public func getVoltage() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getVoltageInTransaction()
+        }
+    }
+
+    func getVoltageInTransaction() async throws -> MeterReading {
         throw RigError.unsupportedOperation("Voltage meter is not implemented for this Elecraft")
     }
 
     public func getCurrent() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCurrentInTransaction()
+        }
+    }
+
+    func getCurrentInTransaction() async throws -> MeterReading {
         throw RigError.unsupportedOperation("Current meter is not implemented for this Elecraft")
     }
 
@@ -68,7 +104,7 @@ extension ElecraftProtocol: SupportsTXMeters {
         // Hamlib kx3_get_level uses TQ/BG for normalized power and PO for watts.
         // These are separate measurements, not a single full-scale conversion.
         var normalized = 0.0
-        if try await getTXStatus() {
+        if try await getTXStatusInTransaction() {
             try await sendCommand("BG")
             let bars = try meterDigits(try await receiveResponse(), prefix: "BG", count: 2)
             switch bars {

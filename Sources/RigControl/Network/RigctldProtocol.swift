@@ -159,6 +159,14 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Get PTT (t or \get_ptt)
     case getPTT
 
+    /// Read DCD/carrier status (`\get_dcd`), independent of PTT.
+    case getDCD
+
+    /// Write a receiver setting in its rigctld integer units.
+    case setReceiverSetting(ReceiverSetting, value: Int, vfo: VFO)
+    /// Query a receiver setting on an explicitly addressed receiver.
+    case getReceiverSetting(ReceiverSetting, vfo: VFO)
+
     // MARK: - Split Operation
 
     /// Set split VFO (S or \set_split_vfo)
@@ -229,16 +237,22 @@ public enum RigctldCommand: Sendable, Equatable {
     // MARK: - Antenna (Phase 4.5)
 
     /// Set antenna (`Y` or `\set_ant`). The Hamlib signature is
-    /// `set_ant <Antenna> [<Option>]`; the optional second
-    /// argument carries per-radio quirks (RX-only routing) that
-    /// SwiftRigControl does not yet model.
+    /// `set_ant <Antenna> [<Option>]`; IC-7600 and IC-7610 support an explicit
+    /// RX antenna option of 0 or 1. Other radios accept zero and reject
+    /// nonzero options until their routing is modeled.
     case setAntenna(antenna: Int, option: Int?)
+
+    /// Sets antenna selection on an explicitly named receiver.
+    case setAntennaForVFO(vfo: String, antenna: Int, option: Int?)
 
     /// Get antenna (`y` or `\get_ant`). The Hamlib signature is
     /// `get_ant <Antenna>` returning four fields; the input
     /// `antenna` acts as a hint to the radio when there are
     /// RX-only antennas.
     case getAntenna(antenna: Int)
+
+    /// Reads antenna selection on an explicitly named receiver.
+    case getAntennaForVFO(vfo: String, antenna: Int)
 
     // MARK: - Scanning (Phase 4.5)
 
@@ -301,6 +315,9 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getVFO: return "get_vfo"
         case .setPTT: return "set_ptt"
         case .getPTT: return "get_ptt"
+        case .getDCD: return "get_dcd"
+        case .setReceiverSetting(let setting, _, _): return "set_" + setting.rawValue
+        case .getReceiverSetting(let setting, _): return "get_" + setting.rawValue
         case .setSplitVFO: return "set_split_vfo"
         case .getSplitVFO: return "get_split_vfo"
         case .setRIT: return "set_rit"
@@ -317,8 +334,8 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getLevel: return "get_level"
         case .setFunc: return "set_func"
         case .getFunc: return "get_func"
-        case .setAntenna: return "set_ant"
-        case .getAntenna: return "get_ant"
+        case .setAntenna, .setAntennaForVFO: return "set_ant"
+        case .getAntenna, .getAntennaForVFO: return "get_ant"
         case .scan: return "scan"
         case .vfoOp: return "vfo_op"
         case .sendMorse: return "send_morse"

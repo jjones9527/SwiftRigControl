@@ -37,6 +37,7 @@ public actor YaesuCATProtocol:
     SupportsVOXGain,
     SupportsVOXDelay,
     SupportsIFShift,
+    SupportsAntennaRouting,
     SupportsSendCW
 {
     /// The serial transport for communication
@@ -51,11 +52,18 @@ public actor YaesuCATProtocol:
     /// its `FT` VFO-selection command expects.
     public let quirks: Quirks
 
+    /// Explicit model identity used for receiver-setting command tables.
+    public let receiverSettingsModel: YaesuReceiverSettingsModel?
+
     /// Default timeout for radio responses
     private let responseTimeout: TimeInterval = 1.0
 
     /// Command terminator (semicolon)
     private static let terminator: UInt8 = 0x3B  // ';'
+
+    /// Prevents another CAT call from interleaving with a multi-command
+    /// operation while this actor is suspended waiting for a reply.
+    let transactionGate = CATTransactionGate()
 
     // Per-model behavioural `Quirks` struct and its presets live in
     // `YaesuCATProtocol+Quirks.swift` — extracted in v1.2.4 to keep
@@ -70,19 +78,28 @@ public actor YaesuCATProtocol:
     ///   - quirks: Per-model quirks (defaults to `.classic` for
     ///     source-compatibility with the pre-quirks factory
     ///     signature).
+    ///   - receiverSettingsModel: Verified setting profile; omitted for custom/unmapped adapters.
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
+        receiverSettingsModel: YaesuReceiverSettingsModel? = nil,
         quirks: Quirks = .classic
     ) {
         self.transport = transport
         self.capabilities = capabilities
         self.quirks = quirks
+        self.receiverSettingsModel = receiverSettingsModel
     }
 
     // MARK: - Connection
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         try await transport.open()
         try await transport.flush()
 
@@ -91,12 +108,20 @@ public actor YaesuCATProtocol:
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
     // MARK: - Frequency Control
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         // Some radios (FTX-1) silently ignore FA/FB while Main is in
         // Memory mode. Force a VFO-mode restore first when the quirk
         // is set. See `Quirks.ftx1` for the source citation.
@@ -126,6 +151,12 @@ public actor YaesuCATProtocol:
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let prefix: String
         switch vfo {
         case .a, .main:
@@ -159,6 +190,12 @@ public actor YaesuCATProtocol:
     // MARK: - Mode Control
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         // Memory-mode escape prelude (FTX-1 quirk). See setFrequency
         // for the source citation.
         if quirks.requiresMemoryModeEscape {
@@ -183,6 +220,12 @@ public actor YaesuCATProtocol:
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         // Wire format: `MD0;` (VFO A) or `MD1;` (VFO B) on
         // targetable radios; `MD0;` universally otherwise. Hamlib
         // `newcat.c:1883-1885`.
@@ -195,8 +238,8 @@ public actor YaesuCATProtocol:
         // code. Prior to the v1.2.3 fix the parser expected 3-char
         // `MD<char>;` (no qualifier) which real newcat radios
         // don't emit.
-        guard response.hasPrefix("MD"),
-              response.count >= 4 else {
+        guard response.hasPrefix("MD\(qualifier)"),
+              response.count == 4 else {
             throw RigError.invalidResponse
         }
 
@@ -251,12 +294,18 @@ public actor YaesuCATProtocol:
     /// qualifier is always `"0"` per Hamlib `newcat.c:1797-1800`.
     private func modeQualifierByte(for vfo: VFO) -> Character {
         guard quirks.hasTargetableMode else { return "0" }
-        return (vfo == .b) ? "1" : "0"
+        return (vfo == .b || vfo == .sub) ? "1" : "0"
     }
 
     // MARK: - PTT Control
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         // Yaesu uses TX0; for off, TX1; for on (different from Elecraft's TX;/RX;)
         let command = enabled ? "TX1" : "TX0"
         try await sendSetCommand(command)   // write-only, newcat.c:10966-10973
@@ -266,6 +315,12 @@ public actor YaesuCATProtocol:
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         // Query TX status. Modern Yaesu radios (FT-950, FTDX-10,
         // FT-991A, etc.) can respond with TX0 (RX), TX1 (TX via
         // front-panel mic), TX2 (TX via rear data jack), or TX3
@@ -297,6 +352,12 @@ public actor YaesuCATProtocol:
     // MARK: - VFO Control
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // The Yaesu newcat `FT` command has two encodings depending
         // on the radio family. On FT-950 / FT-2000 / FT-DX3000 /
         // FT-DX5000 / FT-DX1200 / FT-991(A) / FT-DX10 /
@@ -332,6 +393,12 @@ public actor YaesuCATProtocol:
     // MARK: - Power Control
 
     public func setPower(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setPowerInTransaction(level)
+        }
+    }
+
+    func setPowerInTransaction(_ level: Int) async throws {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
         }
@@ -353,6 +420,12 @@ public actor YaesuCATProtocol:
     }
 
     public func getPower() async throws -> Int {
+        try await withCATTransaction {
+            try await getPowerInTransaction()
+        }
+    }
+
+    func getPowerInTransaction() async throws -> Int {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
         }
@@ -381,60 +454,7 @@ public actor YaesuCATProtocol:
 
     // Signal strength: YaesuCATProtocol+SMeter.swift.
 
-    // MARK: - Split Operation
-
-    public func setSplit(_ enabled: Bool) async throws {
-        // Hamlib `newcat_set_split_vfo` (newcat.c:2770-2905): `ST1;` /
-        // `ST0;` where the radio has ST (and on the FT-891, ft891.c:377),
-        // otherwise split is the TX VFO: `FT` to VFO B for on, VFO A for
-        // off (`newcat_set_tx_vfo`, newcat.c:8248-8320; the FT-991 and
-        // FTDX-10 force exactly that pair). `ST` is not `FT`: on the
-        // FT-950 / FT-2000 / FT-991(A) / FTDX-3000/5000/1200 `FT0;` /
-        // `FT1;` toggle the TX function, so the FT path uses
-        // ``selectVFO(_:)``'s per-family digits. Through v1.3.1 these
-        // radios threw here.
-        guard capabilities.hasSplit else {
-            throw RigError.unsupportedOperation("Split operation not supported")
-        }
-
-        if quirks.supportsSTSplit {
-            try await sendSetCommand(enabled ? "ST1" : "ST0")
-        } else if quirks.supportsFTVFOSelection {
-            try await selectVFO(enabled ? .b : .a)
-        } else {
-            throw RigError.unsupportedOperation("Split is not available over CAT on this Yaesu radio")
-        }
-    }
-
-    public func getSplit() async throws -> Bool {
-        if quirks.supportsSTSplit {
-            try await sendCommand("ST")
-            let response = try await receiveResponse()
-            // STx; 0 is off; 1 is on, and 2 on the FT-891 is split +5 kHz
-            // (ft891.c:466).
-            guard response.hasPrefix("ST"), let code = response.dropFirst(2).first else {
-                throw RigError.invalidResponse
-            }
-            return code != "0"
-        }
-        guard quirks.supportsFTVFOSelection else {
-            throw RigError.unsupportedOperation("Split is not available over CAT on this Yaesu radio")
-        }
-        // Without ST, Hamlib reports split when the TX VFO (`FT;`) is not
-        // the receive VFO (newcat.c:2908-2950). We receive on VFO A, as
-        // setSplit leaves it, so split is TX on VFO B. Hamlib reads `0` /
-        // `1` (newcat.c:8345-8370); `2` / `3` are accepted as well.
-        try await sendCommand("FT")
-        let response = try await receiveResponse()
-        guard response.hasPrefix("FT"), let code = response.dropFirst(2).first else {
-            throw RigError.invalidResponse
-        }
-        switch code {
-        case "0", "2": return false
-        case "1", "3": return true
-        default: throw RigError.invalidResponse
-        }
-    }
+    // Split operation: YaesuCATProtocol+Split.swift.
 
     // MARK: - Private Methods
 

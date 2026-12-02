@@ -143,7 +143,7 @@ extension RadioCapabilitiesDatabase.Flex {
         availableTuningSteps: [1, 10, 100, 1000, 5000, 10000, 100000],
         supportsCWKeyer: true,    // KS / KEYSPD
         supportsSendCW: true,
-        antennaCount: 3           // RIG_ANT_1 | RIG_ANT_2 | RIG_ANT_3
+        antennaCount: 1           // CAT antenna hooks are disabled in Hamlib flex6xxx.c
     )
 
     /// PowerSDR (FlexRadio/Apache Labs) — drives FlexRadio
@@ -171,7 +171,7 @@ extension RadioCapabilitiesDatabase.Flex {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
-        antennaCount: 3,
+        antennaCount: 1,
         // Hamlib `POWERSDR_VFO_OP` — band step + tuning step.
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown],
         // Hamlib `POWERSDR_FUNC_ALL`: VOX, SQL, NB, ANF, MUTE,
@@ -202,7 +202,7 @@ extension RadioCapabilitiesDatabase.Flex {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
-        antennaCount: 3,
+        antennaCount: 1,
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown],
         supportedFunctions: [.vox, .autoNotch, .mute, .tuner]
     )

@@ -16,6 +16,12 @@ extension IcomCIVProtocol {
     /// - Parameter state: The desired RIT state (enabled/disabled and offset)
     /// - Throws: `RigError` if operation fails or radio doesn't support RIT
     public func setRIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setRITInTransaction(state)
+        }
+    }
+
+    func setRITInTransaction(_ state: RITXITState) async throws {
         if radioModel == .xieguG90 {
             try await setG90RIT(state)
             return
@@ -63,6 +69,12 @@ extension IcomCIVProtocol {
     /// - Returns: Current RIT state including enabled status and offset
     /// - Throws: `RigError` if operation fails or radio doesn't support RIT
     public func getRIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getRITInTransaction()
+        }
+    }
+
+    func getRITInTransaction() async throws -> RITXITState {
         if radioModel == .xieguG90 {
             // Stock G90 firmware returns the same lossy FF FF 01 value for
             // distinct negative offsets. Hamlib deliberately exposes SET
@@ -180,6 +192,12 @@ extension IcomCIVProtocol {
     /// - Parameter state: The desired XIT state (enabled/disabled and offset)
     /// - Throws: `RigError` if operation fails or radio doesn't support XIT
     public func setXIT(_ state: RITXITState) async throws {
+        try await withCATTransaction {
+            try await setXITInTransaction(state)
+        }
+    }
+
+    func setXITInTransaction(_ state: RITXITState) async throws {
         // Validate offset range
         guard abs(state.offset) <= 9999 else {
             throw RigError.invalidParameter("XIT offset must be between -9999 and +9999 Hz")
@@ -230,6 +248,12 @@ extension IcomCIVProtocol {
     /// - Returns: Current XIT state including enabled status and offset
     /// - Throws: `RigError` if operation fails or radio doesn't support XIT
     public func getXIT() async throws -> RITXITState {
+        try await withCATTransaction {
+            try await getXITInTransaction()
+        }
+    }
+
+    func getXITInTransaction() async throws -> RITXITState {
         // Read XIT ON/OFF status
         let enableFrame = CIVFrame(
             to: civAddress,

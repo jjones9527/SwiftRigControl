@@ -48,6 +48,9 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Check new-radio detection offline
+        run: bash Scripts/test-hamlib-new-radio-watch.sh
+
       - name: Clone Hamlib (last 500 commits)
         run: |
           git clone --depth=500 https://github.com/Hamlib/Hamlib.git /tmp/hamlib

@@ -22,6 +22,12 @@ import Foundation
 extension YaesuCATProtocol: SupportsTXMeters {
 
     public func getRFPowerOut() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getRFPowerOutInTransaction()
+        }
+    }
+
+    func getRFPowerOutInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsRFPowerMeter, "RF power")
         let raw = try await readMeter(single: 5, ftdx9000: 8)
         var watts = quirks.meterCalibration.rfPower.value(forRaw: raw)
@@ -30,6 +36,12 @@ extension YaesuCATProtocol: SupportsTXMeters {
     }
 
     public func getSWR() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getSWRInTransaction()
+        }
+    }
+
+    func getSWRInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsSWRMeter, "SWR")
         let raw = try await readMeter(single: try await swrMeterNumber(), ftdx9000: 9)
         let ratio = quirks.meterCalibration.swr.value(forRaw: raw)
@@ -37,6 +49,12 @@ extension YaesuCATProtocol: SupportsTXMeters {
     }
 
     public func getALC() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getALCInTransaction()
+        }
+    }
+
+    func getALCInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsALCMeter, "ALC")
         let raw = try await readMeter(single: 4, ftdx9000: 7)
         let value = quirks.meterCalibration.alc.value(forRaw: raw)
@@ -44,6 +62,12 @@ extension YaesuCATProtocol: SupportsTXMeters {
     }
 
     public func getComp() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCompInTransaction()
+        }
+    }
+
+    func getCompInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsCompMeter, "compression")
         let raw = try await readMeter(single: 3, ftdx9000: 6)
         let dB = quirks.meterCalibration.comp.value(forRaw: raw)
@@ -51,6 +75,12 @@ extension YaesuCATProtocol: SupportsTXMeters {
     }
 
     public func getVoltage() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getVoltageInTransaction()
+        }
+    }
+
+    func getVoltageInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsVoltageMeter, "voltage")
         let raw = try await readMeter(single: 8, ftdx9000: 11)
         let volts = quirks.meterCalibration.voltage.value(forRaw: raw)
@@ -58,6 +88,12 @@ extension YaesuCATProtocol: SupportsTXMeters {
     }
 
     public func getCurrent() async throws -> MeterReading {
+        try await withCATTransaction {
+            try await getCurrentInTransaction()
+        }
+    }
+
+    func getCurrentInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsCurrentMeter, "current")
         let raw = try await readMeter(single: 7, ftdx9000: 10)
         let amps = quirks.meterCalibration.current.value(forRaw: raw)

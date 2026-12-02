@@ -1,0 +1,24 @@
+{
+ "IC-R75": {
+  "L AGC 0": [
+   "FE FE 5A E0 16 12 00 FD"
+  ],
+  "L AGC 2": [
+   "FE FE 5A E0 16 12 02 FD"
+  ],
+  "L AGC 3": [
+   "FE FE 5A E0 16 12 03 FD"
+  ]
+ },
+ "IC-R75 (ours)": {
+  "L AGC 0": [
+   "FE FE 5A E0 16 12 00 FD"
+  ],
+  "L AGC 2": [
+   "FE FE 5A E0 16 12 02 FD"
+  ],
+  "L AGC 3": [
+   "FE FE 5A E0 16 12 03 FD"
+  ]
+ }
+}

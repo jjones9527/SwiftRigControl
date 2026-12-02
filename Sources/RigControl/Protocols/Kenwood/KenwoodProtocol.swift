@@ -36,10 +36,13 @@ public actor KenwoodProtocol:
     SupportsMonitorGain,
     SupportsVOXGain,
     SupportsVOXDelay,
-    SupportsIFShift
+    SupportsIFShift,
+    SupportsAntenna
 {
     /// The serial transport for communication
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
 
     /// The capabilities of this radio
     public let capabilities: RigCapabilities
@@ -58,6 +61,15 @@ public actor KenwoodProtocol:
     /// ``KenwoodLevelProfile``.
     public let levelProfile: KenwoodLevelProfile
 
+    /// Verified busy-status wire layout, or nil for an unmapped model.
+    public let dcdProfile: KenwoodDCDProfile?
+
+    /// Explicit model identity for verified receiver-setting tables.
+    public let receiverSettingsModel: KenwoodReceiverSettingsModel?
+
+    /// Verified split command and status paths, independent of level formats.
+    public let splitProfile: KenwoodSplitProfile
+
     /// Maximum number of unrelated replies (for example unsolicited
     /// `FA` / `FB` auto-information) skipped while waiting for the
     /// `ID;` verification reply after a set command.
@@ -68,22 +80,32 @@ public actor KenwoodProtocol:
     /// - Parameters:
     ///   - transport: The serial transport to use
     ///   - capabilities: The capabilities of this radio model
+    ///   - receiverSettingsModel: Optional model-specific tone table and wire layout.
     ///   - modeStyle: How the radio selects modes, especially DATA
     ///     modes. Defaults to ``KenwoodModeCommandStyle/standard``,
     ///     which rejects DATA modes.
     ///   - levelProfile: Per-model level formats. Defaults to
     ///     ``KenwoodLevelProfile/generic``; the `RadioDefinition.Kenwood`
     ///     factories pass the model's profile.
+    ///   - dcdProfile: Verified busy-status layout; nil leaves DCD unavailable.
+    ///   - splitProfile: Verified split path. Nil preserves model-derived defaults
+    ///     and the legacy FT-only path for unmapped adapters.
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
+        receiverSettingsModel: KenwoodReceiverSettingsModel? = nil,
         modeStyle: KenwoodModeCommandStyle = .standard,
-        levelProfile: KenwoodLevelProfile = .generic
+        levelProfile: KenwoodLevelProfile = .generic,
+        dcdProfile: KenwoodDCDProfile? = nil,
+        splitProfile: KenwoodSplitProfile? = nil
     ) {
         self.transport = transport
         self.capabilities = capabilities
         self.modeStyle = modeStyle
         self.levelProfile = levelProfile
+        self.dcdProfile = dcdProfile
+        self.receiverSettingsModel = receiverSettingsModel
+        self.splitProfile = splitProfile ?? .inferred(model: receiverSettingsModel, levels: levelProfile)
     }
 
     /// Last PowerSDR SWR value, retained while receiving (Hamlib starts at zero).
@@ -92,6 +114,12 @@ public actor KenwoodProtocol:
     // MARK: - Connection
 
     public func connect() async throws {
+        try await withCATTransaction {
+            try await connectInTransaction()
+        }
+    }
+
+    func connectInTransaction() async throws {
         powerSDRSWR = 0
         try await transport.open()
         try await transport.flush()
@@ -101,12 +129,20 @@ public actor KenwoodProtocol:
     }
 
     public func disconnect() async {
+        await transactionGate.acquire()
         await transport.close()
+        await transactionGate.release()
     }
 
     // MARK: - Frequency Control
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         let command: String
         switch vfo {
         case .a, .main:
@@ -119,6 +155,12 @@ public actor KenwoodProtocol:
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let command: String
         switch vfo {
         case .a, .main:
@@ -150,6 +192,12 @@ public actor KenwoodProtocol:
     // MARK: - PTT Control
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         // The canonical Kenwood PTT commands per Hamlib
         // `kenwood_set_ptt` (kenwood.c) are bare `TX;` (transmit)
         // and `RX;` (receive). `TX0;` and `TX1;` are *also* valid
@@ -169,6 +217,12 @@ public actor KenwoodProtocol:
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         // PTT status is read from byte 28 of the `IF;` response,
         // not by re-sending `TX;` (which would key the transmitter
         // — the pre-fix code did exactly that). Matches Hamlib
@@ -192,6 +246,12 @@ public actor KenwoodProtocol:
     // MARK: - VFO Control
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         let command: String
         switch vfo {
         case .a, .main:
@@ -206,6 +266,12 @@ public actor KenwoodProtocol:
     // MARK: - Power Control
 
     public func setPower(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setPowerInTransaction(level)
+        }
+    }
+
+    func setPowerInTransaction(_ level: Int) async throws {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
         }
@@ -222,6 +288,12 @@ public actor KenwoodProtocol:
     }
 
     public func getPower() async throws -> Int {
+        try await withCATTransaction {
+            try await getPowerInTransaction()
+        }
+    }
+
+    func getPowerInTransaction() async throws -> Int {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
         }
@@ -248,6 +320,12 @@ public actor KenwoodProtocol:
     // MARK: - Signal Strength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // Kenwood uses SM0; for main receiver S-meter
         try await sendCommand("SM0")
         let response = try await receiveResponse()
@@ -273,34 +351,6 @@ public actor KenwoodProtocol:
         let overS9 = sUnits >= 9 ? max((rawValue - 27) * 2, 0) : 0
 
         return SignalStrength(sUnits: sUnits, overS9: overS9, raw: rawValue)
-    }
-
-    // MARK: - Split Operation
-
-    public func setSplit(_ enabled: Bool) async throws {
-        guard capabilities.hasSplit else {
-            throw RigError.unsupportedOperation("Split operation not supported")
-        }
-
-        // Kenwood uses FT1 for split on, FT0 for split off
-        let command = enabled ? "FT1" : "FT0"
-        try await sendSetCommand(command)
-    }
-
-    public func getSplit() async throws -> Bool {
-        try await sendCommand("FT")
-        let response = try await receiveResponse()
-
-        // Response format: FTx; where x is 0 or 1
-        guard response.hasPrefix("FT"),
-              response.count >= 3 else {
-            throw RigError.invalidResponse
-        }
-
-        let codeIndex = response.index(response.startIndex, offsetBy: 2)
-        let codeChar = response[codeIndex]
-
-        return codeChar == "1"
     }
 
     // MARK: - Private Methods

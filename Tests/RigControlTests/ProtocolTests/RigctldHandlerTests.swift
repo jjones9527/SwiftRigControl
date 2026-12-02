@@ -162,6 +162,20 @@ import Testing
 
     // MARK: - Antenna
 
+    @Test func antennaParserRejectsMalformedOptions() throws {
+        let parser = RigctldCommandParser()
+        #expect(throws: RigctldCommandParser.ParseError.self) { try parser.parse("Y 1 invalid") }
+        #expect(throws: RigctldCommandParser.ParseError.self) { try parser.parse("\\set_ant 1 invalid") }
+    }
+
+    @Test func unsupportedAntennaOptionDoesNotChangeSelection() async throws {
+        let (rig, handler) = try await makeHandler(antennaCount: 2)
+        try await rig.selectAntenna(1)
+        let response = await handler.handle(.setAntenna(antenna: 2, option: 1))
+        #expect(response.returnCode == .notSupported)
+        #expect(try await rig.antenna() == 1)
+    }
+
     @Test func setAntPassesThroughToController() async throws {
         let (rig, handler) = try await makeHandler(antennaCount: 2)
         let response = await handler.handle(.setAntenna(antenna: 2, option: nil))
@@ -184,7 +198,7 @@ import Testing
         let formatted = response.formatDefault()
         // First line is AntCurr.
         let firstLine = formatted.split(separator: "\n").first ?? ""
-        #expect(firstLine == "1")
+        #expect(firstLine == "ANT1")
         // Four antenna-info tokens on the data line + two more from
         // the RPRT trailer (`RPRT 0`) that formatDefault now always
         // emits per issue #15.  Total: 6.

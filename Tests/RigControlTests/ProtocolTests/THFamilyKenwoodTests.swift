@@ -60,6 +60,27 @@ import Testing
         #expect(secondWrite.contains("0147500000"))
     }
 
+    @Test func thd72RejectsWrongVFORecordWithoutWriting() async throws {
+        let transport = MockTransport()
+        let proto = THD72Protocol(transport: transport, capabilities: .full, family: .thd72)
+        try await proto.connect()
+        await transport.reset()
+        let query = Data("FO 1\r".utf8)
+        await transport.setResponse(for: query, response: Data("FO 0,0146000000,0,0,0,0,0,00,00,000,00000000,0\r".utf8))
+        await #expect(throws: RigError.self) { try await proto.setFrequency(147_500_000, vfo: .b) }
+        #expect(await transport.recordedWrites == [query])
+    }
+
+    @Test func thd74RejectsModeReplyWithWrongCommand() async throws {
+        let transport = MockTransport()
+        let proto = THD72Protocol(transport: transport, capabilities: .full, family: .thd74)
+        try await proto.connect()
+        await transport.reset()
+        let query = Data("MD 1\r".utf8)
+        await transport.setResponse(for: query, response: Data("ZZ 1,6\r".utf8))
+        await #expect(throws: RigError.self) { _ = try await proto.getMode(vfo: .b) }
+    }
+
     // MARK: - THD72Protocol .thd74 / .thd75 command family
 
     @Test func thd74GetModeUsesDedicatedMDCommand() async throws {
@@ -102,6 +123,17 @@ import Testing
     }
 
     // MARK: - TMFamilyCAT
+
+    @Test func tmFamilyRejectsWrongVFORecordWithoutWriting() async throws {
+        let transport = MockTransport()
+        let proto = TMFamilyCAT(transport: transport, capabilities: .full)
+        try await proto.connect()
+        await transport.reset()
+        let query = Data("FO 1\r".utf8)
+        await transport.setResponse(for: query, response: Data("FO 0,0146000000,0,0,0,0,0,0,00,00,000,00000000,0\r".utf8))
+        await #expect(throws: RigError.self) { try await proto.setMode(.fm, vfo: .b) }
+        #expect(await transport.recordedWrites == [query])
+    }
 
     @Test func tmFamilySetFrequencyRewritesField1() async throws {
         let transport = MockTransport()

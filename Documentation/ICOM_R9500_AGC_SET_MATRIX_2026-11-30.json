@@ -1,0 +1,30 @@
+{
+ "IC-R9500": {
+  "L AGC 0": [
+   "FE FE 72 E0 16 12 00 FD"
+  ],
+  "L AGC 2": [
+   "FE FE 72 E0 16 12 02 FD"
+  ],
+  "L AGC 5": [
+   "FE FE 72 E0 16 12 05 FD"
+  ],
+  "L AGC 3": [
+   "FE FE 72 E0 16 12 03 FD"
+  ]
+ },
+ "IC-R9500 (ours)": {
+  "L AGC 0": [
+   "FE FE 72 E0 16 12 00 FD"
+  ],
+  "L AGC 2": [
+   "FE FE 72 E0 16 12 01 FD"
+  ],
+  "L AGC 5": [
+   "FE FE 72 E0 16 12 02 FD"
+  ],
+  "L AGC 3": [
+   "FE FE 72 E0 16 12 03 FD"
+  ]
+ }
+}

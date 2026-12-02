@@ -22,45 +22,115 @@ import Foundation
 extension IcomCIVProtocol {
 
     public func setMicGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setMicGainInTransaction(level)
+        }
+    }
+
+    func setMicGainInTransaction(_ level: Int) async throws {
         try await setLevel(subCmd: 0x0B, level: level, label: "mic gain")
     }
 
     public func getMicGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getMicGainInTransaction()
+        }
+    }
+
+    func getMicGainInTransaction() async throws -> Int {
         try await getLevel(subCmd: 0x0B, label: "mic gain")
     }
 
     public func setCompressorLevel(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setCompressorLevelInTransaction(level)
+        }
+    }
+
+    func setCompressorLevelInTransaction(_ level: Int) async throws {
+        try requireG90LevelSupport("compressor level")
         try await setLevel(subCmd: 0x0E, level: level, label: "compressor level")
     }
 
     public func getCompressorLevel() async throws -> Int {
-        try await getLevel(subCmd: 0x0E, label: "compressor level")
+        try await withCATTransaction {
+            try await getCompressorLevelInTransaction()
+        }
+    }
+
+    func getCompressorLevelInTransaction() async throws -> Int {
+        try requireG90LevelSupport("compressor level")
+        return try await getLevel(subCmd: 0x0E, label: "compressor level")
     }
 
     public func setMonitorGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setMonitorGainInTransaction(level)
+        }
+    }
+
+    func setMonitorGainInTransaction(_ level: Int) async throws {
         try await setLevel(subCmd: 0x15, level: level, label: "monitor gain")
     }
 
     public func getMonitorGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getMonitorGainInTransaction()
+        }
+    }
+
+    func getMonitorGainInTransaction() async throws -> Int {
         try await getLevel(subCmd: 0x15, label: "monitor gain")
     }
 
     public func setVOXGain(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setVOXGainInTransaction(level)
+        }
+    }
+
+    func setVOXGainInTransaction(_ level: Int) async throws {
         try await setLevel(subCmd: 0x16, level: level, label: "VOX gain")
     }
 
     public func getVOXGain() async throws -> Int {
+        try await withCATTransaction {
+            try await getVOXGainInTransaction()
+        }
+    }
+
+    func getVOXGainInTransaction() async throws -> Int {
         try await getLevel(subCmd: 0x16, label: "VOX gain")
     }
 
     // VOX delay: IcomCIVProtocol+VOXDelay.swift.
 
     public func setIFShift(_ level: Int) async throws {
+        try await withCATTransaction {
+            try await setIFShiftInTransaction(level)
+        }
+    }
+
+    func setIFShiftInTransaction(_ level: Int) async throws {
         try await setLevel(subCmd: 0x04, level: level, label: "IF shift")
     }
 
     public func getIFShift() async throws -> Int {
+        try await withCATTransaction {
+            try await getIFShiftInTransaction()
+        }
+    }
+
+    func getIFShiftInTransaction() async throws -> Int {
         try await getLevel(subCmd: 0x04, label: "IF shift")
+    }
+
+    // The G90 manual's CI-V table does not list NR or compressor levels;
+    // undocumented level reads can return a fixed value rather than an error.
+    func requireG90LevelSupport(_ label: String) throws {
+        guard radioModel != .xieguG90 else {
+            throw RigError.unsupportedOperation("\(label) is not documented for the Xiegu G90")
+        }
     }
 
     // MARK: - Private helpers

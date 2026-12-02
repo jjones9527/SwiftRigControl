@@ -13,6 +13,12 @@ extension KenwoodProtocol {
     // MARK: - Mode Control
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         switch modeStyle {
         case .standard, .flexDigital, .qmx:
             let code = try Self.modeCode(for: mode, style: modeStyle)
@@ -41,10 +47,8 @@ extension KenwoodProtocol {
             let query = Self.sfQuery(for: vfo)
             try await sendCommand(query)
             let record = try await receiveResponse()
-            guard record.hasPrefix(query), record.count > Self.sfModeOffset else {
-                throw RigError.invalidResponse
-            }
-            var chars = Array(record)
+            let validated = try Self.validatedSFRecord(record, query: query)
+            var chars = validated
             chars[Self.sfModeOffset] = Self.modeCharacter(code)
             try await sendSetCommand(String(chars))
 
@@ -55,6 +59,12 @@ extension KenwoodProtocol {
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         switch modeStyle {
         case .standard, .flexDigital, .qmx:
             let code = try await readModeCode(query: "MD", offset: 2)
@@ -82,8 +92,12 @@ extension KenwoodProtocol {
             return try Self.mode(forCode: code, style: modeStyle)
 
         case .setFrequencyAndMode:
-            let code = try await readModeCode(query: Self.sfQuery(for: vfo),
-                                              offset: Self.sfModeOffset)
+            let query = Self.sfQuery(for: vfo)
+            try await sendCommand(query)
+            let chars = try Self.validatedSFRecord(try await receiveResponse(), query: query)
+            guard let code = Self.modeCode(fromCharacter: chars[Self.sfModeOffset]) else {
+                throw RigError.invalidResponse
+            }
             return try Self.mode(forCode: code, style: modeStyle)
 
         case .powerSDR:
@@ -104,6 +118,17 @@ extension KenwoodProtocol {
     /// Offset of the mode character in a TS-890S `SF` record
     /// (`SF<v>` + 11-digit frequency), per Hamlib `kenwood.c:2621`.
     static let sfModeOffset = 14
+
+    /// Validate the full TS-890S SF record before reading or rewriting it.
+    private static func validatedSFRecord(_ response: String, query: String) throws -> [Character] {
+        let chars = Array(response)
+        guard response.hasPrefix(query), chars.count == sfModeOffset + 1,
+              chars[3..<sfModeOffset].allSatisfy({ $0.isASCII && $0.isNumber }),
+              modeCode(fromCharacter: chars[sfModeOffset]) != nil else {
+            throw RigError.invalidResponse
+        }
+        return chars
+    }
 
     /// `SF0` for VFO A / main, `SF1` for VFO B / sub.
     static func sfQuery(for vfo: VFO) -> String {

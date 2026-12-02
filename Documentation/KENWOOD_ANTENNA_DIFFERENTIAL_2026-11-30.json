@@ -1,0 +1,706 @@
+{
+  "reference": "49d0aeb3d6c6f2dd78623f973e057869ee8fa374",
+  "version": "rigctl Hamlib 5.0.0~git 2026-11-28T04:40:08Z SHA=49d0aeb 64-bit",
+  "fixture": "Explicit short AN and startup replies; cache_timeout=0; pause=1s; no RF/hardware validation",
+  "results": [
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN1;"
+      ],
+      "ours_rx": [
+        "AN1;"
+      ],
+      "radio": "Kenwood TS-2000",
+      "model": 2014,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN2;"
+      ],
+      "ours_rx": [
+        "AN2;"
+      ],
+      "radio": "Kenwood TS-2000",
+      "model": 2014,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 1 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN1;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN1;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN1;"
+      ],
+      "ours_set": [
+        "AN1;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID019;"
+      ],
+      "ours_rx": [
+        "ID019;"
+      ],
+      "radio": "Kenwood TS-2000",
+      "model": 2014,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN2;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN2;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN2;"
+      ],
+      "ours_set": [
+        "AN2;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID019;"
+      ],
+      "ours_rx": [
+        "ID019;"
+      ],
+      "radio": "Kenwood TS-2000",
+      "model": 2014,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN0;"
+      ],
+      "ours_rx": [
+        "AN0;"
+      ],
+      "radio": "Kenwood TS-2000",
+      "model": 2014,
+      "initial_antenna": 0
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN1;"
+      ],
+      "ours_rx": [
+        "AN1;"
+      ],
+      "radio": "Kenwood TS-870S",
+      "model": 2010,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN2;"
+      ],
+      "ours_rx": [
+        "AN2;"
+      ],
+      "radio": "Kenwood TS-870S",
+      "model": 2010,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 1 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN1;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN1;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN1;"
+      ],
+      "ours_set": [
+        "AN1;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID015;"
+      ],
+      "ours_rx": [
+        "ID015;"
+      ],
+      "radio": "Kenwood TS-870S",
+      "model": 2010,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN2;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN2;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN2;"
+      ],
+      "ours_set": [
+        "AN2;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID015;"
+      ],
+      "ours_rx": [
+        "ID015;"
+      ],
+      "radio": "Kenwood TS-870S",
+      "model": 2010,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN1;"
+      ],
+      "ours_rx": [
+        "AN1;"
+      ],
+      "radio": "Kenwood TS-570D",
+      "model": 2004,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN2;"
+      ],
+      "ours_rx": [
+        "AN2;"
+      ],
+      "radio": "Kenwood TS-570D",
+      "model": 2004,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 1 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN1;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN1;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN1;"
+      ],
+      "ours_set": [
+        "AN1;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID017;"
+      ],
+      "ours_rx": [
+        "ID017;"
+      ],
+      "radio": "Kenwood TS-570D",
+      "model": 2004,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN2;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN2;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN2;"
+      ],
+      "ours_set": [
+        "AN2;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID017;"
+      ],
+      "ours_rx": [
+        "ID017;"
+      ],
+      "radio": "Kenwood TS-570D",
+      "model": 2004,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT1",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN1;"
+      ],
+      "ours_rx": [
+        "AN1;"
+      ],
+      "radio": "Kenwood TS-570S",
+      "model": 2016,
+      "initial_antenna": 1
+    },
+    {
+      "command": "\\get_ant 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN;"
+      ],
+      "ours_tx": [
+        "AN;"
+      ],
+      "hamlib_set": [],
+      "ours_set": [],
+      "hamlib_query": [
+        "AN;"
+      ],
+      "ours_query": [
+        "AN;"
+      ],
+      "hamlib_verify": [],
+      "ours_verify": [],
+      "hamlib_values": [
+        "ANT2",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "ours_values": [
+        "ANT2",
+        "0",
+        "ANT_UNKNOWN",
+        "ANT_UNKNOWN"
+      ],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "AN2;"
+      ],
+      "ours_rx": [
+        "AN2;"
+      ],
+      "radio": "Kenwood TS-570S",
+      "model": 2016,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 1 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN1;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN1;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN1;"
+      ],
+      "ours_set": [
+        "AN1;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID018;"
+      ],
+      "ours_rx": [
+        "ID018;"
+      ],
+      "radio": "Kenwood TS-570S",
+      "model": 2016,
+      "initial_antenna": 2
+    },
+    {
+      "command": "\\set_ant 2 0",
+      "status": "MATCH",
+      "hamlib_tx": [
+        "AN2;",
+        "ID;"
+      ],
+      "ours_tx": [
+        "AN2;",
+        "ID;"
+      ],
+      "hamlib_set": [
+        "AN2;"
+      ],
+      "ours_set": [
+        "AN2;"
+      ],
+      "hamlib_query": [],
+      "ours_query": [],
+      "hamlib_verify": [
+        "ID;"
+      ],
+      "ours_verify": [
+        "ID;"
+      ],
+      "hamlib_values": [],
+      "ours_values": [],
+      "hamlib_error": null,
+      "ours_error": null,
+      "hamlib_rx": [
+        "ID018;"
+      ],
+      "ours_rx": [
+        "ID018;"
+      ],
+      "radio": "Kenwood TS-570S",
+      "model": 2016,
+      "initial_antenna": 1
+    }
+  ]
+}

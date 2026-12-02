@@ -51,6 +51,7 @@ func traitNames(_ proto: any CATProtocol) -> [String] {
     add(proto is any SupportsPower, "Power")
     add(proto is any SupportsSplit, "Split")
     add(proto is any SupportsSignalStrength, "SignalStrength")
+    add(proto is any SupportsDCD, "DCD")
     add(proto is any SupportsRIT, "RIT")
     add(proto is any SupportsXIT, "XIT")
     add(proto is any SupportsAGC, "AGC")
@@ -78,6 +79,24 @@ func traitNames(_ proto: any CATProtocol) -> [String] {
     add(proto is any SupportsVOXDelay, "VOXDelay")
     add(proto is any SupportsIFShift, "IFShift")
     return names
+}
+
+if CommandLine.arguments.contains("--list"), CommandLine.arguments.contains("--receiver-settings") {
+    let transport = UnopenedTransport()
+    for radio in RadioDefinition.allSupportedRadios {
+        let proto = radio.createProtocol(transport: transport)
+        let settings = proto as? any SupportsReceiverSettings
+        let fields: [String: Any] = [
+            "radio": radio.fullName,
+            "protocol": String(describing: type(of: proto)),
+            "dcd": await (proto as? any SupportsDCD)?.supportsDCD ?? false,
+            "read": await settings?.readableReceiverSettings.map(\.rawValue).sorted() ?? [],
+            "write": await settings?.writableReceiverSettings.map(\.rawValue).sorted() ?? [],
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]),
+           let text = String(data: data, encoding: .utf8) { emit(text) }
+    }
+    exit(0)
 }
 
 if CommandLine.arguments.contains("--list"), CommandLine.arguments.contains("--caps") {

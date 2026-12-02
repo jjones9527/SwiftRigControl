@@ -17,6 +17,13 @@ that.
 
 ## How to update this file
 
+The digest also checks all Hamlib radio vendor directories for added C
+sources and added model registrations, including variants declared inside
+existing files. Those candidates do not need a row here to enter triage.
+Review their manufacturer documentation before adding a catalog entry;
+the digest detects upstream changes, not product announcements or proof
+of hardware compatibility.
+
 - **New radio added to SwiftRigControl:** add a row to the matching
   vendor table with the Hamlib source file(s) the port was based on.
   If Hamlib doesn't yet support the radio (rare — usually us following

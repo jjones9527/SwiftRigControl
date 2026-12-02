@@ -139,7 +139,8 @@ public struct RigctldCommandParser {
     ///
     /// SwiftRigControl's `RigController` operates on a single active
     /// VFO at a time, so the returned token is discarded by callers
-    /// — the point of the strip is wire compatibility with clients
+    /// — antenna and receiver-setting commands retain targets separately.
+    /// For the remaining commands, the point of the strip is wire compatibility with clients
     /// that honor the `vfo_opt=1` handshake, not per-VFO routing
     /// inside the library. A future v1.3 could plumb the VFO through
     /// as an optional field on the affected `RigctldCommand` cases.
@@ -182,6 +183,18 @@ public struct RigctldCommandParser {
         }
         var args = parts.dropFirst().map(String.init)
 
+        let receiverShortForms: [Character: String] = [
+            "N": "set_ts", "n": "get_ts", "R": "set_rptr_shift", "r": "get_rptr_shift",
+            "O": "set_rptr_offs", "o": "get_rptr_offs", "C": "set_ctcss_tone", "c": "get_ctcss_tone",
+            "D": "set_dcs_code", "d": "get_dcs_code",
+        ]
+        if let name = receiverShortForms[char], let command = try parseReceiverSetting(name, args: args) {
+            return command
+        }
+
+        if char == "Y" || char == "y",
+           let command = try parseAntennaCommand(char == "Y" ? "set_ant" : "get_ant", args: args) { return command }
+
         // Strip a leading canonical VFO name for every command whose
         // Hamlib table entry does NOT set `ARG_NOVFO`
         // (`tests/rigctl_parse.c` command table, lines ~287-352).
@@ -197,7 +210,10 @@ public struct RigctldCommandParser {
         //   G (vfo_op), and no short forms exist for the
         //   dump_*/set_powerstat/power2mW/mW2power family.
         if Self.shortFormsAcceptingLeadingVFO.contains(char) {
-            _ = Self.stripLeadingVFO(&args)
+            let receive = Self.stripLeadingVFO(&args)
+            if char == "S", let receive, receive != "VFOA" && receive != "Main" {
+                throw ParseError.invalidParameter("unimplemented split receive VFO", value: receive)
+            }
         }
 
         switch char {
@@ -253,6 +269,7 @@ public struct RigctldCommandParser {
             guard args.count >= 1 else {
                 throw ParseError.missingParameter("split")
             }
+            guard args.count <= 2 else { throw ParseError.malformedCommand("Unexpected split arguments") }
             guard let split = Int(args[0]) else {
                 throw ParseError.invalidParameter("split", value: args[0])
             }
@@ -359,19 +376,6 @@ public struct RigctldCommandParser {
             return .getFunc(name: name)
 
         // Antenna (Phase 4.5) — Hamlib `Y`/`y` short forms
-        case "Y":
-            guard let antStr = args.first, let ant = Int(antStr) else {
-                throw ParseError.missingParameter("antenna")
-            }
-            let option = args.count > 1 ? Int(args[1]) : nil
-            return .setAntenna(antenna: ant, option: option)
-
-        case "y":
-            guard let antStr = args.first, let ant = Int(antStr) else {
-                throw ParseError.missingParameter("antenna")
-            }
-            return .getAntenna(antenna: ant)
-
         // Scanning (Phase 4.5) — Hamlib `g` short form
         case "g":
             guard let fct = args.first else {
@@ -412,11 +416,18 @@ public struct RigctldCommandParser {
 
         var args = parts.dropFirst().map(String.init)
 
+        if let command = try parseReceiverSetting(String(commandName), args: args) { return command }
+
+        if let command = try parseAntennaCommand(String(commandName), args: args) { return command }
+
         // Same VFO-strip logic as the short-form parser — real
         // Hamlib rigctld accepts `\set_ptt VFOA 1` etc. under
         // `vfo_opt=1`.
         if Self.longFormsAcceptingLeadingVFO.contains(String(commandName)) {
-            _ = Self.stripLeadingVFO(&args)
+            let receive = Self.stripLeadingVFO(&args)
+            if commandName == "set_split_vfo", let receive, receive != "VFOA" && receive != "Main" {
+                throw ParseError.invalidParameter("unimplemented split receive VFO", value: receive)
+            }
         }
 
         switch commandName {
@@ -467,11 +478,22 @@ public struct RigctldCommandParser {
         case "get_ptt":
             return .getPTT
 
+        case "get_dcd":
+            // Hamlib rigctl_parse.c:392 declares ARG_NOVFO.
+            // Its netrigctl_get_dcd nevertheless appends VFOA when vfo_opt
+            // is enabled (netrigctl.c:1393-1410). Accept that compatibility
+            // token without silently treating a request for B as band A.
+            guard args.isEmpty || args == ["VFOA"] else {
+                throw ParseError.invalidParameter("get_dcd arguments", value: args.joined(separator: " "))
+            }
+            return .getDCD
+
         // Split control
         case "set_split_vfo":
             guard args.count >= 1 else {
                 throw ParseError.missingParameter("split")
             }
+            guard args.count <= 2 else { throw ParseError.malformedCommand("Unexpected split arguments") }
             guard let split = Int(args[0]) else {
                 throw ParseError.invalidParameter("split", value: args[0])
             }
@@ -608,19 +630,6 @@ public struct RigctldCommandParser {
                 throw ParseError.missingParameter("func name")
             }
             return .getFunc(name: name)
-
-        case "set_ant":
-            guard let antStr = args.first, let ant = Int(antStr) else {
-                throw ParseError.missingParameter("antenna")
-            }
-            let option = args.count > 1 ? Int(args[1]) : nil
-            return .setAntenna(antenna: ant, option: option)
-
-        case "get_ant":
-            guard let antStr = args.first, let ant = Int(antStr) else {
-                throw ParseError.missingParameter("antenna")
-            }
-            return .getAntenna(antenna: ant)
 
         case "scan":
             guard let fct = args.first else {

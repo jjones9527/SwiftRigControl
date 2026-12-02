@@ -1,0 +1,1787 @@
+{
+  "reference": "49d0aeb3d6c6f2dd78623f973e057869ee8fa374",
+  "measurement": "Declarations only; no radio opened; not wire/hardware parity",
+  "radios": [
+    {
+      "radio": "Icom IC ID-1",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3054,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-2730",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3072,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7000",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3060,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-703",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3055,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-705",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3085,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-706",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3009,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-706MKII",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3010,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-706MKIIG",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3011,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7100",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3070,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": "Excluded: band-assigned connectors; manufacturer guide has no software antenna selector (see existing antenna evidence)",
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-718",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3013,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7200",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3061,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7300",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3073,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7300MK2",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3094,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-735",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3019,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7400",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3046,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7410",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3067,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-746",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3023,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-746PRO",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3046,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-751",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3024,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-756",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3026,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-756PRO",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3027,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-756PROII",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3047,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-756PROIII",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3057,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7600",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3063,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7610",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3078,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7700",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 4,
+      "antenna_trait": true,
+      "reference_model": 3062,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7760",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 4,
+      "antenna_trait": true,
+      "reference_model": 3092,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7800",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 4,
+      "antenna_trait": true,
+      "reference_model": 3056,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7850",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 4,
+      "antenna_trait": true,
+      "reference_model": 3075,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-7851",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 4,
+      "antenna_trait": true,
+      "reference_model": 3075,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-820H",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3032,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-905",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3090,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-9100",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3068,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-910H",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3044,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-92D",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3065,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-970",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3035,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-9700",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3081,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-F8101",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3086,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-R20",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3058,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-R30",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3080,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-R6",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3077,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-R7100",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3041,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-R75",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 3039,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-R8600",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 3,
+      "antenna_trait": true,
+      "reference_model": 3079,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-R9500",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 3,
+      "antenna_trait": true,
+      "reference_model": 3066,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom IC-RX7",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3069,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom ID-31",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3083,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom ID-4100",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3082,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom ID-51",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3084,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom ID-5100",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3071,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom ID-52",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3093,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Icom ID-52 PLUS",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3093,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-100",
+      "protocol": "YaesuFT100CAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 1021,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-1000MP",
+      "protocol": "YaesuFT1000MPCAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 1024,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-1000MP MARK-V",
+      "protocol": "YaesuFT1000MPCAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 1004,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-1000MP MARK-V Field",
+      "protocol": "YaesuFT1000MPCAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 1025,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-2000",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 1029,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-450",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1027,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-450D",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1046,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-710",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1049,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-817",
+      "protocol": "YaesuPortableCAT",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1020,
+      "reference_hooks": {
+        "get": true,
+        "set": false
+      },
+      "disposition": "Implemented read-only EEPROM path; no EEPROM writes or software setter",
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-818",
+      "protocol": "YaesuPortableCAT",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1041,
+      "reference_hooks": {
+        "get": true,
+        "set": false
+      },
+      "disposition": "Implemented read-only EEPROM path; no EEPROM writes or software setter",
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-847",
+      "protocol": "YaesuFT847CAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 1001,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-847UNI",
+      "protocol": "YaesuFT847CAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 1038,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-857",
+      "protocol": "YaesuPortableCAT",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1022,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-857D",
+      "protocol": "YaesuPortableCAT",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1022,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-891",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1036,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-897",
+      "protocol": "YaesuPortableCAT",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1023,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-897D",
+      "protocol": "YaesuPortableCAT",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1043,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-920",
+      "protocol": "YaesuFT1000MPCAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 1014,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-950",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 1028,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-991",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1035,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FT-991A",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1035,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FTDX-10",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1042,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FTDX-101D",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 3,
+      "antenna_trait": true,
+      "reference_model": 1040,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FTDX-101MP",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 3,
+      "antenna_trait": true,
+      "reference_model": 1044,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FTDX-1200",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 1034,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FTDX-3000",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 3,
+      "antenna_trait": true,
+      "reference_model": 1037,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FTDX-5000",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 4,
+      "antenna_trait": true,
+      "reference_model": 1032,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FTDX-9000",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 4,
+      "antenna_trait": true,
+      "reference_model": 1030,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu FTX-1",
+      "protocol": "YaesuCATProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 1051,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Yaesu mcHF QRP",
+      "protocol": "YaesuFT847CAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 1045,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TH-D72",
+      "protocol": "THD72Protocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 2033,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TH-D72A",
+      "protocol": "THD72Protocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 2033,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TH-D74",
+      "protocol": "THD72Protocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 2042,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TH-D75",
+      "protocol": "THD72Protocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 2059,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TH-F6A",
+      "protocol": "THFamilyCAT",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2019,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TH-F7E",
+      "protocol": "THFamilyCAT",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2020,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TM-D710(G)",
+      "protocol": "TMFamilyCAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 2034,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TM-V71(A)",
+      "protocol": "TMFamilyCAT",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 2035,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-2000",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2014,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-450S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2003,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-480HX",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2028,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-480SAT",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2028,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-570D",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2004,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-570S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2016,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-590S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2031,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-590SG",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2037,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-690S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2005,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-850S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2009,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-870S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2010,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-890S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2041,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-940S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2011,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-950S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2012,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-950SDX",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2013,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Kenwood TS-990S",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 4,
+      "antenna_trait": true,
+      "reference_model": 2039,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Elecraft K2",
+      "protocol": "ElecraftProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2021,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Elecraft K3",
+      "protocol": "ElecraftProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2029,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Elecraft K3S",
+      "protocol": "ElecraftProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2043,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Elecraft K4",
+      "protocol": "ElecraftProtocol",
+      "antenna_count": 3,
+      "antenna_trait": true,
+      "reference_model": 2047,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Elecraft KX2",
+      "protocol": "ElecraftProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2044,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": "Implemented single-port AN path; no multi-port switching advertised",
+      "hook_gap": false
+    },
+    {
+      "radio": "Elecraft KX3",
+      "protocol": "ElecraftProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2045,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": "Implemented single-port AN path; no multi-port switching advertised",
+      "hook_gap": false
+    },
+    {
+      "radio": "Xiegu G90",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3088,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Xiegu X6100",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3087,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Xiegu X6200",
+      "protocol": "IcomCIVProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 3091,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio 6000-series",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2036,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio PiHPSDR",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2040,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio PowerSDR",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2048,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SDR-Console",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2056,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SmartSDR Slice A",
+      "protocol": "FlexSmartSDRProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 23005,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SmartSDR Slice B",
+      "protocol": "FlexSmartSDRProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 23006,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SmartSDR Slice C",
+      "protocol": "FlexSmartSDRProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 23007,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SmartSDR Slice D",
+      "protocol": "FlexSmartSDRProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 23008,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SmartSDR Slice E",
+      "protocol": "FlexSmartSDRProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 23009,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SmartSDR Slice F",
+      "protocol": "FlexSmartSDRProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 23010,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SmartSDR Slice G",
+      "protocol": "FlexSmartSDRProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 23011,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio SmartSDR Slice H",
+      "protocol": "FlexSmartSDRProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 23012,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "FlexRadio Thetis",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 2054,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Ten-Tec Eagle",
+      "protocol": "TenTecOrionProtocol",
+      "antenna_count": 1,
+      "antenna_trait": true,
+      "reference_model": 16013,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Ten-Tec Jupiter (TT-538)",
+      "protocol": "TenTecLegacyProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 16002,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Ten-Tec Orion (TT-565)",
+      "protocol": "TenTecOrionProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 16008,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Ten-Tec Orion II (TT-566)",
+      "protocol": "TenTecOrionProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 16008,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Ten-Tec Pegasus (TT-550)",
+      "protocol": "TenTecLegacyProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 16001,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Ten-Tec RX-320",
+      "protocol": "TenTecLegacyProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 16003,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Lab599 TX-500",
+      "protocol": "KenwoodProtocol",
+      "antenna_count": 2,
+      "antenna_trait": true,
+      "reference_model": 2050,
+      "reference_hooks": {
+        "get": true,
+        "set": true
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "QRP Labs QMX",
+      "protocol": "QRPLabsQMXProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 2057,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    },
+    {
+      "radio": "Hamgeek uSDX",
+      "protocol": "HamgeekUSDXProtocol",
+      "antenna_count": 1,
+      "antenna_trait": false,
+      "reference_model": 2058,
+      "reference_hooks": {
+        "get": false,
+        "set": false
+      },
+      "disposition": null,
+      "hook_gap": false
+    }
+  ]
+}

@@ -24,6 +24,12 @@ import Foundation
 extension YaesuCATProtocol {
 
     public func setFunction(_ function: RigFunction, enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setFunctionInTransaction(function, enabled: enabled)
+        }
+    }
+
+    func setFunctionInTransaction(_ function: RigFunction, enabled: Bool) async throws {
         let command = try yaesuCommand(for: function, set: true, enabled: enabled)
         // Verified with ID; — or, for the AC tuner command, drained
         // through it (see YaesuCATProtocol+SetCommand.swift).
@@ -31,6 +37,12 @@ extension YaesuCATProtocol {
     }
 
     public func getFunction(_ function: RigFunction) async throws -> Bool {
+        try await withCATTransaction {
+            try await getFunctionInTransaction(function)
+        }
+    }
+
+    func getFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
         let prefix = try yaesuCommand(for: function, set: false, enabled: false)
         try await sendCommand(prefix)
         let response = try await receiveResponse()

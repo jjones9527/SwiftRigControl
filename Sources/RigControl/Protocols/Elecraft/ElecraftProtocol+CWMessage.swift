@@ -9,6 +9,12 @@ import Foundation
 extension ElecraftProtocol: KYMorseSending, SupportsSendCW {
 
     public func sendCW(_ text: String) async throws {
+        try await withCATTransaction {
+            try await sendCWInTransaction(text)
+        }
+    }
+
+    func sendCWInTransaction(_ text: String) async throws {
         try requireSendCW()
         let form = cwMessageForm
         try await sendKYMorse(text) { chunk in
@@ -17,6 +23,12 @@ extension ElecraftProtocol: KYMorseSending, SupportsSendCW {
     }
 
     public func stopCW() async throws {
+        try await withCATTransaction {
+            try await stopCWInTransaction()
+        }
+    }
+
+    func stopCWInTransaction() async throws {
         try requireSendCW()
         switch cwMessageForm {
         case .k3: try await sendSetCommand("KY \u{04}")

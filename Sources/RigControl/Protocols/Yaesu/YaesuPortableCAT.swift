@@ -99,6 +99,10 @@ public actor YaesuPortableCAT:
 {
 
     public let transport: any SerialTransport
+
+    let transactionGate = CATTransactionGate()
+    let dcsCodeEnablesEncoder: Bool
+    let antennaModel: YaesuPortableAntennaModel?
     public let capabilities: RigCapabilities
 
     /// How long to wait for the ACK byte after a set command, or the
@@ -116,14 +120,24 @@ public actor YaesuPortableCAT:
     ///   - capabilities: Radio capability set. Usually one of the
     ///     ``RadioCapabilitiesDatabase/Yaesu/ft817`` /
     ///     ``RadioCapabilitiesDatabase/Yaesu/ft857`` etc. entries.
-    public init(transport: any SerialTransport, capabilities: RigCapabilities) {
+    /// - Parameter dcsCodeEnablesEncoder: True for FT-857/897 variants; FT-817/818 store the code without enabling an encoder.
+    /// - Parameter antennaModel: Explicit read-only FT-817/818 EEPROM antenna map; absent for other models.
+    public init(transport: any SerialTransport, capabilities: RigCapabilities, dcsCodeEnablesEncoder: Bool = false, antennaModel: YaesuPortableAntennaModel? = nil) {
         self.transport = transport
         self.capabilities = capabilities
+        self.dcsCodeEnablesEncoder = dcsCodeEnablesEncoder
+        self.antennaModel = antennaModel
     }
 
     // MARK: - Frequency
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setFrequencyInTransaction(hz, vfo: vfo)
+        }
+    }
+
+    func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         // FT-817 family has no per-VFO set-freq addressing on the
         // wire — the command always targets the currently-selected
         // VFO. `vfo` is accepted for CATProtocol conformance but
@@ -136,6 +150,12 @@ public actor YaesuPortableCAT:
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
+        try await withCATTransaction {
+            try await getFrequencyInTransaction(vfo: vfo)
+        }
+    }
+
+    func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         let response = try await sendStatusCommand(opcode: 0x03,
                                                     expectedLength: 5)
         // bytes 0-3: BCD-BE frequency in 10-Hz units.
@@ -146,6 +166,12 @@ public actor YaesuPortableCAT:
     // MARK: - Mode
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setModeInTransaction(mode, vfo: vfo)
+        }
+    }
+
+    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
         let selector = try Self.modeSelector(for: mode)
         let frame = Data([selector, 0x00, 0x00, 0x00, 0x07])
         try await writeCommandFrame(frame)
@@ -153,6 +179,12 @@ public actor YaesuPortableCAT:
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
+        try await withCATTransaction {
+            try await getModeInTransaction(vfo: vfo)
+        }
+    }
+
+    func getModeInTransaction(vfo: VFO) async throws -> Mode {
         let response = try await sendStatusCommand(opcode: 0x03,
                                                     expectedLength: 5)
         // byte 4: mode selector. Bit 7 = narrow flag; bits 0-6 = mode.
@@ -163,6 +195,12 @@ public actor YaesuPortableCAT:
     // MARK: - PTT
 
     public func setPTT(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await setPTTInTransaction(enabled)
+        }
+    }
+
+    func setPTTInTransaction(_ enabled: Bool) async throws {
         let opcode: UInt8 = enabled ? 0x08 : 0x88
         let frame = Data([0x00, 0x00, 0x00, 0x00, opcode])
         try await writeCommandFrame(frame)
@@ -170,6 +208,12 @@ public actor YaesuPortableCAT:
     }
 
     public func getPTT() async throws -> Bool {
+        try await withCATTransaction {
+            try await getPTTInTransaction()
+        }
+    }
+
+    func getPTTInTransaction() async throws -> Bool {
         let response = try await sendStatusCommand(opcode: 0xF7,
                                                     expectedLength: 1)
         // 0xFF = not transmitting; anything else = transmitting.
@@ -179,6 +223,12 @@ public actor YaesuPortableCAT:
     // MARK: - VFO
 
     public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
         // The FT-817 family only exposes a toggle (opcode 0x81),
         // not a "select A" / "select B" command. Without querying
         // the current VFO first we cannot honour a specific target
@@ -191,6 +241,12 @@ public actor YaesuPortableCAT:
     // MARK: - SupportsSignalStrength
 
     public func getSignalStrength() async throws -> SignalStrength {
+        try await withCATTransaction {
+            try await getSignalStrengthInTransaction()
+        }
+    }
+
+    func getSignalStrengthInTransaction() async throws -> SignalStrength {
         // Get RX status = opcode 0xE7; byte 0 low nibble = S-meter
         // in 0-9 units (>9 = over S9). Cross-checked against Hamlib
         // `ft817_get_level()` for RIG_LEVEL_STRENGTH.
@@ -224,7 +280,7 @@ public actor YaesuPortableCAT:
     /// Hamlib solves this the same way: `rig_flush(rp)` is called
     /// before every command write in `rigs/yaesu/ft817.c` (lines 793,
     /// 1422).  releases#49 on macwinlink-releases.
-    private func writeCommandFrame(_ frame: Data) async throws {
+    func writeCommandFrame(_ frame: Data) async throws {
         try await transport.flush()
         try await transport.write(frame)
     }
@@ -241,7 +297,7 @@ public actor YaesuPortableCAT:
     /// baud transports (4800 baud on FT-857/897) can accumulate the
     /// response across multiple OS reads — a single ~2 ms `Darwin.read`
     /// commonly returns 1–3 bytes of a 5-byte frame at that speed.
-    private func sendStatusCommand(opcode: UInt8,
+    func sendStatusCommand(opcode: UInt8,
                                     expectedLength: Int) async throws -> Data {
         let frame = Data([0x00, 0x00, 0x00, 0x00, opcode])
         try await writeCommandFrame(frame)
@@ -256,7 +312,7 @@ public actor YaesuPortableCAT:
     /// non-zero ACKs are "not documented — none observed"; we
     /// accept any byte as success.
     @discardableResult
-    private func readAckByte() async throws -> UInt8 {
+    func readAckByte() async throws -> UInt8 {
         let response = try await transport.readExact(count: 1,
                                                      timeout: responseTimeout)
         return response[response.startIndex]
