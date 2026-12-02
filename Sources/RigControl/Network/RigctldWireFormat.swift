@@ -162,8 +162,7 @@ public struct RigctldRequest: Sendable, Equatable {
         var tokens = text.split(whereSeparator: \.isWhitespace).map(String.init)
         let commandToken = tokens.isEmpty ? "" : tokens.removeFirst()
         var vfo: String?
-        if RigctldCommandParser.acceptsLeadingVFO(commandToken: commandToken),
-           let first = tokens.first, RigctldCommandParser.vfoNames.contains(first) {
+        if let first = RigctldCommandParser.leadingVFO(commandToken: commandToken, args: tokens) {
             vfo = first
             tokens.removeFirst()
         }

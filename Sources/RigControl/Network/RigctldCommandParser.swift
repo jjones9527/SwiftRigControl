@@ -101,13 +101,32 @@ public struct RigctldCommandParser {
     /// does *not* carry `ARG_NOVFO` — i.e. the ones that accept a
     /// leading canonical VFO argument under `vfo_opt=1`.
     /// Cross-checked against `tests/rigctl_parse.c` lines ~287-352:
-    /// F/f, M/m, I/i, X/x, S/s, L/l, U/u, T/t, Y/y. `V`/`v` take
-    /// the VFO as their own semantic arg. `b`/`g`/`G` and the
-    /// dump/power/probe families are `ARG_NOVFO`.
+    /// F/f, M/m, I/i, X/x, S/s, L/l, U/u, T/t, Y/y, J/j, Z/z, and
+    /// G (vfo_op) / g (scan), which are `ARG_IN` without `ARG_NOVFO`
+    /// (rigctl_parse.c:346-347). `V`/`v` take the VFO as their own
+    /// semantic arg; `b` and the dump/power/probe families are `ARG_NOVFO`.
     private static let shortFormsAcceptingLeadingVFO: Set<Character> = [
         "F", "f", "M", "m", "I", "i", "X", "x", "S", "s",
         "L", "l", "U", "u", "T", "t", "Y", "y", "J", "j", "Z", "z",
     ]
+
+    /// Commands whose leading VFO is recognised by arity: `G`/`vfo_op`
+    /// (one argument) and `g`/`scan` (two). Hamlib accepts a VFO on both
+    /// (rigctl_parse.c:346-347), but `MEM` is also a scan function, so a
+    /// token is a VFO only when the command's own arguments follow it.
+    static let arityCheckedVFOCommands: [String: Int] = [
+        "G": 1, "vfo_op": 1, "g": 2, "scan": 2,
+    ]
+
+    /// The leading VFO token of `args`, if the command takes one there.
+    static func leadingVFO(commandToken token: String, args: [String]) -> String? {
+        guard let first = args.first, vfoNames.contains(first) else { return nil }
+        let key = token.hasPrefix("\\") ? String(token.dropFirst()) : token
+        if let arity = arityCheckedVFOCommands[key] {
+            return args.count > arity ? first : nil
+        }
+        return acceptsLeadingVFO(commandToken: token) ? first : nil
+    }
 
     /// Long-form command names whose Hamlib command-table entry
     /// does *not* carry `ARG_NOVFO`. Same rules as the short-form
@@ -148,11 +167,20 @@ public struct RigctldCommandParser {
     /// argument in VFO mode, i.e. its Hamlib entry lacks `ARG_NOVFO`.
     static func acceptsLeadingVFO(commandToken token: String) -> Bool {
         if token.hasPrefix("\\") {
-            return longFormsAcceptingLeadingVFO.contains(String(token.dropFirst()))
+            let name = String(token.dropFirst())
+            return longFormsAcceptingLeadingVFO.contains(name) || receiverSettingNames.contains(name)
         }
         guard token.count == 1, let char = token.first else { return false }
-        return shortFormsAcceptingLeadingVFO.contains(char)
+        return shortFormsAcceptingLeadingVFO.contains(char) || "NnRrOoCcDd".contains(char)
     }
+
+    /// Receiver-setting commands, which take a VFO in Hamlib but parse it
+    /// themselves (RigctldCommandParser+ReceiverSettings).
+    private static let receiverSettingNames: Set<String> = [
+        "set_ts", "get_ts", "set_rptr_shift", "get_rptr_shift", "set_rptr_offs", "get_rptr_offs",
+        "set_ctcss_tone", "get_ctcss_tone", "set_dcs_code", "get_dcs_code",
+        "set_ctcss_sql", "get_ctcss_sql", "set_dcs_sql", "get_dcs_sql",
+    ]
 
     private static func stripLeadingVFO(_ args: inout [String]) -> String? {
         guard let first = args.first, vfoNames.contains(first) else { return nil }
@@ -388,6 +416,7 @@ public struct RigctldCommandParser {
         // Antenna (Phase 4.5) — Hamlib `Y`/`y` short forms
         // Scanning (Phase 4.5) — Hamlib `g` short form
         case "g":
+            if Self.leadingVFO(commandToken: "g", args: args) != nil { args.removeFirst() }
             guard let fct = args.first else {
                 throw ParseError.missingParameter("scan function")
             }
@@ -396,6 +425,7 @@ public struct RigctldCommandParser {
 
         // VFO operation (v1.1) — Hamlib `G` short form
         case "G":
+            if Self.leadingVFO(commandToken: "G", args: args) != nil { args.removeFirst() }
             guard let op = args.first else {
                 throw ParseError.missingParameter("vfo operation")
             }
@@ -665,6 +695,7 @@ public struct RigctldCommandParser {
             return .getFunc(name: name)
 
         case "scan":
+            if Self.leadingVFO(commandToken: "\\scan", args: args) != nil { args.removeFirst() }
             guard let fct = args.first else {
                 throw ParseError.missingParameter("scan function")
             }
@@ -672,6 +703,7 @@ public struct RigctldCommandParser {
             return .scan(function: fct, channel: ch)
 
         case "vfo_op":
+            if Self.leadingVFO(commandToken: "\\vfo_op", args: args) != nil { args.removeFirst() }
             guard let op = args.first else {
                 throw ParseError.missingParameter("vfo operation")
             }

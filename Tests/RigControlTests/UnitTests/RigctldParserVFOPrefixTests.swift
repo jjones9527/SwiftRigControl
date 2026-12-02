@@ -267,10 +267,9 @@ import Testing
     // MARK: - ARG_NOVFO commands must NOT strip
 
     @Test func vfoOpDoesNotStripLeadingVFOToken() throws {
-        // `G` (vfo_op) is ARG_NOVFO in Hamlib — its argument is
-        // the operation name (CPY, XCHG, TOGGLE, …). Stripping a
-        // leading "VFOA" here would silently drop the operation.
-        // Confirm the first token still reaches `.vfoOp`.
+        // `G` (vfo_op) accepts a VFO in Hamlib (rigctl_parse.c:346), but
+        // only ahead of its operation: a lone token is the operation, so
+        // it is never stripped (RigctldCommandParser.leadingVFO arity rule).
         let cmd = try parser.parse("G VFOA")
         guard case .vfoOp(let op) = cmd else {
             Issue.record("expected .vfoOp, got \(cmd)")

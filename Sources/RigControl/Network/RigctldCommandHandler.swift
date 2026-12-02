@@ -78,21 +78,21 @@ public actor RigctldCommandHandler {
         switch command {
         // Frequency control
         case .setFrequency(let hz):
-            try await rigController.setFrequency(hz, vfo: .a)
+            try await rigController.setFrequency(hz, vfo: await targetVFO())
             return .ok(command: command)
 
         case .getFrequency:
-            let freq = try await rigController.frequency(vfo: .a, cached: false)
+            let freq = try await rigController.frequency(vfo: await targetVFO(), cached: false)
             return .frequency(freq, command: command)
 
         // Mode control
         case .setMode(let modeStr, _):
             let mode = try parseMode(modeStr)
-            try await rigController.setMode(mode, vfo: .a)
+            try await rigController.setMode(mode, vfo: await targetVFO())
             return .ok(command: command)
 
         case .getMode:
-            let mode = try await rigController.mode(vfo: .a, cached: false)
+            let mode = try await rigController.mode(vfo: await targetVFO(), cached: false)
             let passband = defaultPassband(for: mode)
             return .mode(formatMode(mode), passband: passband, command: command)
 
@@ -178,18 +178,22 @@ public actor RigctldCommandHandler {
         // RIT / XIT. Hamlib's offset of 0 resets the clarifier; we turn
         // it off. `j` / `z` report the offset, 0 when off.
         case .setRIT(let hz):
+            try await requireCurrentVFOTarget()
             try await rigController.setRIT(hz == 0 ? .disabled : RITXITState(enabled: true, offset: hz))
             return .ok(command: command)
 
         case .getRIT:
+            try await requireCurrentVFOTarget()
             let state = try await rigController.getRIT(cached: false)
             return RigctldResponse(value: String(state.enabled ? state.offset : 0), command: command)
 
         case .setXIT(let hz):
+            try await requireCurrentVFOTarget()
             try await rigController.setXIT(hz == 0 ? .disabled : RITXITState(enabled: true, offset: hz))
             return .ok(command: command)
 
         case .getXIT:
+            try await requireCurrentVFOTarget()
             let state = try await rigController.getXIT(cached: false)
             return RigctldResponse(value: String(state.enabled ? state.offset : 0), command: command)
 
@@ -268,9 +272,11 @@ public actor RigctldCommandHandler {
 
         // Level commands
         case .setLevel(let name, let value):
+            try await requireCurrentVFOTarget()
             return try await setLevel(name: name, value: value, command: command)
 
         case .getLevel(let name):
+            try await requireCurrentVFOTarget()
             return try await getLevel(name: name, command: command)
 
         // Power state
@@ -318,9 +324,11 @@ public actor RigctldCommandHandler {
 
         // Function toggles (Phase 4.5)
         case .setFunc(let name, let enabled):
+            try await requireCurrentVFOTarget()
             return try await setFunc(name: name, enabled: enabled, command: command)
 
         case .getFunc(let name):
+            try await requireCurrentVFOTarget()
             return try await getFunc(name: name, command: command)
 
         // Antenna selection (Phase 4.5)

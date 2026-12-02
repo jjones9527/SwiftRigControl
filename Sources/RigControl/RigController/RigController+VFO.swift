@@ -30,6 +30,12 @@ extension RigController {
     /// ```
     /// - Returns: The selected VFO.
     /// - Throws: `RigError.notConnected`, or a protocol error from the query.
+    /// The last selected or read VFO, without radio I/O (defaults to A).
+    func lastSelectedVFO() async -> VFO {
+        let cached: VFO? = await stateCache.getIfValid("selected_vfo", maxAge: .greatestFiniteMagnitude)
+        return cached ?? .a
+    }
+
     public func currentVFO() async throws -> VFO {
         guard connected else { throw RigError.notConnected }
         if let reader = proto as? any ReadsSelectedVFO {

@@ -417,7 +417,7 @@ private actor ClientSession {
             vfoMode = enabled
             response = .ok(command: request.command)
         default:
-            response = await handler.handle(request.command)
+            response = await handler.handle(request)
         }
         return response.format(request: effective, vfoMode: vfoMode)
     }
