@@ -32,3 +32,5 @@ extension YaesuCATProtocol: ReadsSelectedVFO {
         }
     }
 }
+
+extension TMFamilyCAT: ReadsSelectedVFO {}
