@@ -193,7 +193,15 @@ public actor ElecraftProtocol:
 
     var useHighResolutionSM: Bool?
 
+    /// Set when a K4 exchange was interrupted (timeout, malformed reply,
+    /// cancellation), so a late reply may still be in flight. The next
+    /// operation re-establishes an `ID;` boundary first. See
+    /// `ElecraftProtocol+CATBoundary.swift`.
+    var catBoundaryLost = false
+
     public func connect() async throws {
+        // A fresh stream has nothing in flight; connect flushes input.
+        catBoundaryLost = false
         try await withCATTransaction {
             try await connectInTransaction()
         }
@@ -223,6 +231,16 @@ public actor ElecraftProtocol:
     }
 
     func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
+        if model == .k4 {
+            // Hamlib 8963b31 k4_set_freq: verified, single-send write.
+            try await setK4FrequencyInTransaction(hz, vfo: vfo)
+            return
+        }
+        if usesK3VerifiedWrites {
+            // Hamlib e49e472/aa6c530 k3_set_freq: verified, with band-recall delay.
+            try await setK3FrequencyInTransaction(hz, vfo: vfo)
+            return
+        }
         let command: String
         switch vfo {
         case .a, .main:

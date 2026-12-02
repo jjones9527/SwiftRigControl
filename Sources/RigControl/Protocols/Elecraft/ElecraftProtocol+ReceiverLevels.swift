@@ -223,6 +223,28 @@ extension ElecraftProtocol {
         }
     }
 
+    /// Parses a K3 / K3S `GT` reply (Hamlib `d0b184f`, k3_get_level).
+    ///
+    /// The radio replies `GT00n` normally and `GT00nm` in K22 mode, where
+    /// `m` is the AGC enable bit independent of the stored time constant
+    /// `n` (2 = fast, 4 = slow). `m = 0` means AGC is off.
+    static func parseK3AGC(_ response: String) throws -> AGCSpeed {
+        let chars = Array(response)
+        guard chars.count == 5 || chars.count == 6, response.hasPrefix("GT00") else {
+            throw RigError.invalidResponse
+        }
+        let speed: AGCSpeed
+        switch chars[4] {
+        case "0": speed = .off
+        case "2": speed = .fast
+        case "4": speed = .slow
+        default: throw RigError.invalidResponse
+        }
+        guard chars.count == 6 else { return speed }
+        guard speed != .off, chars[5] == "0" || chars[5] == "1" else { throw RigError.invalidResponse }
+        return chars[5] == "0" ? .off : speed
+    }
+
     func getAGCInTransaction() async throws -> AGCSpeed {
         try await sendCommand("GT")
         let response = try await receiveResponse()
@@ -233,6 +255,9 @@ extension ElecraftProtocol {
             case "GT2", "GT002", "GT0021": return .fast
             default: throw RigError.invalidResponse
             }
+        }
+        if usesK3VerifiedWrites {
+            return try Self.parseK3AGC(response)
         }
         // Response: GTnnn
         guard response.hasPrefix("GT"), response.count >= 5 else {

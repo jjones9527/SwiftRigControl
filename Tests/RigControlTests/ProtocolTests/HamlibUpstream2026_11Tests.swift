@@ -61,9 +61,14 @@ import Testing
 
     @Test func k3SetsVFOBWithMDDollarButPlainDT() async throws {
         let (mock, k3) = try await elecraft(.Elecraft.k3)
+        // DATA first, then DT, then confirm (Hamlib e49e472 k3_set_data_mode).
+        let id = Self.ascii("ID017;")
+        await mock.setChunkedResponse([
+            Self.ascii("MD$2;"), id, Self.ascii("DT1;"), id, Self.ascii("DT0;"), Self.ascii("MD$6;"), id,
+        ])
         try await k3.setMode(.dataUSB, vfo: .b)
         try await k3.setMode(.usb, vfo: .a)
-        #expect(await sets(mock) == ["MD$6;", "DT0;", "MD2;"])
+        #expect(await sets(mock) == ["MD$;", "MD$6;", "DT;", "DT0;", "DT;", "MD$;", "MD2;"])
     }
 
     @Test func k4ReadsVFOBWithDollarCommands() async throws {

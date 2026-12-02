@@ -9,10 +9,14 @@ extension ElecraftProtocol {
         await transactionGate.acquire()
         do {
             try Task.checkCancellation()
+            try await restoreCATBoundaryIfNeeded()
             let result = try await operation()
             await transactionGate.release()
             return result
         } catch {
+            if usesCATBoundaryRecovery, Self.errorLeavesBoundaryUncertain(error) {
+                catBoundaryLost = true
+            }
             await transactionGate.release()
             throw error
         }

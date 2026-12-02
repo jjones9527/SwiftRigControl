@@ -89,20 +89,16 @@ import Testing
     @Test func setFrequency() async throws {
         try await elecraftProtocol.connect()
         await mockTransport.reset()
-        await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
-
-        // Expected command: FA00014230000; (14.230 MHz)
-        let expectedCommand = "FA00014230000;".data(using: .ascii)!
-        let response = "FA00014230000;".data(using: .ascii)!
-        await mockTransport.setResponse(for: expectedCommand, response: response)
+        // K3 writes are verified (Hamlib e49e472 k3_set_freq): read the
+        // current value, send once, then read back.
+        await mockTransport.setChunkedResponse([
+            Data("FA00014074000;".utf8), Self.idReply, Data("FA00014230000;".utf8),
+        ])
 
         try await elecraftProtocol.setFrequency(14_230_000, vfo: .a)
 
-        let writes = await mockTransport.recordedWrites
-        #expect(writes.count == 2)   // command + ID;
-
-        let command = String(data: writes[0], encoding: .ascii)
-        #expect(command == "FA00014230000;")
+        let writes = await mockTransport.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+        #expect(writes == ["FA;", "FA00014230000;", "ID;", "FA;"])
     }
 
     @Test func getFrequency() async throws {
@@ -124,20 +120,14 @@ import Testing
     @Test func setFrequencyVFOB() async throws {
         try await elecraftProtocol.connect()
         await mockTransport.reset()
-        await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
-
-        // Expected command: FB00007100000; (7.100 MHz)
-        let expectedCommand = "FB00007100000;".data(using: .ascii)!
-        let response = "FB00007100000;".data(using: .ascii)!
-        await mockTransport.setResponse(for: expectedCommand, response: response)
+        await mockTransport.setChunkedResponse([
+            Data("FB00007000000;".utf8), Self.idReply, Data("FB00007100000;".utf8),
+        ])
 
         try await elecraftProtocol.setFrequency(7_100_000, vfo: .b)
 
-        let writes = await mockTransport.recordedWrites
-        #expect(writes.count == 2)   // command + ID;
-
-        let command = String(data: writes[0], encoding: .ascii)
-        #expect(command == "FB00007100000;")
+        let writes = await mockTransport.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+        #expect(writes == ["FB;", "FB00007100000;", "ID;", "FB;"])
     }
 
     // MARK: - Mode Tests
@@ -315,25 +305,15 @@ import Testing
     @Test func setSplitOn() async throws {
         try await elecraftProtocol.connect()
         await mockTransport.reset()
-        await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
-
-        // Split: FR0 (RX on VFO A) and FT1 (TX on VFO B)
-        let frCommand = "FR0;".data(using: .ascii)!
-        let frResponse = "FR0;".data(using: .ascii)!
-        let ftCommand = "FT1;".data(using: .ascii)!
-        let ftResponse = "FT1;".data(using: .ascii)!
-        await mockTransport.setResponse(for: frCommand, response: frResponse)
-        await mockTransport.setResponse(for: ftCommand, response: ftResponse)
+        // K3: read FT, enable with FT1 alone, confirm (Hamlib e49e472).
+        await mockTransport.setChunkedResponse([
+            Data("FT0;".utf8), Self.idReply, Data("FT1;".utf8),
+        ])
 
         try await elecraftProtocol.setSplit(true)
 
-        let writes = await mockTransport.recordedWrites
-        #expect(writes.count == 4)   // FR, ID, FT, ID
-
-        let cmd1 = String(data: writes[0], encoding: .ascii)
-        let cmd2 = String(data: writes[2], encoding: .ascii)
-        #expect(cmd1 == "FR0;")
-        #expect(cmd2 == "FT1;")
+        let writes = await mockTransport.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+        #expect(writes == ["FT;", "FT1;", "ID;", "FT;"])
     }
 
     @Test func getSplit() async throws {
@@ -372,34 +352,17 @@ import Testing
     @Test func completeWorkflow() async throws {
         try await elecraftProtocol.connect()
         await mockTransport.reset()
-        await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
-        // Simulate a complete workflow: Set frequency, mode, and PTT
-
-        // 1. Set frequency
-        let freqCmd = "FA00014230000;".data(using: .ascii)!
-        await mockTransport.setResponse(for: freqCmd, response: freqCmd)
+        // Frequency (verified), mode, then PTT (not verified).
+        await mockTransport.setChunkedResponse([
+            Data("FA00014074000;".utf8), Self.idReply, Data("FA00014230000;".utf8), Self.idReply,
+        ])
         try await elecraftProtocol.setFrequency(14_230_000, vfo: .a)
-
-        // 2. Set mode to USB
-        let modeCmd = "MD2;".data(using: .ascii)!
-        await mockTransport.setResponse(for: modeCmd, response: modeCmd)
         try await elecraftProtocol.setMode(.usb, vfo: .a)
-
-        // 3. Enable PTT
-        let pttCmd = "TX;".data(using: .ascii)!
-        await mockTransport.setResponse(for: pttCmd, response: Data())
+        await mockTransport.setResponse(for: Data("TX;".utf8), response: Data())
         try await elecraftProtocol.setPTT(true)
 
-        let writes = await mockTransport.recordedWrites
-        #expect(writes.count == 5)   // FA, ID, MD, ID, TX (PTT is not verified)
-
-        let cmd1 = String(data: writes[0], encoding: .ascii)
-        let cmd2 = String(data: writes[2], encoding: .ascii)
-        let cmd3 = String(data: writes[4], encoding: .ascii)
-
-        #expect(cmd1 == "FA00014230000;")
-        #expect(cmd2 == "MD2;")
-        #expect(cmd3 == "TX;")
+        let writes = await mockTransport.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+        #expect(writes == ["FA;", "FA00014230000;", "ID;", "FA;", "MD2;", "ID;", "TX;"])
     }
 }

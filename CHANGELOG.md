@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `RigController.setPTT` records the commanded PTT state, as Hamlib's
+  cached routing does. rigctld split routing uses it, and polling no longer
+  re-emits a change the controller just made.
 - Hamlib is tracked at upstream master rather than a pinned revision.
   Differential harnesses accept any build, record the `SHA=` reported by
   `rigctl --version`, and warn when the source checkout is ahead of the
@@ -43,6 +46,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Upstream Hamlib catch-up (completion-plan Milestone 1, `3fd5b99`..`49d0aeb`).
+  New API on concrete actors:
+  - `ElecraftProtocol.setSplitFrequencyMode(_:mode:)`: the K3/K3S/K4
+    verified split preparation (VFO B frequency, then mode, then split).
+  - `ElecraftProtocol.performVFOOperation(_:vfo:)`: K3/K3S step VFO B with
+    `UPB`/`DNB`; plain `UP`/`DN` always move VFO A (`7d35955`).
+  - `YaesuCATProtocol.setIFFilter(_:vfo:)` / `getIFFilter(vfo:)`: FTX-1 Sub
+    width with `SH1` (`dcd9013`), plus the receiver digit on FTDX-101/FT-891
+    and targetable `qualifierOnly` radios. Others reject Sub before I/O.
 - Catalog antenna completion: explicit FTDX-5000/9000/101D/101MP receiver
   paths, provisional RX-input state control on FT-2000/FTDX-5000/9000
   (postcondition-checked; disable semantics and FT-2000 applicability are not
@@ -278,6 +290,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- K4 CAT boundary recovery (`98700ea`): after a timeout, malformed reply or
+  cancellation, the next operation flushes input and re-opens the stream
+  with `ID;`, so a late reply is never read as the next command's answer.
+  It fails closed when no ID reply arrives.
+- K4 frequency and split writes are verified (`8963b31`): read first, send
+  once, then require two matching readbacks; a retained old value is
+  reported as a refusal. K4 split uses `FT` alone, because `FR` cancels K4
+  split (the previous `FR0` + `FT1` briefly dropped it). Strict `FA`/`FB`/`FT`
+  reply validation.
+- K3/K3S verified writes (`e49e472`, `aa6c530`): frequency writes skip when
+  already tuned, wait 200 ms after a >1 MHz jump, and confirm (allowing the
+  dropped units digit with FINE off). Split enables with `FT1` and disables
+  with `FR0`, confirmed by `FT`, so a refused split (incompatible VFO modes,
+  band recall) is an error instead of success. DATA modes select DATA
+  before `DT` and confirm both; VFO B modes are confirmed with `MD$`.
+- K3/K3S/K4 DATA-REV readback follows upstream's `reverse_audio_data`:
+  `MD9` with PSK D reads as DATA-LSB and with AFSK A as DATA-USB. KX2/KX3
+  are unchanged.
+- K3/K3S AGC and noise blanker parse the K22 reply forms (`d0b184f`):
+  `GT00nm` honours the enable bit (`GT0020` is off, previously read as
+  fast), and `NB` suffixes are validated.
+- rigctld `I` (split frequency) on Elecraft follows `rig_set_split_freq`:
+  K3/K3S use the combined verified transaction when not transmitting; the
+  K4 enables split (verified) and then writes VFO B.
 - rigctld bridge: `\set_lock_mode` / `\get_lock_mode` are implemented as
   server-wide state, as in Hamlib rigctld (`rigctl_parse.c:6550-6606`).
   Hamlib's `rig_set_mode` queries the lock before every mode change

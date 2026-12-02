@@ -29,9 +29,13 @@ import Testing
 
     @Test func k3SetIsVerifiedWithID() async throws {
         let (mock, proto) = try await make(RadioCapabilitiesDatabase.Elecraft.k3)
+        // Frequency writes also read back (Hamlib e49e472 k3_set_freq).
+        await mock.setChunkedResponse([
+            Self.ascii("FA00007000000;"), Self.ascii("ID017;"), Self.ascii("FA00014074000;"), Self.ascii("ID017;"),
+        ])
         try await proto.setFrequency(14_074_000, vfo: .a)
         try await proto.setMode(.usb, vfo: .a)
-        #expect(await sent(mock) == ["FA00014074000;", "ID;", "MD2;", "ID;"])
+        #expect(await sent(mock) == ["FA;", "FA00014074000;", "ID;", "FA;", "MD2;", "ID;"])
     }
 
     @Test func k3RejectionThrowsAndDrainsIDReply() async throws {

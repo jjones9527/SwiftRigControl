@@ -107,32 +107,47 @@ import Testing
         }
     }
 
+    /// Replies for a verified K4 split-frequency request: `FB` read (old
+    /// value), set + `ID`, two confirming reads, then the same for `FT`
+    /// (Hamlib 8963b31 k4_set_freq / k4_set_split_vfo).
+    private static func k4SplitFrequencyScript(from old: UInt64, to new: UInt64) -> [Data] {
+        let fb = { (hz: UInt64) in ascii(String(format: "FB%011llu;", hz)) }
+        return [fb(old), idReply, fb(new), fb(new), ascii("FT0;"), idReply, ascii("FT1;"), ascii("FT1;")]
+    }
+
+    private static func k4SplitFrequencyWrites(_ hz: UInt64) -> [String] {
+        ["FB;", String(format: "FB%011llu;", hz), "ID;", "FB;", "FB;", "FT;", "FT1;", "ID;", "FT;", "FT;"]
+    }
+
     @Test func k4CombinedSplitFrequencyPreservesExistingTransmitMode() async throws {
         let (mock, k4) = try await connect(.Elecraft.k4)
-        await mock.setResponse(for: Self.ascii("ID;"), response: Self.idReply)
-        await mock.setResponse(for: Self.ascii("FT;"), response: Self.ascii("FT1;"))
+        await mock.setChunkedResponse(Self.k4SplitFrequencyScript(from: 7_000_000, to: 7_075_000))
 
         try await k4.setK4SplitFrequencyMode(7_075_000, mode: nil)
 
-        #expect(await sent(mock) == [
-            "FB00007075000;", "ID;", "FR0;", "ID;", "FT1;", "ID;", "FT;",
-        ])
+        // FT alone: FR would cancel K4 split (8963b31).
+        #expect(await sent(mock) == Self.k4SplitFrequencyWrites(7_075_000))
     }
 
-    @Test func rigctldK4SplitFrequencyUsesCombinedTransaction() async throws {
+    /// rigctld `I` on a K4 follows Hamlib's generic `rig_set_split_freq`
+    /// (rig.c:4877-4960): verified split on, then a verified VFO B write.
+    /// Only the K3/K3S take the combined path there.
+    @Test func rigctldK4SplitFrequencyEnablesSplitThenTunesB() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
         try await rig.connect()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
-        await mock.setResponse(for: Self.idQuery, response: Self.idReply)
-        await mock.setResponse(for: Self.ascii("FT;"), response: Self.ascii("FT1;"))
+        await mock.setChunkedResponse([
+            Self.ascii("FT0;"), Self.idReply, Self.ascii("FT1;"), Self.ascii("FT1;"),
+            Self.ascii("FB00007000000;"), Self.idReply, Self.ascii("FB00007075000;"), Self.ascii("FB00007075000;"),
+        ])
 
         let response = await RigctldCommandHandler(rigController: rig)
             .handle(.setSplitFrequency(hz: 7_075_000))
 
         #expect(response.returnCode == .ok)
         #expect(await mock.recordedWrites.map { String(data: $0, encoding: .ascii) ?? "" } == [
-            "FB00007075000;", "ID;", "FR0;", "ID;", "FT1;", "ID;", "FT;",
+            "FT;", "FT1;", "ID;", "FT;", "FT;", "FB;", "FB00007075000;", "ID;", "FB;", "FB;",
         ])
     }
 
@@ -153,16 +168,20 @@ import Testing
 
     @Test func k4CombinedSplitFrequencySetsOnlyTransmitMode() async throws {
         let (mock, k4) = try await connect(.Elecraft.k4)
+        let fb = { (hz: UInt64) in Self.ascii(String(format: "FB%011llu;", hz)) }
         await mock.setChunkedResponse([
-            Self.idReply, Self.ascii("MD$6;"), Self.ascii("DT$2;"), Self.idReply,
-            Self.ascii("MD$2;"), Self.idReply, Self.idReply, Self.ascii("FT1;"),
+            fb(14_000_000), Self.idReply, fb(14_100_000), fb(14_100_000),
+            Self.ascii("MD$6;"), Self.ascii("DT$2;"), Self.idReply, Self.ascii("MD$2;"),
+            Self.ascii("FT0;"), Self.idReply, Self.ascii("FT1;"), Self.ascii("FT1;"),
         ])
 
         try await k4.setK4SplitFrequencyMode(14_100_000, mode: .usb)
 
+        // Frequency first (band recall), then only VFO B's mode, then FT
+        // alone with readback (44bdd6c, 8963b31).
         #expect(await sent(mock) == [
-            "FB00014100000;", "ID;", "MD$;", "DT$;", "MD$2;", "ID;", "MD$;", "FR0;",
-            "ID;", "FT1;", "ID;", "FT;",
+            "FB;", "FB00014100000;", "ID;", "FB;", "FB;", "MD$;", "DT$;", "MD$2;", "ID;", "MD$;",
+            "FT;", "FT1;", "ID;", "FT;", "FT;",
         ])
     }
 
@@ -768,9 +787,12 @@ import Testing
     func k4VOXRejectsMalformedRepliesBeforeWriting(reply: String) async throws {
         let (mock, proto) = try await connect(.Elecraft.k4)
         await mock.setResponse(for: Self.ascii("VX;"), response: Self.ascii(reply))
+        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         await #expect(throws: RigError.invalidResponse) { _ = try await proto.getFunction(.vox) }
         await #expect(throws: RigError.invalidResponse) { try await proto.setFunction(.vox, enabled: true) }
-        #expect(await sent(mock) == ["VX;", "VX;"])
+        // Neither attempt writes VX; the K4 re-opens the CAT boundary with
+        // ID; after the first malformed reply (Hamlib 98700ea).
+        #expect(await sent(mock) == ["VX;", "ID;", "VX;"])
     }
 
     @Test func otherElecraftVOXCommandsAreUnchanged() async throws {

@@ -37,6 +37,11 @@ v1.5.0 adds public enum cases (`AGCSpeed.superfast` and targeted
   replies. FT-2000/FTDX-5000/9000 `setReceiveAntenna` is provisional
   ([antenna audit](Documentation/ANTENNA_COMPLETION_2026-12-01.md)).
 
+- **Upstream catch-up:** caught up with Hamlib upstream master `49d0aeb`.
+  K3/K3S/K4 frequency and split writes are now verified by readback, K4
+  replies can no longer be confused after a timeout, and the FTX-1 Sub
+  IF filter can be set.
+
 See the [current parity status](Documentation/PARITY_STATUS_2026-11-30.md),
 the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-11-30.md)
 and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured

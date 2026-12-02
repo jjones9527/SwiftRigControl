@@ -229,9 +229,12 @@ import Testing
 
     @Test(arguments: ["FT1;", "FT0;"])
     func k4SplitSetupFinishesVerificationBeforeQueuedRead(splitReply: String) async throws {
+        // FT0 then the scripted reply: FT1 confirms; FT0 means the K4 kept
+        // split off, which verified writes report as a refusal (8963b31).
         let (radio, transport) = try await makeElecraft(pauseOn: "ID019;", replies: [
+            "FB;": [["FB00014000000;"], ["FB00014075000;"]],
             "MD$;": [["MD$2;"], ["MD$6;"]],
-            "DT$;": [["DT$0;"]], "FT;": [[splitReply]]
+            "DT$;": [["DT$0;"]], "FT;": [["FT0;"], [splitReply]]
         ])
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.setK4SplitFrequencyMode(14_075_000, mode: .dataUSB) },
@@ -242,10 +245,17 @@ import Testing
             #expect(throws: RigError.self) { try results.0.get() }
         }
         #expect(try results.1.get() == 14_074_000)
-        #expect(await transport.writes == [
-            "FB00014075000;", "ID;", "MD$;", "MD$6;", "ID;", "DT$0;", "ID;",
-            "MD$;", "DT$;", "FR0;", "ID;", "FT1;", "ID;", "FT;", "FA;"
-        ])
+        let prefix = [
+            "FB;", "FB00014075000;", "ID;", "FB;", "FB;", "MD$;", "MD$6;", "ID;", "DT$0;", "ID;",
+            "MD$;", "DT$;", "FT;", "FT1;", "ID;",
+        ]
+        let writes = await transport.writes
+        #expect(Array(writes.prefix(prefix.count)) == prefix)
+        // Confirmation polls FT only (twice when it settles), then the queued read.
+        let polls = writes.dropFirst(prefix.count).dropLast()
+        #expect(polls.allSatisfy { $0 == "FT;" })
+        #expect(splitReply == "FT0;" || polls.count == 2)
+        #expect(writes.last == "FA;")
     }
 
     @Test(arguments: [false, true])
@@ -309,7 +319,9 @@ import Testing
 
     @Test(arguments: [false, true])
     func readFailureReleasesGate(elecraft: Bool) async throws {
-        let transport = PausedTextCATTransport(pauseOn: "FAIL;", replies: ["FA;": [["FAIL;"], ["FA00014074000;"]]])
+        let transport = PausedTextCATTransport(pauseOn: "FAIL;", replies: [
+            "FA;": [["FAIL;"], ["FA00014074000;"]], "ID;": [["ID017;"]],
+        ])
         let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
         let radio = definition.createProtocol(transport: transport)
         try await radio.connect()
@@ -319,7 +331,8 @@ import Testing
             second: { try await radio.getFrequency(vfo: .a) })
         #expect(throws: RigError.self) { try results.0.get() }
         #expect(try results.1.get() == 14_074_000)
-        #expect(await transport.writes == ["FA;", "FA;"])
+        // The K4 re-opens its CAT boundary after the malformed reply (98700ea).
+        #expect(await transport.writes == (elecraft ? ["FA;", "ID;", "FA;"] : ["FA;", "FA;"]))
     }
 
     @Test(arguments: [false, true], [false, true])

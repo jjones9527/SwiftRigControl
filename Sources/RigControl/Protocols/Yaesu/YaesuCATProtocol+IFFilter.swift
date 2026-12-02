@@ -26,8 +26,8 @@ extension YaesuCATProtocol {
     /// `SH0%02d;` — correct for the FT-2000 family but rejected by
     /// FTDX-10/101/710/FTX-1/891.
     ///
-    /// This implementation always addresses VFO `0` (main) — the
-    /// Swift `IFFilter` API has no sub-VFO parameter.
+    /// This form addresses the main receiver; use
+    /// ``setIFFilter(_:vfo:)`` to target Sub/B.
     ///
     /// Filter slot mapping (high-cut code, per Hamlib bandwidth
     /// tables in `rigs/yaesu/newcat.c` — SSB defaults):
@@ -43,7 +43,59 @@ extension YaesuCATProtocol {
         }
     }
 
-    func setIFFilterInTransaction(_ filter: IFFilter) async throws {
+    /// Sets the IF filter on an explicit receiver.
+    ///
+    /// Follows `newcat_set_rx_bandwidth`: the FTX-1 sends `SH<r>0nn`
+    /// with `r = 1` for Sub/B (Hamlib `dcd9013`; it used to always write
+    /// Main). Radios with targetable modes and per-receiver `SH` forms
+    /// (`.qualifierOnly`, `.vfoAndNarrow`) use the receiver digit. Others
+    /// reject a Sub/B target rather than changing Main.
+    ///
+    /// ```swift
+    /// try await ftx1.setIFFilter(.filter3, vfo: .sub)
+    /// ```
+    /// - Parameters:
+    ///   - filter: The desired IF filter slot.
+    ///   - vfo: Receiver to address.
+    /// - Throws: `RigError.unsupportedOperation` when the receiver cannot be targeted.
+    public func setIFFilter(_ filter: IFFilter, vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await setIFFilterInTransaction(filter, receiver: try ifFilterReceiverDigit(vfo))
+        }
+    }
+
+    /// Reads the IF filter of an explicit receiver (`SH<r>;` where the
+    /// radio's read form carries a receiver digit).
+    /// - Parameter vfo: Receiver to address.
+    /// - Returns: The closest matching filter slot.
+    /// - Throws: `RigError.unsupportedOperation` when the receiver cannot be targeted.
+    public func getIFFilter(vfo: VFO) async throws -> IFFilter {
+        try await withCATTransaction {
+            let receiver = try ifFilterReceiverDigit(vfo)
+            if receiver == 1, quirks.filterCommandStyle == .zeroWithoutQualifier
+                || (quirks.filterCommandStyle == .doubleZero && receiverSettingsModel != .ftx1) {
+                throw RigError.unsupportedOperation("This radio reads only the main receiver's IF filter")
+            }
+            return try await getIFFilterInTransaction(receiver: receiver)
+        }
+    }
+
+    /// `0` for Main/A; `1` for Sub/B where the radio's `SH` form can address it.
+    func ifFilterReceiverDigit(_ vfo: VFO) throws -> Int {
+        guard vfo == .b || vfo == .sub else { return 0 }
+        let targetable: Bool
+        switch quirks.filterCommandStyle {
+        case .doubleZero: targetable = receiverSettingsModel == .ftx1
+        case .qualifierOnly, .vfoAndNarrow: targetable = quirks.hasTargetableMode
+        case .zeroWithoutQualifier: targetable = false
+        }
+        guard targetable else {
+            throw RigError.unsupportedOperation("IF filter cannot target the second receiver on this radio")
+        }
+        return 1
+    }
+
+    func setIFFilterInTransaction(_ filter: IFFilter, receiver: Int = 0) async throws {
         let highCut: Int
         switch filter {
         case .filter1: highCut = 7   // wide
@@ -53,16 +105,17 @@ extension YaesuCATProtocol {
         let command: String
         switch quirks.filterCommandStyle {
         case .qualifierOnly:
-            command = String(format: "SH0%02d", highCut)
+            command = String(format: "SH%d%02d", receiver, highCut)
         case .zeroWithoutQualifier:
             command = String(format: "SH0%02d", highCut)
         case .doubleZero:
-            command = String(format: "SH00%02d", highCut)
+            // FTX-1: SH P1 0 nn with P1 = receiver (newcat.c:9286-9291).
+            command = String(format: "SH%d0%02d", receiverSettingsModel == .ftx1 ? receiver : 0, highCut)
         case .vfoAndNarrow:
             // Both FTDX-101 (real on/off flag) and FT-891 (always
             // on) code paths send `1` here — the Swift IFFilter API
             // has no "bandwidth off" state to communicate.
-            command = String(format: "SH01%02d", highCut)
+            command = String(format: "SH%d1%02d", receiver, highCut)
         }
         try await sendSetCommand(command)
     }
@@ -88,14 +141,10 @@ extension YaesuCATProtocol {
         }
     }
 
-    func getIFFilterInTransaction() async throws -> IFFilter {
-        let query: String
-        switch quirks.filterCommandStyle {
-        case .zeroWithoutQualifier, .doubleZero:
-            query = "SH0"
-        case .qualifierOnly, .vfoAndNarrow:
-            query = "SH0"
-        }
+    func getIFFilterInTransaction(receiver: Int = 0) async throws -> IFFilter {
+        // FT-2000/FTDX-3000/FTDX-10/FT-710 always read SH0; others carry
+        // the receiver digit (newcat_get_rx_bandwidth).
+        let query = "SH\(receiver)"
         try await sendCommand(query)
         let response = try await receiveResponse()
         guard response.hasPrefix("SH"), response.count >= 5 else {

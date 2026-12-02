@@ -1609,8 +1609,9 @@ jjones9527/SwiftRigControl#46–#51.
 - [x] SmartSDR UDP discovery (`FlexRadioDiscovery`), see 6.4.
 - [ ] Field check of `FlexRadioDiscovery` against a real FLEX-6000 /
       8000 / Aurora.
-- [ ] Optional: `setIFFilter(_:vfo:)` so the FTX-1 Sub receiver's width
-      can be set (`SH1…`, Hamlib `dcd9013`).
+- [x] `setIFFilter(_:vfo:)` / `getIFFilter(vfo:)` so the FTX-1 Sub
+      receiver's width can be set (`SH1…`, Hamlib `dcd9013`); also the
+      receiver digit on FTDX-101/FT-891 (completion-plan Milestone 1).
 - [x] Hamlib differential audit harness (`Scripts/hamlib-diff-audit.py`,
       `hamlib-set-matrix.py`, `HamlibDiffClient`), first run on 19 Tier 1
       radios. Fixes from it: Icom level-reply crash, rigctld level units
@@ -1959,6 +1960,12 @@ hardware validation is opportunistic and does not block milestones.
 milestones ship together as the parity release, planned as **v1.5.0**. New
 public enum cases (`AGCSpeed.superfast`, targeted `RigctldCommand` antenna
 cases) break exhaustive switches, so it cannot ship as a patch.
+
+**Milestone 1 (2026-12-02):** the 18 upstream commits `3fd5b99`..`49d0aeb`
+are ported or recorded as not applicable: K4 CAT boundary recovery and
+verified writes, K3/K3S verified frequency/split/data-mode writes, K3 AGC/NB
+reply forms, VFO-targeted K3 steps and FTX-1 Sub IF width. Reviewed
+watermark is now `49d0aeb`.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential

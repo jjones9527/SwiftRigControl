@@ -116,7 +116,7 @@ all radios in a family implement a command just because one does.
 - Distinguish the digest's **notification watermark** from the last
   **reviewed implementation revision**. Delivered notifications do not prove
   their changes have been ported or evaluated. Current reviewed implementation revision:
-  `3fd5b99` (2026-11-26); the 18 commits up to `49d0aeb` are queued in
+  `49d0aeb` (2026-12-02, upstream master); see
   [Milestone 1](PARITY_COMPLETION_PLAN.md#milestone-1--upstream-catch-up-smallmedium).
 
 ## Validation and reporting
