@@ -1,0 +1,68 @@
+import Foundation
+
+// Information, combined-split and recognised-but-unsupported rigctld
+// commands (completion-plan Milestone 2). Names from Hamlib's
+// rigctl_parse.c `test_list`.
+
+extension RigctldCommandParser {
+
+    /// Short forms handled here, mapped to their long names.
+    static let sessionShortForms: [Character: String] = [
+        "_": "get_info", "1": "dump_caps", "K": "set_split_freq_mode", "k": "get_split_freq_mode",
+        "A": "set_trn", "a": "get_trn",
+        // Recognised, answered RPRT -11 (memory/parameters: Milestones 4-5;
+        // raw passthrough deliberately not exposed).
+        "E": "set_mem", "e": "get_mem", "H": "set_channel", "h": "get_channel", "B": "set_bank",
+        "P": "set_parm", "p": "get_parm", "w": "send_cmd", "W": "send_cmd_rx", "*": "reset", "3": "dump_conf",
+    ]
+
+    /// Hamlib commands this bridge recognises but does not implement.
+    static let unsupportedHamlibCommands: Set<String> = [
+        "set_mem", "get_mem", "set_channel", "get_channel", "set_bank", "set_parm", "get_parm",
+        "set_clock", "get_clock", "set_conf", "get_conf", "dump_conf", "set_gpio", "get_gpio",
+        "send_cmd", "send_cmd_rx", "send_raw", "send_dtmf", "recv_dtmf", "send_voice_mem",
+        "stop_voice_mem", "wait_morse", "reset", "uplink", "halt", "pause", "test", "password",
+        "set_password", "set_cache", "get_cache", "set_twiddle", "get_twiddle", "set_separator",
+        "get_separator", "get_modes", "get_mode_bandwidths", "get_rig_info", "hamlib_version",
+        "stream_caps", "stream_open", "stream_close", "stream_status", "stream_pause",
+        "stream_resume", "stream_mute", "stream_unmute", "stream_metadata_read", "stream_drain",
+        "stream_list",
+    ]
+
+    /// Parses a session/information command by long name, or returns nil.
+    func parseSessionCommand(_ name: String, args rawArgs: [String]) throws -> RigctldCommand? {
+        var args = rawArgs
+        switch name {
+        case "get_info":
+            return .getInfo
+        case "dump_caps":
+            return .dumpCapabilities
+        case "get_vfo_info":
+            guard args.count == 1 else { throw ParseError.missingParameter("VFO") }
+            return .getVFOInfo(vfo: args[0])
+        case "get_vfo_list":
+            return .getVFOList
+        case "set_split_freq_mode":
+            // [VFO] TX-frequency TX-mode TX-passband (rigctl_parse.c:334).
+            if args.count == 4, Self.vfoNames.contains(args[0]) { args.removeFirst() }
+            guard args.count >= 2 else { throw ParseError.missingParameter("split frequency and mode") }
+            guard let hz = RigctldDecimal.parseFrequency(args[0]) else {
+                throw ParseError.invalidParameter("split frequency", value: args[0])
+            }
+            let passband = args.count > 2 ? Int(args[2]) : nil
+            return .setSplitFreqMode(hz: hz, mode: args[1], passband: passband)
+        case "get_split_freq_mode":
+            if args.count == 1, Self.vfoNames.contains(args[0]) { args.removeFirst() }
+            guard args.isEmpty else { throw ParseError.invalidParameter("arguments", value: args.joined(separator: " ")) }
+            return .getSplitFreqMode
+        case "set_trn":
+            return .transceive(set: true)
+        case "get_trn":
+            return .transceive(set: false)
+        case "client_version":
+            return .clientVersion(args.joined(separator: " "))
+        default:
+            return Self.unsupportedHamlibCommands.contains(name) ? .unsupported(name: name) : nil
+        }
+    }
+}

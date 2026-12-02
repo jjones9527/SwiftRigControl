@@ -116,6 +116,10 @@ public enum RigctldProtocol {
         /// `RIG_BUSBUSY` — collision on the bus.
         case busBusy = -14
 
+        /// `RIG_EDEPRECATED` — function deprecated (Hamlib answers
+        /// `set_trn` / `get_trn` with it).
+        case deprecated = -18
+
         var description: String {
             "RPRT \(rawValue)"
         }
@@ -292,6 +296,35 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Handled by the server session, as rigctld keeps it per client.
     case setVFOOpt(Bool)
 
+    // MARK: - Information and session (Milestone 2)
+
+    /// Radio information string (`_` or `\get_info`).
+    case getInfo
+
+    /// Frequency, mode, passband, split and satellite mode of one VFO
+    /// (`\get_vfo_info <VFO>`).
+    case getVFOInfo(vfo: String)
+
+    /// The VFOs the radio offers (`\get_vfo_list`).
+    case getVFOList
+
+    /// Set split TX frequency and mode together (`K` or `\set_split_freq_mode`).
+    case setSplitFreqMode(hz: UInt64, mode: String, passband: Int?)
+
+    /// Read split TX frequency and mode together (`k` or `\get_split_freq_mode`).
+    case getSplitFreqMode
+
+    /// Transceive (`A` / `a`, `\set_trn` / `\get_trn`): deprecated in
+    /// Hamlib, which answers `RPRT -18`.
+    case transceive(set: Bool)
+
+    /// Client identification (`\client_version`); accepted and ignored.
+    case clientVersion(String)
+
+    /// A Hamlib command recognised by name but not implemented by this
+    /// bridge; answered with `RPRT -11` instead of an unknown-command error.
+    case unsupported(name: String)
+
     // MARK: - Power State
 
     /// Set power state (\set_powerstat) — remote on/off
@@ -365,6 +398,14 @@ public enum RigctldCommand: Sendable, Equatable {
         case .dumpState: return "dump_state"
         case .checkVFO: return "chk_vfo"
         case .setVFOOpt: return "set_vfo_opt"
+        case .getInfo: return "get_info"
+        case .getVFOInfo: return "get_vfo_info"
+        case .getVFOList: return "get_vfo_list"
+        case .setSplitFreqMode: return "set_split_freq_mode"
+        case .getSplitFreqMode: return "get_split_freq_mode"
+        case .transceive(let set): return set ? "set_trn" : "get_trn"
+        case .clientVersion: return "client_version"
+        case .unsupported(let name): return name
         case .setExtendedResponse: return "set_ext_response"
         case .quit: return "quit"
         }

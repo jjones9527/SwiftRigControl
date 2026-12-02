@@ -65,10 +65,13 @@ extension RigctldCommandHandler {
         guard let requested = Self.requestedVFO else { return }
         let current = await rigController.lastSelectedVFO()
         guard requested.isSameReceiver(as: current) else {
-            throw RigError.unsupportedOperation("This command cannot target \(requested.rigctldName)")
+            throw VFONotTargetable()
         }
     }
 }
+
+/// A request named a VFO the command cannot target (Hamlib RIG_ENTARGET).
+struct VFONotTargetable: Error {}
 
 extension VFO {
     /// A/Main and B/Sub name the same receiver on radios that use either.

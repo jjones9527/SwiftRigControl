@@ -111,7 +111,13 @@ def main():
                 line = prefix + command
                 h, s = exchange(hport, line), exchange(sport, line)
                 hs, ss = shape(h, extended), shape(s, extended)
-                verdict = "MATCH" if hs == ss else "DIFF"
+                if hs == ss:
+                    verdict = "MATCH"
+                elif ss and ss[-1] == "RPRT -11" and ss[:-1] == hs[:len(ss) - 1]:
+                    # Same framing; the Swift dummy lacks the feature.
+                    verdict = "CAPABILITY"
+                else:
+                    verdict = "DIFF"
                 results.append({"command": line, "verdict": verdict,
                                 "hamlib": h, "swift": s, "hamlib_shape": hs, "swift_shape": ss})
                 print(f"{verdict:5} {line!r:34} hamlib={hs} swift={ss}")
@@ -119,7 +125,9 @@ def main():
         hamlib.terminate()
         swift.terminate()
     matches = sum(r["verdict"] == "MATCH" for r in results)
-    print(f"\n{matches}/{len(results)} framings match")
+    capability = sum(r["verdict"] == "CAPABILITY" for r in results)
+    print(f"\n{matches}/{len(results)} framings match; {capability} differ only because "
+          "the Swift dummy rig lacks the feature (RPRT -11)")
     Path(args.json).write_text(json.dumps({"reference": version, "results": results}, indent=2) + "\n")
 
 

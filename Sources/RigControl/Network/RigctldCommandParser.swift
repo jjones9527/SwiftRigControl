@@ -105,34 +105,16 @@ public struct RigctldCommandParser {
     /// G (vfo_op) / g (scan), which are `ARG_IN` without `ARG_NOVFO`
     /// (rigctl_parse.c:346-347). `V`/`v` take the VFO as their own
     /// semantic arg; `b` and the dump/power/probe families are `ARG_NOVFO`.
-    private static let shortFormsAcceptingLeadingVFO: Set<Character> = [
+    static let shortFormsAcceptingLeadingVFO: Set<Character> = [
         "F", "f", "M", "m", "I", "i", "X", "x", "S", "s",
         "L", "l", "U", "u", "T", "t", "Y", "y", "J", "j", "Z", "z",
     ]
-
-    /// Commands whose leading VFO is recognised by arity: `G`/`vfo_op`
-    /// (one argument) and `g`/`scan` (two). Hamlib accepts a VFO on both
-    /// (rigctl_parse.c:346-347), but `MEM` is also a scan function, so a
-    /// token is a VFO only when the command's own arguments follow it.
-    static let arityCheckedVFOCommands: [String: Int] = [
-        "G": 1, "vfo_op": 1, "g": 2, "scan": 2,
-    ]
-
-    /// The leading VFO token of `args`, if the command takes one there.
-    static func leadingVFO(commandToken token: String, args: [String]) -> String? {
-        guard let first = args.first, vfoNames.contains(first) else { return nil }
-        let key = token.hasPrefix("\\") ? String(token.dropFirst()) : token
-        if let arity = arityCheckedVFOCommands[key] {
-            return args.count > arity ? first : nil
-        }
-        return acceptsLeadingVFO(commandToken: token) ? first : nil
-    }
 
     /// Long-form command names whose Hamlib command-table entry
     /// does *not* carry `ARG_NOVFO`. Same rules as the short-form
     /// set, expressed as the `\set_*` / `\get_*` names netrigctl
     /// actually sends over the wire.
-    private static let longFormsAcceptingLeadingVFO: Set<String> = [
+    static let longFormsAcceptingLeadingVFO: Set<String> = [
         "set_freq", "get_freq",
         "set_mode", "get_mode",
         "set_split_freq", "get_split_freq",
@@ -163,25 +145,6 @@ public struct RigctldCommandParser {
     /// that honor the `vfo_opt=1` handshake, not per-VFO routing
     /// inside the library. A future v1.3 could plumb the VFO through
     /// as an optional field on the affected `RigctldCommand` cases.
-    /// Whether a command token (`f`, `\\get_freq`) takes a leading VFO
-    /// argument in VFO mode, i.e. its Hamlib entry lacks `ARG_NOVFO`.
-    static func acceptsLeadingVFO(commandToken token: String) -> Bool {
-        if token.hasPrefix("\\") {
-            let name = String(token.dropFirst())
-            return longFormsAcceptingLeadingVFO.contains(name) || receiverSettingNames.contains(name)
-        }
-        guard token.count == 1, let char = token.first else { return false }
-        return shortFormsAcceptingLeadingVFO.contains(char) || "NnRrOoCcDd".contains(char)
-    }
-
-    /// Receiver-setting commands, which take a VFO in Hamlib but parse it
-    /// themselves (RigctldCommandParser+ReceiverSettings).
-    private static let receiverSettingNames: Set<String> = [
-        "set_ts", "get_ts", "set_rptr_shift", "get_rptr_shift", "set_rptr_offs", "get_rptr_offs",
-        "set_ctcss_tone", "get_ctcss_tone", "set_dcs_code", "get_dcs_code",
-        "set_ctcss_sql", "get_ctcss_sql", "set_dcs_sql", "get_dcs_sql",
-    ]
-
     private static func stripLeadingVFO(_ args: inout [String]) -> String? {
         guard let first = args.first, vfoNames.contains(first) else { return nil }
         args.removeFirst()
@@ -220,6 +183,11 @@ public struct RigctldCommandParser {
             throw ParseError.unknownCommand(input)
         }
         var args = parts.dropFirst().map(String.init)
+
+        if let name = Self.sessionShortForms[char],
+           let command = try parseSessionCommand(name, args: args) {
+            return command
+        }
 
         let receiverShortForms: [Character: String] = [
             "N": "set_ts", "n": "get_ts", "R": "set_rptr_shift", "r": "get_rptr_shift",
@@ -459,6 +427,8 @@ public struct RigctldCommandParser {
         if let command = try parseReceiverSetting(String(commandName), args: args) { return command }
 
         if let command = try parseAntennaCommand(String(commandName), args: args) { return command }
+
+        if let command = try parseSessionCommand(String(commandName), args: args) { return command }
 
         // Same VFO-strip logic as the short-form parser — real
         // Hamlib rigctld accepts `\set_ptt VFOA 1` etc. under

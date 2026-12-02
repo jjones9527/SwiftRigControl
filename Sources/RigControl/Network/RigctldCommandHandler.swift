@@ -42,6 +42,8 @@ public actor RigctldCommandHandler {
                 response = try await executeCommand(command)
             } catch let error as RigError {
                 response = mapRigError(error, command: command)
+            } catch is VFONotTargetable {
+                response = .error(.vfoNotTargetable, command: command)
             } catch {
                 response = .error(.internalError, command: command)
             }
@@ -74,7 +76,7 @@ public actor RigctldCommandHandler {
 
     // MARK: - Command Execution
 
-    private func executeCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
+    func executeCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
         switch command {
         // Frequency control
         case .setFrequency(let hz):
@@ -312,6 +314,10 @@ public actor RigctldCommandHandler {
         case .setVFOOpt:
             // Session state; a bare handler accepts it without effect.
             return .ok(command: command)
+
+        case .getInfo, .getVFOInfo, .getVFOList, .setSplitFreqMode, .getSplitFreqMode,
+             .transceive, .clientVersion, .unsupported:
+            return try await executeSessionCommand(command)
 
         // Protocol control
         case .setExtendedResponse:

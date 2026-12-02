@@ -58,6 +58,7 @@ struct RigctldWireFormat {
         "get_trn": ["Transceive"],
         "get_info": ["Info"],
         "get_vfo_list": ["VFOs"],
+        "get_vfo_info": ["Freq", "Mode", "Width", "Split", "SatMode"],
     ]
 
     /// ARG_OUT commands whose values print without labels.
