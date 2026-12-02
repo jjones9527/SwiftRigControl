@@ -1982,8 +1982,14 @@ them when a concrete app need surfaces.
 
 ### Active parity execution plan
 
-**Release target:** the Unreleased work ships as **v1.5.0**. New public
-enum cases (`AGCSpeed.superfast`, targeted `RigctldCommand` antenna
+**Completion plan:** the remaining parity work is ordered into Milestones
+0–9 in [PARITY_COMPLETION_PLAN.md](Documentation/PARITY_COMPLETION_PLAN.md),
+approved 2026-12-01. Icom LAN control is in scope; Phase 6 follows parity;
+hardware validation is opportunistic and does not block milestones.
+
+**Release target:** no interim releases. The Unreleased work and all
+milestones ship together as the parity release, planned as **v1.5.0**. New
+public enum cases (`AGCSpeed.superfast`, targeted `RigctldCommand` antenna
 cases) break exhaustive switches, so it cannot ship as a patch.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,

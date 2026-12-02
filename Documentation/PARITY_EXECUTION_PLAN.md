@@ -6,6 +6,10 @@ work. Hardware verification remains a separate status from implementation.
 See the [current status report](PARITY_STATUS_2026-11-30.md) for a concise
 summary and the limits of the historical inventory.
 
+The ordered milestones that close this backlog, and the 2026-12-01 scope
+decisions (Icom LAN in scope, single parity release, hardware opportunistic),
+are in the [parity completion plan](PARITY_COMPLETION_PLAN.md).
+
 ## Completion criteria
 
 Track parity per **model, operation, direction, and transport**. A shared

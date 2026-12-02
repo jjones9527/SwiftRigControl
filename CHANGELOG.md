@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> **Release target: v1.5.0 (minor), not a patch.** `AGCSpeed.superfast` and
+> **Release target: v1.5.0 (minor), not a patch, shipped once the [parity completion plan](Documentation/PARITY_COMPLETION_PLAN.md) is done.** `AGCSpeed.superfast` and
 > the targeted antenna cases on `RigctldCommand` (`setAntennaForVFO`,
 > `getAntennaForVFO`) are new public enum cases, which break exhaustive
 > `switch` statements in client code. Those are additive but not
