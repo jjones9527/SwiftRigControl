@@ -107,7 +107,7 @@ import Testing
         let rig = try RigController(radio: .Icom.ic7600(), connection: .mock)
         try await rig.connect()
         let handler = RigctldCommandHandler(rigController: rig)
-        let mask = await handler.hamlibFunctionMask()
+        let mask = await handler.hamlibFunctionMasks().set
         #expect(mask & (1 << 1) != 0)      // NB: IcomCIVProtocol serves it
         #expect(mask != 0x1000)            // no longer the fixed placeholder
         let caps = await rig.capabilities

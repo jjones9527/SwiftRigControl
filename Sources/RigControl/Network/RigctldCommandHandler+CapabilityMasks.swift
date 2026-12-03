@@ -13,9 +13,10 @@ import Foundation
 
 extension RigctldCommandHandler {
 
-    /// `has_get_func` / `has_set_func` (Hamlib reports the same mask twice
-    /// for most backends; we do too, as every bridge function is read/write).
-    func hamlibFunctionMask() async -> UInt64 {
+    /// `has_get_func` and `has_set_func`. Most backends read every
+    /// function they set; write-only functions (binary Yaesu CAT) are left
+    /// out of the get mask, as Hamlib's has_get_func is narrower there.
+    func hamlibFunctionMasks() async -> (get: UInt64, set: UInt64) {
         let proto = await rigController.rawProtocol
         let caps = await rigController.capabilities
         var bits: [Int] = caps.supportedFunctions.compactMap(Self.hamlibFunctionBit)
@@ -24,7 +25,9 @@ extension RigctldCommandHandler {
         if proto is any SupportsCWKeyer { bits += [6, 7] }           // SBKIN, FBKIN
         if caps.supportsRIT { bits.append(24) }                      // RIT
         if caps.supportsXIT { bits.append(31) }                      // XIT
-        return bits.reduce(0) { $0 | (UInt64(1) << UInt64($1)) }
+        let writeOnly = Set(((proto as? any WriteOnlyFunctions)?.writeOnlyFunctions ?? []).compactMap(Self.hamlibFunctionBit))
+        let mask = { (bits: [Int]) in bits.reduce(UInt64(0)) { $0 | (UInt64(1) << UInt64($1)) } }
+        return (get: mask(bits.filter { !writeOnly.contains($0) }), set: mask(bits))
     }
 
     /// `has_get_level` and `has_set_level`.

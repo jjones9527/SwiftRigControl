@@ -359,7 +359,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsSignalStrength: true,
         requiresVFOSelection: false,
         requiresModeFilter: true,
-        supportsALCMeter: true
+        supportsALCMeter: true,
+        supportedFunctions: [.ctcssSquelch, .ctcssTone]  // write-only, Hamlib set_func
     )
 
     /// Yaesu FT-920 HF/6m transceiver with DSP
