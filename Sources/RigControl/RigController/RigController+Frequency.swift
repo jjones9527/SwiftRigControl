@@ -28,38 +28,37 @@ extension RigController {
         emit(.frequencyChanged(vfo: vfo, hz: hz))
     }
 
-    /// Applies a rigctld split-frequency request (`I`) the way Hamlib's
-    /// `rig_set_split_freq` does for Elecraft radios (`rig.c:4877-4960`).
-    ///
-    /// - K3 / K3S, not transmitting: the combined verified transaction
-    ///   (VFO B first, then split), as `rig_has_fixed_k3_split` selects.
-    /// - K4 and a transmitting K3: verified split on, then VFO B.
-    /// - Other radios: Hamlib's generic path (rig.c:4908-4925) turns split
-    ///   on if it is off, then writes the transmit VFO. A radio that cannot
-    ///   report split state is enabled unconditionally, as Hamlib does when
-    ///   its cached routing is unknown.
+    /// Enables split if needed, then writes the reported transmit VFO.
+    /// K3/K3S retain their verified combined operation when split is off.
     internal func setRigctldSplitFrequency(_ hz: UInt64) async throws {
-        guard let elecraft = proto as? ElecraftProtocol,
-              [.k3, .k3S, .k4].contains(elecraft.model) else {
-            let enabled: Bool
-            do {
-                enabled = try await isSplitEnabled()
-            } catch RigError.unsupportedOperation {
-                enabled = false
+        if let elecraft = proto as? ElecraftProtocol,
+           [.k3, .k3S].contains(elecraft.model),
+           try await !elecraft.getSplitRouting().enabled {
+            let transmitting: Bool = await stateCache.getIfValid("ptt", maxAge: .greatestFiniteMagnitude) ?? false
+            if !transmitting {
+                try await elecraft.setSplitFrequencyMode(hz, mode: nil)
+                await stateCache.invalidate("freq_\(VFO.b)")
+                emit(.frequencyChanged(vfo: .b, hz: hz))
+                return
             }
-            if !enabled { try await setSplit(true) }
-            try await setFrequency(hz, vfo: .b)
-            return
         }
-        let transmitting: Bool = await stateCache.getIfValid("ptt", maxAge: .greatestFiniteMagnitude) ?? false
-        if elecraft.model != .k4, !transmitting {
-            try await elecraft.setSplitFrequencyMode(hz, mode: nil)
-        } else {
-            try await elecraft.setSplit(true)
-            try await elecraft.setFrequency(hz, vfo: .b)
+        if try await !isSplitEnabled() { try await setSplit(true) }
+        let tx = try await rigctldTransmitVFO()
+        try await setFrequency(hz, vfo: tx)
+    }
+
+    /// Resolves the transmit VFO from the backend's routing state.
+    internal func rigctldTransmitVFO() async throws -> VFO {
+        if let radio = proto as? KenwoodProtocol { return try await radio.getSplitRouting().txVFO }
+        if let radio = proto as? YaesuCATProtocol { return try await radio.getSplitRouting().txVFO }
+        if let radio = proto as? ElecraftProtocol { return try await radio.getSplitRouting().txVFO }
+        if proto is DummyCATProtocol { return .b }
+        if proto is IcomCIVProtocol {
+            let selected = try await currentVFO()
+            guard try await isSplitEnabled() else { return selected }
+            return (selected == .a || selected == .main) ? .b : .a
         }
-        await stateCache.invalidate("freq_\(VFO.b)")
-        emit(.frequencyChanged(vfo: .b, hz: hz))
+        throw RigError.unsupportedOperation("Transmit VFO routing is unavailable")
     }
 
     /// Gets the current operating frequency of the specified VFO.

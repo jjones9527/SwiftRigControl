@@ -37,6 +37,9 @@ extension RigController {
         guard await writableHamlibLevels.contains(level), let levels = proto as? any SupportsHamlibLevels else {
             throw RigError.unsupportedOperation("\(level.rawValue) is not settable on \(radio.fullName)")
         }
+        guard value.isFinite, (-1_000_000_000...1_000_000_000).contains(value) else {
+            throw RigError.invalidParameter("\(level.rawValue) must be a finite, representable number")
+        }
         if level.unit == .normalized, !(0...1).contains(value) {
             throw RigError.invalidParameter("\(level.rawValue) must be 0.0 ... 1.0")
         }

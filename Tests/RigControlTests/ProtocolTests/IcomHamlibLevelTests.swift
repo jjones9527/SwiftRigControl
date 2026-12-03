@@ -82,4 +82,11 @@ import Testing
         // The model's dump_state set mask now carries BKINDL (bit 18).
         #expect(await handler.hamlibLevelMasks().set & (1 << 18) != 0)
     }
+    @Test func rejectsNonFiniteAndUnrepresentableLevelValues() async throws {
+        let rig = try RigController(radio: .Icom.ic7300(), connection: .mock)
+        try await rig.connect()
+        for value in [Double.nan, .infinity, -.infinity, Double.greatestFiniteMagnitude] {
+            await #expect(throws: RigError.self) { try await rig.setLevel(.breakInDelay, value: value) }
+        }
+    }
 }

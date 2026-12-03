@@ -261,6 +261,14 @@ import Testing
         #expect(await mock.recordedWrites == [set, query])
     }
 
+    @Test func ic7610SplitModeTargetsMainWhenSubIsSelected() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.ic7610())
+        let set = frame(address, [0x26, 0x00, 0x01, 0x00, 0x01])
+        await mock.setResponse(for: set, response: ack(address))
+        try await proto.setSplitMode(.usb, selectedVFO: .b)
+        #expect(await mock.recordedWrites == [set])
+    }
+
     @Test func ic7610RejectedDirectModeDoesNotSwitchReceiver() async throws {
         let (_, proto, mock, address) = try await make(.Icom.ic7610())
         let set = frame(address, [0x26, 0x01, 0x01, 0x00, 0x01])
