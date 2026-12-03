@@ -11,9 +11,8 @@ import Foundation
 //    (`07 B0`), set or read the mode, and swap back.
 // 3. Otherwise, select the TX VFO, set or read, and select RX again.
 //
-// SwiftRigControl's split model receives on A/Main and transmits on
-// B/Sub, so the TX VFO is B. Paths 2 and 3 restore the original
-// selection even when the mode command fails.
+// The transmit VFO is the other VFO in split operation. The caller supplies
+// the selected VFO; paths 2 and 3 restore it even when the mode command fails.
 
 extension IcomCIVProtocol {
 
@@ -21,6 +20,9 @@ extension IcomCIVProtocol {
     static let hamlibTargetableModeModels: Set<IcomRadioModel> = [
         .ic705, .ic7300, .ic7300mk2, .ic7610, .ic9700, .ic7760, .ic7850, .ic7851, .ic905,
     ]
+
+    /// These models address Main/Sub absolutely rather than selected/other.
+    private static let absoluteModeModels: Set<IcomRadioModel> = [.ic7610, .ic7760, .ic7850, .ic7851]
 
     /// Models whose Hamlib priv caps set `no_xchg` (XCHG flickers or is absent).
     static let hamlibNoExchangeModels: Set<IcomRadioModel> = [
@@ -45,14 +47,17 @@ extension IcomCIVProtocol {
     /// ```swift
     /// try await ic7300.setSplitMode(.dataUSB)
     /// ```
-    /// - Parameter mode: The transmit mode.
+    /// - Parameters:
+    ///   - mode: The transmit mode.
+    ///   - selectedVFO: The current receive selection, defaulting to A.
     /// - Throws: `RigError.unsupportedOperation` when the radio offers no
     ///   safe way to address the TX VFO, or a command error.
-    public func setSplitMode(_ mode: Mode) async throws {
+    public func setSplitMode(_ mode: Mode, selectedVFO: VFO = .a) async throws {
         try await withCATTransaction {
             if Self.hamlibTargetableModeModels.contains(radioModel) {
+                let selector: UInt8 = Self.absoluteModeModels.contains(radioModel) && (selectedVFO == .b || selectedVFO == .sub) ? 0x00 : 0x01
                 let frame = CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode],
-                                     data: [0x01, try modeToIcomCode(mode), isDataMode(mode) ? 0x01 : 0x00,
+                                     data: [selector, try modeToIcomCode(mode), isDataMode(mode) ? 0x01 : 0x00,
                                             modeFilter(for: mode)])
                 try await sendFrame(frame)
                 guard try await receiveFrame().isAck else {
@@ -60,26 +65,28 @@ extension IcomCIVProtocol {
                 }
                 return
             }
-            try await withTransmitVFOSelected { try await self.setModeInTransaction(mode, vfo: $0) }
+            try await withTransmitVFOSelected(selectedVFO) { try await self.setModeInTransaction(mode, vfo: $0) }
         }
     }
 
     /// Reads the split transmit VFO's mode without changing the selection.
+    /// - Parameter selectedVFO: The current receive selection, defaulting to A.
     /// - Returns: The transmit mode.
     /// - Throws: `RigError.unsupportedOperation` when the TX VFO cannot be
     ///   addressed, or a protocol error.
-    public func getSplitMode() async throws -> Mode {
+    public func getSplitMode(selectedVFO: VFO = .a) async throws -> Mode {
         try await withCATTransaction {
             if Self.hamlibTargetableModeModels.contains(radioModel) {
-                try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode], data: [0x01]))
+                let selector: UInt8 = Self.absoluteModeModels.contains(radioModel) && (selectedVFO == .b || selectedVFO == .sub) ? 0x00 : 0x01
+                try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode], data: [selector]))
                 let response = try await receiveFrame()
                 guard response.command == [CIVFrame.Command.targetableMode], response.data.count == 4,
-                      response.data[0] == 0x01, response.data[2] <= 3,
+                      response.data[0] == selector, response.data[2] <= 3,
                       (1...3).contains(response.data[3]) else { throw RigError.invalidResponse }
                 return try icomCodeToMode(response.data[1], filter: response.data[3],
                                           isData: response.data[2] != 0)
             }
-            return try await withTransmitVFOSelected { try await self.getModeInTransaction(vfo: $0) }
+            return try await withTransmitVFOSelected(selectedVFO) { try await self.getModeInTransaction(vfo: $0) }
         }
     }
 
@@ -87,29 +94,31 @@ extension IcomCIVProtocol {
     /// original selection, also when `body` throws. `body` receives the
     /// VFO to address.
     private func withTransmitVFOSelected<T: Sendable>(
-        _ body: (VFO) async throws -> T
+        _ selectedVFO: VFO, _ body: (VFO) async throws -> T
     ) async throws -> T {
         if usesExchangeForSplitMode {
             try await performVFOOperationInTransaction(.exchange)
+            let result: T
             do {
-                let result = try await body(.a)
-                try await performVFOOperationInTransaction(.exchange)
-                return result
+                result = try await body(selectedVFO)
             } catch {
                 try? await performVFOOperationInTransaction(.exchange)
                 throw error
             }
+            try await performVFOOperationInTransaction(.exchange)
+            return result
         }
         guard capabilities.requiresVFOSelection, commandSet.selectVFOCommand(.b) != nil else {
             throw RigError.unsupportedOperation("Split mode is not safely targetable on this radio")
         }
-        try await selectVFOInTransaction(.b)
+        let target: VFO = (selectedVFO == .a || selectedVFO == .main) ? .b : .a
+        try await selectVFOInTransaction(target)
         do {
-            let result = try await body(.b)
-            try await selectVFOInTransaction(.a)
+            let result = try await body(target)
+            try await selectVFOInTransaction(selectedVFO)
             return result
         } catch {
-            try? await selectVFOInTransaction(.a)
+            try? await selectVFOInTransaction(selectedVFO)
             throw error
         }
     }

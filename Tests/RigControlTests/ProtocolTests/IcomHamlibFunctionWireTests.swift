@@ -209,11 +209,14 @@ import Testing
     @Test func ic7600SplitModeExchangesAndRestores() async throws {
         let (rig, _, mock, address) = try await make(.Icom.ic7600())
         let xchg = frame(address, [0x07, 0xB0])
+        let selection = frame(address, [0x07, 0xD2])
+        await mock.setResponse(for: selection, response: Data([0xFE, 0xFE, 0xE0, address, 0x07, 0xD2, 0x00, 0xFD]))
         await mock.setResponse(for: xchg, response: ack(address))
         let handler = RigctldCommandHandler(rigController: rig)
         _ = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
         let writes = await mock.recordedWrites
-        #expect(writes.first == xchg)
+        #expect(writes.first == selection)
+        #expect(writes.dropFirst().first == xchg)
         #expect(writes.last == xchg)
         #expect(writes.count > 2)
     }
@@ -253,12 +256,52 @@ import Testing
         let (rig, _, mock, address) = try await make(.Icom.ic7610())
         let set = frame(address, [0x26, 0x01, 0x01, 0x01, 0x01])
         let query = frame(address, [0x26, 0x01])
+        let selection = frame(address, [0x07, 0xD2])
+        await mock.setResponse(for: selection, response: Data([0xFE, 0xFE, 0xE0, address, 0x07, 0xD2, 0x00, 0xFD]))
         await mock.setResponse(for: set, response: ack(address))
         await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x26, 0x01, 0x01, 0x01, 0x01, 0xFD]))
         let handler = RigctldCommandHandler(rigController: rig)
         #expect(await handler.handle(.setSplitMode(mode: "PKTUSB", passband: nil)).returnCode == .ok)
         #expect(await handler.handle(.getSplitMode).returnCode == .ok)
-        #expect(await mock.recordedWrites == [set, query])
+        #expect(await mock.recordedWrites == [selection, set, selection, query])
+    }
+
+    @Test func ic7610SplitModeTargetsMainWhenSubIsSelected() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.ic7610())
+        let set = frame(address, [0x26, 0x00, 0x01, 0x00, 0x01])
+        await mock.setResponse(for: set, response: ack(address))
+        try await proto.setSplitMode(.usb, selectedVFO: .b)
+        #expect(await mock.recordedWrites == [set])
+    }
+
+    @Test func ic7610ReadsFrontPanelReceiverBeforeSplitMode() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.ic7610())
+        let query = frame(address, [0x07, 0xD2])
+        let reply = Data([0xFE, 0xFE, 0xE0, address, 0x07, 0xD2, 0x01, 0xFD])
+        let set = frame(address, [0x26, 0x00, 0x01, 0x00, 0x01])
+        await mock.setResponse(for: query, response: reply)
+        await mock.setResponse(for: set, response: ack(address))
+        let response = await RigctldCommandHandler(rigController: rig).handle(.setSplitMode(mode: "USB", passband: nil))
+        #expect(response.returnCode == .ok)
+        #expect(await mock.recordedWrites == [query, set])
+    }
+
+    /// With Sub selected and split on, a Main/Sub radio transmits on Main.
+    @Test(arguments: [(UInt8(0x01), VFO.main), (UInt8(0x00), VFO.sub)])
+    func ic7600TransmitVFOIsOppositeTheFrontPanelReceiver(band: UInt8, expected: VFO) async throws {
+        let (rig, _, mock, address) = try await make(.Icom.ic7600())
+        await mock.setResponse(for: frame(address, [0x07, 0xD2]),
+                               response: Data([0xFE, 0xFE, 0xE0, address, 0x07, 0xD2, band, 0xFD]))
+        await mock.setResponse(for: frame(address, [0x0F]), response: Data([0xFE, 0xFE, 0xE0, address, 0x0F, 0x01, 0xFD]))
+        #expect(try await rig.rigctldTransmitVFO() == expected)
+    }
+
+    /// The IC-7760 answers 07 D2 like the other Main/Sub-only models.
+    @Test func ic7760ReadsReceiverSelection() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.ic7760())
+        await mock.setResponse(for: frame(address, [0x07, 0xD2]),
+                               response: Data([0xFE, 0xFE, 0xE0, address, 0x07, 0xD2, 0x01, 0xFD]))
+        #expect(try await rig.currentVFO() == .sub)
     }
 
     @Test func ic7610RejectedDirectModeDoesNotSwitchReceiver() async throws {

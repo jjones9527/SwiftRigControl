@@ -29,37 +29,65 @@ extension RigController {
     }
 
     /// Applies a rigctld split-frequency request (`I`) the way Hamlib's
-    /// `rig_set_split_freq` does for Elecraft radios (`rig.c:4877-4960`).
+    /// `rig_set_split_freq` does (`rig.c`, Hamlib 49d0aeb).
     ///
     /// - K3 / K3S, not transmitting: the combined verified transaction
-    ///   (VFO B first, then split), as `rig_has_fixed_k3_split` selects.
+    ///   (VFO B first, then split), as `rig_has_fixed_k3_split` selects
+    ///   regardless of the current split state.
     /// - K4 and a transmitting K3: verified split on, then VFO B.
-    /// - Other radios: Hamlib's generic path (rig.c:4908-4925) turns split
-    ///   on if it is off, then writes the transmit VFO. A radio that cannot
-    ///   report split state is enabled unconditionally, as Hamlib does when
-    ///   its cached routing is unknown.
+    /// - Other radios: turn split on if it is off, then write the transmit
+    ///   VFO. A radio that cannot report split state is enabled
+    ///   unconditionally, as Hamlib does when its cached routing is unknown.
     internal func setRigctldSplitFrequency(_ hz: UInt64) async throws {
-        guard let elecraft = proto as? ElecraftProtocol,
-              [.k3, .k3S, .k4].contains(elecraft.model) else {
-            let enabled: Bool
-            do {
-                enabled = try await isSplitEnabled()
-            } catch RigError.unsupportedOperation {
-                enabled = false
+        if let elecraft = proto as? ElecraftProtocol, [.k3, .k3S, .k4].contains(elecraft.model) {
+            let transmitting: Bool = await stateCache.getIfValid("ptt", maxAge: .greatestFiniteMagnitude) ?? false
+            if elecraft.model != .k4, !transmitting {
+                try await elecraft.setSplitFrequencyMode(hz, mode: nil)
+            } else {
+                try await elecraft.setSplit(true)
+                try await elecraft.setFrequency(hz, vfo: .b)
             }
-            if !enabled { try await setSplit(true) }
-            try await setFrequency(hz, vfo: .b)
+            await stateCache.invalidate("freq_\(VFO.b)")
+            emit(.frequencyChanged(vfo: .b, hz: hz))
             return
         }
-        let transmitting: Bool = await stateCache.getIfValid("ptt", maxAge: .greatestFiniteMagnitude) ?? false
-        if elecraft.model != .k4, !transmitting {
-            try await elecraft.setSplitFrequencyMode(hz, mode: nil)
-        } else {
-            try await elecraft.setSplit(true)
-            try await elecraft.setFrequency(hz, vfo: .b)
+        let enabled: Bool
+        do {
+            enabled = try await isSplitEnabled()
+        } catch RigError.unsupportedOperation {
+            enabled = false
         }
-        await stateCache.invalidate("freq_\(VFO.b)")
-        emit(.frequencyChanged(vfo: .b, hz: hz))
+        if !enabled { try await setSplit(true) }
+        try await setFrequency(hz, vfo: try await rigctldTransmitVFO())
+    }
+
+    /// Resolves the split transmit VFO from the backend's routing state.
+    ///
+    /// Icom has no TX-VFO readback: the transmit VFO is the one opposite the
+    /// current selection while split is on (Hamlib `icom_get_split_vfos`).
+    /// Backends without routing readback keep SwiftRigControl's B/Sub
+    /// transmit convention.
+    internal func rigctldTransmitVFO() async throws -> VFO {
+        if let radio = proto as? KenwoodProtocol { return try await radio.getSplitRouting().txVFO }
+        if let radio = proto as? YaesuCATProtocol { return try await radio.getSplitRouting().txVFO }
+        if let radio = proto as? ElecraftProtocol { return try await radio.getSplitRouting().txVFO }
+        if proto is IcomCIVProtocol {
+            let selected = try await currentVFO()
+            let split: Bool
+            do {
+                split = try await isSplitEnabled()
+            } catch RigError.unsupportedOperation {
+                split = true
+            }
+            guard split else { return selected }
+            switch selected {
+            case .main: return .sub
+            case .sub: return .main
+            case .b: return .a
+            default: return .b
+            }
+        }
+        return .b
     }
 
     /// Gets the current operating frequency of the specified VFO.

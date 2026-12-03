@@ -39,7 +39,7 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     case usbAF = "USB_AF"
     /// `METER`: displayed meter, Hamlib `meter_level_e` value.
     case meter = "METER"
-    /// `IF`: IF shift, Hz (signed).
+    /// `IF`: IF shift in signed Hz, or the raw 0–255 knob position on Icom.
     case ifShift = "IF"
     /// `BALANCE`: dual-watch balance, 0.0 ... 1.0.
     case balance = "BALANCE"

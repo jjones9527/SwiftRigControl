@@ -212,7 +212,7 @@ public actor RigctldCommandHandler {
         case .getSplitFrequency:
             let caps = await rigController.capabilities
             if caps.hasSplit {
-                let freq = try await rigController.frequency(vfo: .b, cached: false)
+                let freq = try await rigController.frequency(vfo: try await rigController.rigctldTransmitVFO(), cached: false)
                 return .frequency(freq, command: command)
             } else {
                 return .error(.notSupported, command: command)
@@ -230,7 +230,7 @@ public actor RigctldCommandHandler {
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
                     try await kenwood.setSplitMode(mode)
                 } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
-                    try await icom.setSplitMode(mode)
+                    try await icom.setSplitMode(mode, selectedVFO: rigController.currentVFO())
                 } else {
                     try await rigController.setMode(mode, vfo: .b)
                 }
@@ -251,7 +251,7 @@ public actor RigctldCommandHandler {
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
                     mode = try await kenwood.getSplitMode()
                 } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
-                    mode = try await icom.getSplitMode()
+                    mode = try await icom.getSplitMode(selectedVFO: rigController.currentVFO())
                 } else {
                     mode = try await rigController.mode(vfo: .b, cached: false)
                 }

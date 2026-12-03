@@ -34,3 +34,22 @@ extension YaesuCATProtocol: ReadsSelectedVFO {
 }
 
 extension TMFamilyCAT: ReadsSelectedVFO {}
+
+// CI-V 07 D2 reports Main/Sub; Hamlib wires icom_get_vfo only on the
+// IC-7600, IC-7610, IC-7760, IC-7800 and IC-785x (icom.c, 49d0aeb). It
+// cannot report A/B, so other models fall back to the last selection.
+extension IcomCIVProtocol: ReadsSelectedVFO {
+    func selectedVFO() async throws -> VFO {
+        guard [.ic7600, .ic7610, .ic7760, .ic7800, .ic7850, .ic7851].contains(radioModel) else {
+            throw RigError.unsupportedOperation("CI-V receiver selection readback is unavailable")
+        }
+        return try await withCATTransaction {
+            try await sendFrame(CIVFrame(to: civAddress, command: [0x07, 0xD2], data: []))
+            let response = try await receiveFrame()
+            if response.isNak { throw RigError.unsupportedOperation("CI-V receiver selection readback is unavailable") }
+            guard response.command == [0x07], response.data.count == 2,
+                  response.data[0] == 0xD2, response.data[1] <= 1 else { throw RigError.invalidResponse }
+            return response.data[1] == 0 ? .main : .sub
+        }
+    }
+}
