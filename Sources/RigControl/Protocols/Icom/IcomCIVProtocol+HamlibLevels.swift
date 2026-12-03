@@ -1,0 +1,157 @@
+import Foundation
+
+// MARK: - Hamlib-unit levels (icom_set_level / icom_get_level)
+//
+// Hamlib's generic Icom encoding (icom.c:3577-3680, 3795-3960, and the
+// matching get path):
+// - float levels in 0.0 ... 1.0 are floor(v * 255), 4-digit BCD big endian,
+//   read back as raw / 255;
+// - integer levels (BKINDL, IF) are sent and read unscaled. Hamlib's IF is
+//   therefore the raw 0-255 knob value, not Hz, on Icom;
+// - AGC_TIME is an index into agc_level (or agc_level2 in AM), sent with
+//   `1A 04`. Hamlib writes the index as a raw byte but reads it as BCD; the
+//   Icom CI-V guides specify BCD, so both directions use BCD here
+//   (indices 10-13 differ from Hamlib's write);
+// - VOXDELAY is a 1-digit-pair BCD in tenths of a second through each
+//   model's `1A 05` menu (or `1A 03 55` on the IC-7200);
+// - USB_AF is a 0-255 level through the model's `1A 05` menu (CMD_DAT_LVL).
+// Which models carry each level is gated by HamlibLevelManifest.
+
+extension IcomCIVProtocol: SupportsHamlibLevels {
+
+    /// `14 xx` sub-commands (icom_defs.h S_LVL_*).
+    static let hamlibLevelSubcommands: [HamlibLevel: UInt8] = [
+        .ifShift: 0x04, .audioPeakFilter: 0x05, .pbtInner: 0x07, .pbtOuter: 0x08,
+        .notchRaw: 0x0D, .breakInDelay: 0x0F, .balance: 0x10, .antiVOX: 0x17,
+    ]
+
+    /// Hamlib agc_level / agc_level2 (icom.c:373-380), seconds by index.
+    static let agcTimeSeconds: [Double] = [0, 0.1, 0.2, 0.3, 0.5, 0.8, 1.2, 1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0]
+    static let agcTimeSecondsAM: [Double] = [0, 0.3, 0.5, 0.8, 1.2, 1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+
+    /// `1A 05` menu for USB AF output, from each backend's extcmds.
+    static func usbAFMenuItem(for model: IcomRadioModel) -> [UInt8]? {
+        switch model {
+        case .ic7300: return [0x00, 0x60]        // ic7300.c:155
+        case .ic7300mk2: return [0x00, 0x70]     // ic7300.c:172
+        case .ic9700: return [0x01, 0x06]        // ic9700.c:147
+        case .ic705: return [0x01, 0x10]         // ic705.c:161
+        case .ic905: return [0x01, 0x18]         // ic905.c:159
+        case .ic7610: return [0x00, 0x82]        // ic7610.c:139
+        case .ic7850, .ic7851: return [0x00, 0x52] // ic785x.c:129
+        case .icr8600: return [0x00, 0x81]       // icr8600.c:94
+        default: return nil
+        }
+    }
+
+    public func readableHamlibLevels(model: String) -> Set<HamlibLevel> { supportedHamlibLevels }
+    public func writableHamlibLevels(model: String) -> Set<HamlibLevel> { supportedHamlibLevels }
+
+    private var supportedHamlibLevels: Set<HamlibLevel> {
+        var levels = Set(Self.hamlibLevelSubcommands.keys)
+        levels.insert(.agcTime)
+        if (try? voxDelayPrefix()) != nil { levels.insert(.voxDelay) }
+        if Self.usbAFMenuItem(for: radioModel) != nil { levels.insert(.usbAF) }
+        return levels
+    }
+
+    public func setHamlibLevel(_ level: HamlibLevel, value: Double, model: String) async throws {
+        try await withCATTransaction {
+            let (command, data) = try await hamlibLevelFrame(level, value: value)
+            try await sendFrame(CIVFrame(to: civAddress, command: command, data: data))
+            guard try await receiveFrame().isAck else {
+                throw RigError.commandFailed("Radio rejected \(level.rawValue)")
+            }
+        }
+    }
+
+    public func hamlibLevel(_ level: HamlibLevel, model: String) async throws -> Double {
+        try await withCATTransaction {
+            let (command, prefix) = try hamlibLevelAddress(level)
+            try await sendFrame(CIVFrame(to: civAddress, command: command, data: prefix))
+            let response = try await receiveFrame()
+            guard response.command == command, response.data.count > prefix.count,
+                  Array(response.data.prefix(prefix.count)) == prefix else {
+                throw RigError.invalidResponse
+            }
+            let raw = try Self.decodeBCD(Array(response.data.dropFirst(prefix.count)))
+            switch level {
+            case .agcTime:
+                let table = try await currentModeIsAM() ? Self.agcTimeSecondsAM : Self.agcTimeSeconds
+                guard raw < table.count else { throw RigError.invalidResponse }
+                return table[raw]
+            default:
+                return level.unit == .normalized ? Double(raw) / 255 : Double(raw)
+            }
+        }
+    }
+
+    // MARK: Encoding
+
+    /// Command bytes and the prefix that precedes the value.
+    private func hamlibLevelAddress(_ level: HamlibLevel) throws -> (command: [UInt8], prefix: [UInt8]) {
+        switch level {
+        case .antiVOX where radioModel == .ic910h:
+            return ([0x1A], [0x04])                 // C_CTL_MEM S_MEM_ANTIVOX (icom.c)
+        case .agcTime:
+            return ([0x1A], [0x04])
+        case .voxDelay:
+            return ([0x1A], try voxDelayPrefix())
+        case .usbAF:
+            guard let item = Self.usbAFMenuItem(for: radioModel) else { break }
+            return ([0x1A], [0x05] + item)
+        default:
+            if let sub = Self.hamlibLevelSubcommands[level] { return ([0x14, sub], []) }
+        }
+        throw RigError.unsupportedOperation("\(level.rawValue) is not available on \(radioModel.rawValue)")
+    }
+
+    private func hamlibLevelFrame(_ level: HamlibLevel, value: Double) async throws -> (command: [UInt8], data: [UInt8]) {
+        let (command, prefix) = try hamlibLevelAddress(level)
+        switch level {
+        case .agcTime:
+            let table = try await currentModeIsAM() ? Self.agcTimeSecondsAM : Self.agcTimeSeconds
+            // icom_set_level: the last index whose time is <= the request.
+            let index = table.lastIndex { $0 <= value } ?? 0
+            return (command, prefix + Self.encodeBCD(index, digits: 2))
+        case .voxDelay:
+            let tenths = Int(value.rounded())
+            guard (0...99).contains(tenths) else { throw RigError.invalidParameter("VOXDELAY must be 0 ... 99 tenths") }
+            return (command, prefix + Self.encodeBCD(tenths, digits: 2))
+        default:
+            let raw = level.unit == .normalized ? Int(value * 255) : Int(value.rounded())
+            guard (0...255).contains(raw) else {
+                throw RigError.invalidParameter("\(level.rawValue) must map to 0 ... 255 (got \(raw))")
+            }
+            return (command, prefix + BCDEncoding.encodePower(raw))
+        }
+    }
+
+    /// Whether the current VFO is in AM, for the AGC_TIME table. Reads `04`
+    /// directly so no VFO is selected.
+    private func currentModeIsAM() async throws -> Bool {
+        try await sendFrame(CIVFrame(to: civAddress, command: [0x04], data: []))
+        let response = try await receiveFrame()
+        guard response.command == [0x04], let mode = response.data.first else { throw RigError.invalidResponse }
+        return mode == CIVFrame.ModeCode.am
+    }
+
+    static func encodeBCD(_ value: Int, digits: Int) -> [UInt8] {
+        var bytes: [UInt8] = []
+        var remaining = value
+        for _ in 0..<(digits / 2) {
+            let pair = remaining % 100
+            bytes.insert(UInt8((pair / 10) << 4 | pair % 10), at: 0)
+            remaining /= 100
+        }
+        return bytes
+    }
+
+    static func decodeBCD(_ bytes: [UInt8]) throws -> Int {
+        try bytes.reduce(0) { total, byte in
+            let high = Int(byte >> 4), low = Int(byte & 0x0F)
+            guard high <= 9, low <= 9 else { throw RigError.invalidResponse }
+            return total * 100 + high * 10 + low
+        }
+    }
+}

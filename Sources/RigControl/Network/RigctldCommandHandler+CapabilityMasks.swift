@@ -60,8 +60,11 @@ extension RigctldCommandHandler {
         if caps.supportsCompMeter { readOnly.append(33) }                    // COMP_METER
         if caps.supportsVoltageMeter { readOnly.append(34) }                 // VD_METER
         if caps.supportsCurrentMeter { readOnly.append(35) }                 // ID_METER
+        // Hamlib-unit levels the model declares and the family encodes.
+        readOnly += await rigController.readableHamlibLevels.map(\.hamlibBit)
+        let settable = await rigController.writableHamlibLevels.map(\.hamlibBit)
         let mask = { (bits: [Int]) in bits.reduce(UInt64(0)) { $0 | (UInt64(1) << UInt64($1)) } }
-        return (get: mask(readWrite + readOnly), set: mask(readWrite))
+        return (get: mask(readWrite + readOnly), set: mask(readWrite + settable))
     }
 
     /// Hamlib RIG_FUNC_* bit for each bridged ``RigFunction`` (rig.h:1327-1378).

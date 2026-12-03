@@ -1973,6 +1973,12 @@ per-connection `vfo_opt`, VFO targeting, `get_vfo` readback, per-radio
 `dump_state` masks, new info commands, Icom split mode and TM-D710 VFO
 selection. See [bridge parity](Documentation/BRIDGE_PARITY_2026-12-02.md).
 
+**Milestone 3 part 1 (2026-12-02):** Hamlib-unit levels for Icom, Yaesu
+newcat and Kenwood families via `RigController.setLevel(_:value:)` and the
+rigctld bridge; every frame Hamlib sends on 39 captured models matches. See
+[level parity](Documentation/LEVEL_PARITY_2026-12-02.md). Kenwood slope and
+the function gaps follow.
+
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
 harnesses after pulling upstream when a backend we depend on changes.
