@@ -177,7 +177,8 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000]
+        availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
+        supportedFunctions: [.ctcssSquelch, .ctcssTone]  // Hamlib set_func/get_func
     )
 
     // MARK: - v1.2.0 Group G — legacy HF still on the air
@@ -400,7 +401,8 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        antennaCount: 1
+        antennaCount: 1,
+        supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // Hamlib set_func/get_func
     )
 
     /// Kenwood TM-V71(A) — dual-band FM mobile transceiver (2005+).
@@ -447,7 +449,8 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        antennaCount: 2
+        antennaCount: 2,
+        supportedFunctions: [.lock]  // Hamlib set_func/get_func
     )
 
     /// Kenwood TH-F7E — European dual-band variant of TH-F6A.
@@ -482,6 +485,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        antennaCount: 2
+        antennaCount: 2,
+        supportedFunctions: [.lock]  // Hamlib set_func/get_func
     )
 }

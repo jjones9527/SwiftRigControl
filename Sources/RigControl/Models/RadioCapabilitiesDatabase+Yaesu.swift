@@ -62,7 +62,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCWKeyer: true,
         supportsSendCW: true,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.autoNotch, .compressor, .lock, .manualNotch, .monitor, .vox],
+        supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .vox],
         preampLevels: [10, 20]
     )
 
@@ -359,7 +359,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000]
+        availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000],
+        supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
     )
 
     /// Yaesu FTDX-101D - HF/6m transceiver with dual receiver
@@ -506,7 +507,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000]
+        availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000],
+        supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
     )
 
     /// Yaesu FT-897D - HF/VHF/UHF 100W base/mobile transceiver
@@ -551,7 +553,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
-        availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000]
+        availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000],
+        supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
     )
 
     /// Yaesu FT-450D - HF/6m 100W budget transceiver

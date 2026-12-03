@@ -227,10 +227,10 @@ extension RigctldCommandHandler {
         // RIG_FUNC_* / RIG_LEVEL_*. has_get_parm / has_set_parm stay 0
         // until `\get_parm` / `\set_parm` exist (completion-plan Milestone 4).
         // Masks are built per radio (RigctldCommandHandler+CapabilityMasks).
-        let functions = await hamlibFunctionMask()
+        let functions = await hamlibFunctionMasks()
         let levels = await hamlibLevelMasks()
-        lines.append("0x" + String(functions, radix: 16))       // has_get_func
-        lines.append("0x" + String(functions, radix: 16))       // has_set_func
+        lines.append("0x" + String(functions.get, radix: 16))  // has_get_func
+        lines.append("0x" + String(functions.set, radix: 16))  // has_set_func
         lines.append("0x" + String(levels.get, radix: 16))      // has_get_level
         lines.append("0x" + String(levels.set, radix: 16))      // has_set_level
         lines.append("0")                                        // has_get_parm

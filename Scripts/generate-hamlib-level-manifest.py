@@ -19,7 +19,7 @@ CASES = {
     "PBT_IN": "pbtInner", "PBT_OUT": "pbtOuter", "NOTCHF": "notchFrequency",
     "NOTCHF_RAW": "notchRaw", "AGC_TIME": "agcTime", "APF": "audioPeakFilter",
     "SLOPE_LOW": "slopeLow", "SLOPE_HIGH": "slopeHigh", "USB_AF": "usbAF",
-    "METER": "meter", "IF": "ifShift", "BALANCE": "balance", "BAND_SELECT": "bandSelect",
+    "METER": "meter", "IF": "ifShift", "BAL": "balance", "BAND_SELECT": "bandSelect",
 }
 
 

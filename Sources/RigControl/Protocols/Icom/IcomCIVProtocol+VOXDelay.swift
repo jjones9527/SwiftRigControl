@@ -4,7 +4,7 @@ import Foundation
 // followed by one BCD byte in tenths of a second (0-20, 0.0-2.0 s;
 // Hamlib `level_gran_icom.h:33`), and the item number differs per model
 // (each backend's `extcmds` RIG_LEVEL_VOXDELAY entry). The IC-7200 uses
-// `1A 03 55` (`ic7200.c:306-327`).
+// `1A 03 55` (`ic7200.c:306-327`) and the IC-910H `1A 03` (`ic910.c:176`).
 //
 // Through v1.3.1 setVOXDelay sent `14 16`, which is VOX *gain*, so it
 // changed the VOX gain on every Icom and never the delay.
@@ -64,6 +64,10 @@ extension IcomCIVProtocol {
     func voxDelayPrefix() throws -> [UInt8] {
         if radioModel == .ic7200 {
             return [0x03, 0x55]
+        }
+        // IC-910H: S_MEM_VOXDELAY, one BCD byte (ic910_set_level, ic910.c:176).
+        if radioModel == .ic910h {
+            return [0x03]
         }
         guard let item = Self.voxDelayMenuItem(for: radioModel) else {
             throw RigError.unsupportedOperation("VOX delay not implemented for \(radioModel.rawValue)")

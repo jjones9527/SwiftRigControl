@@ -62,4 +62,19 @@ import Testing
         await #expect(throws: RigError.self) { try await rig.setLevel(.meter, value: 1) }
         #expect(await sets(mock).isEmpty)
     }
+
+    /// pihpsdr_get_level reads VD/SD as /100 and RM as /10000; its
+    /// set_level refuses all three (pihpsdr.c).
+    @Test func piHPSDRLevelsAreReadOnly() async throws {
+        let (rig, mock) = try await make(.Flex.pihpsdr)
+        #expect(await rig.readableHamlibLevels.isSuperset(of: [.voxDelay, .breakInDelay, .meter]))
+        #expect(await rig.writableHamlibLevels.isDisjoint(with: [.voxDelay, .breakInDelay, .meter]))
+        await mock.setResponse(for: Self.ascii("VD;"), response: Self.ascii("VD1500;"))
+        await mock.setResponse(for: Self.ascii("SD;"), response: Self.ascii("SD0500;"))
+        await mock.setResponse(for: Self.ascii("RM;"), response: Self.ascii("RM20000;"))
+        #expect(try await rig.level(.voxDelay) == 15)
+        #expect(try await rig.level(.breakInDelay) == 5)
+        #expect(try await rig.level(.meter) == 2)
+        await #expect(throws: RigError.self) { try await rig.setLevel(.voxDelay, value: 5) }
+    }
 }

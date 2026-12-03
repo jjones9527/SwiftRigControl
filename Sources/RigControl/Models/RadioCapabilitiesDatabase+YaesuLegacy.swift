@@ -81,7 +81,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
     hasATU: false,
     supportsSignalStrength: true,
     requiresVFOSelection: false,
-    requiresModeFilter: true
+    requiresModeFilter: true,
+    supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
   /// Yaesu FT-2000 - HF/6m 100W transceiver
@@ -322,7 +323,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
     hasATU: false,
     supportsSignalStrength: true,
     requiresVFOSelection: false,
-    requiresModeFilter: false
+    requiresModeFilter: false,
+    supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
   /// Yaesu FT-897 - HF/VHF/UHF 100W base/portable transceiver
@@ -401,7 +403,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
     hasATU: true,
     supportsSignalStrength: true,
     requiresVFOSelection: false,
-    requiresModeFilter: false
+    requiresModeFilter: false,
+    supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
   /// Yaesu FT-450 - HF/6m 100W transceiver with optional ATU

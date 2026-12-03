@@ -14,8 +14,9 @@ import Foundation
 //   round((v + 0.045) * 9) (ts590.c); TS-890S `EX00708 nnn` in 0.01 steps
 //   (ts890s.c).
 // - IF `ZZIT%+05d` in Hz on PowerSDR and Thetis (flex6xxx.c).
-// SLOPE_LOW/HIGH need the TS-2000/TS-480/TS-590 slope tables and the
-// data-filter menu; they are tracked as a follow-up.
+// - PiHPSDR reads VOXDELAY, BKINDL and METER but cannot set them.
+// - SLOPE_LOW/HIGH: per-model slope tables, see KenwoodProtocol+Slope.swift.
+//   Hamlib refuses them on the TS-570 and TS-850, so they are not offered.
 
 extension KenwoodProtocol: SupportsHamlibLevels {
 
@@ -29,10 +30,26 @@ extension KenwoodProtocol: SupportsHamlibLevels {
         }
         if ["Kenwood TS-590S", "Kenwood TS-590SG", "Kenwood TS-890S"].contains(model) { levels.insert(.usbAF) }
         if ["FlexRadio PowerSDR", "FlexRadio Thetis"].contains(model) { levels.insert(.ifShift) }
+        if let profile = slopeProfile(for: model) {
+            levels.insert(.slopeLow)
+            // The Flex 6000 range (1000-5000) never meets the raw 0-20
+            // fallback, so Hamlib refuses every SLOPE_HIGH write there.
+            if profile.high != nil || (profile.highRange?.lowerBound ?? 0) <= 20 { levels.insert(.slopeHigh) }
+        }
         return levels
     }
 
-    public func readableHamlibLevels(model: String) -> Set<HamlibLevel> { Self.levels(for: model) }
+    public func readableHamlibLevels(model: String) -> Set<HamlibLevel> {
+        // A Flex 6000 SLOPE_HIGH read is a raw index that Hamlib returns.
+        var levels = Self.levels(for: model)
+        if Self.slopeProfile(for: model) != nil { levels.insert(.slopeHigh) }
+        // pihpsdr_get_level reads VD, SD and RM; pihpsdr_set_level refuses
+        // them (pihpsdr.c:948, 1036-1290).
+        if model == Self.piHPSDR { levels.formUnion([.voxDelay, .breakInDelay, .meter]) }
+        return levels
+    }
+
+    private static let piHPSDR = "FlexRadio PiHPSDR"
     public func writableHamlibLevels(model: String) -> Set<HamlibLevel> { Self.levels(for: model) }
 
     /// Hamlib meter_level_e -> RM selector.
@@ -44,6 +61,10 @@ extension KenwoodProtocol: SupportsHamlibLevels {
                 throw RigError.unsupportedOperation("\(level.rawValue) is not mapped for \(model)")
             }
             let integer = Int(value.rounded())
+            if level == .slopeLow || level == .slopeHigh, let profile = Self.slopeProfile(for: model) {
+                try await setSlope(level, hz: integer, profile: profile)
+                return
+            }
             switch level {
             case .voxDelay:
                 guard (0...30).contains(integer) else { throw RigError.invalidParameter("VOXDELAY must be 0 ... 30") }
@@ -72,8 +93,19 @@ extension KenwoodProtocol: SupportsHamlibLevels {
 
     public func hamlibLevel(_ level: HamlibLevel, model: String) async throws -> Double {
         try await withCATTransaction {
-            guard Self.levels(for: model).contains(level) else {
+            guard readableHamlibLevels(model: model).contains(level) else {
                 throw RigError.unsupportedOperation("\(level.rawValue) is not mapped for \(model)")
+            }
+            if level == .slopeLow || level == .slopeHigh, let profile = Self.slopeProfile(for: model) {
+                return try await slope(level, profile: profile)
+            }
+            if model == Self.piHPSDR {
+                // VD and SD as nnnn / 100; RM as nnnnn / 10000 (pihpsdr.c).
+                switch level {
+                case .voxDelay: return Double(try await readHamlibNumber("VD", digits: 4) / 100)
+                case .breakInDelay: return Double(try await readHamlibNumber("SD", digits: 4) / 100)
+                default: return Double(try await readHamlibNumber("RM", digits: 5) / 10000)
+                }
             }
             switch level {
             case .voxDelay:

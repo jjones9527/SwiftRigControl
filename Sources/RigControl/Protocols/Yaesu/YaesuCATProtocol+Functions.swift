@@ -30,6 +30,10 @@ extension YaesuCATProtocol {
     }
 
     func setFunctionInTransaction(_ function: RigFunction, enabled: Bool) async throws {
+        if receiverSettingsModel == .ftx1, function == .ctcssTone || function == .ctcssSquelch {
+            try await setFTX1ToneFunction(function, enabled: enabled)
+            return
+        }
         let command = try yaesuCommand(for: function, set: true, enabled: enabled)
         // Verified with ID; — or, for the AC tuner command, drained
         // through it (see YaesuCATProtocol+SetCommand.swift).
@@ -43,6 +47,15 @@ extension YaesuCATProtocol {
     }
 
     func getFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
+        if function == .ctcssTone || function == .ctcssSquelch {
+            let mode = try await readCTCSSMode()
+            // newcat_get_func: TONE is CT0 2 and TSQL CT0 1 (newcat.c:6859);
+            // the FTX-1 uses 1 = encode, 2 = tone squelch (ftx1_func.c).
+            if receiverSettingsModel == .ftx1 {
+                return function == .ctcssTone ? mode == 1 || mode == 2 : mode == 2
+            }
+            return mode == (function == .ctcssTone ? 2 : 1)
+        }
         let prefix = try yaesuCommand(for: function, set: false, enabled: false)
         try await sendCommand(prefix)
         let response = try await receiveResponse()
@@ -60,6 +73,33 @@ extension YaesuCATProtocol {
             return lastDigit != "0" && String(lastDigit) != quirks.lockOffCode
         }
         return lastDigit != "0"
+    }
+
+    /// The `CT0` mode digit.
+    private func readCTCSSMode() async throws -> Int {
+        try await sendCommand("CT0")
+        let response = try await receiveResponse()
+        guard response.hasPrefix("CT0"), response.count == 4, let mode = response.last?.wholeNumberValue,
+              mode <= 3 else { throw RigError.invalidResponse }
+        return mode
+    }
+
+    /// FTX-1 TONE/TSQL read-modify-write (Hamlib 49d0aeb
+    /// ftx1_next_ctcss_mode, ftx1_func.c:185): TONE on keeps tone squelch
+    /// and otherwise selects encode (1); TONE off clears encode or tone
+    /// squelch; TSQL on selects 2; TSQL off drops back to encode. Nothing
+    /// is sent when the mode would not change.
+    private func setFTX1ToneFunction(_ function: RigFunction, enabled: Bool) async throws {
+        let current = try await readCTCSSMode()
+        var next = current
+        if function == .ctcssTone {
+            if enabled, current != 1, current != 2 { next = 1 }
+            if !enabled, current == 1 || current == 2 { next = 0 }
+        } else {
+            if enabled, current != 2 { next = 2 }
+            if !enabled, current == 2 { next = 1 }
+        }
+        if next != current { try await sendSetCommand("CT0\(next)") }
     }
 
     private func yaesuCommand(
