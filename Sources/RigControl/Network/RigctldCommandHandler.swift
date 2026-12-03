@@ -81,21 +81,21 @@ public actor RigctldCommandHandler {
         switch command {
         // Frequency control
         case .setFrequency(let hz):
-            try await rigController.setFrequency(hz, vfo: try await targetVFO())
+            try await rigController.setFrequency(hz, vfo: await targetVFO())
             return .ok(command: command)
 
         case .getFrequency:
-            let freq = try await rigController.frequency(vfo: try await targetVFO(), cached: false)
+            let freq = try await rigController.frequency(vfo: await targetVFO(), cached: false)
             return .frequency(freq, command: command)
 
         // Mode control
         case .setMode(let modeStr, _):
             let mode = try parseMode(modeStr)
-            try await rigController.setMode(mode, vfo: try await targetVFO())
+            try await rigController.setMode(mode, vfo: await targetVFO())
             return .ok(command: command)
 
         case .getMode:
-            let mode = try await rigController.mode(vfo: try await targetVFO(), cached: false)
+            let mode = try await rigController.mode(vfo: await targetVFO(), cached: false)
             let passband = defaultPassband(for: mode)
             return .mode(formatMode(mode), passband: passband, command: command)
 

@@ -52,17 +52,19 @@ extension RigctldCommandHandler {
     }
 
     /// The VFO frequency and mode commands act on: the request's target,
-    /// else the current selection, queried when the radio supports it.
-    func targetVFO() async throws -> VFO {
+    /// else the last known selection without radio I/O, as Hamlib's
+    /// backends use the cached current_vfo (`kenwood.c:2672`, 49d0aeb).
+    /// Clients refresh it with `v`, which reads the radio.
+    func targetVFO() async -> VFO {
         if let requested = Self.requestedVFO { return requested }
-        return try await rigController.currentVFO()
+        return await rigController.lastSelectedVFO()
     }
 
     /// Rejects an explicit target other than the current VFO for commands
     /// that can only act on the current one.
     func requireCurrentVFOTarget() async throws {
         guard let requested = Self.requestedVFO else { return }
-        let current = try await rigController.currentVFO()
+        let current = await rigController.lastSelectedVFO()
         guard requested.isSameReceiver(as: current) else {
             throw VFONotTargetable()
         }

@@ -21,6 +21,9 @@ extension IcomCIVProtocol {
         .ic705, .ic7300, .ic7300mk2, .ic7610, .ic9700, .ic7760, .ic7850, .ic7851, .ic905,
     ]
 
+    /// These models address Main/Sub absolutely rather than selected/other.
+    private static let absoluteModeModels: Set<IcomRadioModel> = [.ic7610, .ic7760, .ic7850, .ic7851]
+
     /// Models whose Hamlib priv caps set `no_xchg` (XCHG flickers or is absent).
     static let hamlibNoExchangeModels: Set<IcomRadioModel> = [
         .ic2730, .ic705, .ic7300, .ic7300mk2, .ic905, .ic910h, .ic9100, .ic9700, .icf8101,
@@ -52,7 +55,7 @@ extension IcomCIVProtocol {
     public func setSplitMode(_ mode: Mode, selectedVFO: VFO = .a) async throws {
         try await withCATTransaction {
             if Self.hamlibTargetableModeModels.contains(radioModel) {
-                let selector: UInt8 = radioModel == .ic7610 && (selectedVFO == .b || selectedVFO == .sub) ? 0x00 : 0x01
+                let selector: UInt8 = Self.absoluteModeModels.contains(radioModel) && (selectedVFO == .b || selectedVFO == .sub) ? 0x00 : 0x01
                 let frame = CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode],
                                      data: [selector, try modeToIcomCode(mode), isDataMode(mode) ? 0x01 : 0x00,
                                             modeFilter(for: mode)])
@@ -74,7 +77,7 @@ extension IcomCIVProtocol {
     public func getSplitMode(selectedVFO: VFO = .a) async throws -> Mode {
         try await withCATTransaction {
             if Self.hamlibTargetableModeModels.contains(radioModel) {
-                let selector: UInt8 = radioModel == .ic7610 && (selectedVFO == .b || selectedVFO == .sub) ? 0x00 : 0x01
+                let selector: UInt8 = Self.absoluteModeModels.contains(radioModel) && (selectedVFO == .b || selectedVFO == .sub) ? 0x00 : 0x01
                 try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode], data: [selector]))
                 let response = try await receiveFrame()
                 guard response.command == [CIVFrame.Command.targetableMode], response.data.count == 4,
@@ -95,14 +98,15 @@ extension IcomCIVProtocol {
     ) async throws -> T {
         if usesExchangeForSplitMode {
             try await performVFOOperationInTransaction(.exchange)
+            let result: T
             do {
-                let result = try await body(selectedVFO)
-                try await performVFOOperationInTransaction(.exchange)
-                return result
+                result = try await body(selectedVFO)
             } catch {
                 try? await performVFOOperationInTransaction(.exchange)
                 throw error
             }
+            try await performVFOOperationInTransaction(.exchange)
+            return result
         }
         guard capabilities.requiresVFOSelection, commandSet.selectVFOCommand(.b) != nil else {
             throw RigError.unsupportedOperation("Split mode is not safely targetable on this radio")

@@ -323,6 +323,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- rigctld split commands now use the transmit VFO opposite the current
+  selection instead of always VFO B. `i`/`I` write the backend's reported TX
+  VFO; on Icom radios `X`/`x` honour a B or Sub receive selection, and the
+  IC-7610, IC-7760 and IC-785x address Main/Sub absolutely with `26`
+  (Hamlib `icom_get_vfo_number_x25x26`). The IC-7600, IC-7610, IC-7760,
+  IC-7800 and IC-785x read the front-panel receiver with `07 D2`
+  (`icom_get_vfo`).
+- `RigController.setLevel(_:value:)` rejects NaN, infinite and
+  out-of-range values before they reach a protocol encoder.
 - rigctld `L`/`l` VOXDELAY and IF now work in Hamlib units (they answered
   `RPRT -11`), and BKINDL, ANTIVOX, PBT_IN/OUT, NOTCHF, NOTCHF_RAW, AGC_TIME,
   APF, USB_AF, METER, BALANCE and BAND_SELECT are served where the model has
