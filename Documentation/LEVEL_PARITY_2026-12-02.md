@@ -11,7 +11,9 @@ same commands (`(ours)` rows).
 API, plus VOX delay and IF shift (whose older APIs use a per-radio 0–100
 scale): `VOXDELAY`, `BKINDL`, `ANTIVOX`, `PBT_IN`, `PBT_OUT`, `NOTCHF`,
 `NOTCHF_RAW`, `AGC_TIME`, `APF`, `SLOPE_LOW`, `SLOPE_HIGH`, `USB_AF`, `METER`,
-`IF`, `BALANCE`, `BAND_SELECT`. Values use Hamlib's units.
+`IF`, `BAL`, `BAND_SELECT`. Values use Hamlib's units. (2026-12-03: renamed from
+`BALANCE` to Hamlib's `BAL`; Kenwood slope added, see
+[coverage 2026-12-03](HAMLIB_COVERAGE_2026-12-03.md).)
 
 ```swift
 try await rig.setLevel(.voxDelay, value: 5)      // tenths of a second

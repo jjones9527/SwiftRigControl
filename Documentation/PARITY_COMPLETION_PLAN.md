@@ -58,7 +58,10 @@ settings and antenna routing, so it overstates gaps such as `get_dcd` (85),
 
 ## Milestone 1 — Upstream catch-up (small–medium)
 
-**Reviewed-implementation watermark: `49d0aeb` (2026-12-02).** Every
+**Reviewed-implementation watermark: `3ac2ed3` (2026-12-03).** `988b0ed`
+and `3ac2ed3` (Icom frame-reader buffer sizing in C) change no wire
+behaviour and need no port; evidence is still measured at `49d0aeb`.
+Previously `49d0aeb` (2026-12-02). Every
 upstream commit up to upstream master has been ported, recorded as already
 matching, or deferred with a milestone. The notification watermark (the
 digest issue marker) is separate.
@@ -223,7 +226,7 @@ policy). Milestone 7's design doc must state which applies.
 | 0 Re-baseline and housekeeping | Done 2026-12-01 ([coverage](HAMLIB_COVERAGE_2026-12-01.md)) |
 | 1 Upstream catch-up | Done 2026-12-02 (watermark `49d0aeb`) |
 | 2 Split and bridge semantics | Done 2026-12-02 ([bridge parity](BRIDGE_PARITY_2026-12-02.md)) |
-| 3 Levels and functions | Part 1 (levels) done 2026-12-02 ([level parity](LEVEL_PARITY_2026-12-02.md)); part 2 (functions) next |
+| 3 Levels and functions | Parts 1–2 done 2026-12-03 ([level parity](LEVEL_PARITY_2026-12-02.md), [coverage](HAMLIB_COVERAGE_2026-12-03.md)); part 3 (TH-D7x/TH-F/Orion/FTX-1 levels, CSQL, newcat APF) next |
 | 4 Parameters and control | Not started |
 | 5 Memory channels | Not started |
 | 6 Meters, keyer, transports | Not started |

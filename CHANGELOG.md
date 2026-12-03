@@ -62,12 +62,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Hamlib-unit levels** ([level parity](Documentation/LEVEL_PARITY_2026-12-02.md)):
   `HamlibLevel` (VOXDELAY, BKINDL, ANTIVOX, PBT_IN/OUT, NOTCHF(_RAW), AGC_TIME,
-  APF, SLOPE_LOW/HIGH, USB_AF, METER, IF, BALANCE, BAND_SELECT) with
+  APF, SLOPE_LOW/HIGH, USB_AF, METER, IF, BAL, BAND_SELECT) with
   `RigController.setLevel(_:value:)`, `level(_:)` and
   `readableHamlibLevels` / `writableHamlibLevels`, gated by each model's Hamlib
   declarations. Implemented for Icom/Xiegu, Yaesu newcat and the Kenwood
   family; all frames Hamlib sends on 39 captured models match.
   `SupportsHamlibLevels` is the protocol trait.
+- **SLOPE_LOW / SLOPE_HIGH** on the TS-2000, SDR-Console, TS-480SAT/HX and
+  TS-590S/SG through Hamlib's per-model slope tables (Hz → `SL`/`SH`
+  index for the current mode, TS-480 data-filter rows via `EX045`), and as
+  raw indexes on the Flex 6000, PowerSDR and Thetis.
+- **TONE / TSQL / LOCK functions** on the FT-817/818/857/897 (and TONE/TSQL
+  on the FT-847 family), write-only as in Hamlib; on the TM-D710/V71
+  (FO flags, `LK`), TH-D72/D74/D75 (FO flags; TH-D75 VOX), TH-F6A/F7E and
+  Orion (LOCK) and FTX-1 (TONE/TSQL). rigctld `dump_state` now reports
+  `has_get_func` separately and leaves write-only functions out of it.
+- IC-910H VOXDELAY (`1A 03`) and read-only VOXDELAY/BKINDL/METER on PiHPSDR.
 - rigctld: `_` / `\get_info`, `1` (`dump_caps`), `K` / `k`, `\get_vfo_info`,
   `\get_vfo_list`, `\client_version` and `\set_vfo_opt`; `A` / `a` answer
   `RPRT -18` as Hamlib does. 50 more Hamlib command names are recognised and
@@ -332,9 +342,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`icom_get_vfo`).
 - `RigController.setLevel(_:value:)` rejects NaN, infinite and
   out-of-range values before they reach a protocol encoder.
+- Yaesu newcat `getFunction(.ctcssTone)` reported on for any CTCSS mode,
+  including tone squelch; it now follows Hamlib (TONE is `CT0` 2, TSQL 1).
+- The balance level is `BAL`, Hamlib's name; `BALANCE` was never offered
+  and the bridge answered `RPRT -4`. Icom integer levels (BKINDL, IF) are
+  sent unscaled as 4-digit BCD like Hamlib (BKINDL above 255 was refused).
 - rigctld `L`/`l` VOXDELAY and IF now work in Hamlib units (they answered
   `RPRT -11`), and BKINDL, ANTIVOX, PBT_IN/OUT, NOTCHF, NOTCHF_RAW, AGC_TIME,
-  APF, USB_AF, METER, BALANCE and BAND_SELECT are served where the model has
+  APF, USB_AF, METER, BAL and BAND_SELECT are served where the model has
   them; `dump_state` level masks include them.
 - rigctld `get_vfo` always answered `VFOA`; `F`/`f`/`M`/`m` always used VFO A,
   so `V VFOB` followed by `F <hz>` retuned VFO A. Both now follow the selected

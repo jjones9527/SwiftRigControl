@@ -1976,8 +1976,15 @@ selection. See [bridge parity](Documentation/BRIDGE_PARITY_2026-12-02.md).
 **Milestone 3 part 1 (2026-12-02):** Hamlib-unit levels for Icom, Yaesu
 newcat and Kenwood families via `RigController.setLevel(_:value:)` and the
 rigctld bridge; every frame Hamlib sends on 39 captured models matches. See
-[level parity](Documentation/LEVEL_PARITY_2026-12-02.md). Kenwood slope and
-the function gaps follow.
+[level parity](Documentation/LEVEL_PARITY_2026-12-02.md).
+
+**Milestone 3 part 2 (2026-12-03):** Kenwood-family SLOPE_LOW/HIGH with
+Hamlib's slope tables; TONE/TSQL/LOCK on the binary Yaesus (write-only),
+TM-D710/V71, TH-D7x, TH-F6A/F7E, Orion and FTX-1; TH-D75 VOX; the `BAL`
+level name, unscaled Icom integer levels, IC-910H VOX delay and PiHPSDR
+level reads. Refused level/function rows fell by more than half; see
+[coverage 2026-12-03](Documentation/HAMLIB_COVERAGE_2026-12-03.md). Part 3
+(TH-D7x/TH-F/Orion/FTX-1 levels, CSQL, newcat APF) follows.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
