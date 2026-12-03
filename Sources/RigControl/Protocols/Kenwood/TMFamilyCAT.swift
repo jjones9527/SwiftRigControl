@@ -192,21 +192,25 @@ public actor TMFamilyCAT:
     /// Reads the control band from `BC c,p` (Hamlib `tmd710_get_vfo_num`).
     func selectedVFO() async throws -> VFO {
         try await withCATTransaction {
-            try await sendCommand("BC")
-            let reply = try await receiveResponse()
-            guard reply.hasPrefix("BC "), let control = reply.dropFirst(3).split(separator: ",").first else {
-                throw RigError.invalidResponse
-            }
-            switch control {
-            case "0": return .a
-            case "1": return .b
-            default: throw RigError.invalidResponse
-            }
+            try await controlBandInTransaction()
+        }
+    }
+
+    func controlBandInTransaction() async throws -> VFO {
+        try await sendCommand("BC")
+        let reply = try await receiveResponse()
+        guard reply.hasPrefix("BC "), let control = reply.dropFirst(3).split(separator: ",").first else {
+            throw RigError.invalidResponse
+        }
+        switch control {
+        case "0": return .a
+        case "1": return .b
+        default: throw RigError.invalidResponse
         }
     }
 
     /// Sends a set command that the TM family echoes; rejects `?`/`N`.
-    private func sendEchoedCommand(_ command: String) async throws {
+    func sendEchoedCommand(_ command: String) async throws {
         try await sendCommand(command)
         let reply = try await receiveResponse()
         guard reply == command else {

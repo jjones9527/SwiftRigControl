@@ -44,6 +44,17 @@ enum KenwoodFOLayout: Sendable {
         guard valid else { throw RigError.invalidParameter("Unsupported \(setting.rawValue) value") }
     }
 
+    /// FO field holding a function's on/off flag: tmd710_fo tone/ct
+    /// (tmd710.c), thd72 items 22/24 (thd72_set_func), thd7x
+    /// tone_enabled/ctcss_enabled (thd74_set_func).
+    func flagIndex(for function: RigFunction) -> Int? {
+        switch function {
+        case .ctcssTone: return self == .thd74 ? 8 : 5
+        case .ctcssSquelch: return self == .thd74 ? 9 : 6
+        default: return nil
+        }
+    }
+
     func parse(_ response: String, vfo: VFO) throws -> [String] {
         let band = vfo == .b || vfo == .sub ? "1" : "0"
         guard response.hasPrefix("FO \(band),"), response.utf8.allSatisfy({ $0 >= 32 && $0 <= 126 }) else {

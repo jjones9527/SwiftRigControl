@@ -476,7 +476,8 @@ extension RadioCapabilitiesDatabase.Kenwood {
         ],
         hasDualReceiver: true,  // Full duplex capable
         hasATU: false,
-        supportsSignalStrength: true
+        supportsSignalStrength: true,
+        supportedFunctions: [.ctcssSquelch, .ctcssTone]  // Hamlib set_func/get_func
     )
 
 }

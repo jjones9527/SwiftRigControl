@@ -50,7 +50,8 @@ extension RadioCapabilitiesDatabase {
         supportsSignalStrength: true,
         requiresVFOSelection: true,
         requiresModeFilter: false,
-        antennaCount: 2
+        antennaCount: 2,
+        supportedFunctions: [.lock]  // Hamlib set_func/get_func
     )
 
     /// Ten-Tec Orion II (TT-566) — updated flagship with improved IF DSP
@@ -67,7 +68,8 @@ extension RadioCapabilitiesDatabase {
         supportsSignalStrength: true,
         requiresVFOSelection: true,
         requiresModeFilter: false,
-        antennaCount: 2
+        antennaCount: 2,
+        supportedFunctions: [.lock]  // Hamlib set_func/get_func
     )
 
     /// Ten-Tec Eagle (TT-599 variant) — single-receiver Orion-protocol radio

@@ -50,6 +50,10 @@ public actor THD72Protocol:
     /// uses.
     public let family: Family
 
+    /// Band last selected with `BC`; Hamlib's thd72_vfoc / thd74_vfoc
+    /// resolve the current VFO from this cached selection.
+    var selectedBand: VFO = .a
+
     let responseTimeout: TimeInterval = 2.0
 
     /// CR terminator used by TH-series Kenwood handhelds (EOM_TH in Hamlib).
@@ -273,6 +277,7 @@ public actor THD72Protocol:
         }
         try await sendCommand(cmd)
         _ = try await receiveResponse()
+        selectedBand = vfo == .b || vfo == .sub ? .b : .a
     }
 
     // MARK: - Power Control
