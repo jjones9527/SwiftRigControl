@@ -51,6 +51,8 @@ CONFORMANCE = {
     "setVOXGain","getVOXGain",
     "setVOXDelay","getVOXDelay",
     "setIFShift","getIFShift",
+    # SupportsHamlibLevels (CATProtocolTraits.swift).
+    "readableHamlibLevels","writableHamlibLevels","setHamlibLevel","hamlibLevel",
 }
 
 DECL_RE = re.compile(

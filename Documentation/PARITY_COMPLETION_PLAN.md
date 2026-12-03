@@ -223,7 +223,7 @@ policy). Milestone 7's design doc must state which applies.
 | 0 Re-baseline and housekeeping | Done 2026-12-01 ([coverage](HAMLIB_COVERAGE_2026-12-01.md)) |
 | 1 Upstream catch-up | Done 2026-12-02 (watermark `49d0aeb`) |
 | 2 Split and bridge semantics | Done 2026-12-02 ([bridge parity](BRIDGE_PARITY_2026-12-02.md)) |
-| 3 Levels and functions | Not started |
+| 3 Levels and functions | Part 1 (levels) done 2026-12-02 ([level parity](LEVEL_PARITY_2026-12-02.md)); part 2 (functions) next |
 | 4 Parameters and control | Not started |
 | 5 Memory channels | Not started |
 | 6 Meters, keyer, transports | Not started |

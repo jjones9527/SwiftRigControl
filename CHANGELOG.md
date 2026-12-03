@@ -60,6 +60,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Hamlib-unit levels** ([level parity](Documentation/LEVEL_PARITY_2026-12-02.md)):
+  `HamlibLevel` (VOXDELAY, BKINDL, ANTIVOX, PBT_IN/OUT, NOTCHF(_RAW), AGC_TIME,
+  APF, SLOPE_LOW/HIGH, USB_AF, METER, IF, BALANCE, BAND_SELECT) with
+  `RigController.setLevel(_:value:)`, `level(_:)` and
+  `readableHamlibLevels` / `writableHamlibLevels`, gated by each model's Hamlib
+  declarations. Implemented for Icom/Xiegu, Yaesu newcat and the Kenwood
+  family; all frames Hamlib sends on 39 captured models match.
+  `SupportsHamlibLevels` is the protocol trait.
 - rigctld: `_` / `\get_info`, `1` (`dump_caps`), `K` / `k`, `\get_vfo_info`,
   `\get_vfo_list`, `\client_version` and `\set_vfo_opt`; `A` / `a` answer
   `RPRT -18` as Hamlib does. 50 more Hamlib command names are recognised and
@@ -315,6 +323,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- rigctld `L`/`l` VOXDELAY and IF now work in Hamlib units (they answered
+  `RPRT -11`), and BKINDL, ANTIVOX, PBT_IN/OUT, NOTCHF, NOTCHF_RAW, AGC_TIME,
+  APF, USB_AF, METER, BALANCE and BAND_SELECT are served where the model has
+  them; `dump_state` level masks include them.
 - rigctld `get_vfo` always answered `VFOA`; `F`/`f`/`M`/`m` always used VFO A,
   so `V VFOB` followed by `F <hz>` retuned VFO A. Both now follow the selected
   VFO, and a VFO token is honoured or rejected with `RPRT -12`.
