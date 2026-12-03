@@ -302,12 +302,21 @@ public protocol SupportsIFShift: CATProtocol {
 /// level declarations, so a family implementation need not know which
 /// models carry which level.
 public protocol SupportsHamlibLevels: CATProtocol {
-    /// Levels this protocol family can encode for reading.
-    var readableHamlibLevels: Set<HamlibLevel> { get async }
-    /// Levels this protocol family can encode for writing.
-    var writableHamlibLevels: Set<HamlibLevel> { get async }
+    /// Levels this protocol family can encode for reading on `model`.
+    /// - Parameter model: The radio's `RadioDefinition.fullName`.
+    func readableHamlibLevels(model: String) async -> Set<HamlibLevel>
+    /// Levels this protocol family can encode for writing on `model`.
+    /// - Parameter model: The radio's `RadioDefinition.fullName`.
+    func writableHamlibLevels(model: String) async -> Set<HamlibLevel>
     /// Writes a level in Hamlib units.
-    func setHamlibLevel(_ level: HamlibLevel, value: Double) async throws
+    /// - Parameters:
+    ///   - level: The level.
+    ///   - value: The value in Hamlib units.
+    ///   - model: The radio's `RadioDefinition.fullName`.
+    func setHamlibLevel(_ level: HamlibLevel, value: Double, model: String) async throws
     /// Reads a level in Hamlib units.
-    func hamlibLevel(_ level: HamlibLevel) async throws -> Double
+    /// - Parameters:
+    ///   - level: The level.
+    ///   - model: The radio's `RadioDefinition.fullName`.
+    func hamlibLevel(_ level: HamlibLevel, model: String) async throws -> Double
 }

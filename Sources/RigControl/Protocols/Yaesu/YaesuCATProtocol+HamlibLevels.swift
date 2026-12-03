@@ -24,13 +24,16 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
 
     private var model: YaesuReceiverSettingsModel? { receiverSettingsModel }
 
-    public var readableHamlibLevels: Set<HamlibLevel> {
+    public func readableHamlibLevels(model: String) -> Set<HamlibLevel> { readableHamlibLevels }
+
+    public func writableHamlibLevels(model: String) -> Set<HamlibLevel> { hamlibLevelBase }
+
+    private var readableHamlibLevels: Set<HamlibLevel> {
         var levels = hamlibLevelBase
         levels.remove(.bandSelect)  // Hamlib has no BAND_SELECT getter for newcat
         return levels
     }
 
-    public var writableHamlibLevels: Set<HamlibLevel> { hamlibLevelBase }
 
     private var hamlibLevelBase: Set<HamlibLevel> {
         guard let model, model != .ftx1 else { return [] }
@@ -40,7 +43,7 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
         return levels
     }
 
-    public func setHamlibLevel(_ level: HamlibLevel, value: Double) async throws {
+    public func setHamlibLevel(_ level: HamlibLevel, value: Double, model _: String) async throws {
         try await withCATTransaction {
             guard let model, hamlibLevelBase.contains(level) else {
                 throw RigError.unsupportedOperation("\(level.rawValue) is not mapped for this Yaesu model")
@@ -78,7 +81,7 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
         }
     }
 
-    public func hamlibLevel(_ level: HamlibLevel) async throws -> Double {
+    public func hamlibLevel(_ level: HamlibLevel, model _: String) async throws -> Double {
         try await withCATTransaction {
             guard let model, readableHamlibLevels.contains(level) else {
                 throw RigError.unsupportedOperation("\(level.rawValue) is not readable on this Yaesu model")

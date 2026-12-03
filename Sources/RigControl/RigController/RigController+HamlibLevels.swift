@@ -8,7 +8,7 @@ extension RigController {
         get async {
             guard let levels = proto as? any SupportsHamlibLevels else { return [] }
             let declared = HamlibLevelManifest.entries[radio.fullName]?.get ?? []
-            return declared.intersection(await levels.readableHamlibLevels)
+            return declared.intersection(await levels.readableHamlibLevels(model: radio.fullName))
         }
     }
 
@@ -17,7 +17,7 @@ extension RigController {
         get async {
             guard let levels = proto as? any SupportsHamlibLevels else { return [] }
             let declared = HamlibLevelManifest.entries[radio.fullName]?.set ?? []
-            return declared.intersection(await levels.writableHamlibLevels)
+            return declared.intersection(await levels.writableHamlibLevels(model: radio.fullName))
         }
     }
 
@@ -40,7 +40,7 @@ extension RigController {
         if level.unit == .normalized, !(0...1).contains(value) {
             throw RigError.invalidParameter("\(level.rawValue) must be 0.0 ... 1.0")
         }
-        try await levels.setHamlibLevel(level, value: value)
+        try await levels.setHamlibLevel(level, value: value, model: radio.fullName)
     }
 
     /// Reads a level in Hamlib's units.
@@ -53,6 +53,6 @@ extension RigController {
         guard await readableHamlibLevels.contains(level), let levels = proto as? any SupportsHamlibLevels else {
             throw RigError.unsupportedOperation("\(level.rawValue) is not readable on \(radio.fullName)")
         }
-        return try await levels.hamlibLevel(level)
+        return try await levels.hamlibLevel(level, model: radio.fullName)
     }
 }

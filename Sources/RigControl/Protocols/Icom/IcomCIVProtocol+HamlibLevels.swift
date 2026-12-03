@@ -44,8 +44,8 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
         }
     }
 
-    public var readableHamlibLevels: Set<HamlibLevel> { supportedHamlibLevels }
-    public var writableHamlibLevels: Set<HamlibLevel> { supportedHamlibLevels }
+    public func readableHamlibLevels(model: String) -> Set<HamlibLevel> { supportedHamlibLevels }
+    public func writableHamlibLevels(model: String) -> Set<HamlibLevel> { supportedHamlibLevels }
 
     private var supportedHamlibLevels: Set<HamlibLevel> {
         var levels = Set(Self.hamlibLevelSubcommands.keys)
@@ -55,7 +55,7 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
         return levels
     }
 
-    public func setHamlibLevel(_ level: HamlibLevel, value: Double) async throws {
+    public func setHamlibLevel(_ level: HamlibLevel, value: Double, model: String) async throws {
         try await withCATTransaction {
             let (command, data) = try await hamlibLevelFrame(level, value: value)
             try await sendFrame(CIVFrame(to: civAddress, command: command, data: data))
@@ -65,7 +65,7 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
         }
     }
 
-    public func hamlibLevel(_ level: HamlibLevel) async throws -> Double {
+    public func hamlibLevel(_ level: HamlibLevel, model: String) async throws -> Double {
         try await withCATTransaction {
             let (command, prefix) = try hamlibLevelAddress(level)
             try await sendFrame(CIVFrame(to: civAddress, command: command, data: prefix))
