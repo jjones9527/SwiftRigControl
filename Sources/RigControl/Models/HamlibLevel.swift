@@ -41,8 +41,8 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     case meter = "METER"
     /// `IF`: IF shift in signed Hz, or the raw 0–255 knob position on Icom.
     case ifShift = "IF"
-    /// `BALANCE`: dual-watch balance, 0.0 ... 1.0.
-    case balance = "BALANCE"
+    /// `BAL`: dual-watch balance, 0.0 ... 1.0 (Hamlib RIG_LEVEL_BALANCE).
+    case balance = "BAL"
     /// `BAND_SELECT`: band, Hamlib `BAND_ENUM` value.
     case bandSelect = "BAND_SELECT"
 

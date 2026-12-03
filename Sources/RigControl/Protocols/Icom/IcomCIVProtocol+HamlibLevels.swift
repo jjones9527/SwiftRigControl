@@ -6,8 +6,9 @@ import Foundation
 // matching get path):
 // - float levels in 0.0 ... 1.0 are floor(v * 255), 4-digit BCD big endian,
 //   read back as raw / 255;
-// - integer levels (BKINDL, IF) are sent and read unscaled. Hamlib's IF is
-//   therefore the raw 0-255 knob value, not Hz, on Icom;
+// - integer levels (BKINDL, IF) are sent and read unscaled as 4-digit BCD
+//   (0-9999; Hamlib sends BKINDL 1515 as `15 15`). Hamlib's IF is
+//   therefore the raw knob value, not Hz, on Icom;
 // - AGC_TIME is an index into agc_level (or agc_level2 in AM), sent with
 //   `1A 04`. Hamlib writes the index as a raw byte but reads it as BCD; the
 //   Icom CI-V guides specify BCD, so both directions use BCD here
@@ -119,11 +120,14 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
             guard (0...99).contains(tenths) else { throw RigError.invalidParameter("VOXDELAY must be 0 ... 99 tenths") }
             return (command, prefix + Self.encodeBCD(tenths, digits: 2))
         default:
+            // icom_set_level: floats scale to 0-255, integers (BKINDL, IF)
+            // go out unscaled; both as 4-digit BCD (to_bcd_be, icom.c).
             let raw = level.unit == .normalized ? Int(value * 255) : Int(value.rounded())
-            guard (0...255).contains(raw) else {
-                throw RigError.invalidParameter("\(level.rawValue) must map to 0 ... 255 (got \(raw))")
+            let limit = level.unit == .normalized ? 255 : 9999
+            guard (0...limit).contains(raw) else {
+                throw RigError.invalidParameter("\(level.rawValue) must map to 0 ... \(limit) (got \(raw))")
             }
-            return (command, prefix + BCDEncoding.encodePower(raw))
+            return (command, prefix + Self.encodeBCD(raw, digits: 4))
         }
     }
 
