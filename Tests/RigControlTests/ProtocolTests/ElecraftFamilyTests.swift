@@ -29,6 +29,25 @@ import Testing
         .Elecraft.k3, .Elecraft.k3S, .Elecraft.k4, .Elecraft.kx2, .Elecraft.kx3,
     ]
 
+    @Test func k4MuteUsesGainAndAvoidsTogglingAnAlreadyUnmutedRadio() async throws {
+        let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID024;"))
+        let handler = RigctldCommandHandler(rigController: rig)
+        await mock.setResponse(for: Self.ascii("AG;"), response: Self.ascii("AG030;"))
+        #expect(await handler.handle(.setFunc(name: "MUTE", enabled: true)).returnCode == .ok)
+        await mock.setResponse(for: Self.ascii("AG;"), response: Self.ascii("AG000;"))
+        #expect(await handler.handle(.getFunc(name: "MUTE")).formatDefault() == "1\n")
+        #expect(await handler.handle(.setFunc(name: "MUTE", enabled: false)).returnCode == .ok)
+        await mock.setResponse(for: Self.ascii("AG;"), response: Self.ascii("AG030;"))
+        #expect(await handler.handle(.setFunc(name: "MUTE", enabled: false)).returnCode == .ok)
+        #expect(await mock.recordedWrites == [Self.ascii("AG;"), Self.ascii("AG0;"), Self.ascii("ID;"), Self.ascii("AG;"), Self.ascii("AG;"), Self.ascii("AG/;"), Self.ascii("ID;"), Self.ascii("AG;")])
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & (UInt64(1) << 17) != 0 && masks.set & (UInt64(1) << 17) != 0)
+    }
+
     @Test(arguments: [RadioDefinition.Elecraft.k2, .Elecraft.kx2, .Elecraft.kx3])
     func rigctldRejectsUntargetableSplitMode(radio: RadioDefinition) async throws {
         let rig = try RigController(radio: radio, connection: .mock)
