@@ -20,7 +20,7 @@ extension YaesuCATProtocol: SupportsNativeChannelRead {
 
     public var refusesWritableChannelRead: Bool { !quirks.usesFTX1PowerCommands }
 
-    public func readNativeChannel(_ number: Int) async throws -> NativeChannel {
+    public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         if quirks.usesFTX1PowerCommands { return try await readFTX1Channel(number) }
         guard let model = receiverSettingsModel else {
             throw RigError.unsupportedOperation("Channel reads are not implemented for this radio")

@@ -74,6 +74,10 @@ public actor KenwoodProtocol:
     /// rather than `MC`: TS-450S, TS-690S, TS-850S and TS-940S.
     public let readsMemoryChannelFromIF: Bool
 
+    /// The TS-940S reads channels with bank `0` and its own mode table
+    /// (`kenwood_get_channel`, kenwood.c:6573; `ts940_mode_table`).
+    public let usesTS940Channels: Bool
+
     /// Maximum number of unrelated replies (for example unsolicited
     /// `FA` / `FB` auto-information) skipped while waiting for the
     /// `ID;` verification reply after a set command.
@@ -95,6 +99,7 @@ public actor KenwoodProtocol:
     ///   - splitProfile: Verified split path. Nil preserves model-derived defaults
     ///     and the legacy FT-only path for unmapped adapters.
     ///   - readsMemoryChannelFromIF: Hamlib `kenwood_get_mem_if` models.
+    ///   - usesTS940Channels: TS-940S channel layout for native channel reads.
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
@@ -103,9 +108,11 @@ public actor KenwoodProtocol:
         levelProfile: KenwoodLevelProfile = .generic,
         dcdProfile: KenwoodDCDProfile? = nil,
         splitProfile: KenwoodSplitProfile? = nil,
-        readsMemoryChannelFromIF: Bool = false
+        readsMemoryChannelFromIF: Bool = false,
+        usesTS940Channels: Bool = false
     ) {
         self.readsMemoryChannelFromIF = readsMemoryChannelFromIF
+        self.usesTS940Channels = usesTS940Channels
         self.transport = transport
         self.capabilities = capabilities
         self.modeStyle = modeStyle

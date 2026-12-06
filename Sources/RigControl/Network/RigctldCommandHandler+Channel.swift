@@ -22,6 +22,11 @@ extension RigctldCommandHandler {
     /// One channel's fields, as `dump_chan` prints them.
     struct ChannelSnapshot {
         var number = 0
+        var name = ""
+        var offset = 0
+        var step = 0
+        var dcsCode = 0
+        var dcsSquelch = 0
         var vfo = ""
         var antenna = 0
         var split = false
@@ -72,8 +77,18 @@ extension RigctldCommandHandler {
             // (newcat.c:8110); fail before the I/O instead.
             let refusesWrite = await native.refusesWritableChannelRead
             guard readOnly != 0 || !refusesWrite else { return .error(.notImplemented, command: command) }
-            let channel = try await native.readNativeChannel(snapshot.number)
-            snapshot.vfo = channel.isMemory ? "MEM" : "currVFO"
+            let channel = try await native.readNativeChannel(snapshot.number, isMemory: isMemory)
+            snapshot.number = channel.number
+            snapshot.vfo = channel.vfoName ?? (channel.isMemory ? "MEM" : "currVFO")
+            snapshot.name = channel.name
+            snapshot.split = channel.split
+            snapshot.txFreq = UInt64(max(channel.txFrequency, 0))
+            snapshot.txMode = channel.txMode
+            snapshot.offset = channel.offset
+            snapshot.step = channel.tuningStep
+            snapshot.dcsCode = channel.dcsCode
+            snapshot.dcsSquelch = channel.dcsSquelch
+            snapshot.functions = Set(HamlibChannelNames.functions.filter { channel.functions.contains($0.name) }.map(\.bit))
             snapshot.freq = UInt64(max(channel.frequency, 0))
             snapshot.mode = channel.mode
             snapshot.width = channel.width
@@ -216,13 +231,13 @@ extension RigctldCommandHandler {
     static func dumpChannel(_ chan: ChannelSnapshot) -> RigctldResponse {
         let freq = { (hz: Int) in protocolFrequency(Double(hz)) }
         var lines = [
-            "Channel: \(chan.number), Name: ''",
+            "Channel: \(chan.number), Name: '\(chan.name)'",
             "VFO: \(chan.vfo), Antenna: \(chan.antenna), Split: \(chan.split ? "ON" : "OFF")",
             "Freq:   \(freq(Int(chan.freq)))\tMode:   \(chan.mode)\tWidth:   \(freq(chan.width))",
             "txFreq: \(freq(Int(chan.txFreq)))\ttxMode: \(chan.txMode)\ttxWidth: \(freq(chan.txWidth))",
-            "Shift: \(chan.shift), Offset: \(freq(0)), Step: \(freq(0)), "
+            "Shift: \(chan.shift), Offset: \(chan.offset > 0 ? "+" : "")\(freq(chan.offset)), Step: \(freq(chan.step)), "
                 + "RIT: \(chan.rit > 0 ? "+" : "")\(freq(chan.rit)), XIT: \(chan.xit > 0 ? "+" : "")\(freq(chan.xit))",
-            "CTCSS: \(chan.ctcssTone / 10).\(chan.ctcssTone % 10)Hz, CTCSSsql: \(chan.ctcssSquelch / 10).\(chan.ctcssSquelch % 10)Hz, DCS: 0.0, DCSsql: 0.0",
+            "CTCSS: \(chan.ctcssTone / 10).\(chan.ctcssTone % 10)Hz, CTCSSsql: \(chan.ctcssSquelch / 10).\(chan.ctcssSquelch % 10)Hz, DCS: \(chan.dcsCode / 10).\(chan.dcsCode % 10), DCSsql: \(chan.dcsSquelch / 10).\(chan.dcsSquelch % 10)",
         ]
         lines.append("Functions: " + HamlibChannelNames.functions
             .filter { chan.functions.contains($0.bit) }.map { $0.name + " " }.joined())

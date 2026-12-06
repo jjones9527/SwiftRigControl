@@ -256,3 +256,82 @@ extension ChannelReadTests {
         #expect(await writes(mock).filter { $0 != "ID;" }.isEmpty)
     }
 }
+
+// MARK: - Kenwood native reads (kenwood_get_channel, ts2000_get_channel)
+
+extension ChannelReadTests {
+
+    private func makeKenwood(_ radio: RadioDefinition) async throws -> (RigctldCommandHandler, MockSerialTransport) {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID019;".utf8))
+        return (RigctldCommandHandler(rigController: rig), mock)
+    }
+
+    @Test func kenwoodGenericReadFindsASplitAndNamesTheVFO() async throws {
+        // TS-850S: USB 14.074 MHz, tone flag 1, tone number 05 (kenwood38 index 5 = 82.5 Hz); transmit 14.0745 MHz LSB.
+        let (handler, mock) = try await makeKenwood(.Kenwood.ts850S)
+        await mock.setResponse(for: Data("MR0 05;".utf8), response: Data("MR0 050001407400020105;".utf8))
+        await mock.setResponse(for: Data("MR1 05;".utf8), response: Data("MR1 050001407450010000;".utf8))
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[0] == "Channel: 5, Name: ''")
+        #expect(response.data[1] == "VFO: VFO, Antenna: 0, Split: ON")
+        #expect(response.data[2] == "Freq:   14.0740000 MHz\tMode:   USB\tWidth:   0.0 Hz")
+        #expect(response.data[3] == "txFreq: 14.0745000 MHz\ttxMode: LSB\ttxWidth: 0.0 Hz")
+        #expect(response.data[5].hasPrefix("CTCSS: 82.5Hz, CTCSSsql: 0.0Hz"))
+    }
+
+    @Test func kenwoodGenericReadWithoutAToneListAndTS940Layout() async throws {
+        // TS-940S: bank 0, FM from its own table, no tone list (flag set, still 0), equal transmit side = no split.
+        let (handler, mock) = try await makeKenwood(.Kenwood.ts940S)
+        await mock.setResponse(for: Data("MR0000;".utf8), response: Data(["MR0000", "00014200000", "5", "0", "1", "05", ";"].joined().utf8))
+        await mock.setResponse(for: Data("MR1000;".utf8), response: Data(["MR1000", "00014200000", "5", "0", "1", "05", ";"].joined().utf8))
+        let response = await handler.handle(.getChannel(target: "0", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[1] == "VFO: VFO, Antenna: 0, Split: OFF")
+        #expect(response.data[2].contains("Mode:   AM"))
+        #expect(response.data[3] == "txFreq: 0.0 Hz\ttxMode: \ttxWidth: 0.0 Hz")
+        #expect(response.data[5].hasPrefix("CTCSS: 0.0Hz"))
+    }
+
+    @Test func kenwoodEmptyChannelIsUnavailableAndWritableReadsAreRefused() async throws {
+        let (handler, mock) = try await makeKenwood(.Kenwood.ts850S)
+        await mock.setResponse(for: Data("MR0 07;".utf8), response: Data("MR0 070000000000000000000;".utf8))
+        #expect(await handler.handle(.getChannel(target: "7", readOnly: 1)).returnCode == .notSupported)
+        await mock.reset()
+        #expect(await handler.handle(.getChannel(target: "7", readOnly: 0)).returnCode == .notImplemented)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func ts2000ReadFillsEveryField() async throws {
+        let (handler, mock) = try await makeKenwood(.Kenwood.ts2000)
+        let reply = ["MR0005", "00145500000", "4", "0", "1", "05", "00", "000", "1", "2", "000600000", "03", "3", "SIMPLEX"].joined()
+        await mock.setResponse(for: Data("MR0005;".utf8), response: Data((reply + ";").utf8))
+        let tx = ["MR1005", "00145100000", "4", "0", "0", "00", "00", "000", "0", "0", "000000000", "00", "0"].joined()
+        await mock.setResponse(for: Data("MR1005;".utf8), response: Data((tx + ";").utf8))
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[0] == "Channel: 5, Name: 'SIMPLEX'")
+        #expect(response.data[1] == "VFO: MEM, Antenna: 0, Split: ON")
+        #expect(response.data[2] == "Freq:   145.5000000 MHz\tMode:   FM\tWidth:   0.0 Hz")
+        #expect(response.data[3] == "txFreq: 145.1000000 MHz\ttxMode: FM\ttxWidth: 0.0 Hz")
+        #expect(response.data[4].hasPrefix("Shift: -, Offset: +600.0000 kHz, Step: 12.5000 kHz"))
+        #expect(response.data[5].hasPrefix("CTCSS: 79.7Hz, CTCSSsql: 0.0Hz, DCS: 0.0"))
+        #expect(response.data[6].contains("TONE") && response.data[6].contains("REV"))
+    }
+
+    @Test func ts2000ReadsDCSAndRefusesAVFOTarget() async throws {
+        let (handler, mock) = try await makeKenwood(.Kenwood.ts2000)
+        let reply = ["MR0010", "00432100000", "2", "0", "3", "00", "00", "003", "0", "0", "000000000", "01", "0"].joined()
+        await mock.setResponse(for: Data("MR0010;".utf8), response: Data((reply + ";").utf8))
+        await mock.setResponse(for: Data("MR1010;".utf8), response: Data((reply + ";").utf8))
+        let response = await handler.handle(.getChannel(target: "10", readOnly: 1))
+        #expect(response.data[2].contains("Mode:   USB"))
+        #expect(response.data[4].hasSuffix("Step: 2.5000 kHz, RIT: 0.0 Hz, XIT: 0.0 Hz"))
+        #expect(response.data[5].hasSuffix("DCS: 3.1, DCSsql: 3.1"))
+        #expect(await handler.handle(.getChannel(target: "VFOA", readOnly: 1)).returnCode == .invalidParam)
+    }
+}

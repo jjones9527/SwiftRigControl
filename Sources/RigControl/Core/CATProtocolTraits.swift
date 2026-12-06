@@ -377,13 +377,16 @@ public protocol SupportsNativeChannelRead: CATProtocol {
     /// Reads a memory channel without selecting it.
     ///
     /// ```swift
-    /// let channel = try await (rig.rawProtocol as? any SupportsNativeChannelRead)?.readNativeChannel(5)
+    /// let channel = try await (rig.rawProtocol as? any SupportsNativeChannelRead)?.readNativeChannel(5, isMemory: true)
     /// ```
-    /// - Parameter number: Channel number in the radio's own numbering.
+    /// - Parameters:
+    ///   - number: Channel number in the radio's own numbering (0 for a VFO target).
+    ///   - isMemory: `true` when the caller asked for a memory channel by number,
+    ///     `false` for a VFO name (Hamlib's `chan->vfo` is then not `RIG_VFO_MEM`).
     /// - Returns: The channel; an empty one has `frequency == 0`.
     /// - Throws: `RigError.unsupportedOperation` for a number outside the radio's
     ///   channel list, or a protocol error.
-    func readNativeChannel(_ number: Int) async throws -> NativeChannel
+    func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel
 
     /// Whether the backend refuses `read_only = 0` (Hamlib `RIG_ENIMPL`, e.g.
     /// `newcat_get_channel`); `false` where the backend ignores the flag

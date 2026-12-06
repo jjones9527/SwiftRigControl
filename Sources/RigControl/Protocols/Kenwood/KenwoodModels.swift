@@ -366,7 +366,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts940S,
                 levelProfile: .noAttenuator,
                 splitProfile: .sp,
-                readsMemoryChannelFromIF: true
+                readsMemoryChannelFromIF: true,
+                usesTS940Channels: true
             )
         }
     )

@@ -28,6 +28,27 @@ public struct NativeChannel: Sendable, Equatable {
     public var ctcssTone: Int
     /// CTCSS squelch tone in tenths of a hertz, 0 when off.
     public var ctcssSquelch: Int
+    /// Memory name (Hamlib `channel_desc`), empty when the radio has none.
+    public var name: String = ""
+    /// Transmit frequency in Hz when the channel is split, else 0.
+    public var txFrequency: Double = 0
+    /// Hamlib's name for the transmit mode when split, else empty.
+    public var txMode: String = ""
+    /// Whether the channel stores a split (Hamlib `RIG_SPLIT_ON`).
+    public var split: Bool = false
+    /// Repeater offset in Hz.
+    public var offset: Int = 0
+    /// Tuning step in Hz.
+    public var tuningStep: Int = 0
+    /// DCS code as Hamlib prints it (`dcs_code`), 0 when off.
+    public var dcsCode: Int = 0
+    /// DCS squelch code, 0 when off.
+    public var dcsSquelch: Int = 0
+    /// Hamlib function names stored with the channel (`TONE`, `TSQL`, `REV`, ...).
+    public var functions: [String] = []
+    /// The VFO name the backend leaves in `chan->vfo`, overriding `isMemory`
+    /// (for example `VFO` after `kenwood_get_channel`).
+    public var vfoName: String?
 
     /// Creates a channel; every field but the number defaults to "empty".
     public init(
