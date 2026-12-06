@@ -13,6 +13,9 @@ import Foundation
 /// let seconds = try await rig.parameter(.time)   // seconds since midnight
 /// ```
 public enum HamlibParameter: String, Sendable, CaseIterable, Codable {
+    /// `APO`: auto power-off delay in minutes (0 = off); radios round to
+    /// their own steps.
+    case autoPowerOff = "APO"
     /// `BACKLIGHT`: display brightness, 0.0 ... 1.0.
     case backlight = "BACKLIGHT"
     /// `BEEP`: key beep, 0 or 1.
@@ -38,6 +41,7 @@ public enum HamlibParameter: String, Sendable, CaseIterable, Codable {
     /// Bit in Hamlib's `has_get_parm` / `has_set_parm` masks (rig.h).
     public var hamlibMaskBit: UInt64 {
         switch self {
+        case .autoPowerOff: return 1 << 1
         case .backlight: return 1 << 2
         case .beep: return 1 << 4
         case .time: return 1 << 5
@@ -61,6 +65,7 @@ public enum HamlibParameter: String, Sendable, CaseIterable, Codable {
         case .beep, .keyLight, .afif, .afifLAN, .afifWLAN, .afifACC: return 0...1
         case .keyerType: return 0...2
         case .screensaver: return 0...99
+        case .autoPowerOff: return 0...600
         case .time: return 0...86_399
         }
     }
