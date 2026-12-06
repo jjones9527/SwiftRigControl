@@ -61,6 +61,17 @@ extension YaesuCATProtocol {
         return try Self.parseOnOff(response, prefix: "NB0") ? .enabled(level: nil) : .off
     }
 
+    /// Hamlib's NB function denotes mode 1, while our general noise-blanker
+    /// control reports either mode as enabled.
+    func hamlibNoiseBlankerModeOne() async throws -> Bool {
+        try await withCATTransaction {
+            try await sendCommand("NB0")
+            let response = try await receiveResponse()
+            guard ["NB00", "NB01", "NB02"].contains(response) else { throw RigError.invalidResponse }
+            return response == "NB01"
+        }
+    }
+
     // MARK: - Noise Reduction
 
     /// Sets noise reduction.
@@ -107,7 +118,11 @@ extension YaesuCATProtocol {
 
     func setNoiseReductionLevelInTransaction(_ fraction: Double) async throws {
         let maximum = quirks.noiseReductionLevelMax
-        let wire = min(max(1, Int(min(max(fraction, 0), 1) * Double(maximum) + 0.5)), maximum)
+        // Hamlib performs the division in single precision before adding 0.5.
+        // This affects values at a step boundary, such as 0.5 on FT-991A.
+        let step = Float(1) / Float(maximum)
+        let scaled = Float(min(max(fraction, 0), 1)) / step
+        let wire = min(max(1, Int(Double(scaled) + 0.5)), maximum)
         try await sendSetCommand(String(format: "RL0%02d", wire))
     }
 

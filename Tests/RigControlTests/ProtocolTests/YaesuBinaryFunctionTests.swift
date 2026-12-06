@@ -24,6 +24,23 @@ import Testing
         #expect(await mock.recordedWrites == frames)
     }
 
+    @Test func portableDCSIsWriteOnly() async throws {
+        let mock = MockTransport()
+        let radio = YaesuPortableCAT(transport: mock, capabilities: .full)
+        try await radio.connect()
+        let on = Data([0x0A, 0, 0, 0, 0x0A])
+        let off = Data([0x8A, 0, 0, 0, 0x0A])
+        await mock.setResponse(for: on, response: Data([0]))
+        await mock.setResponse(for: off, response: Data([0]))
+        try await radio.setFunction(.dcsSquelch, enabled: true)
+        try await radio.setFunction(.dcsSquelch, enabled: false)
+        #expect(await mock.recordedWrites.suffix(2) == [on, off])
+        let rig = try RigController(radio: .Yaesu.ft817, connection: .mock)
+        try await rig.connect()
+        let masks = await RigctldCommandHandler(rigController: rig).hamlibFunctionMasks()
+        #expect(masks.set & (UInt64(1) << 33) != 0 && masks.get & (UInt64(1) << 33) == 0)
+    }
+
     @Test func portableFunctionsHaveNoReadback() async throws {
         let mock = MockTransport()
         let radio = YaesuPortableCAT(transport: mock, capabilities: .full)

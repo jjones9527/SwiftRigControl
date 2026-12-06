@@ -55,7 +55,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCWKeyer: true,
         supportsSendCW: true,
         supportedVFOOperations: .yaesuStandard,
-        supportedFunctions: .yaesuHFStandard,
+        supportedFunctions: .yaesuHFStandard.union([.audioPeakFilter, .dcsSquelch]),
         preampLevels: [10, 20]
     )
 
@@ -159,7 +159,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsSendCW: true,
         antennaCount: 4,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
-        supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
         preampLevels: [10, 20]
     )
 
@@ -212,7 +212,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsSendCW: true,
         antennaCount: 2,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
-        supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
         preampLevels: [10, 20]
     )
 

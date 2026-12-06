@@ -30,14 +30,15 @@ extension YaesuCATProtocol {
     }
 
     func setFunctionInTransaction(_ function: RigFunction, enabled: Bool) async throws {
-        if receiverSettingsModel == .ftx1, function == .ctcssTone || function == .ctcssSquelch {
+        if receiverSettingsModel == .ftx1, function == .ctcssTone || function == .ctcssSquelch || function == .dcsSquelch {
             try await setFTX1ToneFunction(function, enabled: enabled)
             return
         }
         let command = try yaesuCommand(for: function, set: true, enabled: enabled)
         // Verified with ID; — or, for the AC tuner command, drained
         // through it (see YaesuCATProtocol+SetCommand.swift).
-        try await sendSetCommand(command)
+        // Hamlib treats a question-mark response to CO as rejection, not busy.
+        try await sendSetCommand(command, retry: function != .audioPeakFilter || receiverSettingsModel == .ftx1)
     }
 
     public func getFunction(_ function: RigFunction) async throws -> Bool {
@@ -47,10 +48,11 @@ extension YaesuCATProtocol {
     }
 
     func getFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
-        if function == .ctcssTone || function == .ctcssSquelch {
+        if function == .ctcssTone || function == .ctcssSquelch || function == .dcsSquelch {
             let mode = try await readCTCSSMode()
             // newcat_get_func: TONE is CT0 2 and TSQL CT0 1 (newcat.c:6859);
             // the FTX-1 uses 1 = encode, 2 = tone squelch (ftx1_func.c).
+            if function == .dcsSquelch { return mode == 3 }
             if receiverSettingsModel == .ftx1 {
                 return function == .ctcssTone ? mode == 1 || mode == 2 : mode == 2
             }
@@ -59,6 +61,20 @@ extension YaesuCATProtocol {
         let prefix = try yaesuCommand(for: function, set: false, enabled: false)
         try await sendCommand(prefix)
         let response = try await receiveResponse()
+        if function == .noiseBlanker2 {
+            guard response == prefix + "0" || response == prefix + "1" || response == prefix + "2" else {
+                throw RigError.invalidResponse
+            }
+            return response == prefix + "2"
+        }
+        if function == .audioPeakFilter {
+            let onValue = try apfOnValue()
+            let offResponse = prefix + String(repeating: "0", count: onValue.count)
+            guard response == offResponse || response == prefix + onValue else {
+                throw RigError.invalidResponse
+            }
+            return response == prefix + onValue
+        }
         // Yaesu responses echo the prefix and trail a status
         // digit. The exact format varies (some commands return
         // multi-char payloads); we treat any non-zero last
@@ -95,11 +111,26 @@ extension YaesuCATProtocol {
         if function == .ctcssTone {
             if enabled, current != 1, current != 2 { next = 1 }
             if !enabled, current == 1 || current == 2 { next = 0 }
-        } else {
+        } else if function == .ctcssSquelch {
             if enabled, current != 2 { next = 2 }
             if !enabled, current == 2 { next = 1 }
+        } else {
+            if enabled { next = 3 }
+            else if current == 3 { next = 0 }
         }
         if next != current { try await sendSetCommand("CT0\(next)") }
+    }
+
+    /// Main receiver framing from Hamlib newcat.c at 49d0aeb.
+    private func apfOnValue() throws -> String {
+        switch receiverSettingsModel {
+        case .ft991, .ft991a, .ft710, .ft891, .ftdx10, .ftdx101d, .ftdx101mp, .ftx1:
+            return "0001"
+        case .ft2000, .ftdx3000, .ftdx1200, .ftdx5000:
+            return "02"
+        default:
+            throw RigError.unsupportedOperation("APF is not implemented for this Yaesu model")
+        }
     }
 
     private func yaesuCommand(
@@ -123,6 +154,8 @@ extension YaesuCATProtocol {
         case .ctcssSquelch:
             // CT0 + 1/0 (1 = encode+decode).
             return set ? "CT0\(digit)" : "CT0"
+        case .dcsSquelch:
+            return set ? "CT0\(enabled ? "3" : "0")" : "CT0"
         case .lock:
             // LK7 / LK4 on the FTDX-1200/3000/5000/101 (newcat.c:6227-6243).
             return set ? "LK\(enabled ? quirks.lockOnCode : quirks.lockOffCode)" : "LK"
@@ -141,9 +174,13 @@ extension YaesuCATProtocol {
         case .noiseBlanker2:
             let nbPayload = enabled ? "2" : "0"
             return set ? "NB0\(nbPayload)" : "NB0"
-        case .satelliteMode, .autoFrequencyControl, .beatCancel,
-             .dualWatch, .audioPeakFilter, .voiceSquelch,
-             .reverseSplit, .mute, .diversity, .scope, .scanResume:
+        case .audioPeakFilter:
+            let onValue = try apfOnValue()
+            let prefix = onValue.count == 4 ? "CO02" : "CO00"
+            return set ? prefix + (enabled ? onValue : String(repeating: "0", count: onValue.count)) : prefix
+        case .advancedInterceptionPoint, .automaticRepeaterOffset, .satelliteMode, .autoFrequencyControl, .beatCancel, .beatCancel2,
+             .dualWatch, .voiceSquelch,
+             .reverseSplit, .mute, .diversity, .scope, .scanResume, .rttyFilter:
             throw RigError.unsupportedOperation(
                 "Function '\(function.rawValue)' has no Yaesu newcat equivalent"
             )

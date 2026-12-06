@@ -10,7 +10,7 @@ import Foundation
 
 extension YaesuPortableCAT: SupportsFunctions, WriteOnlyFunctions {
 
-    nonisolated var writeOnlyFunctions: Set<RigFunction> { [.lock, .ctcssTone, .ctcssSquelch] }
+    nonisolated var writeOnlyFunctions: Set<RigFunction> { [.lock, .ctcssTone, .ctcssSquelch, .dcsSquelch] }
 
     /// Sends the binary CAT opcode for a lock or tone toggle.
     /// - Parameters:
@@ -24,6 +24,7 @@ extension YaesuPortableCAT: SupportsFunctions, WriteOnlyFunctions {
         case .lock: frame = [0, 0, 0, 0, enabled ? 0x00 : 0x80]
         case .ctcssTone: frame = [enabled ? 0x4A : 0x8A, 0, 0, 0, 0x0A]
         case .ctcssSquelch: frame = [enabled ? 0x2A : 0x8A, 0, 0, 0, 0x0A]
+        case .dcsSquelch: frame = [enabled ? 0x0A : 0x8A, 0, 0, 0, 0x0A]
         default: throw RigError.unsupportedOperation("\(function.rawValue) has no portable CAT opcode")
         }
         try await withCATTransaction {
