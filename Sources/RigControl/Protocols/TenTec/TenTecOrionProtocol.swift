@@ -40,6 +40,11 @@ public actor TenTecOrionProtocol:
     /// The radio model (determines dual-receiver capability)
     let radioModel: TenTecModel
 
+    /// VFO that `performVFOOperation` acts on. Hamlib tracks it in
+    /// `priv->vfo_curr` (VFO A at init, `orion.c:262`) and `tt565_set_vfo`
+    /// updates it for VFO A and B without sending anything (`orion.c:592`).
+    var currentVFO: VFO = .a
+
     /// Command terminator (CR)
     private static let cr: UInt8 = 0x0D
 
@@ -204,7 +209,9 @@ public actor TenTecOrionProtocol:
     }
 
     func selectVFOInTransaction(_ vfo: VFO) async throws {
-        // Orion doesn't have a standalone VFO select command — VFO is embedded in each command
+        // Orion doesn't have a standalone VFO select command — VFO is embedded in each command.
+        // Hamlib still remembers the choice for VFO operations (tt565_set_vfo).
+        if vfo == .a || vfo == .b { currentVFO = vfo }
     }
 
     // MARK: - Split
