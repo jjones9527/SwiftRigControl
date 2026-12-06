@@ -19,7 +19,7 @@ import Testing
     }
 
     @Test(arguments: [RadioDefinition.Kenwood.ts2000, .Kenwood.ts590S, .Kenwood.ts590SG, .Kenwood.ts570D,
-                      .Kenwood.ts450S, .Kenwood.ts690S, .Kenwood.ts940S, .Lab599.tx500])
+                      .Kenwood.ts450S, .Kenwood.ts690S, .Kenwood.ts940S, .Lab599.tx500, .Flex.pihpsdr])
     func kenwoodUsesSC1AndSC0(radio: RadioDefinition) async throws {
         #expect(try await writes(radio) { try await $0.startScan(.vfo) }.first == "SC1;")
         #expect(try await writes(radio) { try await $0.stopScan() }.first == "SC0;")
@@ -34,6 +34,15 @@ import Testing
     func newcatUsesSC1AndSC0(radio: RadioDefinition) async throws {
         #expect(try await writes(radio) { try await $0.startScan(.vfo) }.first == "SC1;")
         #expect(try await writes(radio) { try await $0.stopScan() }.first == "SC0;")
+    }
+
+    @Test func scanKindFlagsFollowHamlibScanOps() {
+        // IC7760_SCAN_OPS = MEM | VFO | PROG | DELTA | SLCT (no PRIO).
+        let ic7760 = RadioCapabilitiesDatabase.Icom.ic7760
+        #expect(ic7760.supportsSelectedMemoryScan && ic7760.supportsMemoryScan && ic7760.supportsVFOScan)
+        #expect(ic7760.supportsProgrammedScan && ic7760.supportsDeltaFScan && !ic7760.supportsPriorityScan)
+        // SDR-Console declares TS2000_SCAN_OP but ts2000.c:2192 comments out `.scan`.
+        #expect(!RadioDefinition.Flex.sdrConsole.capabilities.supportsVFOScan)
     }
 
     @Test func otherKindsAndUndeclaredRadiosWriteNothing() async throws {

@@ -62,6 +62,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsSendCW: true,
         supportsVFOScan: true,
         supportsMemoryScan: true,
+        supportsSelectedMemoryScan: true,  // IC7760_SCAN_OPS includes RIG_SCAN_SLCT
         supportsProgrammedScan: true,
         supportsDeltaFScan: true,
         // VFO ops — IC-7760 is in the IC-7300/IC-7610 family.
