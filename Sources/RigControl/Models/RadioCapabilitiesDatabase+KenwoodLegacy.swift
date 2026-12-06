@@ -402,6 +402,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsDCS: true,
         supportsDuplex: true,
         antennaCount: 1,
+        supportedVFOOperations: [.stepUp, .stepDown],  // thf6a/thf7e_vfo_op, tmd710_vfo_op: UP, DOWN
         supportedFunctions: [.advancedInterceptionPoint, .automaticRepeaterOffset, .ctcssSquelch, .ctcssTone, .lock, .reverseSplit, .scanResume]  // Hamlib set_func/get_func
     )
 
@@ -450,6 +451,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsDCS: true,
         supportsDuplex: true,
         antennaCount: 2,
+        supportedVFOOperations: [.stepUp, .stepDown],  // thf6a/thf7e_vfo_op, tmd710_vfo_op: UP, DOWN
         supportedFunctions: [.automaticRepeaterOffset, .beatCancel, .lock]  // Hamlib set_func/get_func
     )
 
@@ -486,6 +488,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsDCS: true,
         supportsDuplex: true,
         antennaCount: 2,
+        supportedVFOOperations: [.stepUp, .stepDown],  // thf6a/thf7e_vfo_op, tmd710_vfo_op: UP, DOWN
         supportedFunctions: [.automaticRepeaterOffset, .beatCancel, .lock]  // Hamlib set_func/get_func
     )
 }

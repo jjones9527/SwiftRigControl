@@ -128,3 +128,45 @@ import Testing
         #expect(await d72.readableParameters == [.autoPowerOff])
     }
 }
+
+/// TH-F6A / TH-F7E / TM-D710 / TM-V71 UP and DOWN (`thf6a_vfo_op`,
+/// `thf7e_vfo_op`, `tmd710_vfo_op`): "UP" and "DW", nothing else.
+@Suite struct HandheldVFOStepTests {
+
+    private static func cr(_ s: String) -> Data { Data((s + "\r").utf8) }
+
+    private func connect(_ radio: RadioDefinition) async throws -> (RigController, MockSerialTransport) {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        return (rig, mock)
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.thF6A, .Kenwood.thF7E, .Kenwood.tmD710, .Kenwood.tmV71])
+    func stepsWithUPAndDW(radio: RadioDefinition) async throws {
+        let (rig, mock) = try await connect(radio)
+        #expect(radio.capabilities.supportedVFOOperations == [.stepUp, .stepDown])
+        for (op, wire) in [(VFOOperation.stepUp, "UP"), (.stepDown, "DW")] {
+            await mock.reset()
+            await mock.setResponse(for: Self.cr(wire), response: Self.cr(wire))
+            try await rig.performVFOOperation(op)
+            #expect(await mock.recordedWrites == [Self.cr(wire)])
+        }
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.thF6A, .Kenwood.tmD710])
+    func rejectedReplyFails(radio: RadioDefinition) async throws {
+        let (rig, mock) = try await connect(radio)
+        await mock.setResponse(for: Self.cr("UP"), response: Self.cr("?"))
+        await #expect(throws: RigError.self) { try await rig.performVFOOperation(.stepUp) }
+    }
+
+    @Test func otherOperationsAreGatedBeforeWriting() async throws {
+        let (rig, mock) = try await connect(.Kenwood.thF6A)
+        for op in [VFOOperation.bandUp, .tune, .copyVFO, .memoryToVFO] {
+            await #expect(throws: RigError.self) { try await rig.performVFOOperation(op) }
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+}
