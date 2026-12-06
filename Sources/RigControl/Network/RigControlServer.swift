@@ -391,9 +391,21 @@ private actor ClientSession {
     }
 
     private func processCommand(_ line: String) async -> String {
-        let request: RigctldRequest
+        var request: RigctldRequest
         do {
             request = try RigctldRequest.parse(line, parser: parser)
+            // `H <channel>` is followed by one line per field the channel
+            // declares (rigctl_parse.c:1159); read them before dispatching.
+            if case .setChannel(let target, _) = request.command,
+               let fields = await handler.channelBodyFields(target: target) {
+                var body: [String] = []
+                while body.count < fields.count {
+                    body.append(try await receiveLine().trimmingCharacters(in: .whitespaces))
+                }
+                request = RigctldRequest(command: .setChannel(target: target, body: body),
+                                         extended: request.extended, separator: request.separator,
+                                         vfo: request.vfo, arguments: request.arguments)
+            }
         } catch is RigctldCommandParser.ParseError {
             return RigctldResponse.error(.invalidParam).formatDefault()
         } catch {

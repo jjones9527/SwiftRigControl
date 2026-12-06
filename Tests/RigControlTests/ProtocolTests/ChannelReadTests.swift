@@ -97,4 +97,56 @@ import Testing
         // The VFO is selected again afterwards (mem.c:927).
         #expect(writes.last == frame(address, [0x07, 0x00]))
     }
+
+    // MARK: - H (set_channel)
+
+    @Test func bodyFieldsFollowTheChanListCaps() async throws {
+        let (ic735, _, _) = try await make(.Icom.ic735())
+        #expect(await ic735.channelBodyFields(target: "5") == [.frequency, .mode, .width])
+        // A VFO name or a channel outside the list is RIG_ECONF in Hamlib.
+        #expect(await ic735.channelBodyFields(target: "VFOA") == nil)
+        #expect(await ic735.channelBodyFields(target: "500") == nil)
+        // The IC-7600's rows declare no fields.
+        let (ic7600, _, _) = try await make(.Icom.ic7600())
+        #expect(await ic7600.channelBodyFields(target: "5") == [])
+        // IC-7000 channel 5: FREQ MODE WIDTH SPLIT TXFREQ TXMODE TXWIDTH RPTRSHIFT RPTROFS FUNC TONE CTCSS (order is Hamlib's).
+        let (ic7000, _, _) = try await make(.Icom.ic7000())
+        #expect(await ic7000.channelBodyFields(target: "5") == [
+            .frequency, .mode, .width, .txFrequency, .txMode, .txWidth, .split,
+            .shift, .offset, .functions, .ctcssTone, .ctcssSql,
+        ])
+    }
+
+    @Test func parserReadsTheTargetOnly() throws {
+        #expect(try RigctldCommandParser().parse("H 5") == .setChannel(target: "5", body: []))
+        #expect(throws: (any Error).self) { try RigctldCommandParser().parse("H") }
+    }
+
+    @Test func refusalsDoNoIO() async throws {
+        let (ic735, mock, _) = try await make(.Icom.ic735())
+        #expect(await ic735.handle(.setChannel(target: "VFOA", body: [])).returnCode == .invalidConfig)
+        #expect(await ic735.handle(.setChannel(target: "5", body: ["14074000"])).returnCode == .invalidParam)
+        #expect(await ic735.handle(.setChannel(target: "5", body: ["abc", "USB", "2400"])).returnCode == .invalidParam)
+        // No declared fields: Hamlib would write zeros everywhere, so refuse.
+        let (ic7600, mock7600, _) = try await make(.Icom.ic7600())
+        #expect(await ic7600.handle(.setChannel(target: "5", body: [])).returnCode == .notSupported)
+        // Backend-native set_channel is not ported.
+        let (ic7400, mock7400, _) = try await make(.Icom.ic7400())
+        #expect(await ic7400.handle(.setChannel(target: "5", body: [])).returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+        #expect(await mock7600.recordedWrites.isEmpty)
+        #expect(await mock7400.recordedWrites.isEmpty)
+    }
+
+    @Test func icomWriteSelectsAppliesAndReselectsTheVFO() async throws {
+        let (handler, mock, address) = try await make(.Icom.ic735())
+        await mock.setResponse(for: frame(address, [0x08, 0x05]), response: reply(address, [0xFB]))
+        await mock.setResponse(for: frame(address, [0x07, 0x00]), response: reply(address, [0xFB]))
+        let response = await handler.handle(.setChannel(target: "5", body: ["14074000", "USB", "2400"]))
+        #expect(response.returnCode == .ok)
+        let writes = await mock.recordedWrites
+        #expect(writes.first == frame(address, [0x08, 0x05]))
+        #expect(writes.contains(frame(address, [0x05, 0x00, 0x40, 0x07, 0x14, 0x00])))
+        #expect(writes.last == frame(address, [0x07, 0x00]))
+    }
 }

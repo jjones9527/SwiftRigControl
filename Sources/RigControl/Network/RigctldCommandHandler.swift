@@ -309,6 +309,9 @@ public actor RigctldCommandHandler {
         case .getParm(let name):
             return try await getParm(name: name, command: command)
 
+        case .setChannel(let target, let body):
+            return try await setChannel(target: target, body: body, command: command)
+
         case .getChannel(let target, let readOnly):
             return try await getChannel(target: target, readOnly: readOnly, command: command)
 
