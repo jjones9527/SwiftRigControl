@@ -84,10 +84,8 @@ extension RadioDefinition.TenTec {
 
     /// Ten-Tec Jupiter (TT-538) — compact 100W HF transceiver.
     ///
-    /// Uses ``TenTecLegacyProtocol`` (simple ASCII `M`/`N`/`W`
-    /// commands, CR-terminated). Frequency is transmitted as
-    /// three 16-bit binary tuning factors via the `N` command —
-    /// see `TenTecLegacyProtocol.tuningFactors(freqHz:mode:widthHz:pbtHz:cwBFOHz:)`.
+    /// Uses the Jupiter's native `*` set and `?` query commands,
+    /// including four-byte binary frequency values.
     ///
     /// Serial: 57600 baud, 8-N-1, RTS/CTS handshake per Hamlib
     /// `rigs/tentec/jupiter.c:139-143`.
@@ -100,7 +98,8 @@ extension RadioDefinition.TenTec {
         protocolFactory: { transport in
             TenTecLegacyProtocol(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.tenTecJupiter
+                capabilities: RadioCapabilitiesDatabase.tenTecJupiter,
+                isJupiter: true
             )
         }
     )
@@ -130,8 +129,8 @@ extension RadioDefinition.TenTec {
     /// Ten-Tec RX-320 — PC-controlled HF general-coverage receiver (1998).
     ///
     /// 100 kHz – 30 MHz continuous RX, AM / CW / SSB, no transmitter.
-    /// Uses the same shared `tentec_*` command family as the Jupiter
-    /// and Pegasus, so drives via ``TenTecLegacyProtocol``. That
+    /// Uses the shared `tentec_*` receiver command family, so drives via
+    /// ``TenTecLegacyProtocol``. That
     /// protocol's `setPTT` throws `.unsupportedOperation`, which is
     /// the correct behavior for a receiver.
     ///
