@@ -132,6 +132,120 @@ attenuator claims (per-model manual check; G90 continuation).
 Order: Icom/Xiegu → Yaesu newcat → Kenwood/Elecraft → others.
 X6100 AGC codes 2/3 stay blocked pending a firmware trace.
 
+The TH-D72/TH-D72A and TM-D710/V71 AIP paths now have menu-preservation,
+band-selection and rigctld-mask fixtures. TS-450S/690S/850S and IC-R8600
+AIP paths also have wire fixtures. Milestone 3 remains open: the remaining model and
+direction audits, P05 capability checks and differential validation are not
+complete. The latest full suite has 3,051 passed and 57 skipped.
+Icom DSQL is now implemented through rigctld as a three-state function;
+its out-of-range behavior is documented in the December 4 coverage report.
+Kenwood TS-480/590/890S/2000 BC2 now has wire and bridge fixtures.
+Yaesu rigctld NB and NB2 readbacks now distinguish the two noise-blanker modes.
+TH-D74/D75 SQL has read/write fixtures; TH-D72 SQL is read-only pending
+evidence resolving the reference setter's use of the power command.
+TH-D72/D74/D75 VOX gain, TH-D75 audio gain, TH-D74 attenuator, TH-F6/F7
+squelch, VOX gain and attenuator, and TM-D710/V71 squelch have wire and
+bridge fixtures; the coverage report records reference discrepancies.
+The Orion level/function backend now covers main-receiver AF, RF, SQL,
+ATT, PREAMP, AGC and Hamlib NR/NB mapping, plus transmit VOX gain, power,
+microphone gain, compression and CW speed/pitch. TM-D710/V71 power, reverse
+and scan resume and TH-F6/F7 beat shift have fixtures. Hamlib master
+`9798ce38` was built in a separate temporary checkout on 2026-12-05; its
+Yaesu and Ten-Tec source files are unchanged from `49d0aeb`, while the
+Kenwood and Icom changes include transaction and split/transport work that
+still requires a broader upstream review.
+Pegasus now has binary level writes and cached level/function readbacks,
+including VOX hang timing and failure-path fixtures. RX-320 AF and AGC use
+the binary attenuation and AGC commands documented in the
+[RX-320 programmer guide](https://www.radiomanual.info/schemi/RX/Ten-Tec_RX-320_programmers_guide.pdf#page=6).
+The receiver does not query these settings, so reads return the last successful
+write or Hamlib's initial value; IF and CW pitch remain to be audited. The 129-model
+[December 6 refresh](HAMLIB_OPERATIONS_HEAD_2026-12-06.json) uses that
+current Hamlib checkout and the rebuilt Swift client. It measures command-path
+acceptance, not wire equivalence or hardware correctness; generic probe values
+can also be invalid for integer-valued controls. IC-R75, IC-R8600 and IC-R9500
+receiver CW pitch now has model-specific CI-V wire fixtures. An FT-991A differential against
+`9798ce38` identified NR rounding, which now follows Hamlib's single-precision
+calculation, and a VOXDELAY readback discrepancy: the Swift conversion uses
+tenths of a second and matches the milliseconds specified in the [Yaesu CAT
+manual, page 17](https://yaesu.com/Files/4CB893D7-1018-01AF-FA97E9E9AD48B50C/FT-991_CAT_OM_ENG_1612-D0.pdf#page=18).
+The FT-991/991A setter also caps its wire value at the documented 3000 ms.
+Many simulator queries time out, so that differential does not establish
+hardware behavior. K4 MUTE now uses Elecraft's AF-gain emulation: zero gain
+reads as muted, and an unmute request toggles the gain only when it is zero.
+The coverage probe now uses
+integer examples for KEYSPD and VOXDELAY when Hamlib reports a generic 0...1
+range; Pegasus no longer reports those two setters as refused.
+`BKIN_DLYMS` now has millisecond wire and bridge fixtures for TS-2000,
+TS-480SAT/HX and TS-590S/SG, using the `SD` command documented in the
+[TS-2000 manual](https://www.kenwood.com/usa/Support/pdf/TS-2000-Owner-Manual.PDF#page=144),
+[TS-480 command reference](https://www.kenwood.com/i/products/info/amateur/ts_480/pdf/ts_480_pc.pdf#page=20)
+and [TS-590 command reference](https://www.kenwood.com/i/products/info/amateur/pdf/ts_590_g_pc_command_e.pdf#page=25).
+FT-991/991A and FTX-1 also implement `BKIN_DLYMS` directly; FTX-1 selects
+the nearest documented discrete timing instead of querying keyer speed.
+TH-F6/F7 VOX delay now uses the seven `VXD` settings in the
+[protocol specification](https://manualzz.com/doc/61707247/kenwood-th-f6a--th-f7e-service-manual);
+250 and 750 ms read back as 3 and 8 tenths because the Hamlib unit is an integer.
+Hamlib's TH-F backend declares this level but does not implement it.
+TH-F6/F7 RFPOWER now uses the selected band's three ordinal power settings;
+the normalized value denotes their ordering rather than measured watts.
+Icom IC-746/746PRO/7400 and IC-756PRO/PROII/PROIII RTTY filtering uses
+`16 49`, with function-mask and wire fixtures (see the
+[IC-746PRO command table](https://www.radioamatore.info/attachments/1302_IC-746PRO_user_manual.pdf#page=109)).
+IC-705, IC-7300/MK2, IC-7610, IC-7760, IC-905, IC-9700 and IC-R8600
+receiver-overflow status is read-only over `15 07`, or `15 18` on IC-R8600,
+with separate get/set capability-mask and invalid-reply fixtures. The
+[IC-R8600 guide](https://adradiocoms.com/files/icom/files/not-IC-R8600_GUIDE_ENG_CI-V_0-en.pdf#page=3)
+uses `15 18`; Hamlib's generic Icom getter sends `15 07` for that model.
+For the binary Yaesu models, Hamlib advertises BAND_SELECT on FT-100,
+FT-817/818, FT-847 and FT-1000MP variants without a level setter in their
+backend; FT-857's setter handles ATT and PREAMP only. Those advertised rows
+therefore do not by themselves establish a working band-selection command.
+Hamlib's Icom IC-7000/7200/746 family and Xiegu X6100/X6200 declarations
+also include ARO, but the generic Icom function switch has no ARO case;
+the Xiegu backend explicitly marks ARO as unimplemented.
+The K4 ATT probe uses Hamlib's advertised 10 dB value; the K4 implementation
+rejects that value because the radio uses 3 dB steps. This is a model-specific
+capability discrepancy, not an absent attenuator implementation. Yaesu XIT
+query timeouts now retain their transport error instead of being reported as
+unsupported; invalid replies are rejected separately.
+The refresh predates overflow-status and MON additions. TS-2000, TS-480SAT/HX and TS-590S/SG MON now use the `ML` level command,
+with readback and model-specific wire fixtures. As in Hamlib, enabling MON
+sets level 1 and disabling it sets level 0.
+The IC-703 keyer capability is enabled for its documented pitch, speed and
+break-in commands. Its new break-in fixture also exposed and corrected a
+shared Icom CI-V response parsing problem. The refresh predates that fix.
+The same CI-V framing audit corrected preamp readback and the NB, NR,
+auto-notch, repeater tone, tone squelch, compressor and VOX Boolean getters;
+their fixtures validate both state and subcommand.
+The IC-R8600 preamp is limited to off/on and its attenuator to 0, 10, 20 and
+30 dB, as documented in its CI-V command table; other values are rejected
+before writing and invalid responses are rejected on read.
+Rigctld keyer-only capability bits are now gated by each radio's keyer
+capability; separate receiver pitch levels remain advertised when implemented.
+TS-570D/S FAGC uses `GT002` (fast) and `GT004` (slow), with validated
+readback and a function mask matching the radio's command table.
+TS-450S/TS-690S TONE now uses the documented `TO` command with validated
+readback and matching function masks.
+Jupiter AF, RF, SQL, ATT, IF and AGC now use model-specific binary writes and
+fixed-length reads. The [Jupiter programmer guide](https://www.dj0ip.de/app/download/5818098871/538%2BProgrammers%2BReference%2BGuide.pdf#page=9)
+defines RF gain inversely (0 is maximum); this implementation follows the
+guide instead of Hamlib's inconsistent RF set/get scaling.
+Negative IF values use signed two-byte big-endian encoding inferred from the
+guide's signed range and two-byte format; hardware verification remains open.
+Jupiter frequency, mode and signal-strength paths were also switched to native
+`*`/`?` commands, because the guide warns against mixing those commands with
+the legacy receiver command set.
+Jupiter NB/NR/ANF use fixed-length binary read-modify-write fixtures that
+preserve the other controls. The NR/ANF query-field order follows behavior
+reported in Hamlib for firmware 1.330; the programmer guide describes a
+different order, so independent hardware/firmware confirmation remains open.
+Eagle preamp, attenuator, AGC, RF power, noise reduction and auto-notch now
+use the commands and ranges in the [Eagle programmer guide](https://www.tentec.com/wp-content/uploads/2016/05/tt_599_program_ref_v1.001.pdf#page=8).
+Its NR uses `RMNN`, distinct from the Orion backend's NB mapping.
+Pegasus normalized level writes and VOX/ANF/NR functions now have binary
+wire fixtures; their readback is local, as documented in the coverage report.
+
 ## Milestone 4 — Parameters and control operations (P14; medium)
 
 BACKLIGHT (~32 entries), clocks/time set, remaining VFO operations and
@@ -226,7 +340,7 @@ policy). Milestone 7's design doc must state which applies.
 | 0 Re-baseline and housekeeping | Done 2026-12-01 ([coverage](HAMLIB_COVERAGE_2026-12-01.md)) |
 | 1 Upstream catch-up | Done 2026-12-02 (watermark `49d0aeb`) |
 | 2 Split and bridge semantics | Done 2026-12-02 ([bridge parity](BRIDGE_PARITY_2026-12-02.md)) |
-| 3 Levels and functions | Parts 1–2 done 2026-12-03 ([level parity](LEVEL_PARITY_2026-12-02.md), [coverage](HAMLIB_COVERAGE_2026-12-03.md)); part 3 (TH-D7x/TH-F/Orion/FTX-1 levels, CSQL, newcat APF) next |
+| 3 Levels and functions | Parts 1–2 done 2026-12-03 ([level parity](LEVEL_PARITY_2026-12-02.md), [coverage](HAMLIB_COVERAGE_2026-12-03.md)); part 3 in progress. Main-receiver APF for FT-991/991A, FT-710/891/2000, FTDX-10/101D/101MP/1200/3000/5000 is wire-tested against Hamlib `49d0aeb` source, including malformed replies and rejected writes. FT-991 APF on/off writes match the Hamlib differential capture; other model differentials and hardware checks remain. TH-D72/74/75 VOX delay, TH-D72 and TH-F balance, Orion IF/anti-VOX and FTX-1 APF/notch/VOX delay/anti-VOX/IF have source-derived wire fixtures. FTX-1 break-in delay, meter and band select, CSQL for the declared Icom and Yaesu models, and ARO on TH-D72, TH-F6/F7 and TM-D710/V71 are implemented with wire fixtures. Orion VOX delay and TUNER/VOX use the [Ten-Tec 565 programmer guide rev 1.2, p. 28](https://www.tentec.com/wp-content/uploads/2016/05/565prg_Rev_1.2.pdf), correcting Hamlib's integer/float and binary-character formatting. The same backend covers Orion II; firmware/hardware verification remains outstanding. The [December 4 serial command-path re-measurement](HAMLIB_COVERAGE_2026-12-04.md) has no level/function outcome regressions but identifies additional refused rows. Model/direction wire differentials, remaining function/level gaps and broader P05 model/firmware audits remain; milestone 3 is not complete. |
 | 4 Parameters and control | Not started |
 | 5 Memory channels | Not started |
 | 6 Meters, keyer, transports | Not started |
