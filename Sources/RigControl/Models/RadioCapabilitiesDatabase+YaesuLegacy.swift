@@ -82,6 +82,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSignalStrength: true,
     requiresVFOSelection: false,
     requiresModeFilter: true,
+    supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
     supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
@@ -324,6 +325,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSignalStrength: true,
     requiresVFOSelection: false,
     requiresModeFilter: false,
+    supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
     supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
@@ -404,6 +406,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSignalStrength: true,
     requiresVFOSelection: false,
     requiresModeFilter: false,
+    supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
     supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 

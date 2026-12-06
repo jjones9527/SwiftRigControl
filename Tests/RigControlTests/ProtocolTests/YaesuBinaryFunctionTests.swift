@@ -74,3 +74,21 @@ import Testing
         #expect(masks.get & bits == 0)
     }
 }
+
+/// TOGGLE is the only VFO operation Hamlib declares for the FT-817/857/897
+/// families (ft817.c:1973, ft857.c:1650, ft897.c:1199).
+@Suite struct YaesuPortableVFOOperationTests {
+
+    @Test(arguments: [RadioDefinition.Yaesu.ft817, .Yaesu.ft818, .Yaesu.ft857, .Yaesu.ft857D, .Yaesu.ft897, .Yaesu.ft897D])
+    func toggleSendsOpcode81(radio: RadioDefinition) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data([0, 0, 0, 0, 0x81]), response: Data([0]))
+        try await rig.performVFOOperation(.toggle)
+        #expect(await mock.recordedWrites == [Data([0, 0, 0, 0, 0x81])], "\(radio.fullName)")
+        await #expect(throws: RigError.self) { try await rig.performVFOOperation(.exchange) }
+        #expect(await mock.recordedWrites.count == 1)
+    }
+}

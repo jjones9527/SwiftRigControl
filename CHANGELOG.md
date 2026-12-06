@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Added the VFO A/B toggle (`VFOOperation.toggle`, rigctld `G TOGGLE`) for the FT-817/818, FT-857/857D and FT-897/897D, the only VFO operation Hamlib declares for them.
 - Added radio clock control (`RigClock`, `SupportsClock`, `RigController.setRadioClock`/`radioClock`) and rigctld `\set_clock`/`\get_clock`, matching Hamlib's timestamp grammar and reply format. Supported on 13 Icom models whose Hamlib backend sets `icom_set_clock` (addresses generated from `icom_clock_cmds`) and on the TH-D75 (`RT`). Unlike Hamlib, every acknowledgement and reply is checked. Radios have no seconds field on Icom (writes drop it, reads report 0) and the TH-D75 accepts only a zero UTC offset. `RigctldCommand.setClock`/`.getClock` are new public enum cases (the hex short forms 0xf8/0xf9 are not parsed).
 - Added TH-D72/D72A auto power-off (read-modify-write of `MU` item 3) and read-only TH-D74 clock time as parameters. Hamlib's TIME setters return an error, so TIME is not writable; its TH-D74 getter parses `RT` at an offset that matches only a different reply layout, so the validated 12-digit form is decoded instead. TH-D72 TIME is not served (no evidence for its reply layout).
 - Added TH-F6A/TH-F7E parameters (beep, display lamp, auto power-off) following Hamlib `th_set_parm`; `HamlibParameter.autoPowerOff` (`APO`, minutes) is a new public enum case.
