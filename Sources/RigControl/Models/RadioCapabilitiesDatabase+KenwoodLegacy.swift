@@ -90,6 +90,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSignalStrength: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .tuner, .vox],
@@ -133,6 +134,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSignalStrength: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .tuner, .vox],
@@ -219,6 +221,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         ],
         hasATU: true,   // Optional AT-450 internal ATU
         supportsSignalStrength: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.advancedInterceptionPoint, .ctcssTone, .lock]
     )
@@ -260,6 +263,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         ],
         hasATU: true,
         supportsSignalStrength: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.advancedInterceptionPoint, .ctcssTone, .lock]
     )
@@ -303,6 +307,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         ],
         hasATU: false,  // No factory ATU; external AT-940 was optional
         supportsSignalStrength: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.lock]
     )

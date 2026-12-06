@@ -61,6 +61,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         supportedVFOOperations: .kenwoodTS590,
         supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
@@ -150,6 +151,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 4,
         supportedVFOOperations: .kenwoodTS990,
         supportedFunctions: .kenwoodHFStandard,
@@ -263,6 +265,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
@@ -307,6 +310,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         supportedVFOOperations: .kenwoodTS590,
         supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
