@@ -92,4 +92,17 @@ import Testing
         try await (proto as! YaesuCATProtocol).setPower(50)
         #expect(await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) } == ["PC050;", "ID;"])
     }
+
+    /// Hamlib bdd8272 `FTX1_RFPOWER_METER_CAL`: raw 95 is 20 on the SPA-1
+    /// scale; `ftx1_get_level` divides a field head's reading by 10.
+    @Test func rfPowerMeterScalesByHead() async throws {
+        for (pc, watts, fraction) in [("PC2075;", 20.0, 0.2), ("PC1006;", 2.0, 0.2)] {
+            let (mock, ftx1) = try await connect(reply: pc)
+            await mock.setResponse(for: Self.ascii("RM5;"), response: Self.ascii("RM5095000;"))
+            let reading = try await ftx1.getRFPowerOut()
+            #expect(abs((reading.physicalValue ?? -1) - watts) < 1e-6, "\(pc)")
+            #expect(abs(reading.normalized - fraction) < 1e-6, "\(pc)")
+            #expect(await mock.recordedWrites.contains(Self.ascii("RM5;")))
+        }
+    }
 }

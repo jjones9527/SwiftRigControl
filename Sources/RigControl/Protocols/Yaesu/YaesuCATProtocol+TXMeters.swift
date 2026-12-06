@@ -29,10 +29,29 @@ extension YaesuCATProtocol: SupportsTXMeters {
 
     func getRFPowerOutInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsRFPowerMeter, "RF power")
+        if quirks.usesFTX1PowerCommands {
+            return try await getFTX1RFPowerOutInTransaction()
+        }
         let raw = try await readMeter(single: 5, ftdx9000: 8)
         var watts = quirks.meterCalibration.rfPower.value(forRaw: raw)
         if quirks.halvesRFPowerMeter { watts /= 2 }
         return MeterReading(kind: .rfPower, raw: raw, normalized: min(watts / 100, 1), physicalValue: watts)
+    }
+
+    /// FTX-1 RF power meter. Hamlib `ftx1_get_level` (`ftx1_func.c`, upstream
+    /// `bdd8272`) runs RM5 through `FTX1_RFPOWER_METER_CAL`, whose table is
+    /// scaled for the SPA-1 (150 W at 235). A field head reads a tenth of
+    /// that, and its fraction is of the head's 10 W maximum. The head comes
+    /// from `PC` (`PC1` field, `PC2` SPA-1), as for power; battery versus
+    /// 12 V cannot be told apart from `PC`, so the 12 V maximum is assumed.
+    private func getFTX1RFPowerOutInTransaction() async throws -> MeterReading {
+        try await sendCommand("PC")
+        let head = try Self.parseFTX1Power(try await receiveResponse()).head
+        let raw = try await readMeter(single: 5, ftdx9000: 8)
+        var watts = quirks.meterCalibration.rfPower.value(forRaw: raw)
+        if head == .field { watts /= 10 }
+        let maximum = head == .field ? 10.0 : 100.0
+        return MeterReading(kind: .rfPower, raw: raw, normalized: min(watts / maximum, 1), physicalValue: watts)
     }
 
     public func getSWR() async throws -> MeterReading {

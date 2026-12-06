@@ -246,6 +246,14 @@ Its NR uses `RMNN`, distinct from the Orion backend's NB mapping.
 Pegasus normalized level writes and VOX/ANF/NR functions now have binary
 wire fixtures; their readback is local, as documented in the coverage report.
 
+Upstream catch-up to `bdd8272` (2026-12-06): `9798ce3` (Elecraft split-off no
+longer overwrites VFO B) already matches, since our split-off sends only `FR0`/`FT0`.
+The four FTX-1 commits are ported where they apply: the RF power meter table and
+head-dependent scaling (`YaesuCATProtocol+TXMeters.swift`). Head-dependent power
+clamping already existed. Battery-versus-12 V head detection and the tx range list
+are not ported, because they need an open-time probe that changes radio power.
+`8091334` (`\get_modes` called twice) is in the rigctld follow-ups for Milestone 2.
+
 ## Milestone 4 — Parameters and control operations (P14; medium)
 
 BACKLIGHT (~32 entries), clocks/time set, remaining VFO operations and

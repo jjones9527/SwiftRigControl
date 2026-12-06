@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Fixed the FTX-1 RF power meter to follow Hamlib `bdd8272`: the new calibration table (150 W at raw 235), a tenth of that reading on a field head, and a fraction of the head's 10 W or 100 W maximum.
 - Added Icom IC-746/746PRO/7400 and IC-756PRO/PROII/PROIII RTTY-filter control through rigctld and `RigFunction.rttyFilter`.
 - Added read-only receiver-overflow reporting through rigctld for IC-705, IC-7300/MK2, IC-7610, IC-7760, IC-905, IC-9700 and IC-R8600.
 - Added rigctld monitor on/off and readback for Kenwood TS-2000, TS-480SAT/HX and TS-590S/SG, using their monitor level.
