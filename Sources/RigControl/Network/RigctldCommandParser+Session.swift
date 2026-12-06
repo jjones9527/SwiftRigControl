@@ -10,15 +10,15 @@ extension RigctldCommandParser {
     static let sessionShortForms: [Character: String] = [
         "_": "get_info", "1": "dump_caps", "K": "set_split_freq_mode", "k": "get_split_freq_mode",
         "A": "set_trn", "a": "get_trn",
-        // set_channel/get_channel/set_bank are recognised and answered RPRT -11
-        // until the Milestone 5 channel slice; raw passthrough is not exposed.
+        // set_channel/set_bank are recognised and answered RPRT -11 until the
+        // Milestone 5 set-side slice; raw passthrough is not exposed.
         "E": "set_mem", "e": "get_mem", "H": "set_channel", "h": "get_channel", "B": "set_bank",
         "P": "set_parm", "p": "get_parm", "w": "send_cmd", "W": "send_cmd_rx", "*": "reset", "3": "dump_conf",
     ]
 
     /// Hamlib commands this bridge recognises but does not implement.
     static let unsupportedHamlibCommands: Set<String> = [
-        "set_channel", "get_channel", "set_bank",
+        "set_channel", "set_bank",
         "set_conf", "get_conf", "dump_conf", "set_gpio", "get_gpio",
         "send_cmd", "send_cmd_rx", "send_raw", "send_dtmf", "recv_dtmf", "send_voice_mem",
         "stop_voice_mem", "wait_morse", "reset", "uplink", "halt", "pause", "test", "password",
@@ -69,6 +69,12 @@ extension RigctldCommandParser {
             return .setMem(channel: channel)
         case "get_mem":
             return .getMem
+        case "get_channel":
+            // rigctl_parse.c:4970: `h <channel|VFO> <read_only>`, both sscanf'd.
+            guard args.count >= 2, let readOnly = Int(args[1]) else {
+                throw ParseError.missingParameter("channel and read-only flag")
+            }
+            return .getChannel(target: args[0], readOnly: readOnly)
         case "set_clock":
             guard let stamp = args.first else { throw ParseError.missingParameter("timestamp") }
             return .setClock(stamp)

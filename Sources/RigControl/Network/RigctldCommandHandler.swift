@@ -52,6 +52,22 @@ public actor RigctldCommandHandler {
         return response
     }
 
+    /// Runs a command from inside one that already holds the rig gate.
+    ///
+    /// `handle` takes a non-reentrant gate, so composite commands such as
+    /// `h` (get_channel) must read their parts through this instead.
+    func handleNested(_ command: RigctldCommand) async -> RigctldResponse {
+        do {
+            return try await executeCommand(command)
+        } catch let error as RigError {
+            return mapRigError(error, command: command)
+        } catch is VFONotTargetable {
+            return .error(.vfoNotTargetable, command: command)
+        } catch {
+            return .error(.internalError, command: command)
+        }
+    }
+
     // A current-VFO mode command cannot safely serve rigctld's VFO-B
     // split mode request until receive-VFO switching and restoration exist.
     private func supportsDirectSplitMode() async -> Bool {
@@ -292,6 +308,9 @@ public actor RigctldCommandHandler {
 
         case .getParm(let name):
             return try await getParm(name: name, command: command)
+
+        case .getChannel(let target, let readOnly):
+            return try await getChannel(target: target, readOnly: readOnly, command: command)
 
         // Memory channel selection (rig_set_mem / rig_get_mem)
         case .setMem(let channel):

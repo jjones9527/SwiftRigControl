@@ -1,0 +1,100 @@
+import Foundation
+import Testing
+@testable import RigControl
+
+/// rigctld `h` (get_channel): Hamlib's emulation in mem.c and `dump_chan`
+/// (rigctl_parse.c:5053), checked against the reference `rigctl` output.
+@Suite struct ChannelReadTests {
+
+    private func make(_ radio: RadioDefinition) async throws -> (RigctldCommandHandler, MockSerialTransport, UInt8) {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+        let mock = await proto.transport as! MockSerialTransport
+        await mock.reset()
+        return (RigctldCommandHandler(rigController: rig), mock, await proto.civAddress)
+    }
+
+    private func frame(_ address: UInt8, _ body: [UInt8]) -> Data { Data([0xFE, 0xFE, address, 0xE0] + body + [0xFD]) }
+    private func reply(_ address: UInt8, _ body: [UInt8]) -> Data { Data([0xFE, 0xFE, 0xE0, address] + body + [0xFD]) }
+
+    @Test func zeroChannelPrintsLikeTheReference() {
+        // `rigctl -m 1 h 3 1` (dummy rig, nothing read): the first six lines.
+        var chan = RigctldCommandHandler.ChannelSnapshot()
+        chan.number = 3
+        chan.vfo = "MEM"
+        let lines = RigctldCommandHandler.dumpChannel(chan).data
+        #expect(Array(lines.prefix(7)) == [
+            "Channel: 3, Name: ''",
+            "VFO: MEM, Antenna: 0, Split: OFF",
+            "Freq:   0.0 Hz\tMode:   \tWidth:   0.0 Hz",
+            "txFreq: 0.0 Hz\ttxMode: \ttxWidth: 0.0 Hz",
+            "Shift: None, Offset: 0.0 Hz, Step: 0.0 Hz, RIT: 0.0 Hz, XIT: 0.0 Hz",
+            "CTCSS: 0.0Hz, CTCSSsql: 0.0Hz, DCS: 0.0, DCSsql: 0.0",
+            "Functions: ",
+        ])
+        #expect(lines[7] == "Levels:")
+    }
+
+    @Test func levelsListsFloatsAsPercentAndSeparatesWithCommaTab() {
+        var chan = RigctldCommandHandler.ChannelSnapshot()
+        chan.levelBits = [0, 3]
+        chan.levels = [3: 0.5, 0: 10]
+        #expect(RigctldCommandHandler.dumpChannel(chan).data[7] == "Levels: PREAMP: 10,\t AF: 50%")
+    }
+
+    @Test func frequenciesUseHamlibUnits() {
+        #expect(RigctldCommandHandler.protocolFrequency(14_074_000) == "14.0740000 MHz")
+        #expect(RigctldCommandHandler.protocolFrequency(7_100) == "7.1000 kHz")
+        #expect(RigctldCommandHandler.protocolFrequency(2_400) == "2.4000 kHz")
+        #expect(RigctldCommandHandler.protocolFrequency(144_000_000_000) == "144.0000000000 GHz")
+        #expect(RigctldCommandHandler.protocolFrequency(-30) == "-30.0 Hz")
+    }
+
+    @Test func readOnlyReturnsTheRequestedChannelWithoutIO() async throws {
+        let (handler, mock, _) = try await make(.Icom.ic7600())
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data.prefix(2) == ["Channel: 5, Name: ''", "VFO: MEM, Antenna: 0, Split: OFF"])
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func refusalsHappenBeforeAnyIO() async throws {
+        let (handler, mock, _) = try await make(.Icom.ic7600())
+        #expect(await handler.handle(.getChannel(target: "Bogus", readOnly: 0)).returnCode == .invalidParam)
+        // IC-7400 has Hamlib's own get_channel, not ported yet.
+        let (ic7400, mock7400, _) = try await make(.Icom.ic7400())
+        #expect(await ic7400.handle(.getChannel(target: "5", readOnly: 0)).returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+        #expect(await mock7400.recordedWrites.isEmpty)
+        // K2 has no set_mem (and no chan_list), so any channel is ENAVAIL.
+        let rig = try RigController(radio: .Elecraft.k2, connection: .mock)
+        try await rig.connect()
+        #expect(await RigctldCommandHandler(rigController: rig).handle(.getChannel(target: "5", readOnly: 0)).returnCode == .notSupported)
+    }
+
+    @Test func parserTakesTwoArguments() throws {
+        #expect(try RigctldCommandParser().parse("h 5 1") == .getChannel(target: "5", readOnly: 1))
+        #expect(try RigctldCommandParser().parse("\\get_channel VFOA 0") == .getChannel(target: "VFOA", readOnly: 0))
+        #expect(throws: (any Error).self) { try RigctldCommandParser().parse("h 5") }
+    }
+
+    @Test func icomMemoryReadSelectsReadsAndRestoresTheVFO() async throws {
+        // IC-735 channels 1...10 declare only FREQ MODE WIDTH, so only those are read.
+        let (handler, mock, address) = try await make(.Icom.ic735())
+        await mock.setResponse(for: frame(address, [0x08, 0x05]), response: reply(address, [0xFB]))
+        await mock.setResponse(for: frame(address, [0x03]),
+                               response: reply(address, [0x03, 0x00, 0x40, 0x07, 0x14, 0x00]))
+        await mock.setResponse(for: frame(address, [0x04]), response: reply(address, [0x04, 0x01, 0x01]))
+        await mock.setResponse(for: frame(address, [0x07, 0x00]), response: reply(address, [0xFB]))
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 0))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[0] == "Channel: 5, Name: ''")
+        #expect(response.data[1] == "VFO: MEM, Antenna: 0, Split: OFF")
+        #expect(response.data[2].hasPrefix("Freq:   14.0740000 MHz\tMode:   USB"))
+        let writes = await mock.recordedWrites
+        #expect(writes.first == frame(address, [0x08, 0x05]))
+        // The VFO is selected again afterwards (mem.c:927).
+        #expect(writes.last == frame(address, [0x07, 0x00]))
+    }
+}

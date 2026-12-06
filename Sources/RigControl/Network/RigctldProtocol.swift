@@ -237,6 +237,10 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Select memory channel (E or \set_mem), Hamlib `rig_set_mem`.
     case setMem(channel: Int)
 
+    /// Read a channel or VFO state (h or \get_channel): `target` is a channel
+    /// number or a VFO name, `readOnly` is Hamlib's second argument.
+    case getChannel(target: String, readOnly: Int)
+
     /// Read the current memory channel (e or \get_mem).
     case getMem
 
@@ -408,6 +412,7 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getParm: return "get_parm"
         case .setMem: return "set_mem"
         case .getMem: return "get_mem"
+        case .getChannel: return "get_channel"
         case .setClock: return "set_clock"
         case .getClock: return "get_clock"
         case .setFunc, .setFuncValue: return "set_func"
