@@ -30,20 +30,31 @@ extension Set where Element == VFOOperation {
         .copyVFO, .vfoToMemory, .memoryToVFO, .memoryClear, .tune,
     ]
 
-    /// Standard Kenwood HF set: step up/down, band up/down,
-    /// memory write/recall, ATU tune. Matches the union of ops
-    /// `kenwood_vfo_op` accepts (UP/DN/BU/BD/MC/MR/AC), filtered
-    /// to those that map to our `VFOOperation` enum.
+    /// Kenwood TS-2000 / TS-480 / TS-890S: step up/down, band up/down,
+    /// VFO copy and ATU tune. Matches Hamlib `TS2000_VFO_OPS`,
+    /// `TS480_VFO_OPS` and `TS890_VFO_OPS`, which are the ops
+    /// `kenwood_vfo_op` (`kenwood.c:6385`) sends as `UP`, `DN`, `BU`,
+    /// `BD`, `VV` and `AC111`. Hamlib has no memory-clear or memory-recall
+    /// op for these radios, so this port has none either.
     public static let kenwoodStandard: Set<VFOOperation> = [
-        .stepUp, .stepDown, .bandUp, .bandDown,
-        .memoryClear, .memoryToVFO, .tune,
+        .stepUp, .stepDown, .bandUp, .bandDown, .copyVFO, .tune,
     ]
 
-    /// Kenwood HF without an internal ATU (TS-570, TS-870 etc).
-    /// Same as ``kenwoodStandard`` minus `.tune`.
+    /// Kenwood TS-590S / TS-590SG (`TS590_VFO_OPS`): no band up/down.
+    public static let kenwoodTS590: Set<VFOOperation> = [
+        .stepUp, .stepDown, .copyVFO, .tune,
+    ]
+
+    /// Kenwood TS-990S (`TS990S_VFO_OP`, `ts990s.c:46`): band up/down and
+    /// tune only.
+    public static let kenwoodTS990: Set<VFOOperation> = [
+        .bandUp, .bandDown, .tune,
+    ]
+
+    /// Kenwood HF radios whose Hamlib backend advertises only `UP` and
+    /// `DOWN` (TS-450S, TS-570, TS-690S, TS-850, TS-940S and others).
     public static let kenwoodNoATU: Set<VFOOperation> = [
-        .stepUp, .stepDown, .bandUp, .bandDown,
-        .memoryClear, .memoryToVFO,
+        .stepUp, .stepDown,
     ]
 
     /// Standard Yaesu newcat HF set. From `newcat_vfo_op`:

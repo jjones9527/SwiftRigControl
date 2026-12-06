@@ -74,7 +74,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsCWKeyer: true,
         supportsSendCW: true,
         antennaCount: 2,
-        supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
+        supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [1]
     )
@@ -129,12 +129,8 @@ extension RadioCapabilitiesDatabase.Elecraft {
         // runtime when calling selectAntenna — the radio rejects
         // the AN command without the optional hardware.
         antennaCount: 2,
-        // VFO ops — K-series Elecrafts fall through to
-        // kenwood_vfo_op in Hamlib. We expose only the
-        // Kenwood-shared subset (UP/DN/BU/BD/MR) — TUNE is
-        // model-specific (`SWT19` on K3, `SWT44` on KX3, etc.)
-        // and not yet plumbed through ElecraftProtocol.
-        supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
+        // VFO ops: Hamlib K2_VFO_OP / K3_VFO_OP = UP | DOWN | TUNE.
+        supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [14]
     )
@@ -183,7 +179,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsCWKeyer: true,
         supportsSendCW: true,
         antennaCount: 2,
-        supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
+        supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [1]
     )
@@ -231,7 +227,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsCWKeyer: true,
         supportsSendCW: true,
         antennaCount: 3,
-        supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
+        supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard.union([.mute]),
         preampLevels: [10, 20, 30]
     )
@@ -280,7 +276,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
-        supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
+        supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [1]
     )
@@ -326,7 +322,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
-        supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
+        supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [1]
     )

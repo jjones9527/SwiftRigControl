@@ -9,15 +9,15 @@ import Foundation
 //   "DN"    — step VFO down
 //   "BU"    — band up
 //   "BD"    — band down
-//   "MC"    — memory clear (current channel)
-//   "MR"    — memory read (recall current memory to active VFO)
-//                Hamlib uses this for RIG_OP_TO_VFO
-//   "AC111" — start ATU tune cycle (TS-590S/SG/890S/990S)
+//   "VV"    — copy VFO A to B (RIG_OP_CPY)
+//   "AC111" — start ATU tune cycle
 //
-// Kenwood text protocol does *not* expose VFO copy / exchange /
-// from-VFO-to-memory as single tokens — those are sequences of
-// FA/FB get/set, not compound ops. We mirror Hamlib's selection
-// and throw `.unsupportedOperation` for the rest.
+// Hamlib's kenwood_vfo_op returns -RIG_EINVAL for everything else
+// (kenwood.c:6385-6417). Earlier versions of this port also sent a bare
+// "MC" and "MR" for memory clear / recall; those take a channel number on
+// real radios (a bare MC is the read form), Hamlib has no such op, and
+// they were removed. The remaining ops are sequences of FA/FB get/set, not
+// compound commands, so they throw `.unsupportedOperation`.
 
 extension KenwoodProtocol {
 
@@ -39,13 +39,11 @@ extension KenwoodProtocol {
             command = "BU"
         case .bandDown:
             command = "BD"
-        case .memoryClear:
-            command = "MC"
-        case .memoryToVFO:
-            command = "MR"
+        case .copyVFO:
+            command = "VV"
         case .tune:
             command = "AC111"
-        case .copyVFO, .exchange, .toggle, .vfoToMemory:
+        case .exchange, .toggle, .vfoToMemory, .memoryToVFO, .memoryClear:
             throw RigError.unsupportedOperation(
                 "VFO operation '\(op.rawValue)' has no Kenwood text-protocol equivalent"
             )

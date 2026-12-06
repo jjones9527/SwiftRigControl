@@ -2,21 +2,19 @@ import Foundation
 
 // MARK: - VFO operations (v1.1 parity)
 //
-// Elecraft K-series command map. Hamlib falls through to
-// `kenwood_vfo_op` for most ops (rigs/kenwood/k3.c) and only
-// overrides TUNE per model:
+// Elecraft K-series command map. Every Elecraft backend advertises
+// UP | DOWN | TUNE (`K2_VFO_OP` k2.c:42, `K3_VFO_OP` k3.c:60), so those are
+// the only ops exposed. UP and DOWN go through `kenwood_vfo_op` ("UP"/"DN");
+// TUNE is model specific (k3.c:3169 `k3_vfo_op`, k2.c:812 `k2_vfo_op`):
 //
-//   K2     no SWT-based TUNE (uses the AUX/KAT button physically)
+//   K2     "SWH20"
 //   K3/K3S "SWT19"
 //   KX2    "SWT20"
 //   KX3    "SWT44"
-//   K4     "SWH40"
+//   K4     "SW40"   (the K4 has no T in its switch name)
 //
-// SwiftRigControl doesn't currently model which K-variant the
-// connected radio is at the protocol level (`family` only splits the
-// K2 from the K3 family), so we expose only the Kenwood-shared
-// ops here. The model-specific TUNE codes are a follow-on once
-// `ElecraftProtocol` carries a per-model identity.
+// Band up/down and memory recall are not advertised by Hamlib for any
+// Elecraft; earlier versions of this port sent "BU", "BD" and a bare "MR".
 
 extension ElecraftProtocol {
 
@@ -60,14 +58,16 @@ extension ElecraftProtocol {
             command = "UP"
         case .stepDown:
             command = "DN"
-        case .bandUp:
-            command = "BU"
-        case .bandDown:
-            command = "BD"
-        case .memoryToVFO:
-            command = "MR"
-        case .copyVFO, .exchange, .toggle,
-             .vfoToMemory, .memoryClear, .tune:
+        case .tune:
+            switch model {
+            case .k2: command = "SWH20"
+            case .k3, .k3S: command = "SWT19"
+            case .kx2: command = "SWT20"
+            case .kx3: command = "SWT44"
+            case .k4: command = "SW40"
+            }
+        case .copyVFO, .exchange, .toggle, .bandUp, .bandDown,
+             .memoryToVFO, .vfoToMemory, .memoryClear:
             throw RigError.unsupportedOperation(
                 "VFO operation '\(op.rawValue)' is not a single Elecraft command in this protocol"
             )
