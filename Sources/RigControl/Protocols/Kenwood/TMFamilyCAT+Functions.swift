@@ -81,8 +81,15 @@ extension TMFamilyCAT: SupportsFunctions {
     }
 
     /// Hamlib tmd710.c MU record: P23 is automatic repeater offset.
-    private func readRepeaterMenu() async throws -> [String] {
+    func readRepeaterMenu() async throws -> [String] {
         try await sendCommand("MU")
+        let fields = try await receiveMenuRecord()
+        guard fields[22] == "0" || fields[22] == "1" else { throw RigError.invalidResponse }
+        return fields
+    }
+
+    /// Reads and validates one 42-field `MU` reply (tmd710_scan_mu).
+    func receiveMenuRecord() async throws -> [String] {
         let reply = try await receiveResponse()
         guard reply.hasPrefix("MU "), reply.utf8.count <= 127 else { throw RigError.invalidResponse }
         let fields = reply.dropFirst(3).split(separator: ",", omittingEmptySubsequences: false).map(String.init)
@@ -94,7 +101,6 @@ extension TMFamilyCAT: SupportsFunctions {
                       (48...57).contains(byte) || (isHex && (65...70).contains(byte))
                   }) else { throw RigError.invalidResponse }
         }
-        guard fields[22] == "0" || fields[22] == "1" else { throw RigError.invalidResponse }
         return fields
     }
 }
