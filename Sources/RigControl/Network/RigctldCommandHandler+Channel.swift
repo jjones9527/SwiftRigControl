@@ -35,6 +35,8 @@ extension RigctldCommandHandler {
         var rit = 0
         var xit = 0
         var functions: Set<Int> = []
+        var ctcssTone = 0
+        var ctcssSquelch = 0
         var levels: [Int: Double] = [:]
         /// Levels `dump_chan` lists: those the radio can set or get (rigctl_parse.c:5148).
         var levelBits: Set<Int> = []
@@ -63,7 +65,23 @@ extension RigctldCommandHandler {
         let name = rigController.radio.fullName
         // rig_get_channel calls the backend's own get_channel first (mem.c:851).
         if HamlibMemoryManifest.entries[name]?.callbacks.contains(.getChannel) ?? false {
-            return .error(.notSupported, command: command)
+            guard let native = await rigController.rawProtocol as? any SupportsNativeChannelRead else {
+                return .error(.notSupported, command: command)
+            }
+            // newcat_get_channel reads, then answers RIG_ENIMPL for read_only = 0
+            // (newcat.c:8110); fail before the I/O instead.
+            guard readOnly != 0 else { return .error(.notImplemented, command: command) }
+            let channel = try await native.readNativeChannel(snapshot.number)
+            snapshot.vfo = channel.isMemory ? "MEM" : "currVFO"
+            snapshot.freq = UInt64(max(channel.frequency, 0))
+            snapshot.mode = channel.mode
+            snapshot.width = channel.width
+            snapshot.shift = channel.shift
+            snapshot.rit = channel.rit
+            snapshot.xit = channel.xit
+            snapshot.ctcssTone = channel.ctcssTone
+            snapshot.ctcssSquelch = channel.ctcssSquelch
+            return Self.dumpChannel(snapshot)
         }
 
         let current = target == "currVFO"
@@ -203,7 +221,7 @@ extension RigctldCommandHandler {
             "txFreq: \(freq(Int(chan.txFreq)))\ttxMode: \(chan.txMode)\ttxWidth: \(freq(chan.txWidth))",
             "Shift: \(chan.shift), Offset: \(freq(0)), Step: \(freq(0)), "
                 + "RIT: \(chan.rit > 0 ? "+" : "")\(freq(chan.rit)), XIT: \(chan.xit > 0 ? "+" : "")\(freq(chan.xit))",
-            "CTCSS: 0.0Hz, CTCSSsql: 0.0Hz, DCS: 0.0, DCSsql: 0.0",
+            "CTCSS: \(chan.ctcssTone / 10).\(chan.ctcssTone % 10)Hz, CTCSSsql: \(chan.ctcssSquelch / 10).\(chan.ctcssSquelch % 10)Hz, DCS: 0.0, DCSsql: 0.0",
         ]
         lines.append("Functions: " + HamlibChannelNames.functions
             .filter { chan.functions.contains($0.bit) }.map { $0.name + " " }.joined())

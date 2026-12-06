@@ -367,3 +367,17 @@ public protocol SupportsClock: CATProtocol {
     /// Reads the clock.
     func readClock() async throws -> RigClock
 }
+
+/// A backend that reads memory channels itself (Hamlib `get_channel`).
+public protocol SupportsNativeChannelRead: CATProtocol {
+    /// Reads a memory channel without selecting it.
+    ///
+    /// ```swift
+    /// let channel = try await (rig.rawProtocol as? any SupportsNativeChannelRead)?.readNativeChannel(5)
+    /// ```
+    /// - Parameter number: Channel number in the radio's own numbering.
+    /// - Returns: The channel; an empty one has `frequency == 0`.
+    /// - Throws: `RigError.unsupportedOperation` for a number outside the radio's
+    ///   channel list, or a protocol error.
+    func readNativeChannel(_ number: Int) async throws -> NativeChannel
+}

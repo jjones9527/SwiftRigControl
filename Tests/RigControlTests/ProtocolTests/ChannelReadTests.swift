@@ -149,4 +149,53 @@ import Testing
         #expect(writes.contains(frame(address, [0x05, 0x00, 0x40, 0x07, 0x14, 0x00])))
         #expect(writes.last == frame(address, [0x07, 0x00]))
     }
+
+    // MARK: - Native reads (newcat_get_channel)
+
+    private func makeYaesu(_ radio: RadioDefinition) async throws -> (RigctldCommandHandler, MockSerialTransport) {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID0670;".utf8))
+        return (RigctldCommandHandler(rigController: rig), mock)
+    }
+
+    @Test func newcatNineDigitReplyFillsTheChannel() async throws {
+        // FT-991A: MT read, 9-digit frequency, USB, memory, CTCSS tone 05 (79.7 Hz), shift +.
+        let (handler, mock) = try await makeYaesu(.Yaesu.ft991A)
+        await mock.setResponse(for: Data("MT005;".utf8), response: Data("MT005014074000+0000002120510;".utf8))
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[1] == "VFO: MEM, Antenna: 0, Split: OFF")
+        #expect(response.data[2] == "Freq:   14.0740000 MHz\tMode:   USB\tWidth:   0.0 Hz")
+        #expect(response.data[4].hasPrefix("Shift: +,"))
+        #expect(response.data[5].hasPrefix("CTCSS: 79.7Hz, CTCSSsql: 0.0Hz"))
+        #expect(await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }.filter { $0.hasPrefix("M") } == ["MT005;"])
+    }
+
+    @Test func newcatEightDigitReplyCarriesTheClarifier() async throws {
+        // FT-891: MR read, TX clarifier on at -100 Hz, LSB, VFO (not memory), CTCSS squelch 00 (67.0 Hz).
+        let (handler, mock) = try await makeYaesu(.Yaesu.ft891)
+        await mock.setResponse(for: Data("MR007;".utf8), response: Data("MR00714074000-0100011010000;".utf8))
+        let response = await handler.handle(.getChannel(target: "7", readOnly: 1))
+        #expect(response.data[1] == "VFO: currVFO, Antenna: 0, Split: OFF")
+        #expect(response.data[2].contains("Mode:   LSB"))
+        #expect(response.data[4].contains("XIT: -100.0 Hz"))
+        #expect(response.data[5].hasPrefix("CTCSS: 0.0Hz, CTCSSsql: 67.0Hz"))
+    }
+
+    @Test func newcatEmptyChannelAndRefusals() async throws {
+        let (handler, mock) = try await makeYaesu(.Yaesu.ft991A)
+        await mock.setResponse(for: Data("MT009;".utf8), response: Data("?;".utf8))
+        let empty = await handler.handle(.getChannel(target: "9", readOnly: 1))
+        #expect(empty.returnCode == .ok)
+        #expect(empty.data[2].hasPrefix("Freq:   0.0 Hz"))
+        // read_only = 0 is RIG_ENIMPL before any I/O; a channel outside the list is ENAVAIL.
+        await mock.reset()
+        #expect(await handler.handle(.getChannel(target: "5", readOnly: 0)).returnCode == .notImplemented)
+        #expect(await handler.handle(.getChannel(target: "900", readOnly: 1)).returnCode == .notSupported)
+        #expect(await handler.handle(.getChannel(target: "VFOA", readOnly: 1)).returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
 }
