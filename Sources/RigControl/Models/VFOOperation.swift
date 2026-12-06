@@ -70,3 +70,29 @@ public enum VFOOperation: String, Sendable, Codable, CaseIterable {
     /// internal ATU.
     case tune
 }
+
+extension VFOOperation {
+    /// The operation's bit in Hamlib's `vfo_op_t` (`rig.h:802-815`), as
+    /// advertised on the `vfo_ops=` line of `\dump_state` and used by
+    /// `rig_has_vfo_op`.
+    var hamlibMaskBit: UInt64 {
+        switch self {
+        case .copyVFO: return 1 << 0      // RIG_OP_CPY
+        case .exchange: return 1 << 1     // RIG_OP_XCHG
+        case .vfoToMemory: return 1 << 2  // RIG_OP_FROM_VFO
+        case .memoryToVFO: return 1 << 3  // RIG_OP_TO_VFO
+        case .memoryClear: return 1 << 4  // RIG_OP_MCL
+        case .stepUp: return 1 << 5       // RIG_OP_UP
+        case .stepDown: return 1 << 6     // RIG_OP_DOWN
+        case .bandUp: return 1 << 7       // RIG_OP_BAND_UP
+        case .bandDown: return 1 << 8     // RIG_OP_BAND_DOWN
+        case .tune: return 1 << 11        // RIG_OP_TUNE
+        case .toggle: return 1 << 12      // RIG_OP_TOGGLE
+        }
+    }
+
+    /// Hamlib `vfo_ops` mask for a set of operations.
+    static func hamlibMask(_ operations: Set<VFOOperation>) -> UInt64 {
+        operations.reduce(0) { $0 | $1.hamlibMaskBit }
+    }
+}

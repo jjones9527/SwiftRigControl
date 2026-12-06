@@ -246,7 +246,9 @@ extension RigctldCommandHandler {
         // them (protocol 1) or ignores them (protocol 0, but we
         // never claim that).
         let hasSetVFO = caps.hasVFOB ? 1 : 0
-        lines.append("vfo_ops=0x0")
+        // Hamlib prints caps->vfo_ops as "0x%x" (rigctl_parse.c:5383); the mask
+        // comes from the operations this radio really performs.
+        lines.append("vfo_ops=0x" + String(VFOOperation.hamlibMask(caps.supportedVFOOperations), radix: 16))
         lines.append("ptt_type=0x1")                             // RIG_PTT_RIG
         lines.append("targetable_vfo=0x0")
         lines.append("has_set_vfo=\(hasSetVFO)")

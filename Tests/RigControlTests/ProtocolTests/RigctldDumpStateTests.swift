@@ -344,3 +344,36 @@ import Testing
                 "Wire suffix must be `done\\n`. Got suffix `\(String(wire.suffix(20)))`.")
     }
 }
+
+/// `vfo_ops=` mirrors Hamlib's `RIG_OP_*` bits (rig.h:802-815).
+@Suite struct RigctldDumpStateVFOOpsTests {
+
+    private func voLine(_ radio: RadioDefinition) async throws -> String? {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let handler = RigctldCommandHandler(rigController: rig)
+        return await handler.handle(.dumpState).data.first { $0.hasPrefix("vfo_ops=") }
+    }
+
+    @Test func tsTwoThousandAdvertisesItsHamlibMask() async throws {
+        // UP|DOWN|BAND_UP|BAND_DOWN|CPY|TUNE = 32+64+128+256+1+2048.
+        #expect(try await voLine(.Kenwood.ts2000) == "vfo_ops=0x9e1")
+    }
+
+    @Test func orionAdvertisesUpDownTune() async throws {
+        #expect(try await voLine(.TenTec.orion) == "vfo_ops=0x860")
+    }
+
+    @Test func radiosWithoutOperationsAdvertiseZero() async throws {
+        #expect(try await voLine(.Kenwood.ts870S) == "vfo_ops=0x0")
+    }
+
+    @Test func everyBitMatchesHamlibsHeader() {
+        let expected: [VFOOperation: UInt64] = [
+            .copyVFO: 0x1, .exchange: 0x2, .vfoToMemory: 0x4, .memoryToVFO: 0x8, .memoryClear: 0x10,
+            .stepUp: 0x20, .stepDown: 0x40, .bandUp: 0x80, .bandDown: 0x100, .tune: 0x800, .toggle: 0x1000,
+        ]
+        #expect(Set(expected.keys) == Set(VFOOperation.allCases))
+        for (op, bit) in expected { #expect(op.hamlibMaskBit == bit, "\(op)") }
+    }
+}
