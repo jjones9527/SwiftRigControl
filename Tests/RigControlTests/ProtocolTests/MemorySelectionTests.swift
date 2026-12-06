@@ -93,12 +93,38 @@ import Testing
 
     // MARK: Yaesu
 
-    @Test func newcatReadsTheCursorButCannotYetSelect() async throws {
+    @Test func newcatReadsTheCursor() async throws {
         let (rig, mock) = try await connect(.Yaesu.ft991A)
         await mock.setResponse(for: Data("MC;".utf8), response: Data("MC017;".utf8))
         #expect(try await rig.selectedMemoryChannel() == 17)
-        await #expect(throws: RigError.self) { try await rig.selectMemoryChannel(5) }
         #expect(await text(mock) == ["MC;"])
+    }
+
+    @Test func newcatValidatesTheChannelThenSelectsAndJumpsBack() async throws {
+        // FT-991A: MT read (newcat.c:7963), MC%03d, then VM toggle (newcat.c:7498).
+        let (rig, mock) = try await connect(.Yaesu.ft991A)
+        await mock.setResponse(for: Data("MT005;".utf8), response: Data("MT005014074000+0000002000000;".utf8))
+        try await rig.selectMemoryChannel(5)
+        #expect(await text(mock).filter { !$0.hasPrefix("ID") } == ["MT005;", "MC005;", "VM;"])
+    }
+
+    @Test func newcatUsesMRWhereHamlibDoes() async throws {
+        let (rig, mock) = try await connect(.Yaesu.ft891)
+        await mock.setResponse(for: Data("MR007;".utf8), response: Data("MR00714074000+0000002000000;".utf8))
+        try await rig.selectMemoryChannel(7)
+        #expect(await text(mock).first == "MR007;")
+    }
+
+    @Test func newcatRefusesEmptyOutOfRangeAndVFOB() async throws {
+        let (rig, mock) = try await connect(.Yaesu.ft991A)
+        // A rejected read is an empty channel: nothing is selected.
+        await mock.setResponse(for: Data("MT009;".utf8), response: Data("?;".utf8))
+        await #expect(throws: RigError.self) { try await rig.selectMemoryChannel(9) }
+        #expect(await text(mock).filter { $0.hasPrefix("MC") }.isEmpty)
+        await mock.reset()
+        await #expect(throws: RigError.self) { try await rig.selectMemoryChannel(500) }
+        await #expect(throws: RigError.self) { try await rig.selectMemoryChannel(5, vfo: .b) }
+        #expect(await mock.recordedWrites.isEmpty)
     }
 
     @Test func ftx1UsesSixDigitsAndReceiverDigit() async throws {
