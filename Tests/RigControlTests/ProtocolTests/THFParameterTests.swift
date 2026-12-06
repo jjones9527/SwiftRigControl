@@ -66,3 +66,65 @@ import Testing
         #expect(await rig.writableParameters.isEmpty)
     }
 }
+
+/// TH-D72 auto power-off and TH-D74 time (Hamlib thd72.c:1162-1230, thd74.c:1690-1725).
+@Suite struct THD7ParameterTests {
+
+    private static func cr(_ s: String) -> Data { Data((s + "\r").utf8) }
+    // 19 single-hex-digit menu items; item 3 is APO.
+    private static func menu(apo: Int) -> String {
+        var f = "0,1,2,0,4,5,6,7,8,9,0,1,2,3,4,5,6,7,8".split(separator: ",").map(String.init)
+        f[3] = String(apo)
+        return "MU " + f.joined(separator: ",")
+    }
+
+    private func connect(_ radio: RadioDefinition) async throws -> (RigController, MockSerialTransport) {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        return (rig, mock)
+    }
+
+    @Test func d72ApoReadsThroughTheTable() async throws {
+        let (rig, mock) = try await connect(.Kenwood.thd72)
+        let cases: [(Int, Double)] = [(0, 0), (1, 15), (2, 30), (3, 60)]
+        for (digit, minutes) in cases {
+            await mock.setResponse(for: Self.cr("MU"), response: Self.cr(Self.menu(apo: digit)))
+            #expect(try await rig.parameter(.autoPowerOff) == minutes)
+        }
+        await mock.setResponse(for: Self.cr("MU"), response: Self.cr(Self.menu(apo: 4)))
+        await #expect(throws: RigError.invalidResponse) { _ = try await rig.parameter(.autoPowerOff) }
+    }
+
+    @Test func d72ApoWritesChangeOnlyItemThree() async throws {
+        let (rig, mock) = try await connect(.Kenwood.thd72)
+        let cases: [(Double, Int)] = [(0, 0), (10, 1), (15, 1), (16, 2), (30, 2), (31, 3), (120, 3)]
+        for (minutes, digit) in cases {
+            await mock.reset()
+            await mock.setResponse(for: Self.cr("MU"), response: Self.cr(Self.menu(apo: 0)))
+            await mock.setResponse(for: Self.cr(Self.menu(apo: digit)), response: Self.cr(Self.menu(apo: digit)))
+            try await rig.setParameter(.autoPowerOff, value: minutes)
+            #expect(await mock.recordedWrites == [Self.cr("MU"), Self.cr(Self.menu(apo: digit))], "\(minutes)")
+        }
+    }
+
+    @Test func d74TimeIsReadOnlyAndValidated() async throws {
+        let (rig, mock) = try await connect(.Kenwood.thd74)
+        #expect(await rig.writableParameters.isEmpty)
+        #expect(await rig.readableParameters == [.time])
+        await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 261206134501"))
+        #expect(try await rig.parameter(.time) == 13 * 3600 + 45 * 60 + 1)
+        await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 261206254501"))
+        await #expect(throws: RigError.invalidResponse) { _ = try await rig.parameter(.time) }
+        await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 20261206134501"))
+        await #expect(throws: RigError.invalidResponse) { _ = try await rig.parameter(.time) }
+    }
+
+    @Test func otherModelsServeNone() async throws {
+        let (d75, _) = try await connect(.Kenwood.thd75)
+        #expect(await d75.readableParameters.isEmpty)
+        let (d72, _) = try await connect(.Kenwood.thd72)
+        #expect(await d72.readableParameters == [.autoPowerOff])
+    }
+}
