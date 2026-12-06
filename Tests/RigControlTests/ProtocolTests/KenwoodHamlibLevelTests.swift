@@ -45,6 +45,63 @@ import Testing
         #expect(await sets(sMock) == ["EX06500005;"])
     }
 
+    @Test(arguments: [RadioDefinition.Kenwood.ts2000, .Kenwood.ts480SAT, .Kenwood.ts480HX, .Kenwood.ts590S, .Kenwood.ts590SG])
+    func kenwoodBreakInDelayUsesMilliseconds(radio: RadioDefinition) async throws {
+        let (rig, mock) = try await make(radio)
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.setLevel(name: "BKIN_DLYMS", value: "350")).returnCode == .ok)
+        await mock.setResponse(for: Self.ascii("SD;"), response: Self.ascii("SD0350;"))
+        #expect(await handler.handle(.getLevel(name: "BKIN_DLYMS")).formatDefault() == "350\n")
+        #expect(await handler.handle(.setLevel(name: "BKIN_DLYMS", value: "1001")).returnCode != .ok)
+        #expect(await sets(mock) == ["SD0350;", "SD;"])
+        let masks = await handler.hamlibLevelMasks()
+        #expect(masks.get & (UInt64(1) << 25) != 0 && masks.set & (UInt64(1) << 25) != 0)
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.ts2000, .Kenwood.ts480SAT, .Kenwood.ts480HX, .Kenwood.ts590S, .Kenwood.ts590SG])
+    func monitorFunctionUsesMonitorLevel(radio: RadioDefinition) async throws {
+        let (rig, mock) = try await make(radio)
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.setFunc(name: "MON", enabled: true)).returnCode == .ok)
+        await mock.setResponse(for: Self.ascii("ML;"), response: Self.ascii("ML009;"))
+        #expect(await handler.handle(.getFunc(name: "MON")).formatDefault() == "1\n")
+        await mock.setResponse(for: Self.ascii("ML;"), response: Self.ascii("ML000;"))
+        #expect(await handler.handle(.getFunc(name: "MON")).formatDefault() == "0\n")
+        await mock.setResponse(for: Self.ascii("ML;"), response: Self.ascii("ML010;"))
+        #expect(await handler.handle(.getFunc(name: "MON")).returnCode != .ok)
+        #expect(await sets(mock) == ["ML001;", "ML;", "ML;", "ML;"])
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & (UInt64(1) << 12) != 0 && masks.set & (UInt64(1) << 12) != 0)
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.ts570D, .Kenwood.ts570S])
+    func ts570FastAGCUsesDocumentedStates(radio: RadioDefinition) async throws {
+        let (rig, mock) = try await make(radio)
+        let handler = RigctldCommandHandler(rigController: rig)
+        for (enabled, reply) in [(true, "GT002;"), (false, "GT004;")] {
+            #expect(await handler.handle(.setFunc(name: "FAGC", enabled: enabled)).returnCode == .ok)
+            await mock.setResponse(for: Self.ascii("GT;"), response: Self.ascii(reply))
+            #expect(await handler.handle(.getFunc(name: "FAGC")).formatDefault() == (enabled ? "1\n" : "0\n"))
+        }
+        await mock.setResponse(for: Self.ascii("GT;"), response: Self.ascii("GT003;"))
+        #expect(await handler.handle(.getFunc(name: "FAGC")).returnCode != .ok)
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & 1 == 1 && masks.set & 1 == 1)
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.ts450S, .Kenwood.ts690S])
+    func ts450And690ToneUsesTOCommand(radio: RadioDefinition) async throws {
+        let (rig, mock) = try await make(radio)
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.setFunc(name: "TONE", enabled: true)).returnCode == .ok)
+        await mock.setResponse(for: Self.ascii("TO;"), response: Self.ascii("TO1;"))
+        #expect(await handler.handle(.getFunc(name: "TONE")).formatDefault() == "1\n")
+        await mock.setResponse(for: Self.ascii("TO;"), response: Self.ascii("TO2;"))
+        #expect(await handler.handle(.getFunc(name: "TONE")).returnCode != .ok)
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & (UInt64(1) << 4) != 0 && masks.set & (UInt64(1) << 4) != 0)
+    }
+
     @Test func ts890UsbAFIsThreeDigits() async throws {
         let (rig, mock) = try await make(.Kenwood.ts890S)
         try await rig.setLevel(.usbAF, value: 0.5)

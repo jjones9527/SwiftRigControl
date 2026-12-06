@@ -25,6 +25,9 @@ extension KenwoodProtocol: SupportsHamlibLevels {
         let voxDelayModels = ["Kenwood TS-2000", "Kenwood TS-480SAT", "Kenwood TS-480HX", "Kenwood TS-590S",
                               "Kenwood TS-590SG", "Kenwood TS-990S", "FlexRadio SDR-Console", "Lab599 TX-500"]
         if voxDelayModels.contains(model) { levels.insert(.voxDelay) }
+        if ["Kenwood TS-2000", "Kenwood TS-480SAT", "Kenwood TS-480HX", "Kenwood TS-590S", "Kenwood TS-590SG"].contains(model) {
+            levels.insert(.breakInDelayMilliseconds)
+        }
         if ["Kenwood TS-2000", "Kenwood TS-480SAT", "Kenwood TS-480HX", "FlexRadio SDR-Console"].contains(model) {
             levels.insert(.meter)
         }
@@ -60,6 +63,9 @@ extension KenwoodProtocol: SupportsHamlibLevels {
             guard Self.levels(for: model).contains(level) else {
                 throw RigError.unsupportedOperation("\(level.rawValue) is not mapped for \(model)")
             }
+            guard value.isFinite, (-1_000_000_000...1_000_000_000).contains(value) else {
+                throw RigError.invalidParameter("Level must be finite and representable")
+            }
             let integer = Int(value.rounded())
             if level == .slopeLow || level == .slopeHigh, let profile = Self.slopeProfile(for: model) {
                 try await setSlope(level, hz: integer, profile: profile)
@@ -69,6 +75,11 @@ extension KenwoodProtocol: SupportsHamlibLevels {
             case .voxDelay:
                 guard (0...30).contains(integer) else { throw RigError.invalidParameter("VOXDELAY must be 0 ... 30") }
                 try await sendSetCommand(String(format: "VD%04d", integer * 100))
+            case .breakInDelayMilliseconds:
+                guard value.isFinite, value == value.rounded(), (0...1000).contains(value) else {
+                    throw RigError.invalidParameter("BKIN_DLYMS must be 0 ... 1000 ms")
+                }
+                try await sendSetCommand(String(format: "SD%04d", integer))
             case .meter:
                 guard let selector = Self.meterSelectors[integer] else {
                     throw RigError.invalidParameter("Unsupported METER \(integer)")
@@ -110,6 +121,10 @@ extension KenwoodProtocol: SupportsHamlibLevels {
             switch level {
             case .voxDelay:
                 return Double(try await readHamlibNumber("VD", digits: 4) / 100)
+            case .breakInDelayMilliseconds:
+                let value = try await readHamlibNumber("SD", digits: 4)
+                guard (0...1000).contains(value) else { throw RigError.invalidResponse }
+                return Double(value)
             case .meter:
                 try await sendCommand("RM")
                 let reply = try await receiveResponse()
