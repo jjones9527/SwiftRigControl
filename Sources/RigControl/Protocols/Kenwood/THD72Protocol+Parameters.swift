@@ -73,3 +73,49 @@ extension THD72Protocol: SupportsHamlibParameters {
         }
     }
 }
+
+// MARK: - TH-D75 clock (thd75_set_clock / thd75_get_clock, thd74.c:1807-1900)
+//
+// `RT yymmddhhmmss` both ways. The set reply must repeat the command and
+// parse as a valid clock; the radio has no UTC offset, so only 0 is accepted
+// (Hamlib answers -RIG_ENAVAIL for others). Only the TH-D75 declares the
+// clock in Hamlib.
+
+extension THD72Protocol: SupportsClock {
+
+    public func supportsClock(model: String) async -> Bool {
+        model == "Kenwood TH-D75" && family == .thd74
+    }
+
+    public func setClock(_ clock: RigClock) async throws {
+        guard clock.utcOffset == 0 else {
+            throw RigError.unsupportedOperation("TH-D75 clock has no UTC offset")
+        }
+        let command = String(format: "RT %02d%02d%02d%02d%02d%02d", clock.year % 100, clock.month, clock.day,
+                             clock.hour, clock.minute, clock.second)
+        try await withCATTransaction {
+            try await sendCommand(command)
+            let reply = try await receiveResponse()
+            _ = try Self.parseClock(reply)
+            guard reply == command else { throw RigError.invalidResponse }
+        }
+    }
+
+    public func readClock() async throws -> RigClock {
+        try await withCATTransaction {
+            try await sendCommand("RT")
+            return try Self.parseClock(try await receiveResponse())
+        }
+    }
+
+    static func parseClock(_ reply: String) throws -> RigClock {
+        let chars = Array(reply)
+        guard chars.count == 15, String(chars[0..<3]) == "RT ", chars[3...].allSatisfy({ $0.isASCII && $0.isNumber }) else {
+            throw RigError.invalidResponse
+        }
+        let pair = { (i: Int) in Int(String(chars[i..<i + 2]))! }
+        let clock = RigClock(year: 2000 + pair(3), month: pair(5), day: pair(7), hour: pair(9), minute: pair(11), second: pair(13))
+        do { try clock.validate() } catch { throw RigError.invalidResponse }
+        return clock
+    }
+}

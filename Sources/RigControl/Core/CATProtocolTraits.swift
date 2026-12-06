@@ -333,3 +333,14 @@ public protocol SupportsHamlibParameters: CATProtocol {
     /// Reads a parameter in Hamlib units.
     func parameter(_ parameter: HamlibParameter) async throws -> Double
 }
+
+/// Radio-family support for reading and setting the radio's real-time clock
+/// (Hamlib `set_clock` / `get_clock`).
+public protocol SupportsClock: CATProtocol {
+    /// Whether `model` (a `RadioDefinition.fullName`) has clock support.
+    func supportsClock(model: String) async -> Bool
+    /// Sets the clock. `RigController` has already validated `clock`.
+    func setClock(_ clock: RigClock) async throws
+    /// Reads the clock.
+    func readClock() async throws -> RigClock
+}

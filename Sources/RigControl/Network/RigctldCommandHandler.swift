@@ -293,6 +293,13 @@ public actor RigctldCommandHandler {
         case .getParm(let name):
             return try await getParm(name: name, command: command)
 
+        // Radio clock
+        case .setClock(let stamp):
+            return try await setClock(stamp, command: command)
+
+        case .getClock:
+            return try await getClock(command: command)
+
         // Power state
         case .setPowerStat(let on):
             try await rigController.setPowerState(on)

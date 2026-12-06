@@ -234,6 +234,12 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Get parameter (p or \get_parm).
     case getParm(name: String)
 
+    /// Set the radio clock (\set_clock): `local`, `utc` or an ISO timestamp.
+    case setClock(String)
+
+    /// Read the radio clock (\get_clock).
+    case getClock
+
     // MARK: - Function toggles (Phase 4.5)
 
     /// Set a function bit (`U` or `\set_func`). SwiftRigControl
@@ -394,6 +400,8 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getLevel: return "get_level"
         case .setParm: return "set_parm"
         case .getParm: return "get_parm"
+        case .setClock: return "set_clock"
+        case .getClock: return "get_clock"
         case .setFunc, .setFuncValue: return "set_func"
         case .getFunc: return "get_func"
         case .setAntenna, .setAntennaForVFO: return "set_ant"

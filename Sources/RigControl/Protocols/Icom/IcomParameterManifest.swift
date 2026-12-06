@@ -111,4 +111,25 @@ enum IcomParameterManifest {
         default: return []
         }
     }
+
+    /// Date, time and UTC-offset `1A 05` menu addresses (`icom_clock_cmds`) for
+    /// models whose Hamlib backend sets `icom_set_clock` / `icom_get_clock`.
+    static func clockAddresses(for model: IcomRadioModel) -> (date: [UInt8], time: [UInt8], offset: [UInt8])? {
+        switch model {
+        case .ic705: return (date: [0x01, 0x65], time: [0x01, 0x66], offset: [0x01, 0x69])
+        case .ic7100: return (date: [0x01, 0x20], time: [0x01, 0x21], offset: [0x01, 0x23])
+        case .ic7300: return (date: [0x00, 0x94], time: [0x00, 0x95], offset: [0x00, 0x96])
+        case .ic7300mk2: return (date: [0x01, 0x32], time: [0x01, 0x33], offset: [0x01, 0x36])
+        case .ic7600: return (date: [0x00, 0x53], time: [0x00, 0x54], offset: [0x00, 0x56])
+        case .ic7610: return (date: [0x01, 0x58], time: [0x01, 0x59], offset: [0x01, 0x62])
+        case .ic7700: return (date: [0x00, 0x58], time: [0x00, 0x59], offset: [0x00, 0x61])
+        case .ic7760: return (date: [0x02, 0x00], time: [0x02, 0x01], offset: [0x02, 0x04])
+        case .ic7800: return (date: [0x00, 0x59], time: [0x00, 0x60], offset: [0x00, 0x62])
+        case .ic7850: return (date: [0x00, 0x94], time: [0x00, 0x95], offset: [0x00, 0x96])
+        case .ic7851: return (date: [0x00, 0x94], time: [0x00, 0x95], offset: [0x00, 0x96])
+        case .ic905: return (date: [0x01, 0x76], time: [0x01, 0x77], offset: [0x01, 0x81])
+        case .ic9700: return (date: [0x01, 0x79], time: [0x01, 0x80], offset: [0x01, 0x84])
+        default: return nil
+        }
+    }
 }
