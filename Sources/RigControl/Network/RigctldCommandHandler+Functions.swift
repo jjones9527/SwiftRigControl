@@ -44,6 +44,15 @@ extension RigctldCommandHandler {
     func setFunc(name: String, enabled: Bool, command: RigctldCommand) async throws -> RigctldResponse {
         let normalized = name.uppercased()
         switch normalized {
+        case "FAGC":
+            guard ["Kenwood TS-570D", "Kenwood TS-570S"].contains(await rigController.radioName),
+                  let radio = await rigController.rawProtocol as? KenwoodProtocol else { throw RigError.unsupportedOperation("FAGC is not supported") }
+            try await radio.setTS570FastAGC(enabled)
+            return .ok(command: command)
+        case "DSQL":
+            guard let radio = await rigController.rawProtocol as? IcomCIVProtocol else { throw RigError.unsupportedOperation("DSQL is not supported") }
+            try await radio.setDigitalSquelchMode(enabled ? 1 : 0)
+            return .ok(command: command)
         case "SBKIN":
             try await rigController.setBreakIn(enabled ? .semi : .off)
             return .ok(command: command)
@@ -68,10 +77,35 @@ extension RigctldCommandHandler {
         // RPRT -4. Our NR API couples state and level, so turning NR on
         // from off uses mid-scale; if it is already on nothing is sent.
         case "NB":
+            if await rigController.radioName == "Ten-Tec Jupiter (TT-538)",
+               let radio = await rigController.rawProtocol as? TenTecLegacyProtocol {
+                try await radio.setJupiterNoiseFunction(0, enabled: enabled)
+                return .ok(command: command)
+            }
+            if let radio = await rigController.rawProtocol as? TenTecOrionProtocol,
+               radio.radioModel != .eagle,
+               await rigController.writableHamlibLevels.contains(.noiseReduction) {
+                try await radio.setHamlibNoiseBlanker(enabled)
+                return .ok(command: command)
+            }
             try await rigController.setNoiseBlanker(enabled ? .enabled(level: nil) : .off)
             return .ok(command: command)
 
         case "NR":
+            if await rigController.radioName == "Ten-Tec Eagle" {
+                let current = try await rigController.level(.noiseReduction)
+                if !enabled || current == 0 { try await rigController.setLevel(.noiseReduction, value: enabled ? 0.5 : 0) }
+                return .ok(command: command)
+            }
+            if await rigController.radioName == "Ten-Tec Jupiter (TT-538)",
+               let radio = await rigController.rawProtocol as? TenTecLegacyProtocol {
+                try await radio.setJupiterNoiseFunction(1, enabled: enabled)
+                return .ok(command: command)
+            }
+            if let radio = await rigController.rawProtocol as? TenTecLegacyProtocol, radio.supportsLocalTuningStep {
+                try await radio.setPegasusNoiseReduction(enabled)
+                return .ok(command: command)
+            }
             if !enabled {
                 try await rigController.setNoiseReduction(.off)
             } else if case .off = try await rigController.noiseReduction() {
@@ -116,6 +150,16 @@ extension RigctldCommandHandler {
     func getFunc(name: String, command: RigctldCommand) async throws -> RigctldResponse {
         let normalized = name.uppercased()
         switch normalized {
+        case "FAGC":
+            guard ["Kenwood TS-570D", "Kenwood TS-570S"].contains(await rigController.radioName),
+                  let radio = await rigController.rawProtocol as? KenwoodProtocol else { throw RigError.unsupportedOperation("FAGC is not supported") }
+            return RigctldResponse(value: try await radio.ts570FastAGC() ? "1" : "0", command: command)
+        case "OVF_STATUS":
+            guard let radio = await rigController.rawProtocol as? IcomCIVProtocol else { throw RigError.unsupportedOperation("Overflow status is not supported") }
+            return RigctldResponse(value: try await radio.overflowStatus() ? "1" : "0", command: command)
+        case "DSQL":
+            guard let radio = await rigController.rawProtocol as? IcomCIVProtocol else { throw RigError.unsupportedOperation("DSQL is not supported") }
+            return RigctldResponse(value: String(try await radio.digitalSquelchMode()), command: command)
         case "SBKIN":
             let mode = try await rigController.breakIn()
             return RigctldResponse(value: mode == .semi ? "1" : "0", command: command)
@@ -125,10 +169,35 @@ extension RigctldCommandHandler {
             return RigctldResponse(value: mode == .full ? "1" : "0", command: command)
 
         case "NB":
+            if await rigController.radioName == "Ten-Tec Jupiter (TT-538)",
+               let radio = await rigController.rawProtocol as? TenTecLegacyProtocol {
+                return RigctldResponse(value: try await radio.jupiterNoiseFunction(0) ? "1" : "0", command: command)
+            }
+            if let radio = await rigController.rawProtocol as? TenTecOrionProtocol,
+               radio.radioModel != .eagle,
+               await rigController.readableHamlibLevels.contains(.noiseReduction) {
+                let on = try await rigController.level(.noiseReduction) != 0
+                return RigctldResponse(value: on ? "1" : "0", command: command)
+            }
+            if let radio = await rigController.rawProtocol as? YaesuCATProtocol,
+               await rigController.capabilities.supportedFunctions.contains(.noiseBlanker2) {
+                let on = try await radio.hamlibNoiseBlankerModeOne()
+                return RigctldResponse(value: on ? "1" : "0", command: command)
+            }
             let on = try await rigController.noiseBlanker() != .off
             return RigctldResponse(value: on ? "1" : "0", command: command)
 
         case "NR":
+            if await rigController.radioName == "Ten-Tec Eagle" {
+                return RigctldResponse(value: try await rigController.level(.noiseReduction) == 0 ? "0" : "1", command: command)
+            }
+            if await rigController.radioName == "Ten-Tec Jupiter (TT-538)",
+               let radio = await rigController.rawProtocol as? TenTecLegacyProtocol {
+                return RigctldResponse(value: try await radio.jupiterNoiseFunction(1) ? "1" : "0", command: command)
+            }
+            if let radio = await rigController.rawProtocol as? TenTecLegacyProtocol, radio.supportsLocalTuningStep {
+                return RigctldResponse(value: try await radio.pegasusNoiseReduction() ? "1" : "0", command: command)
+            }
             let on = try await rigController.noiseReduction() != .off
             return RigctldResponse(value: on ? "1" : "0", command: command)
 
@@ -160,6 +229,9 @@ extension RigctldCommandHandler {
         case "VOX":         return .vox
         case "TONE":        return .ctcssTone
         case "TSQL":        return .ctcssSquelch
+        case "CSQL":        return .dcsSquelch
+        case "ARO":         return .automaticRepeaterOffset
+        case "AIP":         return .advancedInterceptionPoint
         case "LOCK":        return .lock
         case "TUNER":       return .tuner
         case "ANF":         return .autoNotch
@@ -168,12 +240,14 @@ extension RigctldCommandHandler {
         case "MON":         return .monitor
         case "AFC":         return .autoFrequencyControl
         case "BC":          return .beatCancel
+        case "BC2":         return .beatCancel2
         case "NB2":         return .noiseBlanker2
         case "APF":         return .audioPeakFilter
         case "REV":         return .reverseSplit
         case "DUAL_WATCH":  return .dualWatch
         case "DIVERSITY":   return .diversity
         case "MUTE":        return .mute
+        case "RF":          return .rttyFilter
         case "SCOPE":       return .scope
         case "RESUME":      return .scanResume
         case "VSC":         return .voiceSquelch

@@ -20,14 +20,23 @@ extension RigctldCommandHandler {
         let proto = await rigController.rawProtocol
         let caps = await rigController.capabilities
         var bits: [Int] = caps.supportedFunctions.compactMap(Self.hamlibFunctionBit)
+        if proto is KenwoodProtocol, ["Kenwood TS-570D", "Kenwood TS-570S"].contains(await rigController.radioName) { bits.append(0) }
+        if let radio = proto as? IcomCIVProtocol, await radio.supportsDigitalSquelchMode { bits.append(39) }
         if proto is any SupportsNoiseBlanker { bits.append(1) }      // NB
+        if let radio = proto as? TenTecOrionProtocol, radio.radioModel != .eagle,
+           await rigController.readableHamlibLevels.contains(.noiseReduction) { bits.append(1) }
+        if await rigController.radioName == "Ten-Tec Eagle" { bits.append(9) }
         if proto is any SupportsNoiseReduction { bits.append(9) }    // NR
-        if proto is any SupportsCWKeyer { bits += [6, 7] }           // SBKIN, FBKIN
+        if let radio = proto as? TenTecLegacyProtocol, radio.supportsLocalTuningStep { bits.append(9) }
+        if proto is TenTecLegacyProtocol, await rigController.radioName == "Ten-Tec Jupiter (TT-538)" { bits += [1, 9] }
+        if caps.supportsCWKeyer, proto is any SupportsCWKeyer { bits += [6, 7] } // SBKIN, FBKIN
         if caps.supportsRIT { bits.append(24) }                      // RIT
         if caps.supportsXIT { bits.append(31) }                      // XIT
         let writeOnly = Set(((proto as? any WriteOnlyFunctions)?.writeOnlyFunctions ?? []).compactMap(Self.hamlibFunctionBit))
         let mask = { (bits: [Int]) in bits.reduce(UInt64(0)) { $0 | (UInt64(1) << UInt64($1)) } }
-        return (get: mask(bits.filter { !writeOnly.contains($0) }), set: mask(bits))
+        var readOnly: [Int] = []
+        if let radio = proto as? IcomCIVProtocol, await radio.supportsOverflowStatus { readOnly.append(47) }
+        return (get: mask(bits.filter { !writeOnly.contains($0) } + readOnly), set: mask(bits))
     }
 
     /// `has_get_level` and `has_set_level`.
@@ -46,7 +55,7 @@ extension RigctldCommandHandler {
         if proto is any SupportsNoiseReductionLevel || proto is any SupportsNoiseReduction {
             readWrite.append(8)                                              // NR
         }
-        if proto is any SupportsCWKeyer { readWrite += [11, 14] }            // CWPITCH, KEYSPD
+        if caps.supportsCWKeyer, proto is any SupportsCWKeyer { readWrite += [11, 14] } // CWPITCH, KEYSPD
         if caps.powerControl, proto is any SupportsPower { readWrite.append(12) } // RFPOWER
         if proto is any SupportsMicGain { readWrite.append(13) }             // MICGAIN
         if proto is any SupportsCompressorLevel { readWrite.append(16) }     // COMP
@@ -77,15 +86,20 @@ extension RigctldCommandHandler {
         case .vox: return 3
         case .ctcssTone: return 4
         case .ctcssSquelch: return 5
+        case .dcsSquelch: return 33
+        case .automaticRepeaterOffset: return 15
+        case .advancedInterceptionPoint: return 10
         case .autoNotch: return 8
         case .audioPeakFilter: return 11
         case .monitor: return 12
         case .manualNotch: return 13
         case .lock: return 16
         case .mute: return 17
+        case .rttyFilter: return 14
         case .voiceSquelch: return 18
         case .reverseSplit: return 19
         case .beatCancel: return 22
+        case .beatCancel2: return 36
         case .autoFrequencyControl: return 25
         case .satelliteMode: return 26
         case .scope: return 27

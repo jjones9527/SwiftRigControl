@@ -233,6 +233,8 @@ public enum RigctldCommand: Sendable, Equatable {
     /// `FBKIN` (full break-in on/off). Other Hamlib function bits
     /// return `.notImplemented`.
     case setFunc(name: String, enabled: Bool)
+    /// Set a function with a multi-state integer value.
+    case setFuncValue(name: String, value: Int)
 
     /// Get a function bit (`u` or `\get_func`). See `setFunc`
     /// for the supported names.
@@ -382,7 +384,7 @@ public enum RigctldCommand: Sendable, Equatable {
         case .mW2power: return "mW2power"
         case .setLevel: return "set_level"
         case .getLevel: return "get_level"
-        case .setFunc: return "set_func"
+        case .setFunc, .setFuncValue: return "set_func"
         case .getFunc: return "get_func"
         case .setAntenna, .setAntennaForVFO: return "set_ant"
         case .getAntenna, .getAntennaForVFO: return "get_ant"

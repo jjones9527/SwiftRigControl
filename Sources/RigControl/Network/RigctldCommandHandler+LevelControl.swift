@@ -24,6 +24,11 @@ extension RigctldCommandHandler {
             guard let floatVal = RigctldDecimal.parseUnitInterval(value) else {
                 throw RigError.invalidParameter("Invalid AF value: \(value)")
             }
+            if await rigController.writableHamlibLevels.contains(.audioGain) {
+                guard let requested = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid AF value: \(value)") }
+                try await rigController.setLevel(.audioGain, value: requested)
+                return .ok(command: command)
+            }
             let level = Int(floatVal * 255.0)
             try await rigController.setAFGain(min(max(level, 0), 255))
             return .ok(command: command)
@@ -33,6 +38,10 @@ extension RigctldCommandHandler {
             guard let floatVal = RigctldDecimal.parseUnitInterval(value) else {
                 throw RigError.invalidParameter("Invalid RF value: \(value)")
             }
+            if await rigController.writableHamlibLevels.contains(.rfGain) {
+                try await rigController.setLevel(.rfGain, value: floatVal)
+                return .ok(command: command)
+            }
             let level = Int(floatVal * 255.0)
             try await rigController.setRFGain(min(max(level, 0), 255))
             return .ok(command: command)
@@ -41,6 +50,11 @@ extension RigctldCommandHandler {
             // Squelch: Hamlib uses 0.0-1.0 float, we use 0-255
             guard let floatVal = RigctldDecimal.parseUnitInterval(value) else {
                 throw RigError.invalidParameter("Invalid SQL value: \(value)")
+            }
+            if await rigController.writableHamlibLevels.contains(.squelch) {
+                guard let requested = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid SQL value: \(value)") }
+                try await rigController.setLevel(.squelch, value: requested)
+                return .ok(command: command)
             }
             let level = Int(floatVal * 255.0)
             try await rigController.setSquelch(min(max(level, 0), 255))
@@ -57,6 +71,10 @@ extension RigctldCommandHandler {
             guard let requested = RigctldDecimal.parseLevelInteger(value) else {
                 throw RigError.invalidParameter("Invalid PREAMP value: \(value)")
             }
+            if await rigController.writableHamlibLevels.contains(.preamp) {
+                try await rigController.setLevel(.preamp, value: Double(requested))
+                return .ok(command: command)
+            }
             try await rigController.setPreamp(try preampStage(forHamlibValue: requested))
             return .ok(command: command)
 
@@ -65,6 +83,10 @@ extension RigctldCommandHandler {
             guard let dB = RigctldDecimal.parseLevelInteger(value) else {
                 throw RigError.invalidParameter("Invalid ATT value: \(value)")
             }
+            if await rigController.writableHamlibLevels.contains(.attenuator) {
+                try await rigController.setLevel(.attenuator, value: Double(dB))
+                return .ok(command: command)
+            }
             try await rigController.setAttenuator(dB)
             return .ok(command: command)
 
@@ -72,6 +94,10 @@ extension RigctldCommandHandler {
             // RF output power: Hamlib uses 0.0-1.0 normalized float, minimum 0.05
             guard let floatVal = RigctldDecimal.parseUnitInterval(value) else {
                 throw RigError.invalidParameter("Invalid RFPOWER value: \(value)")
+            }
+            if await rigController.writableHamlibLevels.contains(.rfPower) {
+                try await rigController.setLevel(.rfPower, value: max(0.05, floatVal))
+                return .ok(command: command)
             }
             let caps = await rigController.capabilities
             // Hamlib enforces a 0.05 minimum — radios reject 0W
@@ -94,6 +120,12 @@ extension RigctldCommandHandler {
             return .ok(command: command)
 
         case "AGC":
+            if await rigController.writableHamlibLevels.contains(.agc) {
+                let names = ["OFF": 0, "FAST": 2, "SLOW": 3, "USER": 4, "MID": 5, "MEDIUM": 5]
+                guard let requested = names[value.uppercased()] ?? RigctldDecimal.parseLevelInteger(value) else { throw RigError.invalidParameter("Invalid AGC value: \(value)") }
+                try await rigController.setLevel(.agc, value: Double(requested))
+                return .ok(command: command)
+            }
             // Hamlib CI-V AGC codes: OFF=0, SUPERFAST=1, FAST=2, SLOW=3, USER=4, MID=5, AUTO=6
             // Also accept string names for convenience
             let agcSpeed: AGCSpeed
@@ -138,6 +170,10 @@ extension RigctldCommandHandler {
             guard let floatVal = RigctldDecimal.parseUnitInterval(value) else {
                 throw RigError.invalidParameter("Invalid NR value: \(value)")
             }
+            if await rigController.writableHamlibLevels.contains(.noiseReduction) {
+                try await rigController.setLevel(.noiseReduction, value: floatVal)
+                return .ok(command: command)
+            }
             do {
                 try await rigController.setNoiseReductionLevel(floatVal)
             } catch RigError.unsupportedOperation {
@@ -165,6 +201,10 @@ extension RigctldCommandHandler {
             guard let wpm = RigctldDecimal.parseLevelInteger(value) else {
                 throw RigError.invalidParameter("Invalid KEYSPD value: \(value)")
             }
+            if await rigController.writableHamlibLevels.contains(.keySpeed) {
+                try await rigController.setLevel(.keySpeed, value: Double(wpm))
+                return .ok(command: command)
+            }
             try await rigController.setCWSpeed(CWSpeed(wpm: wpm))
             return .ok(command: command)
 
@@ -172,16 +212,30 @@ extension RigctldCommandHandler {
             guard let hz = RigctldDecimal.parseLevelInteger(value) else {
                 throw RigError.invalidParameter("Invalid CWPITCH value: \(value)")
             }
+            if await rigController.writableHamlibLevels.contains(.cwPitch) {
+                try await rigController.setLevel(.cwPitch, value: Double(hz))
+                return .ok(command: command)
+            }
             try await rigController.setCWPitch(CWPitch(hz: hz))
             return .ok(command: command)
 
         // v1.1 secondary levels (Hamlib: 0.0-1.0 float).
         case "MICGAIN":
+            if await rigController.writableHamlibLevels.contains(.micGain) {
+                guard let v = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid MICGAIN") }
+                try await rigController.setLevel(.micGain, value: v)
+                return .ok(command: command)
+            }
             let v = try parseFloatLevel(value, name: "MICGAIN")
             try await rigController.setMicGain(v)
             return .ok(command: command)
 
         case "COMP":
+            if await rigController.writableHamlibLevels.contains(.compressor) {
+                guard let v = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid COMP") }
+                try await rigController.setLevel(.compressor, value: v)
+                return .ok(command: command)
+            }
             let v = try parseFloatLevel(value, name: "COMP")
             try await rigController.setCompressorLevel(v)
             return .ok(command: command)
@@ -192,6 +246,11 @@ extension RigctldCommandHandler {
             return .ok(command: command)
 
         case "VOXGAIN":
+            if await rigController.writableHamlibLevels.contains(.voxGain) {
+                guard let requested = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid VOXGAIN value: \(value)") }
+                try await rigController.setLevel(.voxGain, value: requested)
+                return .ok(command: command)
+            }
             let v = try parseFloatLevel(value, name: "VOXGAIN")
             try await rigController.setVOXGain(v)
             return .ok(command: command)
@@ -226,22 +285,38 @@ extension RigctldCommandHandler {
         switch normalized {
         case "AF":
             // AF gain: return 0.0-1.0 float (Hamlib convention)
+            if await rigController.readableHamlibLevels.contains(.audioGain) {
+                let value = try await rigController.level(.audioGain)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             let level = try await rigController.afGain()
             return RigctldResponse(value: String(format: "%.6f", Double(level) / 255.0), command: command)
 
         case "RF":
             // RF gain: return 0.0-1.0 float
+            if await rigController.readableHamlibLevels.contains(.rfGain) {
+                let value = try await rigController.level(.rfGain)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             let level = try await rigController.rfGain()
             return RigctldResponse(value: String(format: "%.6f", Double(level) / 255.0), command: command)
 
         case "SQL":
             // Squelch: return 0.0-1.0 float
+            if await rigController.readableHamlibLevels.contains(.squelch) {
+                let value = try await rigController.level(.squelch)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             let level = try await rigController.squelch()
             return RigctldResponse(value: String(format: "%.6f", Double(level) / 255.0), command: command)
 
         case "PREAMP":
             // The list value for the current stage (0 = off), as Hamlib
             // reports it; the bare stage on radios without preampLevels.
+            if await rigController.readableHamlibLevels.contains(.preamp) {
+                let value = try await rigController.level(.preamp)
+                return RigctldResponse(value: String(Int(value)), command: command)
+            }
             let stage = try await rigController.preamp()
             let levels = await rigController.capabilities.preampLevels
             let reported = stage > 0 && stage <= levels.count ? levels[stage - 1] : stage
@@ -249,11 +324,19 @@ extension RigctldCommandHandler {
 
         case "ATT":
             // Attenuator: return dB value
+            if await rigController.readableHamlibLevels.contains(.attenuator) {
+                let value = try await rigController.level(.attenuator)
+                return RigctldResponse(value: String(Int(value)), command: command)
+            }
             let dB = try await rigController.attenuator()
             return RigctldResponse(value: String(dB), command: command)
 
         case "RFPOWER":
             // RF output power: return 0.0-1.0 normalized float, minimum 0.05
+            if await rigController.readableHamlibLevels.contains(.rfPower) {
+                let value = try await rigController.level(.rfPower)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             if let fraction = try await rigController.dynamicPowerFraction() {
                 return RigctldResponse(value: String(format: "%.6f", fraction), command: command)
             }
@@ -268,6 +351,10 @@ extension RigctldCommandHandler {
             return RigctldResponse(value: String(format: "%.6f", min(max(normalized, 0.05), 1.0)), command: command)
 
         case "AGC":
+            if await rigController.readableHamlibLevels.contains(.agc) {
+                let value = try await rigController.level(.agc)
+                return RigctldResponse(value: String(Int(value)), command: command)
+            }
             let agc = try await rigController.agc()
             // Return Hamlib CI-V AGC codes: OFF=0, FAST=2, SLOW=3, MID=5, AUTO=6
             let value: String
@@ -293,6 +380,10 @@ extension RigctldCommandHandler {
 
         case "NR":
             // Hamlib reads the level whether or not NR is on.
+            if await rigController.readableHamlibLevels.contains(.noiseReduction) {
+                let value = try await rigController.level(.noiseReduction)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             let fraction: Double
             do {
                 fraction = try await rigController.noiseReductionLevel()
@@ -374,21 +465,41 @@ extension RigctldCommandHandler {
         // MARK: CW levels (Phase 4.5)
 
         case "KEYSPD":
+            if await rigController.readableHamlibLevels.contains(.keySpeed) {
+                let value = try await rigController.level(.keySpeed)
+                return RigctldResponse(value: String(Int(value)), command: command)
+            }
             let speed = try await rigController.cwSpeed()
             return RigctldResponse(value: String(speed.wpm), command: command)
 
         case "CWPITCH":
+            if await rigController.readableHamlibLevels.contains(.cwPitch) {
+                let value = try await rigController.level(.cwPitch)
+                return RigctldResponse(value: String(Int(value)), command: command)
+            }
             let pitch = try await rigController.cwPitch()
             return RigctldResponse(value: String(pitch.hz), command: command)
 
         // v1.1 secondary levels (return Hamlib 0.0-1.0 float).
         case "MICGAIN":
+            if await rigController.readableHamlibLevels.contains(.micGain) {
+                let value = try await rigController.level(.micGain)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             return floatResponse(try await rigController.micGain(), command: command)
         case "COMP":
+            if await rigController.readableHamlibLevels.contains(.compressor) {
+                let value = try await rigController.level(.compressor)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             return floatResponse(try await rigController.compressorLevel(), command: command)
         case "MONITOR_GAIN":
             return floatResponse(try await rigController.monitorGain(), command: command)
         case "VOXGAIN":
+            if await rigController.readableHamlibLevels.contains(.voxGain) {
+                let value = try await rigController.level(.voxGain)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             return floatResponse(try await rigController.voxGain(), command: command)
         case "IF_SHIFT":
             return floatResponse(try await rigController.ifShift(), command: command)

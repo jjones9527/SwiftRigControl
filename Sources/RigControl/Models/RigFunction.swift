@@ -43,6 +43,15 @@ public enum RigFunction: String, Sendable, Codable, CaseIterable {
     /// `RIG_FUNC_TSQL`.
     case ctcssSquelch
 
+    /// Digital-coded squelch. Hamlib: `RIG_FUNC_CSQL`.
+    case dcsSquelch
+
+    /// Automatic repeater offset. Hamlib: `RIG_FUNC_ARO`.
+    case automaticRepeaterOffset
+
+    /// Advanced interception point / input protection. Hamlib: `RIG_FUNC_AIP`.
+    case advancedInterceptionPoint
+
     /// Front-panel lock. Hamlib: `RIG_FUNC_LOCK`.
     case lock
 
@@ -73,6 +82,9 @@ public enum RigFunction: String, Sendable, Codable, CaseIterable {
     /// `RIG_FUNC_BC`. Kenwood-specific in practice.
     case beatCancel
 
+    /// Second beat-cancel mode. Hamlib: `RIG_FUNC_BC2`.
+    case beatCancel2
+
     /// Second-stage noise blanker. Hamlib: `RIG_FUNC_NB2`.
     case noiseBlanker2
 
@@ -102,4 +114,7 @@ public enum RigFunction: String, Sendable, Codable, CaseIterable {
     /// Voice-controlled squelch (Icom VSC). Hamlib:
     /// `RIG_FUNC_VSC`.
     case voiceSquelch
+
+    /// RTTY filter. Hamlib: `RIG_FUNC_RF`.
+    case rttyFilter
 }
