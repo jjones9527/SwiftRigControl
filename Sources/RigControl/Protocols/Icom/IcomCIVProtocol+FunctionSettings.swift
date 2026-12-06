@@ -49,10 +49,13 @@ extension IcomCIVProtocol {
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard response.command.count >= 2, response.data.count == 1 else {
+        let payload = response.command + response.data
+        guard payload.count == frame.command.count + 1,
+              Array(payload.prefix(frame.command.count)) == frame.command,
+              let state = payload.last, state <= 1 else {
             throw RigError.invalidResponse
         }
-        return response.data[0] == 0x01
+        return state == 0x01
     }
 
     /// Set noise reduction ON/OFF.
@@ -104,10 +107,13 @@ extension IcomCIVProtocol {
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard response.command.count >= 2, response.data.count == 1 else {
+        let payload = response.command + response.data
+        guard payload.count == frame.command.count + 1,
+              Array(payload.prefix(frame.command.count)) == frame.command,
+              let state = payload.last, state <= 1 else {
             throw RigError.invalidResponse
         }
-        return response.data[0] == 0x01
+        return state == 0x01
     }
 
     /// Set auto notch ON/OFF.
@@ -161,10 +167,13 @@ extension IcomCIVProtocol {
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard response.command.count >= 2, response.data.count == 1 else {
+        let payload = response.command + response.data
+        guard payload.count == frame.command.count + 1,
+              Array(payload.prefix(frame.command.count)) == frame.command,
+              let state = payload.last, state <= 1 else {
             throw RigError.invalidResponse
         }
-        return response.data[0] == 0x01
+        return state == 0x01
     }
 
     /// Set repeater tone ON/OFF.
@@ -218,10 +227,13 @@ extension IcomCIVProtocol {
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard response.command.count >= 2, response.data.count == 1 else {
+        let payload = response.command + response.data
+        guard payload.count == frame.command.count + 1,
+              Array(payload.prefix(frame.command.count)) == frame.command,
+              let state = payload.last, state <= 1 else {
             throw RigError.invalidResponse
         }
-        return response.data[0] == 0x01
+        return state == 0x01
     }
 
     /// Set tone squelch ON/OFF.
@@ -275,10 +287,13 @@ extension IcomCIVProtocol {
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard response.command.count >= 2, response.data.count == 1 else {
+        let payload = response.command + response.data
+        guard payload.count == frame.command.count + 1,
+              Array(payload.prefix(frame.command.count)) == frame.command,
+              let state = payload.last, state <= 1 else {
             throw RigError.invalidResponse
         }
-        return response.data[0] == 0x01
+        return state == 0x01
     }
 
     /// Set speech compressor ON/OFF.
@@ -332,10 +347,13 @@ extension IcomCIVProtocol {
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard response.command.count >= 2, response.data.count == 1 else {
+        let payload = response.command + response.data
+        guard payload.count == frame.command.count + 1,
+              Array(payload.prefix(frame.command.count)) == frame.command,
+              let state = payload.last, state <= 1 else {
             throw RigError.invalidResponse
         }
-        return response.data[0] == 0x01
+        return state == 0x01
     }
 
     /// Set VOX (voice-operated transmit) ON/OFF.
@@ -389,10 +407,13 @@ extension IcomCIVProtocol {
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard response.command.count >= 2, response.data.count == 1 else {
+        let payload = response.command + response.data
+        guard payload.count == frame.command.count + 1,
+              Array(payload.prefix(frame.command.count)) == frame.command,
+              let state = payload.last, state <= 1 else {
             throw RigError.invalidResponse
         }
-        return response.data[0] == 0x01
+        return state == 0x01
     }
 
     // MARK: - Transceiver ID (0x19)

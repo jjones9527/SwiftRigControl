@@ -51,6 +51,7 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
     private var supportedHamlibLevels: Set<HamlibLevel> {
         var levels = Set(Self.hamlibLevelSubcommands.keys)
         levels.insert(.agcTime)
+        if [.icr75, .icr8600, .icr9500].contains(radioModel) { levels.insert(.cwPitch) }
         if (try? voxDelayPrefix()) != nil { levels.insert(.voxDelay) }
         if Self.usbAFMenuItem(for: radioModel) != nil { levels.insert(.usbAF) }
         return levels
@@ -81,6 +82,14 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
                 let table = try await currentModeIsAM() ? Self.agcTimeSecondsAM : Self.agcTimeSeconds
                 guard raw < table.count else { throw RigError.invalidResponse }
                 return table[raw]
+            case .cwPitch where radioModel == .icr75:
+                guard response.data.count == prefix.count + 2, (300...900).contains(raw) else {
+                    throw RigError.invalidResponse
+                }
+                return Double(raw)
+            case .cwPitch where radioModel == .icr8600 || radioModel == .icr9500:
+                guard response.data.count == 2, (0...255).contains(raw) else { throw RigError.invalidResponse }
+                return Double(Self.decodeCWPitch(byte: raw))
             default:
                 return level.unit == .normalized ? Double(raw) / 255 : Double(raw)
             }
@@ -101,6 +110,10 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
         case .usbAF:
             guard let item = Self.usbAFMenuItem(for: radioModel) else { break }
             return ([0x1A], [0x05] + item)
+        case .cwPitch where radioModel == .icr75:
+            return ([0x1A], [0x02, 0x10])
+        case .cwPitch where radioModel == .icr8600 || radioModel == .icr9500:
+            return ([0x14, 0x09], [])
         default:
             if let sub = Self.hamlibLevelSubcommands[level] { return ([0x14, sub], []) }
         }
@@ -119,6 +132,16 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
             let tenths = Int(value.rounded())
             guard (0...99).contains(tenths) else { throw RigError.invalidParameter("VOXDELAY must be 0 ... 99 tenths") }
             return (command, prefix + Self.encodeBCD(tenths, digits: 2))
+        case .cwPitch where radioModel == .icr75:
+            guard value.isFinite, value.rounded() == value, (300...900).contains(value) else {
+                throw RigError.invalidParameter("CWPITCH must be 300 ... 900 Hz")
+            }
+            return (command, prefix + Self.encodeBCD(Int(value), digits: 4))
+        case .cwPitch where radioModel == .icr8600 || radioModel == .icr9500:
+            guard value.isFinite, value.rounded() == value, (300...900).contains(value) else {
+                throw RigError.invalidParameter("CWPITCH must be 300 ... 900 Hz")
+            }
+            return (command, Self.encodeBCD(Int(Self.encodeCWPitch(hz: Int(value))), digits: 4))
         default:
             // icom_set_level: floats scale to 0-255, integers (BKINDL, IF)
             // go out unscaled; both as 4-digit BCD (to_bcd_be, icom.c).

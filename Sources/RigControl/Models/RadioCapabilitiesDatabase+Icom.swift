@@ -560,6 +560,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsXIT: false,
         supportsSWRMeter: true,
         supportsALCMeter: true,
+        supportsCWKeyer: true,
         supportsVFOScan: true,
         supportsMemoryScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
