@@ -14,12 +14,15 @@ import Foundation
 // indexes Hamlib's `common_ctcss_list`, which every newcat backend uses
 // (e.g. `ft991.c:251`). Width stays 0 and nothing is written to the radio;
 // Hamlib's `read_only = 0` mode is not implemented there either (RIG_ENIMPL).
-// FTX-1 has its own `ftx1_get_channel` and is not covered.
+// FTX-1 has its own `ftx1_get_channel`; see `YaesuCATProtocol+FTX1ChannelRead.swift`.
 
 extension YaesuCATProtocol: SupportsNativeChannelRead {
 
+    public var refusesWritableChannelRead: Bool { !quirks.usesFTX1PowerCommands }
+
     public func readNativeChannel(_ number: Int) async throws -> NativeChannel {
-        guard !quirks.usesFTX1PowerCommands, let model = receiverSettingsModel else {
+        if quirks.usesFTX1PowerCommands { return try await readFTX1Channel(number) }
+        guard let model = receiverSettingsModel else {
             throw RigError.unsupportedOperation("Channel reads are not implemented for this radio")
         }
         guard let rows = HamlibChannelManifest.entries["Yaesu " + model.rawValue],

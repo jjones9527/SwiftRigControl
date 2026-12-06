@@ -199,3 +199,60 @@ import Testing
         #expect(await mock.recordedWrites.isEmpty)
     }
 }
+
+// MARK: - FTX-1 native read (ftx1_get_channel)
+
+extension ChannelReadTests {
+
+    private func makeFTX1() async throws -> (RigctldCommandHandler, MockSerialTransport) {
+        let rig = try RigController(radio: .Yaesu.ftx1, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID0840;".utf8))
+        return (RigctldCommandHandler(rigController: rig), mock)
+    }
+
+    private func writes(_ mock: MockSerialTransport) async -> [String] {
+        await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    @Test func ftx1ReadsTheChannelAndFetchesTheToneWithCN() async throws {
+        // 14.074 MHz, RX clarifier +0150, USB, memory, TSQ (1), shift -; tone index 05 (79.7 Hz).
+        let (handler, mock) = try await makeFTX1()
+        await mock.setResponse(for: Data("MR00005;".utf8),
+                               response: Data("MR00005014074000+015010211002;".utf8))
+        await mock.setResponse(for: Data("VM0;".utf8), response: Data("VM011;".utf8))
+        await mock.setResponse(for: Data("MC0;".utf8), response: Data("MC000009;".utf8))
+        await mock.setResponse(for: Data("CN00;".utf8), response: Data("CN00005;".utf8))
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[1] == "VFO: MEM, Antenna: 0, Split: OFF")
+        #expect(response.data[2] == "Freq:   14.0740000 MHz\tMode:   USB\tWidth:   0.0 Hz")
+        #expect(response.data[4].hasPrefix("Shift: -,"))
+        #expect(response.data[4].contains("RIT: +150.0 Hz"))
+        #expect(response.data[5].hasPrefix("CTCSS: 79.7Hz, CTCSSsql: 79.7Hz"))
+        // Select the channel, read, then go back to memory channel 9.
+        let sent = await writes(mock).filter { $0 != "ID;" }
+        #expect(sent == ["MR00005;", "VM0;", "MC0;", "MC000005;", "CN00;", "MC000009;"])
+    }
+
+    @Test func ftx1WithoutATonePutsNothingOnTheRadioAndIgnoresReadOnly() async throws {
+        let (handler, mock) = try await makeFTX1()
+        await mock.setResponse(for: Data("MR00117;".utf8),
+                               response: Data("MR00117007100000-000000B00000;".utf8))
+        let response = await handler.handle(.getChannel(target: "117", readOnly: 0))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[2].contains("Mode:   FMN"))
+        #expect(await writes(mock).filter { $0 != "ID;" } == ["MR00117;"])
+    }
+
+    @Test func ftx1RefusesChannelsOutsideTheMemoryRange() async throws {
+        let (handler, mock) = try await makeFTX1()
+        #expect(await handler.handle(.getChannel(target: "500", readOnly: 1)).returnCode == .invalidParam)
+        // The backend is called without a chan_list check (mem.c:851): EINVAL for every number outside 1-117.
+        #expect(await handler.handle(.getChannel(target: "900", readOnly: 1)).returnCode == .invalidParam)
+        #expect(await handler.handle(.getChannel(target: "VFOA", readOnly: 1)).returnCode == .invalidParam)
+        #expect(await writes(mock).filter { $0 != "ID;" }.isEmpty)
+    }
+}

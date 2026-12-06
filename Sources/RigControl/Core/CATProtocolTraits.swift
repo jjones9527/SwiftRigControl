@@ -368,6 +368,10 @@ public protocol SupportsClock: CATProtocol {
     func readClock() async throws -> RigClock
 }
 
+extension SupportsNativeChannelRead {
+    public var refusesWritableChannelRead: Bool { true }
+}
+
 /// A backend that reads memory channels itself (Hamlib `get_channel`).
 public protocol SupportsNativeChannelRead: CATProtocol {
     /// Reads a memory channel without selecting it.
@@ -380,4 +384,9 @@ public protocol SupportsNativeChannelRead: CATProtocol {
     /// - Throws: `RigError.unsupportedOperation` for a number outside the radio's
     ///   channel list, or a protocol error.
     func readNativeChannel(_ number: Int) async throws -> NativeChannel
+
+    /// Whether the backend refuses `read_only = 0` (Hamlib `RIG_ENIMPL`, e.g.
+    /// `newcat_get_channel`); `false` where the backend ignores the flag
+    /// (`ftx1_get_channel`). Defaults to `true`.
+    var refusesWritableChannelRead: Bool { get }
 }

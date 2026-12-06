@@ -70,7 +70,8 @@ extension RigctldCommandHandler {
             }
             // newcat_get_channel reads, then answers RIG_ENIMPL for read_only = 0
             // (newcat.c:8110); fail before the I/O instead.
-            guard readOnly != 0 else { return .error(.notImplemented, command: command) }
+            let refusesWrite = await native.refusesWritableChannelRead
+            guard readOnly != 0 || !refusesWrite else { return .error(.notImplemented, command: command) }
             let channel = try await native.readNativeChannel(snapshot.number)
             snapshot.vfo = channel.isMemory ? "MEM" : "currVFO"
             snapshot.freq = UInt64(max(channel.frequency, 0))
