@@ -18,7 +18,7 @@ extension RigctldCommandParser {
 
     /// Hamlib commands this bridge recognises but does not implement.
     static let unsupportedHamlibCommands: Set<String> = [
-        "set_mem", "get_mem", "set_channel", "get_channel", "set_bank", "set_parm", "get_parm",
+        "set_mem", "get_mem", "set_channel", "get_channel", "set_bank",
         "set_clock", "get_clock", "set_conf", "get_conf", "dump_conf", "set_gpio", "get_gpio",
         "send_cmd", "send_cmd_rx", "send_raw", "send_dtmf", "recv_dtmf", "send_voice_mem",
         "stop_voice_mem", "wait_morse", "reset", "uplink", "halt", "pause", "test", "password",
@@ -55,6 +55,12 @@ extension RigctldCommandParser {
             if args.count == 1, Self.vfoNames.contains(args[0]) { args.removeFirst() }
             guard args.isEmpty else { throw ParseError.invalidParameter("arguments", value: args.joined(separator: " ")) }
             return .getSplitFreqMode
+        case "set_parm":
+            guard args.count >= 2 else { throw ParseError.missingParameter("parameter name and value") }
+            return .setParm(name: args[0], value: args[1])
+        case "get_parm":
+            guard let parm = args.first else { throw ParseError.missingParameter("parameter name") }
+            return .getParm(name: parm)
         case "set_trn":
             return .transceive(set: true)
         case "get_trn":

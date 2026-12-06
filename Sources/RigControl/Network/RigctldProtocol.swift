@@ -226,6 +226,14 @@ public enum RigctldCommand: Sendable, Equatable {
     /// RFPOWER_METER_WATTS, COMP_METER, VD_METER, ID_METER.
     case getLevel(name: String)
 
+    // MARK: - Radio parameters
+
+    /// Set parameter (P or \set_parm): Hamlib `RIG_PARM_*` name and value.
+    case setParm(name: String, value: String)
+
+    /// Get parameter (p or \get_parm).
+    case getParm(name: String)
+
     // MARK: - Function toggles (Phase 4.5)
 
     /// Set a function bit (`U` or `\set_func`). SwiftRigControl
@@ -384,6 +392,8 @@ public enum RigctldCommand: Sendable, Equatable {
         case .mW2power: return "mW2power"
         case .setLevel: return "set_level"
         case .getLevel: return "get_level"
+        case .setParm: return "set_parm"
+        case .getParm: return "get_parm"
         case .setFunc, .setFuncValue: return "set_func"
         case .getFunc: return "get_func"
         case .setAntenna, .setAntennaForVFO: return "set_ant"

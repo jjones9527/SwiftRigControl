@@ -286,6 +286,13 @@ public actor RigctldCommandHandler {
             try await requireCurrentVFOTarget()
             return try await getLevel(name: name, command: command)
 
+        // Radio parameters (Hamlib RIG_PARM_*)
+        case .setParm(let name, let value):
+            return try await setParm(name: name, value: value, command: command)
+
+        case .getParm(let name):
+            return try await getParm(name: name, command: command)
+
         // Power state
         case .setPowerStat(let on):
             try await rigController.setPowerState(on)

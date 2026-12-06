@@ -320,3 +320,16 @@ public protocol SupportsHamlibLevels: CATProtocol {
     ///   - model: The radio's `RadioDefinition.fullName`.
     func hamlibLevel(_ level: HamlibLevel, model: String) async throws -> Double
 }
+
+/// Radio-family wire support for ``HamlibParameter`` values in Hamlib units.
+///
+/// ``RigController`` gates each call on ``supportedParameters(model:)``.
+public protocol SupportsHamlibParameters: CATProtocol {
+    /// Parameters this radio can read (`readable`) and write (`writable`).
+    /// - Parameter model: The radio's `RadioDefinition.fullName`.
+    func supportedParameters(model: String) async -> (readable: Set<HamlibParameter>, writable: Set<HamlibParameter>)
+    /// Writes a parameter in Hamlib units.
+    func setParameter(_ parameter: HamlibParameter, value: Double) async throws
+    /// Reads a parameter in Hamlib units.
+    func parameter(_ parameter: HamlibParameter) async throws -> Double
+}

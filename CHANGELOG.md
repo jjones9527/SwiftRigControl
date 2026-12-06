@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Added radio parameters (`HamlibParameter`, `RigController.setParameter`/`parameter`) and rigctld `\set_parm`/`\get_parm` with `has_get_parm`/`has_set_parm` masks in `dump_state`. Icom backlight, beep, key light, screen saver, clock, AF/IF audio source and keyer type are served from addresses generated from Hamlib's `extcmds` tables for 16 models; only parameters a model's Hamlib masks declare are exposed. ANN and BANDSELECT are not ported. `HamlibParameter`, `SupportsHamlibParameters` and `RigctldCommand.setParm`/`.getParm` are new public API (the two enum cases break exhaustive `switch` statements).
 - Fixed the FTX-1 RF power meter to follow Hamlib `bdd8272`: the new calibration table (150 W at raw 235), a tenth of that reading on a field head, and a fraction of the head's 10 W or 100 W maximum.
 - Added Icom IC-746/746PRO/7400 and IC-756PRO/PROII/PROIII RTTY-filter control through rigctld and `RigFunction.rttyFilter`.
 - Added read-only receiver-overflow reporting through rigctld for IC-705, IC-7300/MK2, IC-7610, IC-7760, IC-905, IC-9700 and IC-R8600.
