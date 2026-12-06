@@ -360,8 +360,10 @@ import Testing
         #expect(try await voLine(.Kenwood.ts2000) == "vfo_ops=0x9e1")
     }
 
-    @Test func orionAdvertisesUpDownTune() async throws {
-        #expect(try await voLine(.TenTec.orion) == "vfo_ops=0x860")
+    @Test func orionAdvertisesTT565Ops() async throws {
+        // TT565_VFO_OPS adds FROM_VFO (4) and TO_VFO (8) to UP|DOWN|TUNE.
+        #expect(try await voLine(.TenTec.orion) == "vfo_ops=0x86c")
+        #expect(try await voLine(.TenTec.eagle) == "vfo_ops=0xc")
     }
 
     @Test func radiosWithoutOperationsAdvertiseZero() async throws {

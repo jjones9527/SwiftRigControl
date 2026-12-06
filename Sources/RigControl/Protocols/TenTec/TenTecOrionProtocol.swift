@@ -45,6 +45,11 @@ public actor TenTecOrionProtocol:
     /// updates it for VFO A and B without sending anything (`orion.c:592`).
     var currentVFO: VFO = .a
 
+    /// Memory channel `TO_VFO`/`FROM_VFO` act on. `tt565_set_mem` only stores
+    /// it (`orion.c:1916`) and `tt565_get_mem` returns it; the radio is never
+    /// asked. Hamlib initialises it to 0 (`orion.c:261`).
+    var memoryChannel = 0
+
     /// Command terminator (CR)
     private static let cr: UInt8 = 0x0D
 

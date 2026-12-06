@@ -16,13 +16,33 @@ import Testing
     private func ascii(_ s: String) -> Data { Data((s + "\r").utf8) }
 
     @Test(arguments: [RadioDefinition.TenTec.orion, .TenTec.orionII])
-    func advertisesUpDownTune(radio: RadioDefinition) {
-        #expect(radio.capabilities.supportedVFOOperations == [.stepUp, .stepDown, .tune])
+    func advertisesTT565Ops(radio: RadioDefinition) {
+        // TT565_VFO_OPS: UP | DOWN | TO_VFO | FROM_VFO | TUNE (orion.h:148).
+        #expect(radio.capabilities.supportedVFOOperations == [.stepUp, .stepDown, .tune, .memoryToVFO, .vfoToMemory])
     }
 
-    @Test func eagleAdvertisesNoneUntilSetMemExists() {
-        // TT599_VFO_OPS is TO_VFO | FROM_VFO, which need rig_set_mem's channel.
-        #expect(RadioDefinition.TenTec.eagle.capabilities.supportedVFOOperations.isEmpty)
+    @Test func eagleAdvertisesOnlyTheMemoryOps() {
+        // TT599_VFO_OPS is TO_VFO | FROM_VFO (orion.h:412).
+        #expect(RadioDefinition.TenTec.eagle.capabilities.supportedVFOOperations == [.memoryToVFO, .vfoToMemory])
+    }
+
+    @Test(arguments: [RadioDefinition.TenTec.orion, .TenTec.orionII, .TenTec.eagle])
+    func memorySelectionIsLocalState(radio: RadioDefinition) async throws {
+        let (rig, mock) = try await connect(radio)
+        #expect(try await rig.selectedMemoryChannel() == 0)  // orion.c:261
+        try await rig.selectMemoryChannel(42)
+        #expect(try await rig.selectedMemoryChannel() == 42)
+        await #expect(throws: RigError.self) { try await rig.selectMemoryChannel(-1) }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func memoryTransfersCarryTheStoredChannel() async throws {
+        let (rig, mock) = try await connect(.TenTec.orion)
+        try await rig.selectMemoryChannel(7)
+        try await rig.performVFOOperation(.memoryToVFO)
+        try await rig.selectVFO(.b)
+        try await rig.performVFOOperation(.vfoToMemory)
+        #expect(await mock.recordedWrites == [ascii("*KRA7"), ascii("*KWB7")])
     }
 
     @Test func stepsAndTunesWithTheDocumentedFrames() async throws {
@@ -44,7 +64,7 @@ import Testing
 
     @Test func memoryOperationsAreGatedBeforeWriting() async throws {
         let (rig, mock) = try await connect(.TenTec.orion)
-        for op in [VFOOperation.memoryToVFO, .vfoToMemory, .copyVFO, .bandUp] {
+        for op in [VFOOperation.copyVFO, .bandUp, .memoryClear] {
             await #expect(throws: RigError.self) { try await rig.performVFOOperation(op) }
         }
         #expect(await mock.recordedWrites.isEmpty)
