@@ -375,10 +375,8 @@ public actor RigctldCommandHandler {
             return try await getAntennaResponse(antenna: antenna, vfo: vfo, command: command)
 
         // Scanning (Phase 4.5)
-        case .scan(let function, _):
-            // `channel` is parsed but ignored — CATProtocol.startScan
-            // doesn't model per-call scan channels.
-            return try await runScan(function: function, command: command)
+        case .scan(let function, let channel):
+            return try await runScan(function: function, channel: channel, command: command)
 
         // CW (Phase 4.5)
         case .sendMorse(let text):

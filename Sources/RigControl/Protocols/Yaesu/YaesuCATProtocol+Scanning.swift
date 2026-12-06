@@ -17,8 +17,27 @@ extension YaesuCATProtocol: SupportsScanning {
         guard kind == .vfo, capabilities.supportsVFOScan else {
             throw RigError.unsupportedOperation("Scan kind \(kind.rawValue) is not supported by this radio")
         }
+        try await startVFOScan(channel: 1)
+    }
+
+    /// Sends `SC<channel>;` as Hamlib's `newcat_scan` does, so rigctld's
+    /// `g VFO <channel>` reaches the radio unchanged.
+    ///
+    /// ```swift
+    /// try await radio.startVFOScan(channel: 2)   // scan down
+    /// ```
+    /// - Parameter channel: 0 stops, 1 scans up, 2 scans down.
+    /// - Throws: `RigError.unsupportedOperation` when the radio has no VFO scan,
+    ///   `RigError.invalidParameter` for any other value.
+    public func startVFOScan(channel: Int) async throws {
+        guard capabilities.supportsVFOScan else {
+            throw RigError.unsupportedOperation("Scan kind vfo is not supported by this radio")
+        }
+        guard (0...2).contains(channel) else {
+            throw RigError.invalidParameter("VFO scan direction must be 0 (stop), 1 (up) or 2 (down)")
+        }
         try await withCATTransaction {
-            try await sendSetCommand("SC1")
+            try await sendSetCommand("SC\(channel)")
         }
     }
 

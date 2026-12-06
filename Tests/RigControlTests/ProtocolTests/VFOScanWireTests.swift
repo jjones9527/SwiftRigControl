@@ -64,3 +64,43 @@ import Testing
         #expect(await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }.filter { $0.hasPrefix("SC") } == ["SC1;", "SC0;"])
     }
 }
+
+/// rigctld `g`: the channel argument is `newcat_scan`'s `SC<ch>;`, and `g ?`
+/// lists the radio's scan ops (rigctl_parse.c:4942).
+@Suite struct RigctldScanArgumentTests {
+
+    private func connect(_ radio: RadioDefinition) async throws -> (RigctldCommandHandler, MockSerialTransport) {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID0670;".utf8))
+        return (RigctldCommandHandler(rigController: rig), mock)
+    }
+
+    private func sc(_ mock: MockSerialTransport) async -> [String] {
+        await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }.filter { $0.hasPrefix("SC") }
+    }
+
+    @Test func yaesuTakesItsDirectionFromTheChannelArgument() async throws {
+        let (handler, mock) = try await connect(.Yaesu.ft991A)
+        for channel in [1, 2, 0] {
+            #expect(await handler.handle(.scan(function: "VFO", channel: channel)).returnCode == .ok)
+        }
+        #expect(await handler.handle(.scan(function: "VFO", channel: 3)).returnCode != .ok)
+        #expect(await sc(mock) == ["SC1;", "SC2;", "SC0;"])
+    }
+
+    @Test func kenwoodIgnoresTheChannel() async throws {
+        let (handler, mock) = try await connect(.Kenwood.ts2000)
+        #expect(await handler.handle(.scan(function: "VFO", channel: 2)).returnCode == .ok)
+        #expect(await sc(mock) == ["SC1;"])
+    }
+
+    @Test func questionMarkListsScanOps() async throws {
+        let (handler, _) = try await connect(.Kenwood.ts2000)
+        #expect(await handler.handle(.scan(function: "?", channel: 0)).formatDefault() == "VFO \nRPRT 0\n")  // list, then the usual RPRT of an ARG_IN command
+        let (none, _) = try await connect(.Kenwood.ts480SAT)
+        #expect(await none.handle(.scan(function: "?", channel: 0)).formatDefault() == "\nRPRT 0\n")
+    }
+}
