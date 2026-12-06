@@ -12,7 +12,8 @@ import Foundation
 //   TS-450S, TS-690S and TS-940S have no list and read 0).
 // `MR1...` then reads the transmit side; equal frequencies mean no split.
 //
-// `ts2000_get_channel` (TS-2000, TX-500; identical code in tx500.c:373), `MR0<bbcc>`:
+// `ts2000_get_channel` (TS-2000, TX-500; identical code in tx500.c:373 and `pihspdr_get_channel`, pihpsdr.c:358,
+// which differs only in using `common_ctcss_list` and `common_dcs_list`), `MR0<bbcc>`:
 //   2 side, 3-5 bank and channel, 6-16 frequency, 17 mode, 18 lockout, 19 tone type
 //   (1 tone, 2 CTCSS, 3 DCS), 20-21 tone, 22-23 CTCSS, 24-26 DCS, 27 reverse,
 //   28 shift, 29-37 offset, 38-39 step, 40 group, 41... name.
@@ -28,7 +29,7 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
 
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         switch receiverSettingsModel {
-        case .ts2000?, .tx500?:
+        case .ts2000?, .tx500?, .pihpsdr?:
             guard isMemory else { throw RigError.invalidParameter("TS-2000 channel reads need a memory channel") }
             return try await readTS2000Channel(number)
         case .ts570d?, .ts570s?, .ts850s?:
@@ -104,6 +105,7 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
                   let offset = Int(String(c[29..<38])) else { throw RigError.invalidResponse }
             func digits(_ range: Range<Int>) -> Int { Int(String(c[range])) ?? 0 }
             func tone(_ list: [Int], _ index: Int) -> Int { list.indices.contains(index) ? list[index] : 0 }
+            let ctcssList = receiverSettingsModel == .pihpsdr ? YaesuCATProtocol.commonCTCSS : KenwoodChannelTables.ts2000CTCSS
 
             var channel = NativeChannel(number: channelNumber, isMemory: true, frequency: Double(frequency))
             if c.count > 41 { channel.name = String(c[41...]) }
@@ -116,10 +118,10 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
                 channel.dcsSquelch = channel.dcsCode
             case "2":
                 channel.functions.append("TSQL")
-                channel.ctcssSquelch = tone(KenwoodChannelTables.ts2000CTCSS, digits(22..<24) - 1)
+                channel.ctcssSquelch = tone(ctcssList, digits(22..<24) - 1)
             case "1":
                 channel.functions.append("TONE")
-                channel.ctcssTone = tone(KenwoodChannelTables.ts2000CTCSS, digits(20..<22) - 1)
+                channel.ctcssTone = tone(ctcssList, digits(20..<22) - 1)
             default: break
             }
             channel.mode = channelMode(c[17])

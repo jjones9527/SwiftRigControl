@@ -335,3 +335,65 @@ extension ChannelReadTests {
         #expect(await handler.handle(.getChannel(target: "VFOA", readOnly: 1)).returnCode == .invalidParam)
     }
 }
+
+// MARK: - IC-746PRO native read (ic746pro_get_channel)
+
+extension ChannelReadTests {
+
+    @Test func ic746proDecodesTheRecordAtHamlibsOffsets() async throws {
+        let (handler, mock, address) = try await make(.Icom.ic746PRO())
+        var p = [UInt8](repeating: 0, count: 46)
+        p[0] = 0x10                                   // split
+        p[1...5] = [0x00, 0x40, 0x07, 0x07, 0x00]     // 7.074 MHz, little-endian BCD
+        p[6] = 0x00; p[7] = 0x02                      // LSB, filter 2
+        p[10...12] = [0x00, 0x08, 0x85]               // 88.5 Hz
+        p[18...22] = [0x00, 0x00, 0x20, 0x07, 0x00]   // 7.2 MHz
+        p[23] = 0x01; p[24] = 0x03                    // USB, filter 3
+        p.replaceSubrange(35...43, with: Array("TESTNAME ".utf8))
+        let read = frame(address, [0x1A, 0x00, 0x00, 0x05])
+        await mock.setResponse(for: read, response: reply(address, [0x1A, 0x00, 0x00, 0x05] + p))
+        await mock.setResponse(for: frame(address, [0x1A, 0x05, 0x14]), response: reply(address, [0x1A, 0x05, 0x14, 0x00, 0x60, 0x00]))
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[0] == "Channel: 5, Name: 'TESTNAME '")
+        #expect(response.data[1] == "VFO: MEM, Antenna: 0, Split: ON")
+        // Filter 2 with a wide filter in the table (3 kHz) means the normal 2.4 kHz.
+        #expect(response.data[2] == "Freq:   7.0740000 MHz\tMode:   LSB\tWidth:   2.4000 kHz")
+        // Filter 3 is the narrow one: the first later SSB filter below 2.4 kHz.
+        #expect(response.data[3] == "txFreq: 7.2000000 MHz\ttxMode: USB\ttxWidth: 0.0 Hz")
+        #expect(response.data[4].hasPrefix("Shift: None, Offset: +600.0000 kHz"))
+        #expect(response.data[5].hasPrefix("CTCSS: 88.5Hz, CTCSSsql: 0.0Hz"))
+    }
+
+    @Test func ic746proBlankChannelIsEmptyAndWritableReadsAreRefused() async throws {
+        let (handler, mock, address) = try await make(.Icom.ic746PRO())
+        await mock.setResponse(for: frame(address, [0x1A, 0x00, 0x00, 0x09]), response: reply(address, [0x1A, 0x00, 0x00, 0x09, 0xFF]))
+        let response = await handler.handle(.getChannel(target: "9", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[0] == "Channel: 9, Name: '         '")
+        #expect(response.data[2].hasPrefix("Freq:   0.0 Hz"))
+        await mock.reset()
+        #expect(await handler.handle(.getChannel(target: "9", readOnly: 0)).returnCode == .notImplemented)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+}
+
+// MARK: - PiHPSDR (pihspdr_get_channel)
+
+extension ChannelReadTests {
+
+    @Test func pihpsdrUsesTheTS2000FramingWithTheCommonToneLists() async throws {
+        // Tone number 03 is index 2 of common_ctcss_list (71.9 Hz), where the TS-2000's own list has 74.4.
+        let (handler, mock) = try await makeKenwood(.Flex.pihpsdr)
+        let reply = ["MR0001", "00007074000", "1", "0", "1", "03", "00", "000", "0", "0", "000000000", "00", "0", "40M"].joined()
+        await mock.setResponse(for: Data("MR0001;".utf8), response: Data((reply + ";").utf8))
+        let tx = ["MR1001", "00007074000", "1", "0", "0", "00", "00", "000", "0", "0", "000000000", "00", "0"].joined()
+        await mock.setResponse(for: Data("MR1001;".utf8), response: Data((tx + ";").utf8))
+        let response = await handler.handle(.getChannel(target: "1", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[0] == "Channel: 1, Name: '40M'")
+        #expect(response.data[1] == "VFO: MEM, Antenna: 0, Split: OFF")
+        #expect(response.data[2].contains("Mode:   LSB"))
+        #expect(response.data[5].hasPrefix("CTCSS: 71.9Hz"))
+    }
+}
