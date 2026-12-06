@@ -77,7 +77,12 @@ extension RigctldCommandHandler {
             // (newcat.c:8110); fail before the I/O instead.
             let refusesWrite = await native.refusesWritableChannelRead
             guard readOnly != 0 || !refusesWrite else { return .error(.notImplemented, command: command) }
-            let channel = try await native.readNativeChannel(snapshot.number, isMemory: isMemory)
+            let channel: NativeChannel
+            do {
+                channel = try await native.readNativeChannel(snapshot.number, isMemory: isMemory)
+            } catch let refusal as NativeChannelError {
+                return .error(refusal == .notImplemented ? .notImplemented : .invalidConfig, command: command)
+            }
             snapshot.number = channel.number
             snapshot.vfo = channel.vfoName ?? (channel.isMemory ? "MEM" : "currVFO")
             snapshot.name = channel.name

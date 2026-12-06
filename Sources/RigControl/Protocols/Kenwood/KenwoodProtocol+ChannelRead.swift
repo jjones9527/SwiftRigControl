@@ -32,7 +32,7 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
             guard isMemory else { throw RigError.invalidParameter("TS-2000 channel reads need a memory channel") }
             return try await readTS2000Channel(number)
         case .ts570d?, .ts570s?, .ts850s?:
-            return try await readLegacyChannel(number, tones: Self.kenwood38CTCSS)
+            return try await readLegacyChannel(number, tones: KenwoodChannelTables.kenwood38CTCSS)
         default:
             guard readsMemoryChannelFromIF else {
                 throw RigError.unsupportedOperation("Channel reads are not implemented for this radio")
@@ -40,24 +40,6 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
             return try await readLegacyChannel(number, tones: [])
         }
     }
-
-    /// `kenwood38_ctcss_list` (kenwood.c:174), tenths of a hertz.
-    static let kenwood38CTCSS: [Int] = [
-        670, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318,
-        1365, 1413, 1462, 1514, 1567, 1622, 1679, 1738, 1799, 1862, 1928, 2035, 2107, 2181, 2257, 2336, 2418, 2503,
-    ]
-
-    /// `ts2000_ctcss_list` (ts2000.c:94 and tx500.c:66): the 38 tones plus 1750 Hz.
-    static let ts2000CTCSS: [Int] = kenwood38CTCSS + [17500]
-
-    /// `ts2000_dcs_list` (ts2000.c:106).
-    static let ts2000DCS: [Int] = [
-        23, 25, 26, 31, 32, 36, 43, 47, 51, 53, 54, 65, 71, 72, 73, 74, 114, 115, 116, 122, 125, 131, 132, 134, 143,
-        145, 152, 155, 156, 162, 165, 172, 174, 205, 212, 223, 225, 226, 243, 244, 245, 246, 251, 252, 255, 261, 263,
-        265, 266, 271, 274, 306, 311, 315, 325, 331, 332, 343, 346, 351, 356, 364, 365, 371, 411, 412, 413, 423, 431,
-        432, 445, 446, 452, 454, 455, 462, 464, 465, 466, 503, 506, 516, 523, 526, 532, 546, 565, 606, 612, 624, 627,
-        631, 632, 654, 662, 664, 703, 712, 723, 731, 732, 734, 743, 754,
-    ]
 
     /// `kenwood_mode_table` (kenwood.c:143) as `rig_strrmode` names; "" is `RIG_MODE_NONE`.
     static let kenwoodChannelModes: [String] = [
@@ -130,14 +112,14 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
             if c[27] == "1" { channel.functions.append("REV") }
             switch c[19] {
             case "3":
-                channel.dcsCode = tone(Self.ts2000DCS, digits(24..<27))
+                channel.dcsCode = tone(KenwoodChannelTables.commonDCS, digits(24..<27))
                 channel.dcsSquelch = channel.dcsCode
             case "2":
                 channel.functions.append("TSQL")
-                channel.ctcssSquelch = tone(Self.ts2000CTCSS, digits(22..<24) - 1)
+                channel.ctcssSquelch = tone(KenwoodChannelTables.ts2000CTCSS, digits(22..<24) - 1)
             case "1":
                 channel.functions.append("TONE")
-                channel.ctcssTone = tone(Self.ts2000CTCSS, digits(20..<22) - 1)
+                channel.ctcssTone = tone(KenwoodChannelTables.ts2000CTCSS, digits(20..<22) - 1)
             default: break
             }
             channel.mode = channelMode(c[17])
