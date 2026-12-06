@@ -234,6 +234,12 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Get parameter (p or \get_parm).
     case getParm(name: String)
 
+    /// Select memory channel (E or \set_mem), Hamlib `rig_set_mem`.
+    case setMem(channel: Int)
+
+    /// Read the current memory channel (e or \get_mem).
+    case getMem
+
     /// Set the radio clock (\set_clock): `local`, `utc` or an ISO timestamp.
     case setClock(String)
 
@@ -400,6 +406,8 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getLevel: return "get_level"
         case .setParm: return "set_parm"
         case .getParm: return "get_parm"
+        case .setMem: return "set_mem"
+        case .getMem: return "get_mem"
         case .setClock: return "set_clock"
         case .getClock: return "get_clock"
         case .setFunc, .setFuncValue: return "set_func"

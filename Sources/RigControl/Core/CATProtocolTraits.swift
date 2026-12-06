@@ -165,6 +165,29 @@ public protocol SupportsMemoryChannels: CATProtocol {
     func clearMemoryChannel(_ number: Int) async throws
 }
 
+// MARK: - Memory channel selection (Hamlib set_mem / get_mem)
+
+/// Conforming radios can select, and report, the current memory channel
+/// number (Hamlib `rig_set_mem` / `rig_get_mem`, rigctld `E` / `e`).
+///
+/// This only moves the radio's channel cursor. It neither reads nor writes
+/// channel contents; see ``SupportsMemoryChannels`` for that.
+///
+/// Which models provide each direction is Hamlib's `set_mem` / `get_mem`
+/// declaration (`HamlibMemoryManifest`). ``RigController`` gates on it, so a
+/// conformer may implement both directions for every model of its family.
+public protocol SupportsMemorySelection: CATProtocol {
+    /// Selects memory channel `number` (Hamlib `set_mem`).
+    /// - Parameters:
+    ///   - number: Channel number in the radio's own numbering.
+    ///   - vfo: Target receiver for radios with more than one (TS-990S Main/Sub,
+    ///     FTX-1); nil means the current one.
+    func selectMemoryChannel(_ number: Int, vfo: VFO?) async throws
+
+    /// Reads the current memory channel number (Hamlib `get_mem`).
+    func selectedMemoryChannel(vfo: VFO?) async throws -> Int
+}
+
 // MARK: - Transmit meters (Phase 4.1)
 
 /// Conforming radios expose transmit-side meter readings.

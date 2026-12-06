@@ -293,6 +293,15 @@ public actor RigctldCommandHandler {
         case .getParm(let name):
             return try await getParm(name: name, command: command)
 
+        // Memory channel selection (rig_set_mem / rig_get_mem)
+        case .setMem(let channel):
+            try await rigController.selectMemoryChannel(channel, vfo: Self.requestedVFO)
+            return .ok(command: command)
+
+        case .getMem:
+            let channel = try await rigController.selectedMemoryChannel(vfo: Self.requestedVFO)
+            return RigctldResponse(value: String(channel), command: command)
+
         // Radio clock
         case .setClock(let stamp):
             return try await setClock(stamp, command: command)

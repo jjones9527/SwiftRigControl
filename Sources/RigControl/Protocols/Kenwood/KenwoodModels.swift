@@ -254,7 +254,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts850S,
                 receiverSettingsModel: .ts850s,
-                levelProfile: .noAttenuator
+                levelProfile: .noAttenuator,
+                readsMemoryChannelFromIF: true
             )
         }
     )
@@ -318,7 +319,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts450S,
                 levelProfile: .noAttenuator,
                 dcdProfile: .single,
-                splitProfile: .frFT
+                splitProfile: .frFT,
+                readsMemoryChannelFromIF: true
             )
         }
     )
@@ -340,7 +342,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts690S,
                 levelProfile: .noAttenuator,
                 dcdProfile: .single,
-                splitProfile: .frFT
+                splitProfile: .frFT,
+                readsMemoryChannelFromIF: true
             )
         }
     )
@@ -362,7 +365,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts940S,
                 levelProfile: .noAttenuator,
-                splitProfile: .sp
+                splitProfile: .sp,
+                readsMemoryChannelFromIF: true
             )
         }
     )

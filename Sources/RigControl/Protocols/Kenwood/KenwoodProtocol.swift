@@ -70,6 +70,10 @@ public actor KenwoodProtocol:
     /// Verified split command and status paths, independent of level formats.
     public let splitProfile: KenwoodSplitProfile
 
+    /// The memory channel is read from the `IF` reply (`kenwood_get_mem_if`)
+    /// rather than `MC`: TS-450S, TS-690S, TS-850S and TS-940S.
+    public let readsMemoryChannelFromIF: Bool
+
     /// Maximum number of unrelated replies (for example unsolicited
     /// `FA` / `FB` auto-information) skipped while waiting for the
     /// `ID;` verification reply after a set command.
@@ -90,6 +94,7 @@ public actor KenwoodProtocol:
     ///   - dcdProfile: Verified busy-status layout; nil leaves DCD unavailable.
     ///   - splitProfile: Verified split path. Nil preserves model-derived defaults
     ///     and the legacy FT-only path for unmapped adapters.
+    ///   - readsMemoryChannelFromIF: Hamlib `kenwood_get_mem_if` models.
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
@@ -97,8 +102,10 @@ public actor KenwoodProtocol:
         modeStyle: KenwoodModeCommandStyle = .standard,
         levelProfile: KenwoodLevelProfile = .generic,
         dcdProfile: KenwoodDCDProfile? = nil,
-        splitProfile: KenwoodSplitProfile? = nil
+        splitProfile: KenwoodSplitProfile? = nil,
+        readsMemoryChannelFromIF: Bool = false
     ) {
+        self.readsMemoryChannelFromIF = readsMemoryChannelFromIF
         self.transport = transport
         self.capabilities = capabilities
         self.modeStyle = modeStyle
