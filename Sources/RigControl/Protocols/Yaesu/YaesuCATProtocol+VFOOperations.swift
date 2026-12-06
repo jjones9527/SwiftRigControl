@@ -50,7 +50,11 @@ extension YaesuCATProtocol {
         case .bandDown:
             command = "BD0"
         case .tune:
-            command = quirks.tuneCommand      // AC003 on the FT-710
+            // AC003 on the FT-710; the FTX-1 picks AC103 or AC123 from
+            // its tuner type (YaesuCATProtocol+FTX1Tuner.swift).
+            command = quirks.usesFTX1PowerCommands
+                ? await ftx1TuneCommand()
+                : quirks.tuneCommand
         case .memoryClear:
             throw RigError.unsupportedOperation(
                 "VFO operation '\(op.rawValue)' is not a single Yaesu CAT command"
