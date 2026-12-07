@@ -3,7 +3,7 @@
 Updated 2026-11-30. Scope: every current catalog entry, plus newly released
 CAT-capable radios. This supersedes the earlier four-radio limit for parity
 work. Hardware verification remains a separate status from implementation.
-See the [current status report](PARITY_STATUS_2026-11-30.md) for a concise
+See the [current status report](PARITY_STATUS_2026-12-07.md) for a concise
 summary and the limits of the historical inventory.
 
 The ordered milestones that close this backlog, and the 2026-12-01 scope

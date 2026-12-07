@@ -1,5 +1,7 @@
 # Hamlib parity status, 2026-12-06
 
+> Superseded as the summary by [PARITY_STATUS_2026-12-07](PARITY_STATUS_2026-12-07.md). The Milestone 5 and 6 tables below are still the detail.
+
 Measured against Hamlib upstream `bdd8272` (local clone) and the reference build under
 `~/Developer/hamlib-build`. Branch `parity/m4-parameters-control` (PR #80, stacked on #79).
 Nothing here is released: the single parity release is v1.5.0, after Milestone 9.

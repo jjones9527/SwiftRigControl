@@ -49,7 +49,7 @@ v1.5.0 adds public enum cases (`AGCSpeed.superfast` and targeted
   replies can no longer be confused after a timeout, and the FTX-1 Sub
   IF filter can be set.
 
-See the [current parity status](Documentation/PARITY_STATUS_2026-11-30.md),
+See the [current parity status](Documentation/PARITY_STATUS_2026-12-07.md),
 the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-11-30.md)
 and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured
 against Hamlib upstream master.
