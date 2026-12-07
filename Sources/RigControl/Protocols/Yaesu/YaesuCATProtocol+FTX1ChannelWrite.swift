@@ -24,7 +24,8 @@ extension YaesuCATProtocol: SupportsNativeChannelWrite {
 
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
         guard quirks.usesFTX1PowerCommands else {
-            throw RigError.unsupportedOperation("Channel writes are not implemented for this radio")
+            try await writeNewcatChannel(channel)
+            return
         }
         guard (1...117).contains(channel.number) else {
             throw RigError.invalidParameter("FTX-1 memory channel must be 1...117")
