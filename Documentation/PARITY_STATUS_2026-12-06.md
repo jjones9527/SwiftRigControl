@@ -24,7 +24,7 @@ without the radio.
 | 4 Parameters and control | Done except the deferred items in the plan row | wire fixtures, no `P`/`p` differential yet |
 | 5 Memory channels | Done for every Hamlib backend that has native channel routines, see below | `ChannelReadTests` and the per-family `*ChannelWriteTests` |
 | 6 Meters, keyer, transports | Done 2026-12-06: CI-V collision retry, every refused `meter` row, SmartSDR TCP harness, serial framing audit, TCP bridge behaviour audit. Open: IC-7760 default baud, Hamlib write delays, SmartSDR per-read `sub slice`, idle/half-open connection behaviour | see below |
-| 7 Icom LAN control | Design written 2026-12-07; slices 7a (packet codec, sequence tracking), 7b (fake radio, handshake, `IcomLANTransport`, `RigController(radio:transport:)`) and 7c (loss recovery, liveness, auto-reconnect) done, mock-tested only; 7d–7e open (other models, `--icom-lan` in the harnesses, differential, evidence). LAN works against the fake radio; not hardware-verified | [design](ICOM_LAN_DESIGN_2026-12-07.md) |
+| 7 Icom LAN control | Design written 2026-12-07; slices 7a (packet codec, sequence tracking), 7b (fake radio, handshake, `IcomLANTransport`, `RigController(radio:transport:)`) 7c (loss recovery, liveness, auto-reconnect) and 7d (six-model scenarios, `--icom-lan` in the harness tools) done, mock-tested only; 7e open (rebuild reference, differential, evidence). LAN works against the fake radio; not hardware-verified | [design](ICOM_LAN_DESIGN_2026-12-07.md) |
 | 8–9 | Not started | |
 
 ## Milestone 5 in detail

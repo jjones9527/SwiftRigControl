@@ -239,7 +239,7 @@ One vertical slice at a time, suite green and zero warnings per commit.
 | 7a | `IcomLANPacket` + `IcomLANSequencing`, vectors and seqbuf tests | codec round-trips every vector; no sockets yet |
 | 7b | Fake radio, session handshake, `IcomLANTransport`, `RigController(radio:transport:)`, `IcomLANError` (instead of `RigError` additions) | frequency round-trip through the fake for IC-9700 (done; mode/PTT go through the same CI-V layer, unchanged) |
 | 7c | Retransmit, duplicates, restart, liveness, teardown, auto-reconnect | loss and failure scenarios pass (done; shortened real time against the loopback fake, not a virtual clock, because the sockets are real) |
-| 7d | The other five models, name and address cross-checks, `--icom-lan` in `HamlibDiffClient` and `RigctldEmulator`, coverage tool note | six radios pass the same scenario set |
+| 7d | The other five models, name and address cross-checks, `--icom-lan` in `HamlibDiffClient` and `RigctldEmulator`, coverage tool note | six radios pass the same scenario set (done: Hamlib's six models differ only in the advertised name, `ic*net.c` `.radio_name`; the name and CI-V address cross-checks are tested for each) |
 | 7e | Rebuild reference at `bdd8272`, differential harness, evidence doc, README/CHANGELOG/status | differential run published; every difference fixed or listed as intentional |
 
 ## Risks and unknowns

@@ -30,6 +30,13 @@ Get parameters: BEEP(0..1/1)
 """
 
 
+class NetworkTwinTests(unittest.TestCase):
+    def test_the_six_icom_network_models_map_to_catalog_radios(self):
+        self.assertEqual(sorted(coverage.NETWORK_TWINS.values()), list(range(3095, 3101)))
+        for name in coverage.NETWORK_TWINS:
+            self.assertIn(name, coverage.MODEL_MAP)
+
+
 class CoverageTests(unittest.TestCase):
     def caps(self):
         with patch.object(coverage.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, CAPS)):

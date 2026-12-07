@@ -169,6 +169,19 @@ class Radio(matrix.AckRadio):
         return super().reply(frame)
 
 
+# Hamlib's six Icom network models (`rigs/icom/ic*net.c`, upstream `bdd8272`).
+# Each clones its serial model's caps (`icom_network_build_caps` copies
+# `base_caps`), so they declare the same operations; the difference is the
+# transport. SwiftRigControl treats LAN as a connection on the same catalog
+# entry (`IcomLANTransport`), so these are not separate rows and the coverage
+# numbers for the serial model stand for both. They only exist in a reference
+# build made from `bdd8272` or later (`rigctl -l` of `91e7b97` lacks them).
+NETWORK_TWINS = {
+    "Icom IC-7610": 3095, "Icom IC-9700": 3096, "Icom IC-705": 3097,
+    "Icom IC-905": 3098, "Icom IC-7760": 3099, "Icom IC-7300MK2": 3100,
+}
+
+
 def hamlib_caps(model):
     out = subprocess.run([audit.RIGCTL, "-m", str(model), "-u"], capture_output=True,
                          text=True, errors="replace", timeout=30, check=True).stdout
@@ -360,6 +373,9 @@ def inventory(catalog):
             notes.append("Comparison proxy only: Hamlib exposes PLUS; original is independently mapped to Icom's ID-52 CI-V guide (address A6, not PLUS B4)")
         if name == "Ten-Tec Orion II (TT-599)":
             notes.append("Catalog label needs review: Hamlib identifies Orion II as TT-566")
+        if name in NETWORK_TWINS:
+            notes.append(f"Hamlib network twin {NETWORK_TWINS[name]} declares the same operations; "
+                         "reachable here through IcomLANTransport (not separate coverage)")
         rows.append({"radio": name, "protocol": protocol, "model": model,
                      "hamlib_name": caps["Model name"], "hamlib_manufacturer": caps["Mfg name"],
                      "backend_version": caps.get("Backend version"), "notes": notes,
