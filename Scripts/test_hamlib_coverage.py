@@ -51,8 +51,8 @@ class CoverageTests(unittest.TestCase):
         self.assertIn(("meter", "SWR", ["l SWR"]), items)
         self.assertEqual(sum(item == "SWR" for _, item, _ in items), 1)
         self.assertIn(("func_get", "LOCK", ["u LOCK"]), items)
-        self.assertIn(("param_set", "BEEP", None), items)
-        self.assertIn(("param_get", "BEEP", None), items)
+        self.assertIn(("param_set", "BEEP", ["P BEEP 1"]), items)
+        self.assertIn(("param_get", "BEEP", ["p BEEP"]), items)
         self.assertIn(("core_get", "get_channel", None), items)
         self.assertFalse(any(item == "get_ptt" for _, item, _ in items))
 

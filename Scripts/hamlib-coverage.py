@@ -18,8 +18,7 @@ Each item is classified:
   bridge   the library has no rigctld command for it at all
   local    accepted without writing to the radio (for example cached state)
 
-Use --directions to add core getters, level/function getters and declared
-parameter gaps. --inventory-json includes all catalog mappings and operation
+Use --directions to add core getters, level/function getters and parameters. --inventory-json includes all catalog mappings and operation
 plans, including SmartSDR slices which this serial harness does not exercise
 (Scripts/hamlib-smartsdr-diff.py measures them over TCP).
 The report covers the command categories listed below, not every Hamlib API.
@@ -99,7 +98,7 @@ MODEL_MAP = {
     "Ten-Tec Orion (TT-565)": 16008, "Ten-Tec Orion II (TT-566)": 16008,
     "Ten-Tec Orion II (TT-599)": 16008,  # Legacy catalog alias; Orion II is TT-566.
     "Ten-Tec Pegasus (TT-550)": 16001, "Ten-Tec RX-320": 16003,
-    "Lab599 TX-500": 2050, "QRP Labs QMX": 2057, "Hamgeek uSDX": 2058,
+    "Lab599 TX-500": 2050, "QRP Labs QMX": 2057, "DL2MAN truSDX": 2055, "Hamgeek uSDX": 2058,
 }
 MODEL_MAP.update({f"FlexRadio SmartSDR Slice {letter}": 23005 + index
                   for index, letter in enumerate("ABCDEFGH")})
@@ -244,6 +243,10 @@ def level_value(name, low, high, caps):
     return str(int(middle)) if float(int(low)) == low and float(int(high)) == high else f"{middle:.3f}"
 
 
+# A representative value for each parameter `P` is probed with; others get 1.
+PARAM_VALUES = {"BACKLIGHT": "0.5", "TIME": "0", "SCREENSAVER": "3", "APO": "10"}
+
+
 def items(caps, directions=False):
     """[(category, item, [command alternatives] or None)] for one model."""
     out = []
@@ -274,9 +277,9 @@ def items(caps, directions=False):
         for name in caps["get_funcs"]:
             out.append(("func_get", name, [f"u {name}"]))
         for name in caps["set_params"]:
-            out.append(("param_set", name, None))
+            out.append(("param_set", name, [f"P {name} {PARAM_VALUES.get(name, '1')}"]))
         for name in caps["get_params"]:
-            out.append(("param_get", name, None))
+            out.append(("param_get", name, [f"p {name}"]))
     return out
 
 
@@ -394,7 +397,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--json")
     parser.add_argument("--markdown")
-    parser.add_argument("--directions", action="store_true", help="also probe read directions and list parameter gaps")
+    parser.add_argument("--directions", action="store_true", help="also probe read directions and parameters")
     parser.add_argument("--inventory-json", help="write all catalog mappings, including unprobed TCP slices")
     args = parser.parse_args()
 

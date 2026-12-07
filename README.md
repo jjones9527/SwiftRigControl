@@ -16,8 +16,11 @@ status still apply.
 ### Unreleased (planned v1.5.0)
 
 All of this is mock- and fixture-tested only; hardware verification is pending.
-v1.5.0 adds public enum cases (`AGCSpeed.superfast` and targeted
-`RigctldCommand` antenna cases), so exhaustive `switch` statements need updating.
+v1.5.0 adds public enum cases (`AGCSpeed.superfast`, targeted
+`RigctldCommand` antenna cases and `Manufacturer.dl2man`), so exhaustive
+`switch` statements need updating.
+
+- **New radio: DL2MAN (tr)uSDX** (definition-only), the 138th catalog entry.
 
 - **Transaction safety:** all 16 physical protocol engines, including native
   SmartSDR, QMX, uSDX and Ten-Tec, now run each operation without interleaving.
@@ -181,7 +184,7 @@ IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
 
 ## Hardware verification status
 
-SwiftRigControl ships with **137 radio definitions**, but only a subset
+SwiftRigControl ships with **138 radio definitions**, but only a subset
 has been validated against real hardware. Status categories:
 
 - **Hardware** — exercised against the real radio via the matching
@@ -222,7 +225,7 @@ hardware-verified set are recorded in
 
 ## Supported Radios
 
-**137 radio definitions across 10 manufacturers.** Models tagged
+**138 radio definitions across 11 manufacturers.** Models tagged
 **[Hardware]** below — and listed in the Hardware verification status
 table above — are field-tested; all others are definition-only.
 
@@ -379,6 +382,12 @@ table above — are field-tested; all others are definition-only.
 - **uSDX** - Definition-only, VFO-A-only TS-480 subset over USB serial or
   Bluetooth. Supports frequency, mode, and PTT with model-specific reply and
   digital-mode handling.
+
+### DL2MAN — 1 model
+
+- **(tr)uSDX** (`.DL2MAN.truSDX`) - Definition-only, 3.5–29.7 MHz QRP transceiver
+  over USB serial: one VFO, LSB/USB/CW/AM/FM, PTT and power-on, following Hamlib
+  model 2055. A different radio from the Hamgeek uSDX.
 
 ### FlexRadio family — 13 definitions
 

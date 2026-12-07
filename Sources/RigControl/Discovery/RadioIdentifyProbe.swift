@@ -19,7 +19,7 @@ internal struct RadioIdentifyProbe {
         case .icom:
             return try await probeIcom(transport: transport, timeout: timeout)
 
-        case .kenwood, .elecraft, .yaesu, .xiegu, .lab599, .flex, .qrpLabs, .hamgeek:
+        case .kenwood, .elecraft, .yaesu, .xiegu, .lab599, .flex, .qrpLabs, .hamgeek, .dl2man:
             // Kenwood handhelds and mobiles (TH-D72/74/75, TH-F6A/F7E,
             // TM-D710/V71) use the CR (`\r`) terminator and reply with
             // an alphabetic model name like `ID TH-D72\r` per Hamlib

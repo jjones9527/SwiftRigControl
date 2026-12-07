@@ -87,6 +87,8 @@ public struct RadioDefinition: Sendable {
         case flex = "FlexRadio"
         case qrpLabs = "QRP Labs"
         case hamgeek = "Hamgeek"
+        /// DL2MAN — the (tr)uSDX.
+        case dl2man = "DL2MAN"
 
         // v1.2.0 additions. Downstream code that exhaustively switches
         // on `Manufacturer` without a `default:` arm will fail to
@@ -501,6 +503,9 @@ public struct RadioDefinition: Sendable {
 
     /// Hamgeek Arduino-based HF transceivers.
     public enum Hamgeek {}
+
+    /// DL2MAN transceivers (the (tr)uSDX).
+    public enum DL2MAN {}
 
     // v1.2.0 vendor namespaces — see Documentation/RADIO_PARITY_v1.2.md
     // for the target radio list per vendor. Radios land in follow-up

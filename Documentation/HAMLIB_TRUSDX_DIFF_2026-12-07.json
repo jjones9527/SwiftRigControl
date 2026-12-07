@@ -1,0 +1,198 @@
+[
+ {
+  "command": "f",
+  "verdict": "MATCH",
+  "hamlib": [
+   "FA;"
+  ],
+  "swift": [
+   "FA;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "F 14074000",
+  "verdict": "MATCH",
+  "hamlib": [
+   "FA;"
+  ],
+  "swift": [
+   "FA;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "F 7074000",
+  "verdict": "MATCH",
+  "hamlib": [
+   "FA;",
+   "FA00007074000;",
+   "ID;"
+  ],
+  "swift": [
+   "FA;",
+   "FA00007074000;",
+   "ID;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "m",
+  "verdict": "MATCH",
+  "hamlib": [
+   "MD;"
+  ],
+  "swift": [
+   "MD;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "M USB 0",
+  "verdict": "MATCH",
+  "hamlib": [
+   "MD;"
+  ],
+  "swift": [
+   "MD;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "M LSB 0",
+  "verdict": "MATCH",
+  "hamlib": [
+   "MD;",
+   "MD1;",
+   "ID;"
+  ],
+  "swift": [
+   "MD;",
+   "MD1;",
+   "ID;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "M CW 0",
+  "verdict": "MATCH",
+  "hamlib": [
+   "MD;",
+   "MD3;",
+   "ID;"
+  ],
+  "swift": [
+   "MD;",
+   "MD3;",
+   "ID;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "M AM 0",
+  "verdict": "MATCH",
+  "hamlib": [
+   "MD;",
+   "MD5;",
+   "ID;"
+  ],
+  "swift": [
+   "MD;",
+   "MD5;",
+   "ID;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "M FM 0",
+  "verdict": "MATCH",
+  "hamlib": [
+   "MD;",
+   "MD4;",
+   "ID;"
+  ],
+  "swift": [
+   "MD;",
+   "MD4;",
+   "ID;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "M PKTUSB 0",
+  "verdict": "BOTH-REFUSE",
+  "hamlib": [
+   "MD;"
+  ],
+  "swift": [],
+  "hamlib_error": true,
+  "swift_error": true
+ },
+ {
+  "command": "M CWR 0",
+  "verdict": "BOTH-REFUSE",
+  "hamlib": [],
+  "swift": [],
+  "hamlib_error": true,
+  "swift_error": true
+ },
+ {
+  "command": "T 1",
+  "verdict": "MATCH",
+  "hamlib": [
+   "TX;",
+   "ID;"
+  ],
+  "swift": [
+   "TX;",
+   "ID;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "T 0",
+  "verdict": "MATCH",
+  "hamlib": [
+   "RX;"
+  ],
+  "swift": [
+   "RX;"
+  ],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "t",
+  "verdict": "MATCH",
+  "hamlib": [],
+  "swift": [],
+  "hamlib_error": false,
+  "swift_error": false
+ },
+ {
+  "command": "V VFOB",
+  "verdict": "BOTH-REFUSE",
+  "hamlib": [],
+  "swift": [],
+  "hamlib_error": true,
+  "swift_error": true
+ },
+ {
+  "command": "v",
+  "verdict": "MATCH",
+  "hamlib": [],
+  "swift": [],
+  "hamlib_error": false,
+  "swift_error": false
+ }
+]
