@@ -338,6 +338,14 @@ public actor RigctldCommandHandler {
             try await requireCurrentVFOTarget()
             return try await setFunc(name: name, enabled: enabled, command: command)
 
+        case .setFuncValue(let name, let value):
+            try await requireCurrentVFOTarget()
+            guard name.uppercased() == "DSQL", let radio = await rigController.rawProtocol as? IcomCIVProtocol else {
+                throw RigError.unsupportedOperation("Unsupported multi-state function")
+            }
+            try await radio.setDigitalSquelchMode(value)
+            return .ok(command: command)
+
         case .getFunc(let name):
             try await requireCurrentVFOTarget()
             return try await getFunc(name: name, command: command)

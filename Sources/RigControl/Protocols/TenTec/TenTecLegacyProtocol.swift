@@ -2,11 +2,10 @@ import Foundation
 
 /// CAT protocol implementation for Ten-Tec legacy radios (Jupiter TT-538, Pegasus TT-550).
 ///
-/// The legacy Ten-Tec protocol uses simple ASCII commands terminated with CR (0x0D).
-/// It is a purely unidirectional set-only protocol for most operations —
-/// queries are not universally supported.
+/// The Jupiter uses its native `*` and `?` command family. The other
+/// legacy models use CR-terminated commands and often lack queries.
 ///
-/// ## Command Format
+/// ## Pegasus and RX-320 Command Format
 /// ```
 /// M<mode_char>\r                  — Set mode
 /// N<CTF hi><CTF lo><FTF hi><FTF lo><BTF hi><BTF lo>\r
@@ -39,7 +38,7 @@ import Foundation
 /// ```
 ///
 /// Pre-fix code sent a 6-byte zero-padded ASCII decimal string — the
-/// Jupiter/Pegasus firmware doesn't understand that format at all, so
+/// legacy receiver firmware doesn't understand that format, so
 /// the radio ignored every frequency set. This implementation ports
 /// the Hamlib tuning-factor calculation directly.
 ///
@@ -53,7 +52,14 @@ public actor TenTecLegacyProtocol:
     let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
     let supportsLocalTuningStep: Bool
+    let isJupiter: Bool
     var localTuningStep = 100
+
+    // Pegasus and RX-320 have no query for these controls; successful writes are cached.
+    var cachedHamlibLevels: [HamlibLevel: Double] = [:]
+    var cachedPegasusVOX = false
+    var cachedPegasusANF = false
+    var cachedPegasusNR = false
 
     /// Command terminator (CR = 0x0D)
     private static let cr: UInt8 = 0x0D
@@ -83,10 +89,12 @@ public actor TenTecLegacyProtocol:
     ///   - transport: Serial transport to communicate over.
     ///   - capabilities: Capability set for the chosen model.
     ///   - supportsLocalTuningStep: Enables Pegasus's local software increment, matching Hamlib TT-550.
-    public init(transport: any SerialTransport, capabilities: RigCapabilities, supportsLocalTuningStep: Bool = false) {
+    ///   - isJupiter: Selects the Jupiter's native command family.
+    public init(transport: any SerialTransport, capabilities: RigCapabilities, supportsLocalTuningStep: Bool = false, isJupiter: Bool = false) {
         self.transport = transport
         self.capabilities = capabilities
         self.supportsLocalTuningStep = supportsLocalTuningStep
+        self.isJupiter = isJupiter
     }
 
     // MARK: - Connection
@@ -122,6 +130,13 @@ public actor TenTecLegacyProtocol:
     }
 
     func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
+        if isJupiter {
+            guard vfo == .a || vfo == .main, let value = UInt32(exactly: hz) else { throw RigError.invalidParameter("Unsupported Jupiter frequency or VFO") }
+            let bytes: [UInt8] = [0x2A, 0x41, UInt8(truncatingIfNeeded: value >> 24), UInt8(truncatingIfNeeded: value >> 16), UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value), Self.cr]
+            try await transport.write(Data(bytes))
+            cachedFrequency = hz
+            return
+        }
         let (ctf, ftf, btf) = Self.tuningFactors(
             freqHz: Int(hz),
             mode: cachedMode,
@@ -198,6 +213,13 @@ public actor TenTecLegacyProtocol:
     }
 
     func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
+        if isJupiter {
+            guard vfo == .a || vfo == .main else { throw RigError.unsupportedOperation("Unsupported Jupiter VFO") }
+            try await transport.write(Data([0x3F, 0x41, Self.cr]))
+            let reply = [UInt8](try await transport.readExact(count: 6, timeout: responseTimeout))
+            guard reply.count == 6, reply[0] == 0x41, reply[5] == Self.cr else { throw RigError.invalidResponse }
+            return reply[1...4].reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+        }
         return cachedFrequency
     }
 
@@ -213,6 +235,13 @@ public actor TenTecLegacyProtocol:
         guard let modeChar = legacyModeCode(mode) else {
             throw RigError.unsupportedOperation("Mode \(mode) not supported by Ten-Tec legacy protocol")
         }
+        if isJupiter {
+            guard vfo == .a || vfo == .main else { throw RigError.unsupportedOperation("Unsupported Jupiter VFO") }
+            let modes = try await jupiterModesInTransaction()
+            try await transport.write(Data([0x2A, 0x4D, modeChar, modes[1], Self.cr]))
+            cachedMode = mode
+            return
+        }
         let bytes: [UInt8] = [0x4D, modeChar, Self.cr]  // 'M', modeChar, CR
         try await transport.write(Data(bytes))
         cachedMode = mode
@@ -226,7 +255,26 @@ public actor TenTecLegacyProtocol:
     }
 
     func getModeInTransaction(vfo: VFO) async throws -> Mode {
+        if isJupiter {
+            guard vfo == .a || vfo == .main else { throw RigError.unsupportedOperation("Unsupported Jupiter VFO") }
+            switch try await jupiterModesInTransaction()[0] {
+            case 0x30: return .am
+            case 0x31: return .usb
+            case 0x32: return .lsb
+            case 0x33: return .cw
+            case 0x34: return .fm
+            default: throw RigError.invalidResponse
+            }
+        }
         return cachedMode
+    }
+
+    private func jupiterModesInTransaction() async throws -> [UInt8] {
+        try await transport.write(Data([0x3F, 0x4D, Self.cr]))
+        let reply = [UInt8](try await transport.readExact(count: 4, timeout: responseTimeout))
+        guard reply.count == 4, reply[0] == 0x4D, reply[3] == Self.cr,
+              (0x30...0x34).contains(reply[1]), (0x30...0x34).contains(reply[2]) else { throw RigError.invalidResponse }
+        return [reply[1], reply[2]]
     }
 
     // MARK: - PTT Control
@@ -273,6 +321,14 @@ public actor TenTecLegacyProtocol:
     }
 
     func getSignalStrengthInTransaction() async throws -> SignalStrength {
+        if isJupiter {
+            try await transport.write(Data([0x3F, 0x53, Self.cr]))
+            let reply = [UInt8](try await transport.readExact(count: 6, timeout: responseTimeout))
+            guard reply.count == 6, reply[0] == 0x53, reply[5] == Self.cr,
+                  reply[1...4].allSatisfy({ (0x30...0x39).contains($0) }),
+                  let raw = Int(String(decoding: reply[1...4], as: UTF8.self)) else { throw RigError.invalidResponse }
+            return SignalStrength(sUnits: min(raw / 100, 9), overS9: 0, raw: raw)
+        }
         // X\r queries signal strength — returns 3 bytes
         let bytes: [UInt8] = [0x58, Self.cr]  // 'X', CR
         try await transport.write(Data(bytes))

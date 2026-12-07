@@ -42,6 +42,24 @@ import Testing
         #expect(await sets(mock) == [wire])
     }
 
+    @Test func ft991AVoxDelayClampsToDocumentedMaximum() async throws {
+        let (rig, mock) = try await make(.Yaesu.ft991A, id: "0670")
+        try await rig.setLevel(.voxDelay, value: 100)
+        #expect(await sets(mock) == ["VD3000;"])
+    }
+
+    @Test(arguments: [(RadioDefinition.Yaesu.ft991A, "SD0400;", "SD0400;"), (.Yaesu.ftx1, "SD07;", "SD07;")])
+    func millisecondBreakInDelayDoesNotQueryKeyerSpeed(radio: RadioDefinition, set: String, reply: String) async throws {
+        let (rig, mock) = try await make(radio, id: "0670")
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.setLevel(name: "BKIN_DLYMS", value: "400")).returnCode == .ok)
+        await mock.setResponse(for: Self.ascii("SD;"), response: Self.ascii(reply))
+        #expect(await handler.handle(.getLevel(name: "BKIN_DLYMS")).formatDefault() == "400\n")
+        #expect(await sets(mock) == [set, "SD;"])
+        let masks = await handler.hamlibLevelMasks()
+        #expect(masks.get & (UInt64(1) << 25) != 0 && masks.set & (UInt64(1) << 25) != 0)
+    }
+
     @Test func rangesRejectBeforeIOAsHamlibCheckLevelParamDoes() async throws {
         let (rig, mock) = try await make(.Yaesu.ft991A, id: "0670")
         for (level, value) in [(HamlibLevel.voxDelay, 2.0), (.notchFrequency, 5000), (.ifShift, -2000), (.breakInDelay, 10)] {
@@ -79,6 +97,17 @@ import Testing
         // Hamlib's ms getter divides by 10; we use its setter's scale.
         await mock.setResponse(for: Self.ascii("VD;"), response: Self.ascii("VD0500;"))
         #expect(try await rig.level(.voxDelay) == 5)
+    }
+
+    @Test func ft991AXITDistinguishesTimeoutFromMalformedReply() async throws {
+        let (rig, mock) = try await make(.Yaesu.ft991A, id: "0670")
+        let radio = try #require(await rig.rawProtocol as? YaesuCATProtocol)
+        await mock.setResponse(for: Self.ascii("XT;"), response: Self.ascii("XT1;"))
+        #expect(try await radio.getXIT().enabled)
+        await mock.setResponse(for: Self.ascii("XT;"), response: Self.ascii("XT2;"))
+        await #expect(throws: RigError.invalidResponse) { try await radio.getXIT() }
+        await mock.setShouldThrowOnRead(true)
+        await #expect(throws: RigError.timeout) { try await radio.getXIT() }
     }
 
     @Test func ft950RejectsThePowerMeterInsteadOfAnSilentSuccess() async throws {

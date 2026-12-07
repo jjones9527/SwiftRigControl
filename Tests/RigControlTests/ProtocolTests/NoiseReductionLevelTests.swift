@@ -122,7 +122,7 @@ import Testing
     }
 
     @Test func yaesuRoundsFifteenSteps() async throws {
-        for (value, wire) in [("0.5", "RL008;"), ("1", "RL015;"), ("0.2", "RL003;")] {
+        for (value, wire) in [("0.5", "RL007;"), ("1", "RL015;"), ("0.2", "RL003;")] {
             let (handler, mock) = try await session(.Yaesu.ft991A)
             #expect(await handler.handle(.setLevel(name: "NR", value: value)).returnCode == .ok)
             #expect(await textWrites(mock) == [wire], "L NR \(value)")

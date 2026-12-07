@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 > **Release target: v1.5.0 (minor), not a patch, shipped once the [parity completion plan](Documentation/PARITY_COMPLETION_PLAN.md) is done.** `AGCSpeed.superfast` and
-> the new `RigctldCommand` cases (antenna targeting, lock mode, VFO option,
+> `RigFunction.dcsSquelch`, `.automaticRepeaterOffset`, `.advancedInterceptionPoint`, `.beatCancel2` and `.rttyFilter`, the new `HamlibLevel` cases, the new `RigctldCommand` cases (antenna targeting, lock mode, VFO option,
 > info and split-freq-mode commands, `unsupported`) and
 > `RigctldProtocol.ReturnCode.deprecated` are new public enum cases, which break exhaustive
 > `switch` statements in client code. Those are additive but not
@@ -30,6 +30,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Fixed the FTX-1 RF power meter to follow Hamlib `bdd8272`: the new calibration table (150 W at raw 235), a tenth of that reading on a field head, and a fraction of the head's 10 W or 100 W maximum.
+- Added Icom IC-746/746PRO/7400 and IC-756PRO/PROII/PROIII RTTY-filter control through rigctld and `RigFunction.rttyFilter`.
+- Added read-only receiver-overflow reporting through rigctld for IC-705, IC-7300/MK2, IC-7610, IC-7760, IC-905, IC-9700 and IC-R8600.
+- Added rigctld monitor on/off and readback for Kenwood TS-2000, TS-480SAT/HX and TS-590S/SG, using their monitor level.
+- Enabled the IC-703's documented CW keyer and break-in controls, and corrected Icom break-in response parsing.
+- Corrected Icom preamp and Boolean function readbacks to validate the CI-V subcommand and decode the actual state byte.
+- Limited IC-R8600 preamp and attenuator stages to its documented values, and stopped advertising keyer-only controls for radios without that capability.
+- Added the TS-570D/S fast-AGC function through rigctld.
+- Enabled the documented tone switch on TS-450S/TS-690S and validated Kenwood tone readbacks.
+- Added Ten-Tec Jupiter AF, RF gain, squelch, attenuator, IF shift and AGC controls with binary CAT readbacks. RF gain follows the documented inverted scale. Jupiter frequency, mode and signal reads now use its native command family rather than the incompatible legacy receiver commands.
+- Added Jupiter noise blanker, noise reduction and auto-notch functions, preserving their shared settings when changing one.
+- Added Eagle preamp, attenuator, AGC, power, noise-reduction and auto-notch controls using its model-specific CAT commands.
+- Added direct millisecond break-in delay on the FT-991/991A and FTX-1, including the FTX-1's discrete timing steps.
+- Added TH-F6/F7 VOX delay and three-step power control, TS-2000/480/590 millisecond break-in delay, K4 mute emulation, and receiver CW pitch for the IC-R75/R8600/R9500.
+- Added Hamlib-unit TH-D72/74/75 VOX delay, TH-D72 and TH-F balance, Orion IF/anti-VOX, and FTX-1 APF, notch, VOX delay, anti-VOX and IF controls. TH-D72/74 VOX delay follows Hamlib's legacy 2500–30000 table; TH-F balance readback follows Hamlib's signed scale.
+- Added Orion VOX delay, VOX and optional tuner controls using the manufacturer's ASCII command formats; Hamlib's corresponding setters use inconsistent value formatting.
+- Added automatic repeater offset (`ARO`) for the TH-D72, TH-F6/F7 and TM-D710/V71. `RigFunction.automaticRepeaterOffset` is a new public enum case.
+- Added advanced interception point (`AIP`) for the TH-D72, TM-D710/V71 and TS-450S/690S/850S, and Hamlib's AIP mapping for IC-R8600 IP+, with rigctld function mapping. `RigFunction.advancedInterceptionPoint` is a new public enum case.
+- Added three-state digital-mode squelch (`DSQL`) to rigctld for the Icom IC-R6/R30/R8600 and ID-31/51/52/52 Plus/4100/5100. Unlike the Boolean function interface, rigctld preserves states 0, 1 and 2; values outside this range are rejected.
+- Added the second beat-cancel function (`BC2`) for Kenwood TS-480, TS-590, TS-890S and TS-2000, with distinct mode 1 and mode 2 readback.
+- Added six-step squelch read/write for the TH-D74/D75 and squelch readback for the TH-D72, including rigctld level masks. TH-D72 writes remain unavailable because Hamlib's setter sends a power-control command.
+- Added TH-D72/D74/D75 VOX gain, TH-D75 audio gain, TH-D74 attenuator, TH-F6/F7 VOX gain, attenuator and squelch, and TM-D710/V71 squelch control with model-specific CAT formats and rigctld level reporting.
+- Added the IC-R30 attenuator's documented 15, 30 and 45 settings and rejected unsupported settings before sending CAT commands.
+- Added Orion/Orion II receiver, transmit and keyer level controls, plus Hamlib's noise-blanker mapping. Added TM-D710/V71 power and reverse controls and TH-F6/F7 beat shift.
+- Added Pegasus binary level writes and VOX, automatic notch and noise-reduction functions. Their readback is locally cached because the radio provides no query for these settings.
+- Fixed Yaesu rigctld NB and NB2 readback to distinguish modes 1 and 2 and reject malformed noise-blanker replies. The general noise-blanker API continues to report either mode as enabled.
+- Added FTX-1 break-in delay, meter selection and band selection in Hamlib units, and the `CSQL` DCS squelch function for supported Icom and Yaesu radios. `RigFunction.dcsSquelch` is a new public enum case.
+- Added main-receiver APF function control for the FT-991/991A, FT-710, FT-891, FT-2000 and FTDX-10/101D/101MP/1200/3000/5000, with model-specific CAT frames and capability reporting.
 - **rigctld reply framing now matches Hamlib rigctld byte for byte**
   (completion-plan Milestone 2, [bridge parity](Documentation/BRIDGE_PARITY_2026-12-02.md)).
   Default-mode getters print only their values, without the `RPRT 0` we used

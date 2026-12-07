@@ -14,9 +14,7 @@ import Foundation
 //   K4 specific:
 //     "AG/" / "AG0"  mute
 //
-// We expose the Kenwood-shared subset plus the K3 overrides;
-// model-specific bits stay deferred until `ElecraftProtocol`
-// carries a richer per-model identity.
+// K4 mute is emulated with the AF gain, as described by Elecraft.
 
 extension ElecraftProtocol {
 
@@ -27,6 +25,14 @@ extension ElecraftProtocol {
     }
 
     func setFunctionInTransaction(_ function: RigFunction, enabled: Bool) async throws {
+        if isK4, function == .mute {
+            // AG/ is a toggle, so query first to make repeated requests safe.
+            let muted = try await getAFGainInTransaction() == 0
+            if enabled != muted {
+                try await sendSetCommand(enabled ? "AG0" : "AG/")
+            }
+            return
+        }
         if isK4, function == .audioPeakFilter {
             let state = try await readK4AudioPeakFilter()
             try await sendSetCommand("AP" + (enabled ? "1" : "0") + String(state.bandwidth))
@@ -48,6 +54,9 @@ extension ElecraftProtocol {
     }
 
     func getFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
+        if isK4, function == .mute {
+            return try await getAFGainInTransaction() == 0
+        }
         if isK4, function == .audioPeakFilter {
             return try await readK4AudioPeakFilter().enabled
         }
@@ -113,10 +122,10 @@ extension ElecraftProtocol {
             return set ? "SB\(digit)" : "SB"
         case .diversity:
             return set ? "DV\(digit)" : "DV"
-        case .tuner, .autoNotch, .manualNotch, .satelliteMode,
+        case .advancedInterceptionPoint, .automaticRepeaterOffset, .dcsSquelch, .beatCancel2, .tuner, .autoNotch, .manualNotch, .satelliteMode,
              .monitor, .autoFrequencyControl, .beatCancel,
              .noiseBlanker2, .voiceSquelch, .reverseSplit,
-             .mute, .scope, .scanResume:
+             .mute, .scope, .scanResume, .rttyFilter:
             throw RigError.unsupportedOperation(
                 "Function '\(function.rawValue)' is not exposed on Elecraft K-series via this protocol"
             )

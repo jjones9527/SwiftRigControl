@@ -51,7 +51,8 @@ extension RadioCapabilitiesDatabase {
         requiresVFOSelection: true,
         requiresModeFilter: false,
         antennaCount: 2,
-        supportedFunctions: [.lock]  // Hamlib set_func/get_func
+        supportedFunctions: [.lock, .tuner, .vox],  // Tuner requires the optional ATU
+        preampLevels: [20]
     )
 
     /// Ten-Tec Orion II (TT-566) — updated flagship with improved IF DSP
@@ -69,7 +70,8 @@ extension RadioCapabilitiesDatabase {
         requiresVFOSelection: true,
         requiresModeFilter: false,
         antennaCount: 2,
-        supportedFunctions: [.lock]  // Hamlib set_func/get_func
+        supportedFunctions: [.lock, .tuner, .vox],  // Tuner requires the optional ATU
+        preampLevels: [20]
     )
 
     /// Ten-Tec Eagle (TT-599 variant) — single-receiver Orion-protocol radio
@@ -85,7 +87,9 @@ extension RadioCapabilitiesDatabase {
         hasATU: false,
         supportsSignalStrength: true,
         requiresVFOSelection: true,
-        requiresModeFilter: false
+        requiresModeFilter: false,
+        supportedFunctions: [.autoNotch],
+        preampLevels: [10]
     )
 
     // MARK: - Ten-Tec Legacy Family
@@ -111,7 +115,8 @@ extension RadioCapabilitiesDatabase {
         ],
         supportsSignalStrength: true,
         requiresVFOSelection: false,
-        requiresModeFilter: false
+        requiresModeFilter: false,
+        supportedFunctions: [.autoNotch]
     )
 
     /// Ten-Tec Pegasus (TT-550) — SDR-based 100W HF transceiver (PC-controlled)
@@ -125,7 +130,8 @@ extension RadioCapabilitiesDatabase {
         detailedFrequencyRanges: tenTecJupiter.detailedFrequencyRanges,
         supportsSignalStrength: true,
         requiresVFOSelection: false,
-        requiresModeFilter: false
+        requiresModeFilter: false,
+        supportedFunctions: [.autoNotch, .vox]
     )
 
     /// Ten-Tec RX-320 — PC-controlled HF general-coverage receiver (1998).

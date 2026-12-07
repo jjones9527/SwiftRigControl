@@ -84,6 +84,9 @@ extension IcomCIVProtocol {
 
     func setPreampInTransaction(_ level: Int) async throws {
         try requirePreampCATSupport()
+        if radioModel == .icr8600, !(0...1).contains(level) {
+            throw RigError.invalidParameter("IC-R8600 preamp must be off or on")
+        }
         let code: UInt8
         switch level {
         case 0:  code = CIVFrame.PreampCode.off
@@ -117,7 +120,12 @@ extension IcomCIVProtocol {
         )
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard let byte = response.data.first else { throw RigError.invalidResponse }
+        let payload = response.command + response.data
+        guard payload.count == 3, Array(payload.prefix(2)) == [0x16, 0x02] else {
+            throw RigError.invalidResponse
+        }
+        let byte = payload[2]
+        if radioModel == .icr8600, byte > 1 { throw RigError.invalidResponse }
         switch byte {
         case CIVFrame.PreampCode.off:     return 0
         case CIVFrame.PreampCode.preamp1: return 1
@@ -149,6 +157,12 @@ extension IcomCIVProtocol {
     }
 
     func setAttenuatorInTransaction(_ dB: Int) async throws {
+        if radioModel == .icr30, ![0, 15, 30, 45].contains(dB) {
+            throw RigError.invalidParameter("Unsupported IC-R30 attenuator level: \(dB) dB")
+        }
+        if radioModel == .icr8600, ![0, 10, 20, 30].contains(dB) {
+            throw RigError.invalidParameter("Unsupported IC-R8600 attenuator level: \(dB) dB")
+        }
         let code: UInt8
         switch dB {
         case 0:  code = CIVFrame.AttenuatorCode.off
@@ -157,9 +171,11 @@ extension IcomCIVProtocol {
         case 9:  code = CIVFrame.AttenuatorCode.dB9
         case 10: code = CIVFrame.AttenuatorCode.dB10
         case 12: code = CIVFrame.AttenuatorCode.dB12
+        case 15 where radioModel == .icr30: code = 0x15
         case 18: code = CIVFrame.AttenuatorCode.dB18
         case 20: code = CIVFrame.AttenuatorCode.dB20
         case 30: code = CIVFrame.AttenuatorCode.dB30
+        case 45 where radioModel == .icr30: code = 0x45
         default: throw RigError.invalidParameter("Unsupported attenuator level: \(dB) dB")
         }
         let frame = CIVFrame(
@@ -188,6 +204,26 @@ extension IcomCIVProtocol {
         try await sendFrame(frame)
         let response = try await receiveFrame()
         guard let byte = response.data.first else { throw RigError.invalidResponse }
+        if radioModel == .icr8600 {
+            guard response.command == [CIVFrame.Command.attenuator], response.data.count == 1 else { throw RigError.invalidResponse }
+            switch byte {
+            case 0x00: return 0
+            case 0x10: return 10
+            case 0x20: return 20
+            case 0x30: return 30
+            default: throw RigError.invalidResponse
+            }
+        }
+        if radioModel == .icr30 {
+            guard response.command == [CIVFrame.Command.attenuator], response.data.count == 1 else { throw RigError.invalidResponse }
+            switch byte {
+            case 0x00: return 0
+            case 0x15: return 15
+            case 0x30: return 30
+            case 0x45: return 45
+            default: throw RigError.invalidResponse
+            }
+        }
         switch byte {
         case CIVFrame.AttenuatorCode.off:  return 0
         case CIVFrame.AttenuatorCode.dB3:  return 3

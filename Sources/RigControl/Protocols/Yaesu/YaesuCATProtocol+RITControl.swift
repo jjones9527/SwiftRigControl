@@ -134,12 +134,7 @@ extension YaesuCATProtocol {
         // Try to set XIT - many radios don't support this
         let enableCommand = state.enabled ? "XT1" : "XT0"
 
-        do {
-            try await sendSetCommand(enableCommand)
-        } catch {
-            // If XIT command not supported, throw unsupported error
-            throw RigError.unsupportedOperation("XIT (Transmitter Incremental Tuning) not supported by this radio - use RIT instead")
-        }
+        try await sendSetCommand(enableCommand)
     }
 
     /// Gets the current XIT state.
@@ -159,26 +154,11 @@ extension YaesuCATProtocol {
             return try await getFTX1Clarifier(transmit: true)
         }
 
-        // Try to read XIT status
-        do {
-            try await sendCommand("XT")
-            let response = try await receiveResponse()
-
-            // Response format: XTx; where x is 0 or 1
-            guard response.hasPrefix("XT"),
-                  response.count >= 3 else {
-                throw RigError.invalidResponse
-            }
-
-            let enableIndex = response.index(response.startIndex, offsetBy: 2)
-            let enableChar = response[enableIndex]
-            let enabled = enableChar == "1"
-
-            // XIT typically shares offset with RIT on Yaesu radios
-            return RITXITState(enabled: enabled, offset: 0)
-        } catch {
-            throw RigError.unsupportedOperation("XIT (Transmitter Incremental Tuning) not supported by this radio")
-        }
+        try await sendCommand("XT")
+        let response = try await receiveResponse()
+        guard response == "XT0" || response == "XT1" else { throw RigError.invalidResponse }
+        // XIT typically shares offset with RIT on Yaesu radios.
+        return RITXITState(enabled: response == "XT1", offset: 0)
     }
 
     /// Parses the RIT/XIT clarifier offset from an `IF` reply (read

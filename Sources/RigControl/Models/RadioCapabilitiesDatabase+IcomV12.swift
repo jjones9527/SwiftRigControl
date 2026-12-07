@@ -42,7 +42,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsRIT: false,
         supportsXIT: false,
         antennaCount: 2,
-        supportedFunctions: [.ctcssSquelch, .voiceSquelch]
+        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .voiceSquelch]
     )
 
     /// Icom IC-R20 dual-VFO handheld wideband receiver (~2004).

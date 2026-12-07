@@ -215,6 +215,14 @@ def level_value(name, low, high, caps):
         return str(caps["preamp"][0]) if caps["preamp"] else "0"
     if name == "AGC":
         return "2"
+    # Some Hamlib backends omit integer granularity and report the generic
+    # 0...1 range. Use representative integer values instead of 0.5, which
+    # is not valid for these rigctl level types.
+    if low >= 0 and high <= 1:
+        if name == "KEYSPD":
+            return "20"
+        if name == "VOXDELAY":
+            return "5"
     if high <= 1.0 and low >= 0.0:
         return "0.5"
     middle = (low + high) / 2

@@ -422,7 +422,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
-        supportedFunctions: [.ctcssSquelch, .ctcssTone, .dualWatch, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .dualWatch, .vox]
     )
 
     /// Icom ID-4100 - VHF/UHF D-STAR mobile transceiver
@@ -455,7 +455,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
-        supportedFunctions: [.ctcssSquelch, .ctcssTone, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .vox]
     )
 
     // MARK: - Icom Receivers
@@ -487,7 +487,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 3,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch],
+        supportedFunctions: [.advancedInterceptionPoint, .dcsSquelch, .autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch],
         preampLevels: [20]
     )
 

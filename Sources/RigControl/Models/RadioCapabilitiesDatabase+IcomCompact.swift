@@ -58,7 +58,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .tuner, .voiceSquelch, .vox],
+        supportedFunctions: [.rttyFilter, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .tuner, .voiceSquelch, .vox],
         preampLevels: [10, 20]
     )
 

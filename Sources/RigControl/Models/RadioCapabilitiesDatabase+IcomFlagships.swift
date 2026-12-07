@@ -178,7 +178,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .vox],
+        supportedFunctions: [.rttyFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .vox],
         preampLevels: [10, 20]
     )
 
@@ -218,7 +218,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .vox],
+        supportedFunctions: [.rttyFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .vox],
         preampLevels: [10, 20]
     )
 
@@ -262,7 +262,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .tuner, .vox],
+        supportedFunctions: [.rttyFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .tuner, .vox],
         preampLevels: [10, 20]
     )
 
@@ -310,7 +310,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .vox],
+        supportedFunctions: [.rttyFilter, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .vox],
         preampLevels: [10, 20]
     )
 
@@ -358,7 +358,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .tuner, .voiceSquelch, .vox],
+        supportedFunctions: [.rttyFilter, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .tuner, .voiceSquelch, .vox],
         preampLevels: [10, 20]
     )
 

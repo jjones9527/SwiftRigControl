@@ -17,6 +17,8 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     case voxDelay = "VOXDELAY"
     /// `BKINDL`: CW break-in delay, tenths of dots.
     case breakInDelay = "BKINDL"
+    /// `BKIN_DLYMS`: CW break-in delay in milliseconds.
+    case breakInDelayMilliseconds = "BKIN_DLYMS"
     /// `ANTIVOX`: anti-VOX level, 0.0 ... 1.0.
     case antiVOX = "ANTIVOX"
     /// `PBT_IN`: twin passband tuning, inner, 0.0 ... 1.0.
@@ -43,6 +45,32 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     case ifShift = "IF"
     /// `BAL`: dual-watch balance, 0.0 ... 1.0 (Hamlib RIG_LEVEL_BALANCE).
     case balance = "BAL"
+    /// `SQL`: normalized squelch threshold, 0.0 ... 1.0.
+    case squelch = "SQL"
+    /// `AF`: normalized audio gain, 0.0 ... 1.0.
+    case audioGain = "AF"
+    /// `VOXGAIN`: normalized VOX sensitivity, 0.0 ... 1.0.
+    case voxGain = "VOXGAIN"
+    /// `ATT`: attenuator setting in the model's Hamlib units.
+    case attenuator = "ATT"
+    /// `RFPOWER`: normalized transmit power, 0.0 ... 1.0.
+    case rfPower = "RFPOWER"
+    /// `CWPITCH`: CW sidetone pitch, Hz.
+    case cwPitch = "CWPITCH"
+    /// `AGC`: Hamlib AGC mode code.
+    case agc = "AGC"
+    /// `RF`: normalized receiver gain.
+    case rfGain = "RF"
+    /// `MICGAIN`: normalized microphone gain.
+    case micGain = "MICGAIN"
+    /// `COMP`: normalized compressor level.
+    case compressor = "COMP"
+    /// `KEYSPD`: keyer speed in words per minute.
+    case keySpeed = "KEYSPD"
+    /// `NR`: normalized noise-reduction level.
+    case noiseReduction = "NR"
+    /// `PREAMP`: preamplifier setting in the model's Hamlib units.
+    case preamp = "PREAMP"
     /// `BAND_SELECT`: band, Hamlib `BAND_ENUM` value.
     case bandSelect = "BAND_SELECT"
 
@@ -59,7 +87,7 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     /// The level's value type (`RIG_LEVEL_IS_FLOAT` in Hamlib).
     public var unit: Unit {
         switch self {
-        case .antiVOX, .pbtInner, .pbtOuter, .notchRaw, .audioPeakFilter, .usbAF, .balance: return .normalized
+        case .antiVOX, .pbtInner, .pbtOuter, .notchRaw, .audioPeakFilter, .usbAF, .balance, .squelch, .audioGain, .voxGain, .rfPower, .rfGain, .micGain, .compressor, .noiseReduction: return .normalized
         case .agcTime: return .real
         default: return .integer
         }
@@ -68,14 +96,28 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     /// Bit position in Hamlib's `RIG_LEVEL_*` mask (rig.h).
     var hamlibBit: Int {
         switch self {
+        case .preamp: return 0
         case .voxDelay: return 2
+        case .attenuator: return 1
+        case .audioGain: return 3
+        case .rfGain: return 4
+        case .squelch: return 5
         case .ifShift: return 6
         case .audioPeakFilter: return 7
+        case .noiseReduction: return 8
         case .pbtInner: return 9
         case .pbtOuter: return 10
+        case .cwPitch: return 11
+        case .rfPower: return 12
+        case .micGain: return 13
+        case .keySpeed: return 14
         case .notchFrequency: return 15
+        case .compressor: return 16
+        case .agc: return 17
         case .breakInDelay: return 18
+        case .breakInDelayMilliseconds: return 25
         case .balance: return 19
+        case .voxGain: return 21
         case .meter: return 20
         case .antiVOX: return 22
         case .slopeLow: return 23

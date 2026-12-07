@@ -219,7 +219,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         // Hamlib id31.c:45-50 — TONE/TSQL/CSQL/DSQL/VOX.
-        supportedFunctions: [.ctcssTone, .ctcssSquelch, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox]
     )
 
     /// Icom ID-51A/E / ID-51A Plus2 — 2012/2016 dual-band V/U
@@ -267,7 +267,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         // Hamlib id51.c:47-52 — TONE/TSQL/CSQL/DSQL/VOX.
-        supportedFunctions: [.ctcssTone, .ctcssSquelch, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox]
     )
 
     /// Icom ID-52A/E / ID-52A Plus2 — 2020/2024 dual-band V/U
@@ -314,7 +314,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         // Hamlib id52plus.c:50-55 — TONE/TSQL/CSQL/DSQL/VOX.
-        supportedFunctions: [.ctcssTone, .ctcssSquelch, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox]
     )
 
     /// Icom IC-92AD / IC-E92D — 2008 dual-band D-STAR handheld
@@ -412,7 +412,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportedVFOOperations: [.vfoToMemory, .memoryToVFO, .memoryClear],
         // Hamlib icr30.c:35-36 — TSQL/AFC/VSC/CSQL/DSQL.
         // (NB/ANL/SCEN are receiver-internal modes we don't expose.)
-        supportedFunctions: [
+        supportedFunctions: [.dcsSquelch,
             .ctcssSquelch, .autoFrequencyControl, .voiceSquelch,
         ]
     )

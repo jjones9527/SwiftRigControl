@@ -161,12 +161,11 @@ extension IcomCIVProtocol {
         let frame = CIVFrame(to: civAddress, command: [0x16, 0x47])
         try await sendFrame(frame)
         let response = try await receiveFrame()
-        guard response.command.count >= 2,
-              response.command[0] == 0x16, response.command[1] == 0x47,
-              response.data.count >= 1 else {
+        let payload = response.command + response.data
+        guard payload.count == 3, Array(payload.prefix(2)) == [0x16, 0x47] else {
             throw RigError.invalidResponse
         }
-        switch response.data[0] {
+        switch payload[2] {
         case 0x00: return .off
         case 0x01: return .semi
         case 0x02: return .full

@@ -35,6 +35,273 @@ import Testing
 
     // MARK: - Wire bytes
 
+    @Test(arguments: [RadioDefinition.Icom.ic7300(), .Icom.icR8600()])
+    func preampReadUsesStatusByteAndChecksFrame(radio: RadioDefinition) async throws {
+        let (_, proto, mock, address) = try await make(radio)
+        let query = frame(address, [0x16, 0x02])
+        for stage: UInt8 in 0...1 {
+            await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x02, stage, 0xFD]))
+            #expect(try await proto.getPreamp() == stage)
+        }
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x03, 0x01, 0xFD]))
+        await #expect(throws: RigError.invalidResponse) { try await proto.getPreamp() }
+    }
+
+    @Test func icr8600PreampRejectsSecondStage() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.icR8600())
+        await #expect(throws: RigError.self) { try await proto.setPreamp(2) }
+        #expect(await mock.recordedWrites.isEmpty)
+        let query = frame(address, [0x16, 0x02])
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x02, 0x02, 0xFD]))
+        await #expect(throws: RigError.invalidResponse) { try await proto.getPreamp() }
+    }
+
+    @Test func icr8600AttenuatorUsesDocumentedStages() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.icR8600())
+        let query = frame(address, [0x11])
+        for (value, code) in [(0, UInt8(0)), (10, 0x10), (20, 0x20), (30, 0x30)] {
+            let set = frame(address, [0x11, code])
+            await mock.setResponse(for: set, response: ack(address))
+            await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x11, code, 0xFD]))
+            try await proto.setAttenuator(value)
+            #expect(try await proto.getAttenuator() == value)
+        }
+        let count = await mock.recordedWrites.count
+        await #expect(throws: RigError.self) { try await proto.setAttenuator(6) }
+        #expect(await mock.recordedWrites.count == count)
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x11, 0x06, 0xFD]))
+        await #expect(throws: RigError.invalidResponse) { try await proto.getAttenuator() }
+    }
+
+    @Test func icomBooleanFunctionReadbacksDecodeCIvPayload() async throws {
+        let (_, proto, mock, address) = try await make(.Icom.ic7300())
+        for subcommand: UInt8 in [0x22, 0x40, 0x41, 0x42, 0x43, 0x44, 0x46] {
+            let query = frame(address, [0x16, subcommand])
+            await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, subcommand, 0x01, 0xFD]))
+        }
+        #expect(try await proto.getNoiseBlankerState())
+        #expect(try await proto.getNoiseReductionState())
+        #expect(try await proto.getAutoNotch())
+        #expect(try await proto.getRepeaterTone())
+        #expect(try await proto.getToneSquelch())
+        #expect(try await proto.getSpeechCompressor())
+        #expect(try await proto.getVOX())
+        let query = frame(address, [0x16, 0x22])
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x22, 0x02, 0xFD]))
+        await #expect(throws: RigError.invalidResponse) { try await proto.getNoiseBlankerState() }
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic705(), .Icom.ic7300(), .Icom.ic7300MK2(), .Icom.ic7610(), .Icom.ic7760(), .Icom.ic905(), .Icom.ic9700(), .Icom.icR8600()])
+    func overflowStatusIsReadOnlyAndValidatesReply(radio: RadioDefinition) async throws {
+        let (rig, _, mock, address) = try await make(radio)
+        let handler = RigctldCommandHandler(rigController: rig)
+        let subcommand: UInt8 = radio.model == "IC-R8600" ? 0x18 : 0x07
+        let query = frame(address, [0x15, subcommand])
+        for value: UInt8 in 0...1 {
+            await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x15, subcommand, value, 0xFD]))
+            #expect(await handler.handle(.getFunc(name: "OVF_STATUS")).formatDefault() == "\(value)\n")
+        }
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x15, subcommand, 0x02, 0xFD]))
+        #expect(await handler.handle(.getFunc(name: "OVF_STATUS")).returnCode != .ok)
+        #expect(await handler.handle(.setFunc(name: "OVF_STATUS", enabled: true)).returnCode != .ok)
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & (UInt64(1) << 47) != 0 && masks.set & (UInt64(1) << 47) == 0)
+        #expect(await mock.recordedWrites == [query, query, query])
+    }
+
+    @Test func overflowStatusIsNotAdvertisedOnUnsupportedModel() async throws {
+        let (rig, _, mock, _) = try await make(.Icom.ic7100())
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.getFunc(name: "OVF_STATUS")).returnCode != .ok)
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & (UInt64(1) << 47) == 0)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic746(), .Icom.ic746PRO(), .Icom.ic7400(), .Icom.ic756PRO(), .Icom.ic756PROII(), .Icom.ic756PROIII()])
+    func rttyFilterUsesItsCIvFunction(radio: RadioDefinition) async throws {
+        let (rig, _, mock, address) = try await make(radio)
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = frame(address, [0x16, 0x49, 0x01])
+        let query = frame(address, [0x16, 0x49])
+        await mock.setResponse(for: set, response: ack(address))
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x49, 0x01, 0xFD]))
+        #expect(await handler.handle(.setFunc(name: "RF", enabled: true)).returnCode == .ok)
+        #expect(await handler.handle(.getFunc(name: "RF")).formatDefault() == "1\n")
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x49, 0x02, 0xFD]))
+        #expect(await handler.handle(.getFunc(name: "RF")).returnCode != .ok)
+        #expect(await mock.recordedWrites == [set, query, query])
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & (UInt64(1) << 14) != 0 && masks.set & (UInt64(1) << 14) != 0)
+    }
+
+    @Test func rttyFilterRejectsUnsupportedIcomBeforeIO() async throws {
+        let (_, proto, mock, _) = try await make(.Icom.ic705())
+        await #expect(throws: RigError.self) { try await proto.setFunction(.rttyFilter, enabled: true) }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func icr75CWReceivePitchUsesSetModeCommand() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.icR75())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = frame(address, [0x1A, 0x02, 0x10, 0x06, 0x00])
+        let query = frame(address, [0x1A, 0x02, 0x10])
+        await mock.setResponse(for: set, response: ack(address))
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x1A, 0x02, 0x10, 0x06, 0x00, 0xFD]))
+        #expect(await handler.handle(.setLevel(name: "CWPITCH", value: "600")).returnCode == .ok)
+        #expect(await handler.handle(.getLevel(name: "CWPITCH")).formatDefault() == "600\n")
+        let count = await mock.recordedWrites.count
+        #expect(await handler.handle(.setLevel(name: "CWPITCH", value: "901")).returnCode != .ok)
+        #expect(await mock.recordedWrites.count == count)
+        #expect(await mock.recordedWrites == [set, query])
+    }
+
+    @Test func ic703BreakInUsesDocumentedThreeModes() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.ic703())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let query = frame(address, [0x16, 0x47])
+        for (name, mode) in [("SBKIN", UInt8(1)), ("FBKIN", UInt8(2))] {
+            let set = frame(address, [0x16, 0x47, mode])
+            await mock.setResponse(for: set, response: ack(address))
+            await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x47, mode, 0xFD]))
+            #expect(await handler.handle(.setFunc(name: name, enabled: true)).returnCode == .ok)
+            #expect(await handler.handle(.getFunc(name: name)).formatDefault() == "1\n")
+        }
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & (UInt64(3) << 6) == (UInt64(3) << 6))
+        #expect(masks.set & (UInt64(3) << 6) == (UInt64(3) << 6))
+    }
+
+    @Test func radioWithoutKeyerDoesNotAdvertiseKeyerFunctions() async throws {
+        let (rig, _, _, _) = try await make(.Icom.ic706MKIIG())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.get & (UInt64(3) << 6) == 0)
+        #expect(masks.set & (UInt64(3) << 6) == 0)
+        let levels = await handler.hamlibLevelMasks()
+        #expect(levels.get & (UInt64(1) << 14) == 0)
+        #expect(levels.set & (UInt64(1) << 14) == 0)
+    }
+
+    @Test func ic703CWKeyerPitchAndSpeedUseCIvLevels() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.ic703())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let pitch = frame(address, [0x14, 0x09, 0x01, 0x28])
+        await mock.setResponse(for: pitch, response: ack(address))
+        #expect(await handler.handle(.setLevel(name: "CWPITCH", value: "600")).returnCode == .ok)
+        let speedQuery = frame(address, [0x14, 0x0C])
+        await mock.setResponse(for: speedQuery, response: Data([0xFE, 0xFE, 0xE0, address, 0x14, 0x0C, 0x01, 0x28, 0xFD]))
+        #expect(await handler.handle(.getLevel(name: "KEYSPD")).returnCode == .ok)
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.icR8600(), .Icom.icR9500()])
+    func receiverCWPitchUsesLevelCommand(radio: RadioDefinition) async throws {
+        let (rig, _, mock, address) = try await make(radio)
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = frame(address, [0x14, 0x09, 0x01, 0x28])
+        let query = frame(address, [0x14, 0x09])
+        await mock.setResponse(for: set, response: ack(address))
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x14, 0x09, 0x01, 0x28, 0xFD]))
+        #expect(await handler.handle(.setLevel(name: "CWPITCH", value: "600")).returnCode == .ok)
+        #expect(await handler.handle(.getLevel(name: "CWPITCH")).formatDefault() == "601\n")
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x14, 0x09, 0x02, 0x56, 0xFD]))
+        #expect(await handler.handle(.getLevel(name: "CWPITCH")).returnCode != .ok)
+        #expect(await mock.recordedWrites == [set, query, query])
+    }
+
+    @Test func icr30AttenuatorUsesDocumentedStages() async throws {
+        let (rig, proto, mock, address) = try await make(.Icom.icR30())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let query = frame(address, [0x11])
+        for (value, code) in [(0, UInt8(0x00)), (15, 0x15), (30, 0x30), (45, 0x45)] {
+            let set = frame(address, [0x11, code])
+            await mock.setResponse(for: set, response: ack(address))
+            #expect(await handler.handle(.setLevel(name: "ATT", value: String(value))).returnCode == .ok)
+            await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x11, code, 0xFD]))
+            #expect(try await proto.getAttenuator() == value)
+        }
+        let before = await mock.recordedWrites.count
+        #expect(await handler.handle(.setLevel(name: "ATT", value: "35")).returnCode != .ok)
+        #expect(await mock.recordedWrites.count == before)
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x11, 0x35, 0xFD]))
+        await #expect(throws: RigError.invalidResponse) { try await proto.getAttenuator() }
+    }
+
+    @Test func originalID52SupportsDigitalSquelch() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.id52())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = frame(address, [0x16, 0x5B, 0x02])
+        await mock.setResponse(for: set, response: ack(address))
+        #expect(await handler.handle(.setFuncValue(name: "DSQL", value: 2)).returnCode == .ok)
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.set & (UInt64(1) << 39) != 0 && masks.get & (UInt64(1) << 39) != 0)
+        #expect(await mock.recordedWrites == [set])
+    }
+
+    @Test func digitalSquelchPreservesAllThreeModesThroughRigctld() async throws {
+        let (rig, _, mock, address) = try await make(.Icom.icR8600())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let parser = RigctldCommandParser()
+        let query = frame(address, [0x16, 0x5B])
+        for value in 0...2 {
+            let set = frame(address, [0x16, 0x5B, UInt8(value)])
+            await mock.setResponse(for: set, response: ack(address))
+            let command = try parser.parse("U DSQL \(value)")
+            #expect(await handler.handle(command).returnCode == .ok)
+            await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x5B, UInt8(value), 0xFD]))
+            let read = await handler.handle(try parser.parse("u DSQL"))
+            #expect(read.formatDefault() == "\(value)\n")
+        }
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.set & (UInt64(1) << 39) != 0 && masks.get & (UInt64(1) << 39) != 0)
+        let before = await mock.recordedWrites.count
+        #expect(await handler.handle(try parser.parse("\\set_func DSQL 3")).returnCode != .ok)
+        #expect(await mock.recordedWrites.count == before)
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x5B, 0x03, 0xFD]))
+        #expect(await handler.handle(try parser.parse("u DSQL")).returnCode != .ok)
+        let (otherRig, _, otherMock, _) = try await make(.Icom.ic7300())
+        let otherHandler = RigctldCommandHandler(rigController: otherRig)
+        let otherMasks = await otherHandler.hamlibFunctionMasks()
+        #expect(otherMasks.set & (UInt64(1) << 39) == 0)
+        #expect(await otherHandler.handle(try parser.parse("U DSQL 2")).returnCode != .ok)
+        #expect(await otherMock.recordedWrites.isEmpty)
+    }
+
+    @Test func icr8600AIPControlsIPPlusThroughBridge() async throws {
+        let (rig, proto, mock, address) = try await make(.Icom.icR8600())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let set = frame(address, [0x1A, 0x07, 0x01])
+        let query = frame(address, [0x1A, 0x07])
+        await mock.setResponse(for: set, response: ack(address))
+        #expect(await handler.handle(.setFunc(name: "AIP", enabled: true)).returnCode == .ok)
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x1A, 0x07, 0x01, 0xFD]))
+        #expect(try await proto.getFunction(.advancedInterceptionPoint))
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x1A, 0x07, 0x02, 0xFD]))
+        await #expect(throws: RigError.invalidResponse) { try await proto.getFunction(.advancedInterceptionPoint) }
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.set & (UInt64(1) << 10) != 0 && masks.get & (UInt64(1) << 10) != 0)
+        #expect(await mock.recordedWrites == [set, query, query])
+        let (_, other, otherMock, _) = try await make(.Icom.ic910H())
+        await #expect(throws: RigError.self) { try await other.setFunction(.advancedInterceptionPoint, enabled: true) }
+        #expect(await otherMock.recordedWrites.isEmpty)
+    }
+
+    @Test func dcsSquelchUses16_4BThroughBridge() async throws {
+        let (rig, proto, mock, address) = try await make(.Icom.icR30())
+        let handler = RigctldCommandHandler(rigController: rig)
+        let setFrame = frame(address, [0x16, 0x4B, 0x01])
+        await mock.setResponse(for: setFrame, response: ack(address))
+        let result = await handler.handle(.setFunc(name: "CSQL", enabled: true))
+        #expect(result.returnCode == .ok)
+        let query = frame(address, [0x16, 0x4B])
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x4B, 0x01, 0xFD]))
+        #expect(try await proto.getFunction(.dcsSquelch))
+        let masks = await handler.hamlibFunctionMasks()
+        #expect(masks.set & (UInt64(1) << 33) != 0 && masks.get & (UInt64(1) << 33) != 0)
+        await mock.setResponse(for: query, response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x4B, 0x02, 0xFD]))
+        await #expect(throws: RigError.invalidResponse) { try await proto.getFunction(.dcsSquelch) }
+    }
+
     @Test func voiceSquelchIs16_4C() async throws {
         // icom_defs.h:334 S_FUNC_VSC 0x4C; we sent 0x4D.
         #expect(try await sends([0x16, 0x4C, 0x01], on: .Icom.ic7300()) {

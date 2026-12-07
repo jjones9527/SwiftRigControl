@@ -17,8 +17,8 @@ import Foundation
 // - BKINDL `SD`: tenths of dots -> ms at the current key speed (`KS`), index
 //   table on FTDX-101/10/FT-710, ms elsewhere with per-model limits.
 // - BAND_SELECT `BS` (set only), band2rig mapping.
-// Not ported: FTX-1 (separate backend), FTDX-9000 IF (no max_ifshift, so
-// Hamlib clamps to 0), FTDX-101 USB_AF (Hamlib sets and reads different menus).
+// FTX-1 uses its separate backend's command formats below. Not ported:
+// FTDX-9000 IF (no max_ifshift), FTDX-101 USB_AF (different read/write menus).
 
 extension YaesuCATProtocol: SupportsHamlibLevels {
 
@@ -30,14 +30,16 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
 
     private var readableHamlibLevels: Set<HamlibLevel> {
         var levels = hamlibLevelBase
-        levels.remove(.bandSelect)  // Hamlib has no BAND_SELECT getter for newcat
+        if model != .ftx1 { levels.remove(.bandSelect) } // FTX-1 derives it from frequency
         return levels
     }
 
 
     private var hamlibLevelBase: Set<HamlibLevel> {
-        guard let model, model != .ftx1 else { return [] }
+        guard let model else { return [] }
+        if model == .ftx1 { return [.audioPeakFilter, .notchFrequency, .voxDelay, .antiVOX, .ifShift, .breakInDelay, .breakInDelayMilliseconds, .meter, .bandSelect] }
         var levels: Set<HamlibLevel> = [.voxDelay, .notchFrequency, .meter, .breakInDelay, .bandSelect]
+        if model == .ft991 || model == .ft991a { levels.insert(.breakInDelayMilliseconds) }
         if antiVOXCommands(model) != nil { levels.insert(.antiVOX) }
         if maxIFShift(model) > 0 { levels.insert(.ifShift) }
         return levels
@@ -48,11 +50,56 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
             guard let model, hamlibLevelBase.contains(level) else {
                 throw RigError.unsupportedOperation("\(level.rawValue) is not mapped for this Yaesu model")
             }
+            guard value.isFinite, (-1_000_000_000...1_000_000_000).contains(value) else {
+                throw RigError.invalidParameter("Level must be finite and representable")
+            }
             let integer = Int(value.rounded())
             // newcat_set_level -> check_level_param (misc.c:1128): Hamlib
             // rejects values outside the model's level_gran range before I/O.
             if let range = Self.levelRange(level, model: model), !range.contains(value) {
                 throw RigError.invalidParameter("\(level.rawValue) must be \(range.lowerBound) ... \(range.upperBound)")
+            }
+            if model == .ftx1 {
+                switch level {
+                case .audioPeakFilter:
+                    guard (0...1).contains(value) else { throw RigError.invalidParameter("APF must be 0...1") }
+                    try await sendSetCommand(String(format: "CO03%04d", Int(value * 50)))
+                case .breakInDelay:
+                    let wpm = try await keySpeedForBreakIn()
+                    let millis = Int((1200.0 / Double(wpm) * Double(integer) / 10).rounded(.up))
+                    let code = Self.nearestFTX1Delay(millis)
+                    try await sendSetCommand(String(format: "SD%02d", code))
+                case .breakInDelayMilliseconds:
+                    guard value.rounded() == value, (30...3000).contains(value) else { throw RigError.invalidParameter("BKIN_DLYMS must be 30...3000 ms") }
+                    try await sendSetCommand(String(format: "SD%02d", Self.nearestFTX1Delay(integer)))
+                case .meter:
+                    guard let code = Self.ftx1MeterCodes[integer] else { throw RigError.invalidParameter("Unsupported METER") }
+                    try await sendCommand("MS")
+                    let reply = Array(try await receiveResponse())
+                    guard reply.count == 4, String(reply.prefix(2)) == "MS", let sub = reply.last?.wholeNumberValue, sub <= 5,
+                          let main = reply[2].wholeNumberValue, main <= 5 else { throw RigError.invalidResponse }
+                    try await sendSetCommand("MS\(code)\(sub)")
+                case .bandSelect:
+                    guard let code = Self.ftx1BandCodes[integer] else { throw RigError.invalidParameter("Unsupported BAND_SELECT") }
+                    try await sendSetCommand(String(format: "BS0%02d", code))
+                case .ifShift:
+                    let sign = integer < 0 ? "-" : "+"
+                    try await sendSetCommand(String(format: "IS0%d%@%04d", integer == 0 ? 0 : 1, sign, abs(integer)))
+                case .voxDelay:
+                    let milliseconds = integer * 100
+                    let index = Self.ftx1VOXDelays.indices.min {
+                        abs(Self.ftx1VOXDelays[$0] - milliseconds) < abs(Self.ftx1VOXDelays[$1] - milliseconds)
+                    } ?? 0
+                    try await sendSetCommand(String(format: "VD%02d", index))
+                case .antiVOX:
+                    guard (0...1).contains(value) else { throw RigError.invalidParameter("ANTIVOX must be 0...1") }
+                    try await sendSetCommand(String(format: "AO%03d", Int(value * 100)))
+                case .notchFrequency:
+                    let raw = min(320, max(1, integer / 10))
+                    try await sendSetCommand(String(format: "BP01%03d", raw))
+                default: throw RigError.unsupportedOperation("Unsupported FTX-1 level")
+                }
+                return
             }
             switch level {
             case .voxDelay:
@@ -70,6 +117,9 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
                 let wpm = try await keySpeedForBreakIn()
                 let millis = Int((Double(1200) / Double(wpm) * Double(integer) / 10).rounded(.up))
                 try await sendSetCommand(breakInSetCommand(model, millis: millis))
+            case .breakInDelayMilliseconds:
+                guard value.rounded() == value, (30...3000).contains(value) else { throw RigError.invalidParameter("BKIN_DLYMS must be 30...3000 ms") }
+                try await sendSetCommand(breakInSetCommand(model, millis: integer))
             case .bandSelect:
                 guard let band = Self.band2rig[integer] else {
                     throw RigError.invalidParameter("Unsupported BAND_SELECT \(integer)")
@@ -85,6 +135,56 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
         try await withCATTransaction {
             guard let model, readableHamlibLevels.contains(level) else {
                 throw RigError.unsupportedOperation("\(level.rawValue) is not readable on this Yaesu model")
+            }
+            if model == .ftx1 {
+                switch level {
+                case .audioPeakFilter:
+                    let raw = try await readNumber("CO03")
+                    guard (0...50).contains(raw) else { throw RigError.invalidResponse }
+                    return Double(raw) / 50
+                case .breakInDelay:
+                    let raw = try await readNumber("SD")
+                    guard Self.ftx1VOXDelays.indices.contains(raw) else { throw RigError.invalidResponse }
+                    let wpm = try await keySpeedForBreakIn()
+                    return (Double(Self.ftx1VOXDelays[raw]) / (1200 / Double(wpm)) * 10).rounded(.up)
+                case .breakInDelayMilliseconds:
+                    let raw = try await readNumber("SD")
+                    guard Self.ftx1VOXDelays.indices.contains(raw) else { throw RigError.invalidResponse }
+                    return Double(Self.ftx1VOXDelays[raw])
+                case .meter:
+                    try await sendCommand("MS")
+                    let reply = Array(try await receiveResponse())
+                    guard reply.count == 4, String(reply.prefix(2)) == "MS", let code = reply[2].wholeNumberValue,
+                          let sub = reply[3].wholeNumberValue, sub <= 5,
+                          let meter = Self.ftx1MeterCodes.first(where: { $0.value == code })?.key else { throw RigError.invalidResponse }
+                    return Double(meter)
+                case .bandSelect:
+                    return Double(Self.ftx1Band(for: try await getFrequencyInTransaction(vfo: .a)))
+                case .ifShift:
+                    try await sendCommand("IS0")
+                    let reply = Array(try await receiveResponse())
+                    guard reply.count == 9, String(reply[0..<3]) == "IS0",
+                          reply[3] == "0" || reply[3] == "1",
+                          reply[4] == "+" || reply[4] == "-",
+                          reply[5..<9].allSatisfy({ $0.isASCII && $0.isNumber }),
+                          let magnitude = Int(String(reply[5..<9])), magnitude <= 1200 else {
+                        throw RigError.invalidResponse
+                    }
+                    return Double(reply[4] == "-" ? -magnitude : magnitude)
+                case .voxDelay:
+                    let raw = try await readNumber("VD")
+                    guard Self.ftx1VOXDelays.indices.contains(raw) else { throw RigError.invalidResponse }
+                    return Double(Self.ftx1VOXDelays[raw] / 100)
+                case .antiVOX:
+                    let raw = try await readNumber("AO")
+                    guard (0...100).contains(raw) else { throw RigError.invalidResponse }
+                    return Double(raw) / 100
+                case .notchFrequency:
+                    let raw = try await readNumber("BP01")
+                    guard (1...320).contains(raw) else { throw RigError.invalidResponse }
+                    return Double(raw * 10)
+                default: throw RigError.unsupportedOperation("Unsupported FTX-1 level")
+                }
             }
             switch level {
             case .voxDelay:
@@ -124,6 +224,10 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
                 }
                 let wpm = try await keySpeedForBreakIn()
                 return (Double(millis) / (1200 / Double(wpm)) * 10).rounded(.up)
+            case .breakInDelayMilliseconds:
+                let millis = try await readNumber("SD")
+                guard (30...3000).contains(millis) else { throw RigError.invalidResponse }
+                return Double(millis)
             default:
                 throw RigError.unsupportedOperation("\(level.rawValue) is not readable on this Yaesu model")
             }
@@ -137,7 +241,7 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
     /// ft950.c: 3000 Hz). METER and BAND_SELECT carry no range.
     static func levelRange(_ level: HamlibLevel, model: YaesuReceiverSettingsModel) -> ClosedRange<Double>? {
         switch level {
-        case .voxDelay: return 3...300
+        case .voxDelay: return model == .ftx1 ? 0...300 : 3...300
         case .breakInDelay: return 30...3000
         case .ifShift: return -1200...1200
         case .antiVOX: return 0...1
@@ -151,13 +255,33 @@ extension YaesuCATProtocol: SupportsHamlibLevels {
         }
     }
 
+    private static let ftx1MeterCodes = [32: 0, 2: 1, 4: 2, 64: 3, 8: 4, 1: 5]
+    private static let ftx1BandCodes = Dictionary(uniqueKeysWithValues: (0...11).map { ($0, $0) } + [(14, 12), (15, 13), (16, 14)])
+
+    private static func nearestFTX1Delay(_ millis: Int) -> Int {
+        ftx1VOXDelays.indices.min { abs(ftx1VOXDelays[$0] - millis) < abs(ftx1VOXDelays[$1] - millis) } ?? 0
+    }
+
+    private static func ftx1Band(for hz: UInt64) -> Int {
+        let ranges: [(Range<UInt64>, Int)] = [
+            (1_800_000..<2_000_000, 0), (3_500_000..<4_000_000, 1), (5_000_000..<5_500_000, 2),
+            (7_000_000..<7_300_000, 3), (10_100_000..<10_150_000, 4), (14_000_000..<14_350_000, 5),
+            (18_068_000..<18_168_000, 6), (21_000_000..<21_450_000, 7), (24_890_000..<24_990_000, 8),
+            (28_000_000..<29_700_000, 9), (50_000_000..<54_000_000, 10),
+            (118_000_000..<137_000_000, 14), (144_000_000..<148_000_000, 15), (430_000_000..<450_000_000, 16)
+        ]
+        return ranges.first(where: { $0.0.contains(hz) })?.1 ?? 11
+    }
+
+    private static let ftx1VOXDelays = [30, 50, 100, 150, 200, 250] + Array(stride(from: 300, through: 3000, by: 100))
+
     private static func usesIndexedDelays(_ model: YaesuReceiverSettingsModel) -> Bool {
         [.ftdx101d, .ftdx101mp, .ftdx10, .ft710].contains(model)
     }
 
     private func voxDelaySetCommand(_ model: YaesuReceiverSettingsModel, tenths: Int) -> String {
         var millis = tenths * 100
-        if [.ft950, .ft450, .ft450d, .ftdx1200].contains(model) {
+        if [.ft950, .ft450, .ft450d, .ftdx1200, .ft991, .ft991a].contains(model) {
             if millis < 100 { millis = 30 }
             return String(format: "VD%04d", min(millis, 3000))
         }

@@ -24,6 +24,21 @@ import Foundation
 
 extension KenwoodProtocol {
 
+    func setTS570FastAGC(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await sendSetCommand(enabled ? "GT002" : "GT004")
+        }
+    }
+
+    func ts570FastAGC() async throws -> Bool {
+        try await withCATTransaction {
+            try await sendCommand("GT")
+            let reply = try await receiveResponse()
+            guard reply == "GT002" || reply == "GT004" else { throw RigError.invalidResponse }
+            return reply == "GT002"
+        }
+    }
+
     public func setFunction(_ function: RigFunction, enabled: Bool) async throws {
         try await withCATTransaction {
             try await setFunctionInTransaction(function, enabled: enabled)
@@ -49,6 +64,19 @@ extension KenwoodProtocol {
         }
         let digits = Array(response.dropFirst(replyPrefix.count))
         switch function {
+        case .beatCancel, .beatCancel2:
+            guard digits.count == 1, ["0", "1", "2"].contains(digits[0]) else { throw RigError.invalidResponse }
+            return digits[0] == (function == .beatCancel ? "1" : "2")
+        case .advancedInterceptionPoint:
+            guard digits.count == 1, digits[0] == "0" || digits[0] == "1" else { throw RigError.invalidResponse }
+            return digits[0] == "1"
+        case .ctcssTone:
+            guard digits.count == 1, digits[0] == "0" || digits[0] == "1" else { throw RigError.invalidResponse }
+            return digits[0] == "1"
+        case .monitor:
+            guard digits.count == 3, digits[0] == "0", digits[1] == "0",
+                  let level = digits[2].wholeNumberValue else { throw RigError.invalidResponse }
+            return level != 0
         case .tuner where levelProfile.tunerForm != .powerSDR:
             // AC P1 P2 P3: P2 is the TX tuner (kenwood_get_func, kenwood.c:4633).
             guard digits.count >= 2 else { throw RigError.invalidResponse }
@@ -80,6 +108,12 @@ extension KenwoodProtocol {
             }
         case .vox:
             return levelProfile.voxPrefix + d
+        case .monitor:
+            guard capabilities.supportedFunctions.contains(function) else { throw RigError.unsupportedOperation("MON is not supported by this radio") }
+            return "ML00\(d)"
+        case .beatCancel2:
+            guard capabilities.supportedFunctions.contains(function) else { throw RigError.unsupportedOperation("BC2 is not supported by this radio") }
+            return "BC\(enabled ? "2" : "0")"
         default:
             return try kenwoodQuery(for: function).query + d
         }
@@ -97,8 +131,17 @@ extension KenwoodProtocol {
             return levelProfile.tunerForm == .powerSDR ? ("ZZTU", "ZZTU") : ("AC", "AC")
         case .autoNotch:  return ("NT", "NT")
         case .beatCancel: return ("BC", "BC")
+        case .beatCancel2:
+            guard capabilities.supportedFunctions.contains(function) else { throw RigError.unsupportedOperation("BC2 is not supported by this radio") }
+            return ("BC", "BC")
         case .noiseBlanker2: return ("NB2", "NB2")
-        case .manualNotch, .satelliteMode, .monitor,
+        case .monitor:
+            guard capabilities.supportedFunctions.contains(function) else { throw RigError.unsupportedOperation("MON is not supported by this radio") }
+            return ("ML", "ML")
+        case .advancedInterceptionPoint:
+            guard capabilities.supportedFunctions.contains(function) else { throw RigError.unsupportedOperation("AIP is not supported by this radio") }
+            return ("MX", "MX")
+        case .automaticRepeaterOffset, .dcsSquelch, .manualNotch, .satelliteMode, .rttyFilter,
              .autoFrequencyControl, .dualWatch, .audioPeakFilter,
              .voiceSquelch, .reverseSplit, .mute, .diversity,
              .scope, .scanResume:

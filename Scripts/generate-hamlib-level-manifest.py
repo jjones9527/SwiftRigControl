@@ -15,11 +15,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # Hamlib RIG_LEVEL name -> HamlibLevel case. Keep in step with HamlibLevel.swift.
 CASES = {
-    "VOXDELAY": "voxDelay", "BKINDL": "breakInDelay", "ANTIVOX": "antiVOX",
+    "VOXDELAY": "voxDelay", "BKINDL": "breakInDelay", "BKIN_DLYMS": "breakInDelayMilliseconds", "ANTIVOX": "antiVOX",
     "PBT_IN": "pbtInner", "PBT_OUT": "pbtOuter", "NOTCHF": "notchFrequency",
     "NOTCHF_RAW": "notchRaw", "AGC_TIME": "agcTime", "APF": "audioPeakFilter",
     "SLOPE_LOW": "slopeLow", "SLOPE_HIGH": "slopeHigh", "USB_AF": "usbAF",
-    "METER": "meter", "IF": "ifShift", "BAL": "balance", "BAND_SELECT": "bandSelect",
+    "METER": "meter", "IF": "ifShift", "BAL": "balance", "BAND_SELECT": "bandSelect", "SQL": "squelch", "AF": "audioGain", "VOXGAIN": "voxGain", "ATT": "attenuator", "RFPOWER": "rfPower", "CWPITCH": "cwPitch", "AGC": "agc", "RF": "rfGain", "MICGAIN": "micGain", "COMP": "compressor", "KEYSPD": "keySpeed", "NR": "noiseReduction", "PREAMP": "preamp",
 }
 
 

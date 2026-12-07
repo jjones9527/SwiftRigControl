@@ -232,7 +232,7 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsSendCW: true,
         antennaCount: 3,
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown, .memoryToVFO],
-        supportedFunctions: .elecraftKStandard,
+        supportedFunctions: .elecraftKStandard.union([.mute]),
         preampLevels: [10, 20, 30]
     )
 

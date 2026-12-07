@@ -51,6 +51,7 @@ enum KenwoodFOLayout: Sendable {
         switch function {
         case .ctcssTone: return self == .thd74 ? 8 : 5
         case .ctcssSquelch: return self == .thd74 ? 9 : 6
+        case .reverseSplit: return self == .tm ? 4 : nil
         default: return nil
         }
     }

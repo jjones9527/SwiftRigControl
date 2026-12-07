@@ -373,7 +373,7 @@ public struct RigctldCommandParser {
             guard let v = Int(args[1]) else {
                 throw ParseError.invalidParameter("func value", value: args[1])
             }
-            return .setFunc(name: args[0], enabled: v != 0)
+            return args[0].uppercased() == "DSQL" ? .setFuncValue(name: args[0], value: v) : .setFunc(name: args[0], enabled: v != 0)
 
         case "u":
             guard let name = args.first else {
@@ -656,7 +656,7 @@ public struct RigctldCommandParser {
             guard let v = Int(args[1]) else {
                 throw ParseError.invalidParameter("func value", value: args[1])
             }
-            return .setFunc(name: args[0], enabled: v != 0)
+            return args[0].uppercased() == "DSQL" ? .setFuncValue(name: args[0], value: v) : .setFunc(name: args[0], enabled: v != 0)
 
         case "get_func":
             guard let name = args.first else {

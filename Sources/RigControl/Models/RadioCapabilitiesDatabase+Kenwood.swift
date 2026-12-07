@@ -63,7 +63,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSendCW: true,
         antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
-        supportedFunctions: .kenwoodHFStandard,
+        supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
         preampLevels: [12]
     )
 
@@ -110,7 +110,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSendCW: true,
         antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
-        supportedFunctions: [.autoNotch, .beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .noiseBlanker2, .tuner, .vox],
+        supportedFunctions: [.beatCancel2, .autoNotch, .beatCancel, .compressor, .ctcssSquelch, .ctcssTone, .lock, .noiseBlanker2, .tuner, .vox],
         preampLevels: [12]
     )
 
@@ -204,7 +204,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSendCW: true,
         antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
-        supportedFunctions: .kenwoodHFStandard,
+        supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
         preampLevels: [12]
     )
 
@@ -265,7 +265,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSendCW: true,
         antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
-        supportedFunctions: .kenwoodHFStandard,
+        supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
         preampLevels: [12]
     )
 
@@ -309,7 +309,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSendCW: true,
         antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
-        supportedFunctions: .kenwoodHFStandard,
+        supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
         preampLevels: [12]
     )
 
@@ -390,7 +390,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSendCW: true,
         antennaCount: 2,
         supportedVFOOperations: [.bandDown, .bandUp, .stepDown, .stepUp, .tune],
-        supportedFunctions: [.beatCancel, .compressor, .lock, .tuner, .vox],
+        supportedFunctions: [.beatCancel2, .beatCancel, .compressor, .lock, .tuner, .vox, .monitor],
         preampLevels: [12]
     )
 

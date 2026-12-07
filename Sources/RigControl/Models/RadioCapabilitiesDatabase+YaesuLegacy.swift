@@ -163,7 +163,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSendCW: true,
     antennaCount: 2,
     supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
-    supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
+    supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
     preampLevels: [10, 17]
   )
 
@@ -324,7 +324,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSignalStrength: true,
     requiresVFOSelection: false,
     requiresModeFilter: false,
-    supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
+    supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
   /// Yaesu FT-897 - HF/VHF/UHF 100W base/portable transceiver
@@ -404,7 +404,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSignalStrength: true,
     requiresVFOSelection: false,
     requiresModeFilter: false,
-    supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
+    supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
   /// Yaesu FT-450 - HF/6m 100W transceiver with optional ATU
@@ -564,7 +564,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSendCW: true,
     antennaCount: 3,
     supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
-    supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
+    supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
     preampLevels: [10, 17]
   )
 

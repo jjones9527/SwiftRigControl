@@ -47,7 +47,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasATU: true,
         supportsSignalStrength: true,
         supportedVFOOperations: [.stepDown, .stepUp],
-        supportedFunctions: [.lock]
+        supportedFunctions: [.advancedInterceptionPoint, .lock]
     )
 
     /// Kenwood TS-570D - HF/6m 100W transceiver with internal ATU and DSP
@@ -178,7 +178,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
-        supportedFunctions: [.ctcssSquelch, .ctcssTone]  // Hamlib set_func/get_func
+        supportedFunctions: [.advancedInterceptionPoint, .automaticRepeaterOffset, .ctcssSquelch, .ctcssTone]  // Hamlib set_func/get_func
     )
 
     // MARK: - v1.2.0 Group G — legacy HF still on the air
@@ -220,7 +220,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasATU: true,   // Optional AT-450 internal ATU
         supportsSignalStrength: true,
         supportedVFOOperations: [.stepDown, .stepUp],
-        supportedFunctions: [.lock]
+        supportedFunctions: [.advancedInterceptionPoint, .ctcssTone, .lock]
     )
 
     /// Kenwood TS-690S — HF + 6m 100W transceiver (1992)
@@ -261,7 +261,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasATU: true,
         supportsSignalStrength: true,
         supportedVFOOperations: [.stepDown, .stepUp],
-        supportedFunctions: [.lock]
+        supportedFunctions: [.advancedInterceptionPoint, .ctcssTone, .lock]
     )
 
     /// Kenwood TS-940S — HF 100W flagship transceiver (1985)
@@ -402,7 +402,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsDCS: true,
         supportsDuplex: true,
         antennaCount: 1,
-        supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // Hamlib set_func/get_func
+        supportedFunctions: [.advancedInterceptionPoint, .automaticRepeaterOffset, .ctcssSquelch, .ctcssTone, .lock, .reverseSplit, .scanResume]  // Hamlib set_func/get_func
     )
 
     /// Kenwood TM-V71(A) — dual-band FM mobile transceiver (2005+).
@@ -450,7 +450,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsDCS: true,
         supportsDuplex: true,
         antennaCount: 2,
-        supportedFunctions: [.lock]  // Hamlib set_func/get_func
+        supportedFunctions: [.automaticRepeaterOffset, .beatCancel, .lock]  // Hamlib set_func/get_func
     )
 
     /// Kenwood TH-F7E — European dual-band variant of TH-F6A.
@@ -486,6 +486,6 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsDCS: true,
         supportsDuplex: true,
         antennaCount: 2,
-        supportedFunctions: [.lock]  // Hamlib set_func/get_func
+        supportedFunctions: [.automaticRepeaterOffset, .beatCancel, .lock]  // Hamlib set_func/get_func
     )
 }

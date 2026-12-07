@@ -37,6 +37,49 @@ import Foundation
 
 extension IcomCIVProtocol {
 
+    /// Radios whose CI-V protocol reports the receiver overflow indicator.
+    var supportsOverflowStatus: Bool {
+        [.ic705, .ic7300, .ic7300mk2, .ic7610, .ic7760, .ic905, .ic9700, .icr8600].contains(radioModel)
+    }
+
+    func overflowStatus() async throws -> Bool {
+        guard supportsOverflowStatus else { throw RigError.unsupportedOperation("Overflow status is not supported") }
+        return try await withCATTransaction {
+            // The IC-R8600 uses 18; transceivers use 07.
+            let command: [UInt8] = [0x15, radioModel == .icr8600 ? 0x18 : 0x07]
+            try await sendFrame(CIVFrame(to: civAddress, command: command))
+            let response = try await receiveFrame()
+            guard response.command == command, response.data.count == 1,
+                  let value = response.data.first, value <= 1 else { throw RigError.invalidResponse }
+            return value == 1
+        }
+    }
+
+    /// Hamlib DSQL is a three-state digital-mode squelch, distinct from CSQL (DCS).
+    var supportsDigitalSquelchMode: Bool {
+        [.icr6, .icr30, .icr8600, .id31, .id51, .id52, .id52Plus, .id4100, .id5100].contains(radioModel)
+    }
+
+    func setDigitalSquelchMode(_ value: Int) async throws {
+        guard supportsDigitalSquelchMode else { throw RigError.unsupportedOperation("DSQL is not supported by this radio") }
+        guard (0...2).contains(value) else { throw RigError.invalidParameter("DSQL must be 0, 1 or 2") }
+        try await withCATTransaction {
+            try await sendFrame(CIVFrame(to: civAddress, command: [0x16, 0x5B], data: [UInt8(value)]))
+            guard try await receiveFrame().isAck else { throw RigError.commandFailed("DSQL rejected") }
+        }
+    }
+
+    func digitalSquelchMode() async throws -> Int {
+        guard supportsDigitalSquelchMode else { throw RigError.unsupportedOperation("DSQL is not supported by this radio") }
+        return try await withCATTransaction {
+            try await sendFrame(CIVFrame(to: civAddress, command: [0x16, 0x5B], data: []))
+            let response = try await receiveFrame()
+            let bytes = response.command + response.data
+            guard bytes.count == 3, Array(bytes.prefix(2)) == [0x16, 0x5B], bytes[2] <= 2 else { throw RigError.invalidResponse }
+            return Int(bytes[2])
+        }
+    }
+
     public func setFunction(_ function: RigFunction, enabled: Bool) async throws {
         try await withCATTransaction {
             try await setFunctionInTransaction(function, enabled: enabled)
@@ -71,6 +114,11 @@ extension IcomCIVProtocol {
         // byte. For 0x16 family the data byte is at index 2 of
         // the combined command+data payload.
         let combined = response.command + response.data
+        if function == .dcsSquelch || function == .advancedInterceptionPoint || function == .rttyFilter {
+            guard combined.count == 3, Array(combined.prefix(2)) == command,
+                  combined[2] == 0 || combined[2] == 1 else { throw RigError.invalidResponse }
+            return combined[2] == 1
+        }
         guard let last = combined.last else {
             throw RigError.invalidResponse
         }
@@ -97,6 +145,12 @@ extension IcomCIVProtocol {
             return ([0x16, 0x42], payloadBytes)
         case .ctcssSquelch:
             return ([0x16, 0x43], payloadBytes)
+        case .dcsSquelch:
+            return ([0x16, 0x4B], payloadBytes)
+        case .advancedInterceptionPoint:
+            // Hamlib calls the IC-R8600's IP+ control AIP.
+            guard radioModel == .icr8600 else { throw RigError.unsupportedOperation("AIP is not supported by this radio") }
+            return ([0x1A, 0x07], payloadBytes)
         case .lock:
             return ([0x16, 0x50], payloadBytes)
         case .tuner:
@@ -108,6 +162,11 @@ extension IcomCIVProtocol {
             return ([0x16, 0x41], payloadBytes)
         case .manualNotch:
             return ([0x16, 0x48], payloadBytes)
+        case .rttyFilter:
+            guard capabilities.supportedFunctions.contains(.rttyFilter) else {
+                throw RigError.unsupportedOperation("RTTY filter is not supported by this radio")
+            }
+            return ([0x16, 0x49], payloadBytes)
         case .monitor:
             return ([0x16, 0x45], payloadBytes)
         case .autoFrequencyControl:
@@ -143,7 +202,7 @@ extension IcomCIVProtocol {
             // (off). Special-cased here so callers see a uniform
             // setFunction API.
             return ([0x0E, write ? (payload == 0x01 ? 0xD3 : 0xD0) : 0xD3], [])
-        case .reverseSplit, .mute, .beatCancel, .noiseBlanker2, .diversity:
+        case .automaticRepeaterOffset, .reverseSplit, .mute, .beatCancel, .beatCancel2, .noiseBlanker2, .diversity:
             // No Icom CI-V equivalent. Surface this as an
             // explicit unsupported even when the caller has set
             // the capability flag — the protocol is the

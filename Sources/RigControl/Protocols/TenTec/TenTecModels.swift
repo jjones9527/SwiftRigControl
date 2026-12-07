@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Ten-Tec used two distinct CAT protocol families:
 /// - **Orion family**: Binary-framed `*`/`?`/`@` protocol (TT-565, TT-599)
-/// - **Legacy family**: Simple ASCII `M`/`N`/`W` protocol (Jupiter TT-538, Pegasus TT-550)
+/// - **Legacy family**: Jupiter native commands and the Pegasus command set
 public enum TenTecModel: String, CaseIterable, Sendable {
     // MARK: - Orion Family (binary-framed protocol)
 
@@ -67,6 +67,6 @@ public enum TenTecModel: String, CaseIterable, Sendable {
 public enum TenTecProtocolFamily: Sendable {
     /// Orion-family: binary-framed `*`/`?`/`@` commands (TT-565, TT-599)
     case orion
-    /// Legacy ASCII: `M`/`N`/`W` commands (Jupiter, Pegasus)
+    /// Jupiter native commands and the Pegasus command set.
     case legacy
 }

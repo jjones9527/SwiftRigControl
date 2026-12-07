@@ -22,6 +22,144 @@ import Testing
         return (mock, proto)
     }
 
+    @Test func noiseBlanker2ReadbackDistinguishesModes() async throws {
+        let (mock, radio) = try await connect(.Yaesu.ft950)
+        try await radio.setFunction(.noiseBlanker2, enabled: true)
+        try await radio.setFunction(.noiseBlanker2, enabled: false)
+        for (reply, expected) in [("NB00;", false), ("NB01;", false), ("NB02;", true)] {
+            await mock.setResponse(for: Self.ascii("NB0;"), response: Self.ascii(reply))
+            #expect(try await radio.getFunction(.noiseBlanker2) == expected)
+        }
+        for reply in ["NB03;", "NB12;", "NB0;", "NB002;"] {
+            await mock.setResponse(for: Self.ascii("NB0;"), response: Self.ascii(reply))
+            await #expect(throws: RigError.invalidResponse) { try await radio.getFunction(.noiseBlanker2) }
+        }
+        #expect(await sent(mock) == ["NB02;", "ID;", "NB00;", "ID;", "NB0;", "NB0;", "NB0;", "NB0;", "NB0;", "NB0;", "NB0;"])
+    }
+
+    @Test func rigctldNoiseBlankerBitsDistinguishBothModes() async throws {
+        let rig = try RigController(radio: .Yaesu.ft950, connection: .mock)
+        try await rig.connect()
+        let radio = try #require(await rig.rawProtocol as? YaesuCATProtocol)
+        let mock = try #require(await radio.transport as? MockSerialTransport)
+        await mock.reset()
+        let handler = RigctldCommandHandler(rigController: rig)
+        for (wire, nb, nb2) in [("NB00;", "0\n", "0\n"), ("NB01;", "1\n", "0\n"), ("NB02;", "0\n", "1\n")] {
+            await mock.setResponse(for: Self.ascii("NB0;"), response: Self.ascii(wire))
+            #expect(await handler.handle(.getFunc(name: "NB")).formatDefault() == nb)
+            #expect(await handler.handle(.getFunc(name: "NB2")).formatDefault() == nb2)
+        }
+        #expect(try await radio.getNoiseBlanker() == .enabled(level: nil))
+        await mock.setResponse(for: Self.ascii("NB0;"), response: Self.ascii("NB03;"))
+        #expect(await handler.handle(.getFunc(name: "NB")).returnCode != .ok)
+    }
+
+    @Test func ft991APFUsesModelSpecificFrames() async throws {
+        for definition in [RadioDefinition.Yaesu.ft991, .Yaesu.ft991A] {
+            let (mock, radio) = try await connect(definition)
+            #expect(definition.capabilities.supportedFunctions.contains(.audioPeakFilter))
+            try await radio.setFunction(.audioPeakFilter, enabled: true)
+            try await radio.setFunction(.audioPeakFilter, enabled: false)
+            await mock.setResponse(for: Self.ascii("CO02;"), response: Self.ascii("CO020001;"))
+            #expect(try await radio.getFunction(.audioPeakFilter))
+            await mock.setResponse(for: Self.ascii("CO02;"), response: Self.ascii("CO020000;"))
+            #expect(try await !radio.getFunction(.audioPeakFilter))
+            await mock.setResponse(for: Self.ascii("CO02;"), response: Self.ascii("CO02X001;"))
+            await #expect(throws: RigError.invalidResponse) { try await radio.getFunction(.audioPeakFilter) }
+            #expect(await sent(mock) == ["CO020001;", "ID;", "CO020000;", "ID;", "CO02;", "CO02;", "CO02;"])
+        }
+        let (mock, other) = try await connect(.Yaesu.ft450D)
+        await #expect(throws: RigError.self) { try await other.setFunction(.audioPeakFilter, enabled: true) }
+        #expect(await sent(mock).isEmpty)
+    }
+
+    @Test func otherNewcatAPFModelsUseTheirOwnFrames() async throws {
+        let models: [(RadioDefinition, String, String)] = [
+            (.Yaesu.ftdx10, "CO02", "0001"), (.Yaesu.ft710, "CO02", "0001"),
+            (.Yaesu.ft891, "CO02", "0001"), (.Yaesu.ftdx101D, "CO02", "0001"),
+            (.Yaesu.ftdx101MP, "CO02", "0001"), (.Yaesu.ftx1, "CO02", "0001"), (.Yaesu.ft2000, "CO00", "02"),
+            (.Yaesu.ftdx3000, "CO00", "02"), (.Yaesu.ftdx1200, "CO00", "02"),
+            (.Yaesu.ftdx5000, "CO00", "02"),
+        ]
+        for (definition, prefix, on) in models {
+            let (mock, radio) = try await connect(definition)
+            let off = String(repeating: "0", count: on.count)
+            #expect(definition.capabilities.supportedFunctions.contains(.audioPeakFilter))
+            try await radio.setFunction(.audioPeakFilter, enabled: true)
+            try await radio.setFunction(.audioPeakFilter, enabled: false)
+            await mock.setResponse(for: Self.ascii("\(prefix);"), response: Self.ascii("\(prefix)\(on);"))
+            #expect(try await radio.getFunction(.audioPeakFilter))
+            await mock.setResponse(for: Self.ascii("\(prefix);"), response: Self.ascii("\(prefix)\(off);"))
+            #expect(try await !radio.getFunction(.audioPeakFilter))
+            await mock.setResponse(for: Self.ascii("\(prefix);"), response: Self.ascii("CO99\(on);"))
+            await #expect(throws: RigError.invalidResponse) { try await radio.getFunction(.audioPeakFilter) }
+            #expect(await sent(mock) == ["\(prefix)\(on);", "ID;", "\(prefix)\(off);", "ID;", "\(prefix);", "\(prefix);", "\(prefix);"])
+        }
+    }
+
+    @Test func ftx1APFAndNotchLevelsUseDistinctCommands() async throws {
+        let (mock, radio) = try await connect(.Yaesu.ftx1)
+        #expect(await radio.readableHamlibLevels(model: "Yaesu FTX-1").contains(.audioPeakFilter))
+        try await radio.setHamlibLevel(.audioPeakFilter, value: 0.5, model: "Yaesu FTX-1")
+        try await radio.setHamlibLevel(.notchFrequency, value: 1000, model: "Yaesu FTX-1")
+        await mock.setResponse(for: Self.ascii("CO03;"), response: Self.ascii("CO030025;"))
+        await mock.setResponse(for: Self.ascii("BP01;"), response: Self.ascii("BP01100;"))
+        #expect(try await radio.hamlibLevel(.audioPeakFilter, model: "Yaesu FTX-1") == 0.5)
+        #expect(try await radio.hamlibLevel(.notchFrequency, model: "Yaesu FTX-1") == 1000)
+        await mock.setResponse(for: Self.ascii("CO03;"), response: Self.ascii("CO030051;"))
+        await #expect(throws: RigError.invalidResponse) { try await radio.hamlibLevel(.audioPeakFilter, model: "Yaesu FTX-1") }
+        #expect(await sent(mock) == ["CO030025;", "ID;", "BP01100;", "ID;", "CO03;", "BP01;", "CO03;"])
+    }
+
+    @Test func ftx1VOXDelayAndAntiVOXUseDedicatedScales() async throws {
+        let (mock, radio) = try await connect(.Yaesu.ftx1)
+        try await radio.setHamlibLevel(.voxDelay, value: 5, model: "Yaesu FTX-1")
+        try await radio.setHamlibLevel(.antiVOX, value: 0.42, model: "Yaesu FTX-1")
+        await mock.setResponse(for: Self.ascii("VD;"), response: Self.ascii("VD08;"))
+        await mock.setResponse(for: Self.ascii("AO;"), response: Self.ascii("AO042;"))
+        #expect(try await radio.hamlibLevel(.voxDelay, model: "Yaesu FTX-1") == 5)
+        #expect(try await radio.hamlibLevel(.antiVOX, model: "Yaesu FTX-1") == 0.42)
+        await mock.setResponse(for: Self.ascii("VD;"), response: Self.ascii("VD34;"))
+        await #expect(throws: RigError.invalidResponse) { try await radio.hamlibLevel(.voxDelay, model: "Yaesu FTX-1") }
+        #expect(await sent(mock) == ["VD08;", "ID;", "AO042;", "ID;", "VD;", "AO;", "VD;"])
+    }
+
+    @Test func ftx1IFShiftUsesSignedMainReceiverFrame() async throws {
+        let (mock, radio) = try await connect(.Yaesu.ftx1)
+        try await radio.setHamlibLevel(.ifShift, value: -250, model: "Yaesu FTX-1")
+        try await radio.setHamlibLevel(.ifShift, value: 0, model: "Yaesu FTX-1")
+        await mock.setResponse(for: Self.ascii("IS0;"), response: Self.ascii("IS01-0250;"))
+        #expect(try await radio.hamlibLevel(.ifShift, model: "Yaesu FTX-1") == -250)
+        await mock.setResponse(for: Self.ascii("IS0;"), response: Self.ascii("IS11-0250;"))
+        await #expect(throws: RigError.invalidResponse) { try await radio.hamlibLevel(.ifShift, model: "Yaesu FTX-1") }
+        #expect(await sent(mock) == ["IS01-0250;", "ID;", "IS00+0000;", "ID;", "IS0;", "IS0;"])
+    }
+
+    @Test func ftx1BreakInMeterAndBandControl() async throws {
+        let (mock, radio) = try await connect(.Yaesu.ftx1)
+        await mock.setResponse(for: Self.ascii("KS;"), response: Self.ascii("KS020;"))
+        try await radio.setHamlibLevel(.breakInDelay, value: 100, model: "Yaesu FTX-1")
+        await mock.setResponse(for: Self.ascii("SD;"), response: Self.ascii("SD09;"))
+        #expect(try await radio.hamlibLevel(.breakInDelay, model: "Yaesu FTX-1") == 100)
+        await mock.setResponse(for: Self.ascii("MS;"), response: Self.ascii("MS35;"))
+        try await radio.setHamlibLevel(.meter, value: 4, model: "Yaesu FTX-1")
+        #expect(try await radio.hamlibLevel(.meter, model: "Yaesu FTX-1") == 64)
+        try await radio.setHamlibLevel(.bandSelect, value: 15, model: "Yaesu FTX-1")
+        await mock.setResponse(for: Self.ascii("FA;"), response: Self.ascii("FA144500000;"))
+        #expect(try await radio.hamlibLevel(.bandSelect, model: "Yaesu FTX-1") == 15)
+        await mock.setResponse(for: Self.ascii("MS;"), response: Self.ascii("MS3X;"))
+        await #expect(throws: RigError.invalidResponse) { try await radio.setHamlibLevel(.meter, value: 4, model: "Yaesu FTX-1") }
+        #expect(await sent(mock) == ["KS;", "SD09;", "ID;", "SD;", "KS;", "MS;", "MS25;", "ID;", "MS;", "BS013;", "ID;", "FA;", "MS;"])
+    }
+
+    @Test func apfQuestionMarkIsRejectedWithoutResending() async throws {
+        let (mock, radio) = try await connect(.Yaesu.ft710)
+        await mock.setChunkedResponse([Self.ascii("?;"), Self.ascii("ID0800;")])
+        await #expect(throws: RigError.self) { try await radio.setFunction(.audioPeakFilter, enabled: true) }
+        #expect(await sent(mock) == ["CO020001;", "ID;"])
+        #expect(await mock.chunkedResponse.isEmpty)
+    }
+
     // MARK: - Queries carry the receiver digit (newcat.c:5061, 5189, 6646-6680)
 
     @Test func agcQueryIsGT0() async throws {
