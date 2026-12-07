@@ -283,7 +283,7 @@ generic layouts.
   Eagle and Jupiter SWR. FT-100 meters and levels; FT-1000MP `RFPOWER`/`COMP`/`MICGAIN`/`CWPITCH`. TH-D75 `RAWSTR`; FTDX-101D/MP `TEMP_METER`. Not ports: TS-890S `TEMP_METER` and FT-847UNI (Hamlib ENIMPL), TS-450S/690S (Hamlib's generic
   `kenwood_get_level` has no SWR/ALC case) and Pegasus SWR (no case in
   `tt550_get_level`). **The refused `meter` rows are closed**; the
-  remaining Milestone 6 item is TCP bridge behaviour (the SmartSDR harness and serial framing audit are done).
+  the SmartSDR harness, serial framing audit and TCP bridge behaviour audit are done.
 - ~~Native SmartSDR TCP harness~~ **Done 2026-12-06.**
   `Scripts/hamlib-smartsdr-diff.py` runs all 8 slices against a fake
   SmartSDR server ([evidence](HAMLIB_SMARTSDR_DIFF_2026-12-06.md)). Open from
@@ -297,7 +297,13 @@ generic layouts.
   TS-850S, IC-92D and RX-320 definitions were corrected. Open: IC-7760 default
   baud (needs the radio's CI-V menu), Hamlib `write_delay`/`post_write_delay`
   (44 radios) has no library setting.
-- TCP bridge behaviour (connection-level rigctld behaviour).
+- ~~TCP bridge behaviour~~ **Done 2026-12-06.**
+  `Scripts/hamlib-bridge-connection-diff.py` (30 byte-stream scenarios,
+  [evidence](HAMLIB_BRIDGE_CONNECTION_2026-12-06.md)): `Q` quit, tab-separated
+  arguments, final line without newline at EOF and invalid-UTF-8 replies were
+  fixed; 10 differences are intentional. Not covered: idle timeouts,
+  half-open connections, write back-pressure.
+  **Milestone 6 is complete** apart from the open items noted above.
 - ~~Icom CI-V collision handling~~ **Done 2026-12-06.** Hamlib reads to `FD`
   or `FC` and resends the command on a collision, up to 20 times at 500 ms
   (`frame.c:343-367`). `IcomCIVProtocol.receiveFrame` now resends while the

@@ -92,6 +92,23 @@ final class TestClient: @unchecked Sendable {
         connection.cancel()
     }
 
+    /// Closes only this side's write direction, as `shutdown(SHUT_WR)` does.
+    func halfClose() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connection.send(content: nil, contentContext: .finalMessage, isComplete: true,
+                            completion: .contentProcessed { error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            })
+        }
+    }
+
+    /// Reads whatever arrives next (up to the timeout) without waiting for `RPRT`.
+    func readAvailable(timeout: TimeInterval = 2) async throws -> String? {
+        try await receive(timeout: timeout)
+    }
+
+    func sendRaw(_ text: String) async throws { try await send(text) }
+
     private func send(_ text: String) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             connection.send(content: Data(text.utf8), completion: .contentProcessed { error in

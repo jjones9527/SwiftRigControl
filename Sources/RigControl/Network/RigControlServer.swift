@@ -282,7 +282,9 @@ struct LineBuffer {
         while let newlineIdx = data.firstIndex(of: 0x0A) {
             let lineBytes = data[data.startIndex..<newlineIdx]
             let tooLong = discardingOverlongLine || lineBytes.count > Self.maxLineLength
-            let line = String(data: lineBytes, encoding: .utf8) ?? ""
+            // Lossy decode: a line with invalid UTF-8 still gets a reply (an
+            // error) instead of vanishing and leaving the client waiting.
+            let line = String(decoding: lineBytes, as: UTF8.self)
             // Drop the line + its trailing `\n` from the buffer.
             data.removeSubrange(data.startIndex...newlineIdx)
             discardingOverlongLine = false
@@ -299,6 +301,15 @@ struct LineBuffer {
               !data.contains(0x0A) else { return }
         data.removeAll()
         discardingOverlongLine = true
+    }
+
+    /// Takes the unterminated bytes left when the peer closed its side, as
+    /// one last line. rigctld answers a final command that has no `\n`
+    /// (`printf f | nc`), so a half-closed client still gets its reply.
+    mutating func takeRemainder() -> String? {
+        guard !data.isEmpty, !discardingOverlongLine else { return nil }
+        defer { data.removeAll() }
+        return String(decoding: data, as: UTF8.self)
     }
 
     /// True if the buffer holds no unconsumed bytes.
@@ -447,7 +458,14 @@ private actor ClientSession {
             }
             // No complete line yet — pull the next chunk off the
             // wire and append. Loop back to try again.
-            let chunk = try await receiveChunk()
+            let chunk: Data
+            do {
+                chunk = try await receiveChunk()
+            } catch RigControlServerError.connectionClosed {
+                // Peer closed: answer a final command that had no newline.
+                if let rest = lineBuffer.takeRemainder() { return rest }
+                throw RigControlServerError.connectionClosed
+            }
             lineBuffer.append(chunk)
         }
     }
