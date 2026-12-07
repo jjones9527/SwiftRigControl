@@ -3,10 +3,11 @@
 // Do not edit by hand; regenerate after a Hamlib update.
 
 /// Hamlib parameter addresses (`CMD_PARAM_TYPE_PARM` rows of each Icom
-/// backend's `extcmds`) restricted to the parameters its masks declare.
+/// backend's `extcmds`, or the IC-746PRO and IC-R75's own functions)
+/// restricted to the parameters its masks declare.
 enum IcomParameterManifest {
     struct Entry: Sendable {
-        enum Kind: Sendable { case bool, integer, level, time }
+        enum Kind: Sendable { case bool, integer, level, time, minutes }
         let parameter: HamlibParameter
         let command: UInt8
         let subcommand: UInt8
@@ -52,6 +53,14 @@ enum IcomParameterManifest {
             Entry(parameter: .time, command: 0x1A, subcommand: 0x05, ext: [0x01, 0x33], kind: .time, length: 2, readable: true, writable: true),
             Entry(parameter: .afif, command: 0x1A, subcommand: 0x05, ext: [0x00, 0x74], kind: .bool, length: 1, readable: true, writable: true),
             Entry(parameter: .keyerType, command: 0x1A, subcommand: 0x05, ext: [0x02, 0x24], kind: .integer, length: 1, readable: true, writable: true),
+        ]
+        case .ic7400: return [
+            Entry(parameter: .backlight, command: 0x1A, subcommand: 0x05, ext: [0x02], kind: .level, length: 2, readable: true, writable: true),
+            Entry(parameter: .beep, command: 0x1A, subcommand: 0x05, ext: [0x06], kind: .bool, length: 1, readable: true, writable: true),
+        ]
+        case .ic746pro: return [
+            Entry(parameter: .backlight, command: 0x1A, subcommand: 0x05, ext: [0x02], kind: .level, length: 2, readable: true, writable: true),
+            Entry(parameter: .beep, command: 0x1A, subcommand: 0x05, ext: [0x06], kind: .bool, length: 1, readable: true, writable: true),
         ]
         case .ic756proIII: return [
             Entry(parameter: .beep, command: 0x1A, subcommand: 0x05, ext: [0x00, 0x20], kind: .bool, length: 1, readable: true, writable: true),
@@ -101,6 +110,12 @@ enum IcomParameterManifest {
             Entry(parameter: .afifACC, command: 0x1A, subcommand: 0x05, ext: [0x01, 0x00], kind: .bool, length: 1, readable: true, writable: true),
             Entry(parameter: .afifLAN, command: 0x1A, subcommand: 0x05, ext: [0x01, 0x10], kind: .bool, length: 1, readable: true, writable: true),
             Entry(parameter: .keyerType, command: 0x1A, subcommand: 0x05, ext: [0x02, 0x27], kind: .integer, length: 1, readable: true, writable: true),
+        ]
+        case .icr75: return [
+            Entry(parameter: .autoPowerOff, command: 0x1A, subcommand: 0x02, ext: [0x33], kind: .minutes, length: 2, readable: true, writable: true),
+            Entry(parameter: .backlight, command: 0x1A, subcommand: 0x02, ext: [0x21], kind: .level, length: 2, readable: true, writable: true),
+            Entry(parameter: .beep, command: 0x1A, subcommand: 0x02, ext: [0x02], kind: .bool, length: 1, readable: true, writable: true),
+            Entry(parameter: .time, command: 0x1A, subcommand: 0x02, ext: [0x27], kind: .time, length: 3, readable: true, writable: true),
         ]
         case .icr8600: return [
             Entry(parameter: .beep, command: 0x1A, subcommand: 0x05, ext: [0x00, 0x38], kind: .bool, length: 1, readable: true, writable: true),

@@ -1,0 +1,7519 @@
+{
+ "hamlib": "rigctl Hamlib 5.0.0~git 2026-12-06T01:57:49Z SHA=49e08d4 64-bit",
+ "results": {
+  "IC-7000": {
+   "P BACKLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 05 00 41 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 05 00 41 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 05 00 41 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 05 00 41 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 05 00 41 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 05 00 41 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 05 00 41 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 05 00 41 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 05 00 41 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 05 00 41 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 05 00 41 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 05 00 41 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-705": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 36 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 36 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 36 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 36 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 36 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 36 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 36 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 36 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 36 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 36 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 36 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 36 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 00 31 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 00 31 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 00 31 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 00 31 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 00 31 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 00 31 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 00 31 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 00 31 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 38 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 38 00 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 38 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 38 FD",
+     "= 0"
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 38 03 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 38 03 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 38 FD",
+     "= 3"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 38 FD",
+     "= 3"
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 66 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 66 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 66 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 66 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 66 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 66 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 66 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 66 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 66 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 66 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 66 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 66 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 09 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 09 00 FD",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 09 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 09 FD",
+     "= 0"
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 09 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 09 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 09 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 09 FD",
+     "= 1"
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 14 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 14 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 01 14 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 01 14 FD",
+     "= 1"
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 02 55 FD",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 02 55 FD",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7100": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 04 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 04 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 04 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 04 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 04 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 04 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 04 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 04 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 04 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 04 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 04 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 04 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 00 03 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 00 03 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 00 03 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 00 03 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 00 03 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 00 03 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 00 03 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 00 03 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 05 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 05 00 00 FD",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 05 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 05 FD",
+     "= 0"
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 05 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 05 02 55 FD",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 05 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 05 FD",
+     "= 1"
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 21 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 21 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 21 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 21 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 21 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 21 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 21 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 21 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 21 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 21 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 21 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 21 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7300": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 81 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 81 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 81 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 81 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 81 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 81 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 81 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 81 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 81 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 81 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 81 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 81 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 23 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 23 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 23 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 23 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 23 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 23 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 23 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 23 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 89 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 89 00 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 89 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 89 FD",
+     "= 0"
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 89 03 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 89 03 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 89 FD",
+     "= 3"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 89 FD",
+     "= 3"
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 95 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 95 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 95 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 95 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 95 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 95 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 95 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 95 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 95 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 95 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 95 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 95 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 59 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 59 00 FD",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 59 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 59 FD",
+     "= 0"
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 59 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 59 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 59 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 59 FD",
+     "= 1"
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 01 64 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 01 64 FD",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 01 64 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 01 64 FD",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7300MK2": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 15 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 15 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 15 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 15 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 15 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 15 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 15 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 15 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 15 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 15 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 15 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 15 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 00 24 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 00 24 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 00 24 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 00 24 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 00 24 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 00 24 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 00 24 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 00 24 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 23 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 23 00 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 23 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 23 FD",
+     "= 0"
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 23 03 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 23 03 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 23 FD",
+     "= 3"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 23 FD",
+     "= 3"
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 33 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 33 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 33 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 33 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 33 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 33 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 33 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 33 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 33 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 33 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 01 33 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 01 33 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 00 74 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 00 74 00 FD",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 00 74 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 00 74 FD",
+     "= 0"
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 00 74 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 00 74 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 00 74 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 00 74 FD",
+     "= 1"
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 02 24 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 02 24 FD",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B6 E0 1A 05 02 24 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B6 E0 1A 05 02 24 FD",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-756PROIII": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 09 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 09 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 09 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 09 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 09 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 09 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 09 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 09 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 09 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 09 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 09 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 09 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 20 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 20 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 20 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 20 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 20 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 20 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 20 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 20 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 16 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 16 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 16 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 16 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 16 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 16 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 16 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 16 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 16 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 16 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 16 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 16 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7600": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 38 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 38 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 38 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 38 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 38 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 38 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 38 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 38 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 38 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 38 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 38 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 38 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 59 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 59 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 59 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 59 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 59 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 59 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 59 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 59 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 54 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 54 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 54 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 54 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 54 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 54 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 54 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 54 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 54 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 54 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 00 54 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 00 54 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7610": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 41 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 41 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 41 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 41 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 41 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 41 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 41 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 41 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 41 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 41 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 41 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 41 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 00 24 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 00 24 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 00 24 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 00 24 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 00 24 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 00 24 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 00 24 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 00 24 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 59 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 59 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 59 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 59 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 59 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 59 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 59 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 59 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 59 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 59 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 01 59 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 01 59 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7760": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 19 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B2 E0 14 19 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 19 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 19 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 19 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B2 E0 14 19 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 19 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 19 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 19 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE B2 E0 14 19 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 19 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 19 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7850": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 01 04 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 01 04 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 01 04 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 01 04 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 01 04 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 01 04 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 01 04 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 01 04 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 02 54 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 02 54 FD",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 02 54 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 02 54 FD",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7851": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 76 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 01 04 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 01 04 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 01 04 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 01 04 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 01 04 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 01 04 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 01 04 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 01 04 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 00 96 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 02 54 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 02 54 FD",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 8E E0 1A 05 02 54 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 8E E0 1A 05 02 54 FD",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-905": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 48 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 48 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 48 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 48 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 48 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 48 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 48 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 48 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 48 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 48 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 48 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 48 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 00 33 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 00 33 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 00 33 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 00 33 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 00 33 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 00 33 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 00 33 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 00 33 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 50 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 50 00 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 50 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 50 FD",
+     "= 0"
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 50 03 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 50 03 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 50 FD",
+     "= 3"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 50 FD",
+     "= 3"
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 77 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 77 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 77 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 77 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 77 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 77 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 77 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 77 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 77 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 77 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 77 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 77 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 17 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 17 00 FD",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 17 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 17 FD",
+     "= 0"
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 17 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 17 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 17 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 17 FD",
+     "= 1"
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 22 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 22 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 01 22 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 01 22 FD",
+     "= 1"
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 02 39 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 02 39 FD",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 02 39 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 02 39 FD",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-9700": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 52 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 52 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 52 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 52 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 52 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 52 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 52 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 52 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 52 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 52 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 52 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 52 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 00 29 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 00 29 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 00 29 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 00 29 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 00 29 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 00 29 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 00 29 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 00 29 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 67 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 67 00 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 67 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 67 FD",
+     "= 0"
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 67 03 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 67 03 FD",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 67 FD",
+     "= 3"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 67 FD",
+     "= 3"
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 80 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 80 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 80 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 80 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 80 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 80 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 80 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 80 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 80 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 80 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 80 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 80 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 05 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 05 00 FD",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 05 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 05 FD",
+     "= 0"
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 05 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 05 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 05 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 05 FD",
+     "= 1"
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 10 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 10 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 10 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 10 FD",
+     "= 1"
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 00 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 00 01 FD",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 00 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 00 FD",
+     "= 1"
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 02 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 02 27 FD",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 02 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 02 27 FD",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-R8600": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 15 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 15 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 15 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 15 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 15 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 15 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 15 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 15 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 15 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 15 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 15 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 15 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 00 38 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 00 38 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 00 38 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 00 38 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 00 38 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 00 38 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 00 38 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 00 38 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 16 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 16 00 00 FD",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 16 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 16 FD",
+     "= 0"
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 16 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 16 02 55 FD",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 16 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 16 FD",
+     "= 1"
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 32 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 32 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 32 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 32 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 32 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 32 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 32 FD",
+     "= 3660"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 32 FD",
+     "= 3660"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 32 23 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 32 23 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 96 E0 1A 05 01 32 FD",
+     "= 86340"
+    ],
+    "ours": [
+     "FE FE 96 E0 1A 05 01 32 FD",
+     "= 86340"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-746PRO": {
+   "P BACKLIGHT 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 98 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 38.4314"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 98 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 38.4353"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 98 02 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 38.4392"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 06 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 06 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 06 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 06 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 06 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 06 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 06 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 06 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-7400": {
+   "P BACKLIGHT 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 98 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 38.4314"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 98 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 38.4353"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 98 02 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 38.4392"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 02 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 06 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 06 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 06 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 06 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 06 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 06 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "FE FE 66 E0 1A 05 06 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 66 E0 1A 05 06 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   }
+  },
+  "IC-R75": {
+   "P BACKLIGHT 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 21 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 21 00 00 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 21 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 21 FD",
+     "= 0"
+    ]
+   },
+   "P BACKLIGHT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 21 01 27 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 21 01 27 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 21 FD",
+     "= 0.498039"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 21 FD",
+     "= 0.498039"
+    ]
+   },
+   "P BACKLIGHT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 21 02 55 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 21 02 55 FD",
+     "= "
+    ]
+   },
+   "p BACKLIGHT #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 21 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 21 FD",
+     "= 1"
+    ]
+   },
+   "P BEEP 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 02 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 02 00 FD",
+     "= "
+    ]
+   },
+   "p BEEP": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 02 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 02 FD",
+     "= 0"
+    ]
+   },
+   "P BEEP 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 02 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 02 01 FD",
+     "= "
+    ]
+   },
+   "p BEEP #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 02 FD",
+     "= 1"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 02 FD",
+     "= 1"
+    ]
+   },
+   "P KEYLIGHT 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYLIGHT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p KEYLIGHT #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P SCREENSAVER 3": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p SCREENSAVER #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P TIME 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 27 00 00 00 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 27 00 00 00 FD",
+     "= "
+    ]
+   },
+   "p TIME": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 27 FD",
+     "= 0"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 27 FD",
+     "= 0"
+    ]
+   },
+   "P TIME 3661": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 27 01 01 01 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 27 01 01 01 FD",
+     "= "
+    ]
+   },
+   "p TIME #2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 27 FD",
+     "= 3661"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 27 FD",
+     "= 3661"
+    ]
+   },
+   "P TIME 86399": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 27 23 59 59 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 27 23 59 59 FD",
+     "= "
+    ]
+   },
+   "p TIME #3": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 27 FD",
+     "= 86399"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 27 FD",
+     "= 86399"
+    ]
+   },
+   "P AFIF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_LAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_LAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_WLAN 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_WLAN": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P AFIF_ACC 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "p AFIF_ACC": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P KEYERTYPE 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -1",
+     "= "
+    ]
+   },
+   "p KEYERTYPE #2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter",
+     "= "
+    ],
+    "ours": [
+     "ERROR RPRT -11",
+     "= "
+    ]
+   },
+   "P APO 10": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 33 00 10 FD",
+     "= "
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 33 00 10 FD",
+     "= "
+    ]
+   },
+   "p APO": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 1A 02 33 FD",
+     "= 10"
+    ],
+    "ours": [
+     "FE FE 5A E0 1A 02 33 FD",
+     "= 10"
+    ]
+   }
+  }
+ }
+}

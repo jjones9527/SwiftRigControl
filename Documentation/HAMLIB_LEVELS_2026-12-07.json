@@ -1,0 +1,7853 @@
+{
+ "hamlib": "rigctl Hamlib 5.0.0~git 2026-12-06T01:57:49Z SHA=49e08d4 64-bit",
+ "results": {
+  "Icom IC-7000": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 05 01 17 05 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 05 01 17 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 05 01 17 30 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 05 01 17 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 1A 04 05 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 1A 04 05 FD"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Icom IC-705": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 03 59 05 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 03 59 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 1A 05 03 59 30 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 1A 05 03 59 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Icom IC-7100": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 65 05 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 65 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 05 01 65 30 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 05 01 65 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 1A 04 05 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 1A 04 05 FD"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 05 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 05 01 27 FD"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 04 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 04 00 00 FD"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 04 05 00 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 04 05 00 FD"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Icom IC-7300": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 01 91 05 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 01 91 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 01 91 30 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 01 91 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 04 05 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 04 05 FD"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 1A 05 00 60 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 1A 05 00 60 01 27 FD"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Icom IC-756PROIII": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 60 05 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 60 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 05 00 60 30 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 05 00 60 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 1A 04 05 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 1A 04 05 FD"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 10 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 10 01 27 FD"
+    ]
+   }
+  },
+  "Icom IC-7600": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 01 67 05 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 01 67 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 05 01 67 30 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 05 01 67 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 1A 04 05 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 1A 04 05 FD"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 10 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 10 01 27 FD"
+    ]
+   }
+  },
+  "Icom IC-7610": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 02 92 05 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 02 92 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 05 02 92 30 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 05 02 92 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 1A 04 05 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 1A 04 05 FD"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 10 01 27 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 10 01 27 FD"
+    ]
+   }
+  },
+  "Icom IC-7760": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 1A 05 03 65 05 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 1A 05 03 65 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 1A 05 03 65 30 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 1A 05 03 65 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 1A 04 05 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 1A 04 05 FD"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 05 01 27 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 05 01 27 FD"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Icom IC-905": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 03 39 05 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 03 39 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 1A 05 03 39 30 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 1A 05 03 39 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Icom IC-9700": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 03 30 05 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 03 30 05 FD"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 03 30 30 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 03 30 30 FD"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 17 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 17 01 27 FD"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 17 02 55 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 17 02 55 FD"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 04 05 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 04 05 FD"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 1A 05 01 06 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 1A 05 01 06 01 27 FD"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Xiegu G90": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Xiegu X6100": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0F 00 20 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0F 00 20 FD"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0F 01 00 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0F 01 00 FD"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 07 00 00 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 07 00 00 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 07 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 07 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 08 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 08 01 27 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 08 02 55 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 08 02 55 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0D 01 27 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0D 01 27 FD"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FT-450": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Communication timed out"
+    ],
+    "ours": [
+     "ERROR RPRT -5"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0000;"
+    ],
+    "ours": [
+     "IS0+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0500;"
+    ],
+    "ours": [
+     "IS0+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FT-891": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Communication timed out"
+    ],
+    "ours": [
+     "ERROR RPRT -5"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145050;"
+    ],
+    "ours": [
+     "EX1619050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145100;"
+    ],
+    "ours": [
+     "EX1619100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS00+0000;"
+    ],
+    "ours": [
+     "IS00+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS01+0500;"
+    ],
+    "ours": [
+     "IS01+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FT-950": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Communication timed out"
+    ],
+    "ours": [
+     "ERROR RPRT -5"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145050;"
+    ],
+    "ours": [
+     "EX117050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145100;"
+    ],
+    "ours": [
+     "EX117100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0000;"
+    ],
+    "ours": [
+     "IS0+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0500;"
+    ],
+    "ours": [
+     "IS0+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FT-2000": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Communication timed out"
+    ],
+    "ours": [
+     "ERROR RPRT -5"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145050;"
+    ],
+    "ours": [
+     "EX042050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145100;"
+    ],
+    "ours": [
+     "EX042100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0000;"
+    ],
+    "ours": [
+     "IS0+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0500;"
+    ],
+    "ours": [
+     "IS0+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FT-991": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "SD0600;"
+    ],
+    "ours": [
+     "SD0600;"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "SD0300;"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "EX145050;"
+    ],
+    "ours": [
+     "EX145050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "EX145100;"
+    ],
+    "ours": [
+     "EX145100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0000;"
+    ],
+    "ours": [
+     "IS0+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0500;"
+    ],
+    "ours": [
+     "IS0+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FT-710": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD08;"
+    ],
+    "ours": [
+     "VD08;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD33;"
+    ],
+    "ours": [
+     "VD33;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "SD09;"
+    ],
+    "ours": [
+     "SD09;"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "AV050;"
+    ],
+    "ours": [
+     "AV050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "AV100;"
+    ],
+    "ours": [
+     "AV100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS00+0000;"
+    ],
+    "ours": [
+     "IS00+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS00+0500;"
+    ],
+    "ours": [
+     "IS00+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FTDX-10": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD08;"
+    ],
+    "ours": [
+     "VD08;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD33;"
+    ],
+    "ours": [
+     "VD33;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "SD09;"
+    ],
+    "ours": [
+     "SD09;"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "AV050;"
+    ],
+    "ours": [
+     "AV050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "AV100;"
+    ],
+    "ours": [
+     "AV100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS30;"
+    ],
+    "ours": [
+     "MS30;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS00;"
+    ],
+    "ours": [
+     "MS00;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS00+0000;"
+    ],
+    "ours": [
+     "IS00+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS00+0500;"
+    ],
+    "ours": [
+     "IS00+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FTDX-101D": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD08;"
+    ],
+    "ours": [
+     "VD08;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD33;"
+    ],
+    "ours": [
+     "VD33;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "SD09;"
+    ],
+    "ours": [
+     "SD09;"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "AV050;"
+    ],
+    "ours": [
+     "AV050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "AV100;"
+    ],
+    "ours": [
+     "AV100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS03;"
+    ],
+    "ours": [
+     "MS03;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS00;"
+    ],
+    "ours": [
+     "MS00;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS00+0000;"
+    ],
+    "ours": [
+     "IS00+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS00+0500;"
+    ],
+    "ours": [
+     "IS00+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FTDX-1200": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Communication timed out"
+    ],
+    "ours": [
+     "ERROR RPRT -5"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145050;"
+    ],
+    "ours": [
+     "EX183050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145100;"
+    ],
+    "ours": [
+     "EX183100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0000;"
+    ],
+    "ours": [
+     "IS0+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0500;"
+    ],
+    "ours": [
+     "IS0+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FTDX-3000": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Communication timed out"
+    ],
+    "ours": [
+     "ERROR RPRT -5"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145050;"
+    ],
+    "ours": [
+     "EX183050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145100;"
+    ],
+    "ours": [
+     "EX183100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0000;"
+    ],
+    "ours": [
+     "IS0+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0500;"
+    ],
+    "ours": [
+     "IS0+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Yaesu FTDX-5000": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Communication timed out"
+    ],
+    "ours": [
+     "ERROR RPRT -5"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145050;"
+    ],
+    "ours": [
+     "EX176050;"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "EX145100;"
+    ],
+    "ours": [
+     "EX176100;"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "BP01100;"
+    ],
+    "ours": [
+     "BP01100;"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS3;"
+    ],
+    "ours": [
+     "MS3;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "MS0;"
+    ],
+    "ours": [
+     "MS0;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0000;"
+    ],
+    "ours": [
+     "IS0+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "IS0+0500;"
+    ],
+    "ours": [
+     "IS0+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-450S": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-480SAT": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "SD0300;"
+    ],
+    "ours": [
+     "SD0300;"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -8"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -8"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "RM1;"
+    ],
+    "ours": [
+     "RM1;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "RM2;"
+    ],
+    "ours": [
+     "RM2;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-570D": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-590S": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "SD0300;"
+    ],
+    "ours": [
+     "SD0300;"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "SL04;"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "SH07;"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "EX06500005;"
+    ],
+    "ours": [
+     "EX06500005;"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "EX06400005;"
+    ],
+    "ours": [
+     "EX06400005;"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-590SG": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "SD0300;"
+    ],
+    "ours": [
+     "SD0300;"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "SL04;"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "SH07;"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "EX07200005;"
+    ],
+    "ours": [
+     "EX07200005;"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "EX07100005;"
+    ],
+    "ours": [
+     "EX07100005;"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-850S": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-870S": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-890S": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "EX00708 050;"
+    ],
+    "ours": [
+     "EX00708 050;"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "EX00706 050;"
+    ],
+    "ours": [
+     "EX00706 050;"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-990S": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Kenwood TS-2000": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "SD0300;"
+    ],
+    "ours": [
+     "SD0300;"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -8"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -8"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "RM1;"
+    ],
+    "ours": [
+     "RM1;"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "RM2;"
+    ],
+    "ours": [
+     "RM2;"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Elecraft K3": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "FlexRadio PowerSDR": {
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "ZZIT+0000;"
+    ],
+    "ours": [
+     "ZZIT+0000;"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "ZZIT+0500;"
+    ],
+    "ours": [
+     "ZZIT+0500;"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
+  "Lab599 TX-500": {
+   "L VOXDELAY 5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD0500;"
+    ],
+    "ours": [
+     "VD0500;"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "VD3000;"
+    ],
+    "ours": [
+     "VD3000;"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  }
+ }
+}

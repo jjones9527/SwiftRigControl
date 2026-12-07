@@ -25,7 +25,8 @@ public enum HamlibParameter: String, Sendable, CaseIterable, Codable {
     case keyLight = "KEYLIGHT"
     /// `SCREENSAVER`: radio-specific screen-saver timeout code.
     case screensaver = "SCREENSAVER"
-    /// `TIME`: radio clock, seconds since midnight (whole minutes).
+    /// `TIME`: radio clock, seconds since midnight (whole minutes, except on
+    /// the IC-R75, which keeps seconds).
     case time = "TIME"
     /// `AFIF`: USB audio source, 0 = AF, 1 = IF.
     case afif = "AFIF"
@@ -65,7 +66,7 @@ public enum HamlibParameter: String, Sendable, CaseIterable, Codable {
         case .beep, .keyLight, .afif, .afifLAN, .afifWLAN, .afifACC: return 0...1
         case .keyerType: return 0...2
         case .screensaver: return 0...99
-        case .autoPowerOff: return 0...600
+        case .autoPowerOff: return 0...1439
         case .time: return 0...86_399
         }
     }

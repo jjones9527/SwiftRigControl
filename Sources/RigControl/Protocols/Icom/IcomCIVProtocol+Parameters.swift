@@ -12,7 +12,13 @@ import Foundation
 //   BEEP, AFIF*      1 byte BCD, any non-zero read is 1
 //   SCREENSAVER, KEYERTYPE  1 byte BCD integer
 //   BACKLIGHT        2 byte BCD, floor(v * 255); read as raw / 255
-//   TIME             2 byte BCD hhmm; read as seconds since midnight
+//   TIME             2 byte BCD hhmm (3 bytes hhmmss on the IC-R75);
+//                    read as seconds since midnight
+//   APO              IC-R75 only: 2 byte BCD hhmm, in minutes
+//
+// The IC-746PRO/IC-7400 and IC-R75 implement parameters in their own functions
+// (ic746.c, icr75.c). Divergence: ic746_set_parm sends an uninitialised byte
+// and only the first value byte; we write the layout ic746_get_parm reads.
 //
 // Deliberately not ported: ANN (Hamlib sends its enum value where CI-V
 // expects the 00/01/02 announce selector) and BANDSELECT (string result).
@@ -58,11 +64,14 @@ extension IcomCIVProtocol: SupportsHamlibParameters {
             let prefix = [entry.subcommand] + entry.ext
             try await sendFrame(CIVFrame(to: civAddress, command: [entry.command], data: prefix))
             let response = try await receiveFrame()
-            guard response.command == [entry.command], response.data.count == prefix.count + entry.length,
-                  Array(response.data.prefix(prefix.count)) == prefix else {
+            // `CIVFrame.parse` keeps the subcommand with the command for `14`
+            // (IC-7760 backlight) but with the data for `1A`; compare both together.
+            let body = response.command + response.data
+            let address = [entry.command] + prefix
+            guard body.count == address.count + entry.length, body.starts(with: address) else {
                 throw RigError.invalidResponse
             }
-            return try Self.decodeParameter(Array(response.data.dropFirst(prefix.count)), entry: entry)
+            return try Self.decodeParameter(Array(body.dropFirst(address.count)), entry: entry)
         }
     }
 
@@ -81,7 +90,11 @@ extension IcomCIVProtocol: SupportsHamlibParameters {
         case .level: return encodeBCD(Int(value * 255), digits: digits)   // icom.c: (int)(val.f * 255.0)
         case .time:
             let seconds = Int(value)
-            return encodeBCD(seconds / 3600 * 100 + seconds / 60 % 60, digits: digits)
+            let hoursMinutes = seconds / 3600 * 100 + seconds / 60 % 60
+            return encodeBCD(entry.length == 3 ? hoursMinutes * 100 + seconds % 60 : hoursMinutes, digits: digits)
+        case .minutes:
+            let minutes = Int(value)
+            return encodeBCD(minutes / 60 * 100 + minutes % 60, digits: digits)
         }
     }
 
@@ -93,11 +106,13 @@ extension IcomCIVProtocol: SupportsHamlibParameters {
             let raw = try decodeBCD(bytes)
             guard raw <= 255 else { throw RigError.invalidResponse }
             return Double(raw) / 255
-        case .time:
-            guard bytes.count == 2 else { throw RigError.invalidResponse }
-            let hours = try decodeBCD([bytes[0]]), minutes = try decodeBCD([bytes[1]])
-            guard hours < 24, minutes < 60 else { throw RigError.invalidResponse }
-            return Double(hours * 3600 + minutes * 60)
+        case .time, .minutes:
+            guard bytes.count == entry.length else { throw RigError.invalidResponse }
+            let fields = try bytes.map { try decodeBCD([$0]) }
+            let seconds = fields.count > 2 ? fields[2] : 0
+            guard fields[0] < 24, fields[1] < 60, seconds < 60 else { throw RigError.invalidResponse }
+            let minutes = fields[0] * 60 + fields[1]
+            return Double(entry.kind == .minutes ? minutes : minutes * 60 + seconds)
         }
     }
 }

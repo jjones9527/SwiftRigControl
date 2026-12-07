@@ -415,6 +415,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Reading the IC-7760 backlight (`p BACKLIGHT`) failed on every reply: the check ignored the `14 19` subcommand. Found by the `P`/`p` differential. Mock-tested only.
+- The IC-746PRO, IC-7400 (backlight, beep) and IC-R75 (auto power-off, backlight, beep, time) refused parameters Hamlib implements in backend-specific functions. Added; auto power-off now accepts up to 1439 minutes. IC-R75 matches `rigctl`; on the IC-746PRO and IC-7400 we deliberately differ, because Hamlib's setter sends an uninitialised byte ([evidence](Documentation/HAMLIB_PARAMETERS_GET_2026-12-07.md)). Mock-tested only.
 - `RigControlServer.start(port:)` returns only once the port is bound, so a client can connect straight away, and throws `RigControlServerError.cannotBind` if another program holds the port. Before, it returned early and the failure was only printed.
 - The rigctld server still answers a final command that arrives in the same read as the client's end of stream. Mock-tested.
 - Icom memory-channel content commands (`getMemoryChannel`, `setMemoryChannel`, `clearMemoryChannel`) sent the channel number little-endian (channel 123 as `23 01`); Hamlib sends big-endian BCD everywhere (`to_bcd_be`, ic746.c:938, icom.c:8608), so it is now `01 23`. The record layout those commands carry is still this library's own, not Hamlib's per-radio layout; the IC-746PRO's is ported in the native channel read. Mock-tested only.

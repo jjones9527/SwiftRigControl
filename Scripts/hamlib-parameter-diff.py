@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Compare the frames Hamlib and SwiftRigControl send for `P` (set_parm), per Icom model.
+"""Compare Hamlib and SwiftRigControl for `P`/`p` (set_parm, get_parm), per Icom model.
 
-Wraps hamlib-set-matrix.py (Hamlib's rigctl against a CI-V ACK radio, then
-HamlibDiffClient against the same radio) for every Icom model in
-`IcomParameterManifest` and every `RIG_PARM_*` Hamlib's Icom backends use.
-Set frames only: reads need model-specific replies, so `p` is covered by wire
-fixtures (`IcomParameterWireTests`), not here.
+Wraps hamlib-set-matrix.py (Hamlib's rigctl against a CI-V radio that
+remembers written settings, then HamlibDiffClient against another) for every
+Icom model in `IcomParameterManifest` and every `RIG_PARM_*` Hamlib's Icom
+backends use. Each `P` is followed by a `p`, so the read parses the value just
+written; the frames and the printed value are both compared.
 
-A cell is MATCH when both sides sent identical frames, BOTH-REFUSE when both
+A cell is MATCH when both sides sent identical frames and printed the same value, BOTH-REFUSE when both
 refused before any I/O (Hamlib's error text differs from ours, which is not
 compared), and DIFF otherwise.
 
@@ -42,6 +42,9 @@ MODELS = [
     ("ic905", 3090, "IC-905", "Icom IC-905"),
     ("ic9700", 3081, "IC-9700", "Icom IC-9700"),
     ("icr8600", 3079, "IC-R8600", "Icom IC-R8600"),
+    ("ic746pro", 3046, "IC-746PRO", "Icom IC-746PRO"),
+    ("ic7400", 3046, "IC-7400", "Icom IC-7400"),
+    ("icr75", 3039, "IC-R75", "Icom IC-R75"),
 ]
 
 # (parameter, values). Booleans and levels at both ends; Hamlib's float range
@@ -73,24 +76,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--json", required=True)
     args = parser.parse_args()
-    commands = [f"P {name} {value}" for name, values in PARAMETERS for value in values]
+    commands = [command for name, values in PARAMETERS for value in values
+                for command in (f"P {name} {value}", f"p {name}")]
     results = {}
     with tempfile.TemporaryDirectory() as tmp:
         for case, hamlib_model, label, catalog in MODELS:
             out = Path(tmp) / f"{label}.json"
             subprocess.run(
-                [sys.executable, str(HERE / "hamlib-set-matrix.py"), "--framing", "civ",
-                 "--model", f"{label}={hamlib_model}:ack:{catalog}", "--json", str(out), "--"] + commands,
+                [sys.executable, str(HERE / "hamlib-set-matrix.py"), "--framing", "civ", "--tx", "--values",
+                 "--model", f"{label}={hamlib_model}:regs:{catalog}", "--json", str(out), "--"] + commands,
                 check=True, stdout=subprocess.DEVNULL)
             table = json.loads(out.read_text())
             hamlib, ours = table[label], table[label + " (ours)"]
             results[label] = {c: {"verdict": classify(hamlib[c], ours[c]), "hamlib": hamlib[c], "ours": ours[c]}
-                              for c in commands}
+                              for c in hamlib}
             tally = {}
             for cell in results[label].values():
                 tally[cell["verdict"]] = tally.get(cell["verdict"], 0) + 1
             print(f"{label:<14} {tally}", flush=True)
-            for c in commands:
+            for c in results[label]:
                 if results[label][c]["verdict"] == "DIFF":
                     print(f"   DIFF {c}: hamlib={hamlib[c]} ours={ours[c]}", flush=True)
     version = subprocess.run([os.environ.get("HAMLIB_BUILD", "") + "/tests/rigctl", "--version"],
