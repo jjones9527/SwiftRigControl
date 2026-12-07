@@ -141,8 +141,10 @@ let rig = try RigController(radio: .Icom.ic9700(), transport: transport)
 try await rig.connect()
 ```
 
-Errors reuse `RigError`; the distinctions Hamlib makes need cases we do not
-have. Proposed additive cases: `.authenticationFailed` (`0xfeffffff`),
+**As built (7b):** these are a separate public `IcomLANError` rather than new
+`RigError` cases, because adding cases to `RigError` breaks every client's
+exhaustive `switch`; a plain timeout on an open session still surfaces as
+`RigError.timeout`. The cases below are the ones proposed: `.authenticationFailed` (`0xfeffffff`),
 `.loginRejected(code: UInt32)`, `.sessionLost(reason)` where reason is
 `peerDisconnected`, `linkTimeout`, `socketError`. Everything else maps to
 `.timeout`, `.invalidResponse` (malformed capabilities) and
@@ -235,7 +237,7 @@ One vertical slice at a time, suite green and zero warnings per commit.
 | Slice | Content | Done when |
 | --- | --- | --- |
 | 7a | `IcomLANPacket` + `IcomLANSequencing`, vectors and seqbuf tests | codec round-trips every vector; no sockets yet |
-| 7b | Fake radio, session handshake, `IcomLANTransport`, `RigController(radio:transport:)`, `RigError` additions | frequency/mode/PTT round-trip through the fake for IC-9700 |
+| 7b | Fake radio, session handshake, `IcomLANTransport`, `RigController(radio:transport:)`, `IcomLANError` (instead of `RigError` additions) | frequency round-trip through the fake for IC-9700 (done; mode/PTT go through the same CI-V layer, unchanged) |
 | 7c | Retransmit, duplicates, restart, liveness, teardown, auto-reconnect | loss and failure scenarios pass in virtual time |
 | 7d | The other five models, name and address cross-checks, `--icom-lan` in `HamlibDiffClient` and `RigctldEmulator`, coverage tool note | six radios pass the same scenario set |
 | 7e | Rebuild reference at `bdd8272`, differential harness, evidence doc, README/CHANGELOG/status | differential run published; every difference fixed or listed as intentional |

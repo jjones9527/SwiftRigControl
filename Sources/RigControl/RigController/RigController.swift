@@ -165,6 +165,29 @@ public actor RigController {
         self.proto = radio.createProtocol(transport: transport)
     }
 
+    /// Initializes a controller that talks through a transport you supply.
+    ///
+    /// Use this for transports that need more than a path or a host and
+    /// port, such as ``IcomLANTransport`` (Icom radios over the network), and
+    /// to inject a scripted transport in your own tests. The radio's
+    /// ``CATProtocol`` is built on top of `transport` exactly as it is for the
+    /// ``ConnectionType`` cases; the transport is opened by ``connect()``.
+    ///
+    /// ```swift
+    /// let lan = try IcomLANConfiguration(host: "192.168.1.50", username: "user", password: "secret")
+    /// let transport = try IcomLANTransport(configuration: lan, for: .Icom.ic9700())
+    /// let rig = try RigController(radio: .Icom.ic9700(), transport: transport)
+    /// try await rig.connect()
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - radio: The radio definition.
+    ///   - transport: The transport the radio's protocol will use.
+    public init(radio: RadioDefinition, transport: any SerialTransport) throws {
+        self.radio = radio
+        self.proto = radio.createProtocol(transport: transport)
+    }
+
     /// Builds the `SerialConfiguration` that a `.serial` connection
     /// would use for the given radio.
     ///
