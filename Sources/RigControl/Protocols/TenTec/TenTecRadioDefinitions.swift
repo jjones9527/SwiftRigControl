@@ -141,7 +141,10 @@ extension RadioDefinition.TenTec {
         model: "RX-320",
         defaultBaudRate: 1200,
         capabilities: RadioCapabilitiesDatabase.tenTecRX320,
-        serialDefaults: .tentecModern,
+        // Hamlib `rx320.c:84-86`: 8-N-1 with RIG_HANDSHAKE_NONE. `.tentecModern`
+        // (RTS/CTS) is for the Jupiter/Pegasus/Orion line and stalls on a receiver
+        // whose cable doesn't wire the handshake lines.
+        serialDefaults: .standard,
         protocolFactory: { transport in
             TenTecLegacyProtocol(
                 transport: transport,

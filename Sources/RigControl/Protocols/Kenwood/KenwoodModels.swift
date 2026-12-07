@@ -244,11 +244,13 @@ extension RadioDefinition.Kenwood {
 
     /// Kenwood TS-850S HF 100W transceiver with internal ATU
     ///
-    /// Default baud rate is 1200 — significantly lower than modern Kenwood radios.
+    /// Default baud rate is 4800, the only rate Hamlib allows
+    /// (`ts850.c:111-112`, `.serial_rate_min = .serial_rate_max = 4800`).
+    /// Before v1.5.0 this was 1200, which Hamlib's backend never offers.
     public static let ts850S = RadioDefinition(
         manufacturer: .kenwood,
         model: "TS-850S",
-        defaultBaudRate: 1200,
+        defaultBaudRate: 4800,
         capabilities: RadioCapabilitiesDatabase.Kenwood.ts850S,
         serialDefaults: .kenwoodLegacy,
         protocolFactory: { transport in

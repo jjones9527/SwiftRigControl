@@ -840,7 +840,7 @@ Common patterns:
 | ID-52A/E | 9600 | 5W | 108-550 MHz | Yes | No | No |
 | ID-51A/E | 9600 | 5W | 118-550 MHz | Yes | No | No |
 | ID-31A/E | 9600 | 5W | 400-479 MHz | No | No | No |
-| IC-92D | 9600 | 5W | 495 kHz-1 GHz | Yes | No | No |
+| IC-92D | 38400 | 5W | 495 kHz-1 GHz | Yes | No | No |
 | IC-R8600 | 19200 | N/A | 10 kHz - 3 GHz | No | No | No |
 | IC-R30 | 9600 | N/A | 100 kHz - 3.3 GHz | Yes | No | No |
 

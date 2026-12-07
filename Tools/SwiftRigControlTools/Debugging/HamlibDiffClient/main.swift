@@ -127,6 +127,25 @@ if CommandLine.arguments.contains("--list"), CommandLine.arguments.contains("--c
     exit(0)
 }
 
+if CommandLine.arguments.contains("--list"), CommandLine.arguments.contains("--serial") {
+    // One JSON object per line with each radio's default baud rate and
+    // termios settings, for Scripts/hamlib-serial-audit.py.
+    for radio in RadioDefinition.allSupportedRadios {
+        let defaults = radio.serialDefaults
+        let fields: [String: Any] = [
+            "name": radio.fullName,
+            "defaultBaud": radio.defaultBaudRate,
+            "stopBits": defaults.stopBits,
+            "parity": "\(defaults.parity)",
+            "hardwareFlowControl": defaults.hardwareFlowControl,
+            "softwareFlowControl": defaults.softwareFlowControl,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]),
+           let text = String(data: data, encoding: .utf8) { emit(text) }
+    }
+    exit(0)
+}
+
 if CommandLine.arguments.contains("--list"), CommandLine.arguments.contains("--traits") {
     // "<name>\t<protocol>\t<trait,trait,...>"
     let transport = UnopenedTransport()

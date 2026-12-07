@@ -385,7 +385,8 @@ extension RadioDefinition.Icom {
         RadioDefinition(
             manufacturer: .icom,
             model: "IC-92D",
-            defaultBaudRate: 9600,
+            // Hamlib `ic92d.c:108-109` allows 38400 only; 9600 was never in its range.
+            defaultBaudRate: 38400,
             capabilities: RadioCapabilitiesDatabase.Icom.ic92D,
             civAddress: civAddress ?? IcomRadioModel.ic92d.defaultCIVAddress,
             protocolFactory: { transport in
