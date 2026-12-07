@@ -58,8 +58,10 @@ PARITY = {"N": "none", "E": "even", "O": "odd"}
 # Differences kept on purpose, with the reason. An entry here is reported
 # but does not count as an unexplained difference.
 INTENTIONAL = {
-    "Icom IC-7760": "default 115200 baud: Hamlib's ic7760.c range is 4800..19200 but the IC-7610, whose "
-                    "command set it shares, allows 115200 over USB; unverified, so left until checked",
+    "Icom IC-7760": "default 115200 baud: Hamlib's ic7760.c range is 4800..19200 because the radio's CI-V "
+                    "Baud Rate menu (4800/9600/19200/Auto) governs the REMOTE jack only; the USB CI-V port runs "
+                    "at whatever rate the host opens it with (Hamlib 8b35f35, ic7760.c:251-255). 115200 is the "
+                    "IC-7610 USB default; use 19200 or lower on the REMOTE jack",
 }
 
 
