@@ -50,6 +50,10 @@ public struct NativeChannel: Sendable, Equatable {
     public var scanGroup: Int = 0
     /// Whether the channel is skipped by scanning (Hamlib `RIG_CHFLAG_SKIP`).
     public var skip: Bool = false
+    /// Whether the channel is stored with the data-mode flag (Hamlib `RIG_CHFLAG_DATA`).
+    public var dataFlag: Bool = false
+    /// Passband width of the transmit side in Hz when split, else 0.
+    public var txWidth: Int = 0
     /// Memory bank (Hamlib `bank_num`).
     public var bank: Int = 0
     /// The VFO name the backend leaves in `chan->vfo`, overriding `isMemory`

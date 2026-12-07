@@ -18,7 +18,7 @@ import Foundation
 // - Hamlib's `tx_vfo` and `bank_num` caps do not appear in any backend's
 //   chan_list, so they are not read.
 // - Backends with their own `set_channel` (`Can set Channel: Y`) go through `SupportsNativeChannelWrite`
-//   (the FTX-1 so far) and answer RPRT -11 where that is not ported yet.
+//   (every ported backend) and answer RPRT -11 where that is not ported yet.
 
 extension RigctldCommandHandler {
 
@@ -74,7 +74,8 @@ extension RigctldCommandHandler {
 
         // rig_set_channel calls the backend's own set_channel first (mem.c:706).
         if HamlibMemoryManifest.entries[rigController.radio.fullName]?.callbacks.contains(.setChannel) ?? false {
-            guard let native = await rigController.rawProtocol as? any SupportsNativeChannelWrite else {
+            guard let native = await rigController.rawProtocol as? any SupportsNativeChannelWrite,
+                  await native.implementsNativeChannelWrite else {
                 return .error(.notSupported, command: command)
             }
             guard body.count == fields.count, let values = Self.parseChannelBody(fields, body) else {
@@ -97,11 +98,17 @@ extension RigctldCommandHandler {
             channel.scanGroup = values.scanGroup ?? 0
             channel.bank = values.bank ?? 0
             channel.skip = (values.flags ?? 0) & 1 != 0  // RIG_CHFLAG_SKIP
+            channel.dataFlag = (values.flags ?? 0) & 2 != 0  // RIG_CHFLAG_DATA
+            channel.txWidth = values.txWidth ?? 0
             channel.name = values.name ?? ""
             if let mask = values.functions {
                 channel.functions = HamlibChannelNames.functions.filter { mask & (1 << UInt64($0.bit)) != 0 }.map(\.name)
             }
-            try await native.writeNativeChannel(channel)
+            do {
+                try await native.writeNativeChannel(channel)
+            } catch let refusal as NativeChannelError {
+                return .error(refusal == .notImplemented ? .notImplemented : .invalidConfig, command: command)
+            }
             return .ok(command: command)
         }
         guard !fields.isEmpty else { return .error(.notSupported, command: command) }  // see header

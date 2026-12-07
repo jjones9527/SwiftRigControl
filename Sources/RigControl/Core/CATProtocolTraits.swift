@@ -406,4 +406,13 @@ public protocol SupportsNativeChannelWrite: CATProtocol {
     /// - Parameter channel: The channel; only the fields the radio's backend stores are used.
     /// - Throws: `RigError.invalidParameter` for a number or mode the radio cannot store.
     func writeNativeChannel(_ channel: NativeChannel) async throws
+
+    /// `false` where the protocol class shares a callback with models whose backend is not
+    /// ported (rigctld then answers RPRT -11 before reading the body). Defaults to `true`.
+    var implementsNativeChannelWrite: Bool { get }
+}
+
+extension SupportsNativeChannelWrite {
+    /// Default: the protocol writes channels for every model that reaches it.
+    public var implementsNativeChannelWrite: Bool { true }
 }

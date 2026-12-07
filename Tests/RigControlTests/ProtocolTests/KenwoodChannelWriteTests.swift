@@ -66,4 +66,13 @@ struct KenwoodChannelWriteTests {
         #expect(response.returnCode == .invalidParam)
         #expect(await writes(mock).isEmpty)
     }
+
+    @Test func pihpsdrUsesTheCommonToneList() async throws {
+        let (handler, mock) = try await make(.Flex.pihpsdr)
+        // Same caps as the TS-2000. 71.9 Hz is index 2 of common_ctcss_list (written 03); no split, no DCS.
+        let body = ["7074000", "LSB", "0", "None", "0", "None", "0", "0", "0", "719", "0", "0", "0", "0", "0", "40M"]
+        #expect(await handler.handle(.setChannel(target: "1", body: body)).returnCode == .ok)
+        let frame = ["MW0001", "00007074000", "1", "0", "1", "03", "00", "000", "0", "0", "000000000", "0", "0", "0", "40M"].joined()
+        #expect(await writes(mock) == [frame + ";"])
+    }
 }
