@@ -117,4 +117,8 @@ public enum RigFunction: String, Sendable, Codable, CaseIterable {
 
     /// RTTY filter. Hamlib: `RIG_FUNC_RF`.
     case rttyFilter
+
+    /// VFO tracking: the sub receiver follows the main receiver
+    /// (IC-7610 / IC-7760 "Tracking", FTDX-101 `SY`). Hamlib: `RIG_FUNC_SYNC`.
+    case vfoSync
 }

@@ -24,12 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > **Release target: v1.5.0 (minor), not a patch, shipped once the [parity completion plan](Documentation/PARITY_COMPLETION_PLAN.md) is done.** `AGCSpeed.superfast` and
 > `RigFunction.dcsSquelch`, `.automaticRepeaterOffset`, `.advancedInterceptionPoint`, `.beatCancel2` and `.rttyFilter`, the new `HamlibLevel` cases, the new `RigctldCommand` cases (antenna targeting, lock mode, VFO option,
 > info and split-freq-mode commands, `unsupported`) and
-> `RigctldProtocol.ReturnCode.deprecated` and `RadioDefinition.Manufacturer.dl2man` are new public enum cases, which break exhaustive
+> `RigctldProtocol.ReturnCode.deprecated` `RadioDefinition.Manufacturer.dl2man` and `RigFunction.vfoSync` are new public enum cases, which break exhaustive
 > `switch` statements in client code. Those are additive but not
 > source-compatible, so this cannot ship as v1.4.2.
 
 ### Changed
 
+- `USB_AF_INPUT` (USB transmit audio level, `HamlibLevel.usbAFInput`) on the TS-590S (`EX064`), TS-590SG (`EX071`) and TS-890S (`EX00706`); set frames match `rigctl`. Mock-tested only.
+- VFO tracking, `U SYNC` (`RigFunction.vfoSync`): IC-7610 and IC-7760 (`16 5E`), FTDX-101D/MP (`SY`); set frames match `rigctl`. Mock-tested only.
 - IC-7760 scope on/off (`27 10`) is now offered, as Hamlib declares it; frames match `rigctl`. Mock-tested only.
 - Re-measured the older differential evidence against reference `49e08d4` with no changed results ([summary](Documentation/REMEASUREMENT_2026-12-07.md), [coverage](Documentation/HAMLIB_COVERAGE_2026-12-07.md)).
 - `Scripts/hamlib-coverage.py --directions` now probes `P`/`p` for every declared parameter instead of listing them all as unbridged.

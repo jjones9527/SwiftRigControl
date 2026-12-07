@@ -9,10 +9,10 @@ Library: branch `parity/m4-parameters-control`. Raw rows:
 
 | Verdict | Count | Meaning |
 | --- | ---: | --- |
-| yes | 5164 | accepted, and something was written to the fake radio |
-| attempt | 4446 | written, then failed waiting for a reply the fake radio cannot give |
+| yes | 5171 | accepted, and something was written to the fake radio |
+| attempt | 4453 | written, then failed waiting for a reply the fake radio cannot give |
 | local | 74 | answered without writing |
-| no | 911 | refused |
+| no | 897 | refused |
 | bridge | 316 | no rigctld command for it |
 
 Against [the 2026-12-06 rows](HAMLIB_OPERATIONS_HEAD_2026-12-06.json): no operation
@@ -61,9 +61,9 @@ differential documents do that) and not hardware behaviour.
 | Icom IC-756PROII | IcomCIVProtocol | 13/15 | 8/8 | 19/19 | 2/2 | 13/13 | 5/5 | 5/5 | 10/11 | 19/19 | 12/12 | – | – | 97% |
 | Icom IC-756PROIII | IcomCIVProtocol | 11/13 | 8/8 | 22/22 | 7/7 | 14/14 | 6/6 | 5/5 | 8/9 | 22/22 | 13/13 | 3/4 | 3/4 | 96% |
 | Icom IC-7600 | IcomCIVProtocol | 15/17 | 12/14 | 23/23 | 9/9 | 17/17 | 6/6 | 5/5 | 14/15 | 23/23 | 17/17 | 3/5 | 3/5 | 94% |
-| Icom IC-7610 | IcomCIVProtocol | 15/18 | 12/14 | 23/23 | 9/9 | 17/18 | 6/6 | 5/5 | 14/15 | 23/23 | 17/18 | 3/4 | 3/4 | 93% |
+| Icom IC-7610 | IcomCIVProtocol | 15/18 | 12/14 | 23/23 | 9/9 | 18/18 | 6/6 | 5/5 | 14/15 | 23/23 | 18/18 | 3/4 | 3/4 | 94% |
 | Icom IC-7700 | IcomCIVProtocol | 15/17 | 12/14 | 24/24 | 9/9 | 17/17 | 6/6 | 5/5 | 12/14 | 24/24 | 17/17 | 0/2 | 0/2 | 93% |
-| Icom IC-7760 | IcomCIVProtocol | 15/18 | 12/14 | 23/23 | 9/9 | 17/18 | 6/6 | 5/5 | 13/15 | 23/23 | 17/18 | 1/2 | 1/2 | 92% |
+| Icom IC-7760 | IcomCIVProtocol | 15/18 | 12/14 | 23/23 | 9/9 | 18/18 | 6/6 | 5/5 | 13/15 | 23/23 | 18/18 | 1/2 | 1/2 | 94% |
 | Icom IC-7800 | IcomCIVProtocol | 15/17 | 12/14 | 24/24 | 9/9 | 18/18 | 6/6 | 5/5 | 13/15 | 24/24 | 18/18 | 0/2 | 0/2 | 93% |
 | Icom IC-7850 | IcomCIVProtocol | 15/17 | 12/14 | 24/24 | 9/9 | 18/18 | 6/6 | 5/5 | 14/15 | 24/24 | 18/18 | 3/5 | 4/5 | 95% |
 | Icom IC-7851 | IcomCIVProtocol | 15/17 | 12/14 | 24/24 | 9/9 | 18/18 | 6/6 | 5/5 | 14/15 | 24/24 | 18/18 | 3/5 | 4/5 | 95% |
@@ -146,8 +146,8 @@ differential documents do that) and not hardware behaviour.
 | Yaesu FT-991 | YaesuCATProtocol | 16/20 | 14/14 | 23/23 | 9/9 | 16/16 | 9/9 | 1/1 | 16/19 | 22/23 | 16/16 | 0/1 | 0/1 | 93% |
 | Yaesu FT-991A | YaesuCATProtocol | 16/20 | 14/14 | 23/23 | 9/9 | 16/16 | 9/9 | 1/1 | 16/19 | 22/23 | 16/16 | 0/1 | 0/1 | 93% |
 | Yaesu FTDX-10 | YaesuCATProtocol | 15/18 | 14/14 | 22/22 | 9/9 | 15/15 | 10/10 | 1/1 | 15/17 | 21/22 | 15/15 | 0/1 | 0/1 | 94% |
-| Yaesu FTDX-101D | YaesuCATProtocol | 16/19 | 14/14 | 22/22 | 10/10 | 15/16 | 10/10 | 1/1 | 16/18 | 21/22 | 15/16 | 0/1 | 0/1 | 93% |
-| Yaesu FTDX-101MP | YaesuCATProtocol | 16/19 | 14/14 | 22/22 | 10/10 | 15/16 | 10/10 | 1/1 | 16/18 | 21/22 | 15/16 | 0/1 | 0/1 | 93% |
+| Yaesu FTDX-101D | YaesuCATProtocol | 16/19 | 14/14 | 22/22 | 10/10 | 16/16 | 10/10 | 1/1 | 16/18 | 21/22 | 16/16 | 0/1 | 0/1 | 94% |
+| Yaesu FTDX-101MP | YaesuCATProtocol | 16/19 | 14/14 | 22/22 | 10/10 | 16/16 | 10/10 | 1/1 | 16/18 | 21/22 | 16/16 | 0/1 | 0/1 | 94% |
 | Yaesu FTDX-1200 | YaesuCATProtocol | 16/18 | 12/12 | 21/21 | 9/9 | 13/13 | 10/10 | 1/1 | 16/18 | 20/21 | 13/13 | 0/1 | 0/1 | 94% |
 | Yaesu FTDX-3000 | YaesuCATProtocol | 16/18 | 13/13 | 21/21 | 9/9 | 16/16 | 10/10 | 1/1 | 16/18 | 20/21 | 16/16 | 0/1 | 0/1 | 95% |
 | Yaesu FTDX-5000 | YaesuCATProtocol | 16/18 | 13/13 | 21/21 | 9/9 | 16/16 | 10/10 | 1/1 | 16/18 | 20/21 | 16/16 | 0/1 | 0/1 | 95% |

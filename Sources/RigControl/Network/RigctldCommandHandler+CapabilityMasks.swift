@@ -115,6 +115,7 @@ extension RigctldCommandHandler {
         case .noiseBlanker2: return 32
         case .dualWatch: return 37
         case .diversity: return 38
+        case .vfoSync: return 48
         }
     }
 }

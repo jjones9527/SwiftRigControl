@@ -249,6 +249,7 @@ extension RigctldCommandHandler {
         case "MUTE":        return .mute
         case "RF":          return .rttyFilter
         case "SCOPE":       return .scope
+        case "SYNC":        return .vfoSync
         case "RESUME":      return .scanResume
         case "VSC":         return .voiceSquelch
         default:            return nil

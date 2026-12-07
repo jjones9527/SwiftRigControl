@@ -45,6 +45,23 @@ import Testing
         #expect(await sets(sMock) == ["EX06500005;"])
     }
 
+    @Test func usbAudioInputUsesItsOwnMenu() async throws {
+        // ts590.c: EX064 (S) / EX071 (SG); ts890s.c: EX00706.
+        let (sg, sgMock) = try await make(.Kenwood.ts590SG)
+        try await sg.setLevel(.usbAFInput, value: 0.5)
+        await sgMock.setResponse(for: Self.ascii("EX0710000;"), response: Self.ascii("EX07100004;"))
+        #expect(try await sg.level(.usbAFInput) == 0.4)
+        #expect(await sets(sgMock) == ["EX07100005;", "EX0710000;"])
+        let (s, sMock) = try await make(.Kenwood.ts590S)
+        try await s.setLevel(.usbAFInput, value: 0.5)
+        #expect(await sets(sMock) == ["EX06400005;"])
+        let (big, bigMock) = try await make(.Kenwood.ts890S)
+        try await big.setLevel(.usbAFInput, value: 0.5)
+        await bigMock.setResponse(for: Self.ascii("EX00706;"), response: Self.ascii("EX00706 050;"))
+        #expect(try await big.level(.usbAFInput) == 0.5)
+        #expect(await sets(bigMock) == ["EX00706 050;", "EX00706;"])
+    }
+
     @Test(arguments: [RadioDefinition.Kenwood.ts2000, .Kenwood.ts480SAT, .Kenwood.ts480HX, .Kenwood.ts590S, .Kenwood.ts590SG])
     func kenwoodBreakInDelayUsesMilliseconds(radio: RadioDefinition) async throws {
         let (rig, mock) = try await make(radio)

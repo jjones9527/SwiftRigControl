@@ -114,7 +114,8 @@ extension IcomCIVProtocol {
         // byte. For 0x16 family the data byte is at index 2 of
         // the combined command+data payload.
         let combined = response.command + response.data
-        if function == .dcsSquelch || function == .advancedInterceptionPoint || function == .rttyFilter {
+        if function == .dcsSquelch || function == .advancedInterceptionPoint || function == .rttyFilter
+            || function == .vfoSync {
             guard combined.count == 3, Array(combined.prefix(2)) == command,
                   combined[2] == 0 || combined[2] == 1 else { throw RigError.invalidResponse }
             return combined[2] == 1
@@ -196,6 +197,12 @@ extension IcomCIVProtocol {
             return ([0x16, 0x4C], payloadBytes)
         case .scope:
             return ([0x27, 0x10], payloadBytes)
+        case .vfoSync:
+            // Hamlib S_FUNC_SYNC 0x5E (icom_defs.h:348); IC-7610 / IC-7760 only.
+            guard capabilities.supportedFunctions.contains(.vfoSync) else {
+                throw RigError.unsupportedOperation("SYNC is not supported by this radio")
+            }
+            return ([0x16, 0x5E], payloadBytes)
         case .scanResume:
             // RIG_FUNC_RESUME uses dedicated sub-commands rather
             // than an on/off payload: 0x0E 0xD3 (on) / 0x0E 0xD0

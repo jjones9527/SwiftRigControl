@@ -70,7 +70,16 @@ available. Suggested order, each step reversible:
 ## Open items outside the hardware list
 
 - A `p` (get_parm) differential, which needs per-model simulators (`P` is done).
-- Milestone 3 part 3 gaps (see the coverage matrix and plan).
+- Milestone 3 part 3: `USB_AF_INPUT` (TS-590/890) and `SYNC` (IC-7610/7760, FTDX-101) were added
+  2026-12-07. Refused rows that Hamlib does implement and that are still open:
+  - `TBURST` on TH-F6A/F7E and TM-D710/V71: it keys the transmitter (`TT`, `th.c`, `tmd710.c`), so
+    it waits for a radio on a dummy load.
+  - `ANL` (IC-R30) and `AFLT` (IC-R6): Hamlib sends `1A 00`, which writes memory contents on other
+    Icoms; needs each receiver's CI-V guide first.
+  - `SCOPE` on the IC-9100 and IC-910H, and `SBKIN`/`FBKIN` on the IC-706MKIIG and IC-F8101: need a
+    check against the CI-V guides before the capability is claimed.
+  - `SEND_MORSE` on the K3 family (`KYW`, `k3.c`): CW text already goes through `sendCW`.
+  - The remaining model-by-direction audit has not been done.
 - Hamlib write delays (44 radios declare one; the library has no per-radio setting). Deferred until a
   radio shows a failure: pacing depends on real hardware, and the simulators accept any rate.
 - The FTX-1 head-detection decision (maximum power by head type needs a probe at open).

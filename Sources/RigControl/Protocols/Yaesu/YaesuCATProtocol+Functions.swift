@@ -178,6 +178,12 @@ extension YaesuCATProtocol {
             let onValue = try apfOnValue()
             let prefix = onValue.count == 4 ? "CO02" : "CO00"
             return set ? prefix + (enabled ? onValue : String(repeating: "0", count: onValue.count)) : prefix
+        case .vfoSync:
+            // newcat.c `SY0;` / `SY1;`, read `SY;`; FTDX-101D/MP only.
+            guard receiverSettingsModel == .ftdx101d || receiverSettingsModel == .ftdx101mp else {
+                throw RigError.unsupportedOperation("SYNC is not supported by this radio")
+            }
+            return set ? "SY\(digit)" : "SY"
         case .advancedInterceptionPoint, .automaticRepeaterOffset, .satelliteMode, .autoFrequencyControl, .beatCancel, .beatCancel2,
              .dualWatch, .voiceSquelch,
              .reverseSplit, .mute, .diversity, .scope, .scanResume, .rttyFilter:

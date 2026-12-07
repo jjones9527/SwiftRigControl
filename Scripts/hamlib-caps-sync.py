@@ -61,7 +61,7 @@ FUNCS = {
     "SATMODE": "satelliteMode", "MON": "monitor", "AFC": "autoFrequencyControl",
     "BC": "beatCancel", "NB2": "noiseBlanker2", "APF": "audioPeakFilter", "REV": "reverseSplit",
     "DUAL_WATCH": "dualWatch", "DIVERSITY": "diversity", "MUTE": "mute", "SCOPE": "scope",
-    "RESUME": "scanResume", "VSC": "voiceSquelch",
+    "RESUME": "scanResume", "VSC": "voiceSquelch", "SYNC": "vfoSync",
 }
 VFO_OPS = {
     "CPY": "copyVFO", "XCHG": "exchange", "TOGGLE": "toggle", "FROM_VFO": "vfoToMemory",

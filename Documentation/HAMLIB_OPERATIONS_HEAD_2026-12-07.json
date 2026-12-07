@@ -20084,8 +20084,8 @@
    [
     "func",
     "SYNC",
-    "no",
-    "RPRT -4"
+    "yes",
+    ""
    ],
    [
     "vfo_op",
@@ -20552,8 +20552,8 @@
    [
     "func_get",
     "SYNC",
-    "no",
-    "RPRT -4"
+    "attempt",
+    "RPRT -8"
    ],
    [
     "param_set",
@@ -22078,8 +22078,8 @@
    [
     "func",
     "SYNC",
-    "no",
-    "RPRT -4"
+    "yes",
+    ""
    ],
    [
     "vfo_op",
@@ -22552,8 +22552,8 @@
    [
     "func_get",
     "SYNC",
-    "no",
-    "RPRT -4"
+    "attempt",
+    "RPRT -8"
    ],
    [
     "param_set",
@@ -40472,8 +40472,8 @@
    [
     "level",
     "USB_AF_INPUT",
-    "no",
-    "RPRT -4"
+    "yes",
+    ""
    ],
    [
     "meter",
@@ -40820,8 +40820,8 @@
    [
     "level_get",
     "USB_AF_INPUT",
-    "no",
-    "RPRT -4"
+    "attempt",
+    "RPRT -5"
    ],
    [
     "func_get",
@@ -41199,8 +41199,8 @@
    [
     "level",
     "USB_AF_INPUT",
-    "no",
-    "RPRT -4"
+    "yes",
+    ""
    ],
    [
     "meter",
@@ -41547,8 +41547,8 @@
    [
     "level_get",
     "USB_AF_INPUT",
-    "no",
-    "RPRT -4"
+    "attempt",
+    "RPRT -5"
    ],
    [
     "func_get",
@@ -42871,8 +42871,8 @@
    [
     "level",
     "USB_AF_INPUT",
-    "no",
-    "RPRT -4"
+    "yes",
+    ""
    ],
    [
     "meter",
@@ -43177,8 +43177,8 @@
    [
     "level_get",
     "USB_AF_INPUT",
-    "no",
-    "RPRT -4"
+    "attempt",
+    "RPRT -5"
    ],
    [
     "func_get",
@@ -60549,8 +60549,8 @@
    [
     "func",
     "SYNC",
-    "no",
-    "RPRT -4"
+    "yes",
+    ""
    ],
    [
     "vfo_op",
@@ -60957,8 +60957,8 @@
    [
     "func_get",
     "SYNC",
-    "no",
-    "RPRT -4"
+    "attempt",
+    "RPRT -5"
    ],
    [
     "param_set",
@@ -61468,8 +61468,8 @@
    [
     "func",
     "SYNC",
-    "no",
-    "RPRT -4"
+    "yes",
+    ""
    ],
    [
     "vfo_op",
@@ -61876,8 +61876,8 @@
    [
     "func_get",
     "SYNC",
-    "no",
-    "RPRT -4"
+    "attempt",
+    "RPRT -5"
    ],
    [
     "param_set",
