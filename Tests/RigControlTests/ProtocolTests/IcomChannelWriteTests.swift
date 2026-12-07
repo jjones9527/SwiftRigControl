@@ -25,7 +25,11 @@ struct IcomChannelWriteTests {
         let body = ["7074000", "LSB", "2400", "7200000", "USB", "1800", "1", "+", "885", "0", "0", "3", "TESTNAME"]
         let rx: [UInt8] = [0x00, 0x40, 0x07, 0x07, 0x00, 0x00, 0x02, 0x01, 0x02, 0x00, 0x08, 0x85, 0x00, 0x08, 0x85, 0x00, 0x23]
         let tx: [UInt8] = [0x00, 0x00, 0x20, 0x07, 0x00, 0x01, 0x03, 0x01, 0x02, 0x00, 0x08, 0x85, 0x00, 0x08, 0x85, 0x00, 0x23]
-        let record = [0x10] + rx + tx + Array("TESTNAME".utf8) + [0x00]
+        var record: [UInt8] = [0x10]
+        record += rx
+        record += tx
+        record += Array("TESTNAME".utf8)
+        record.append(0x00)
         let command = frame(address, [0x1A, 0x00, 0x00, 0x05] + record)
         await mock.setResponse(for: command, response: ack(address))
         let response = await handler.handle(.setChannel(target: "5", body: body))

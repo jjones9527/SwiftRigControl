@@ -60,11 +60,17 @@ extension IcomCIVProtocol {
         let (mode, filter) = try Self.ic746CodeAndFilter(channel.mode, width: channel.width, filters: Self.icr75Filters, defaultFilter: nil)
         var name = Array(channel.name.utf8.prefix(8))
         name += [UInt8](repeating: 0, count: 8 - name.count)
-        let data: [UInt8] = [0x00] + Self.encodeBCD(channel.number, digits: 4) + [0x01]
-            + Array(Self.encodeBCD(Int(channel.frequency), digits: 10).reversed())
-            + [mode, filter, 0x00, 0x00] + Self.encodeBCD(channel.antenna % 100, digits: 2) + name
+        // Built in steps: one `+` chain exceeds the Swift 6.2 type checker's limit.
+        var data: [UInt8] = [0x00]
+        data += Self.encodeBCD(channel.number, digits: 4)
+        data.append(0x01)
+        data += Self.encodeBCD(Int(channel.frequency), digits: 10).reversed()
+        data += [mode, filter, 0x00, 0x00]
+        data += Self.encodeBCD(channel.antenna % 100, digits: 2)
+        data += name
+        let payload = data
         try await withCATTransaction {
-            try await sendFrame(CIVFrame(to: civAddress, command: [0x1A], data: data))
+            try await sendFrame(CIVFrame(to: civAddress, command: [0x1A], data: payload))
             let response = try await receiveFrame()
             guard response.isAck else { throw RigError.commandFailed("Radio rejected the channel write") }  // icr75.c:318
         }
