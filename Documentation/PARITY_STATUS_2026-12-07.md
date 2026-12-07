@@ -116,6 +116,15 @@ stray replies, Icom function reads accepting any reply, and PowerSDR/Thetis RIT/
 5. PowerSDR/Thetis `MUTE`/`SQL` (`ZZMA`/`ZZSO`); SDR-Console `RFPOWER`/`BKIN_DLYMS`. 6 rows.
 6. FT-100 split, FT-891 split mode, FT-920 `TUNER`, FTX-1 `DUAL_WATCH`, Eagle RF meter. 5 rows.
 
+**Pre-v1.5.0 review** (independent review of v1.2.17 → `4ff195a`, 2026-12-07): fixed on
+`parity/m9-close`, each with a regression test that fails on the old code: C1 (a cancelled task
+could not unkey), I1 (unkey queued behind every CAT transaction; now goes first, and Icom collision
+resends give way to it), I2 (Icom LAN open hung on an unresolvable host), I3 (unbounded retransmit
+answers), I5 (unkey after a LAN reconnect), P1–P3 (password in descriptions, non-ASCII credentials,
+LAN close-during-open and CI-V port 0) and the changelog's enum-case note. P4 (cached PTT) is
+documented. **Open, owner decision:** I4, rigctld `h`/`H` (Hamlib parity, or refuse while keyed and
+fail `H` when its frequency write fails).
+
 **Release steps** (need the owner's approval): `CHANGELOG.md` heading `[1.5.0]`, README badges,
 tag `v1.5.0`.
 

@@ -263,6 +263,38 @@ import Testing
         await lan.close()
     }
 
+    // MARK: Lifecycle edges (pre-v1.5.0 review P3)
+
+    /// `close()` during `open()` ends the handshake at once; before, it was a
+    /// no-op and each step kept retrying to its timeout.
+    @Test func closingDuringOpenEndsTheHandshake() async throws {
+        let radio = try makeRadio { $0.silent = true }
+        defer { radio.stop() }
+        let configuration = try IcomLANConfiguration(
+            host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: "secret")
+        let slow = IcomLANTiming(
+            handshakeAttempts: 20, handshakeTimeout: .milliseconds(150), idleInterval: .milliseconds(20),
+            pingInterval: .milliseconds(60), tokenRenewal: .seconds(60), disconnectGrace: .milliseconds(20),
+            civDrainQuiet: .milliseconds(30), civDrainTotal: .milliseconds(120), tick: .milliseconds(10))
+        let lan = try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: slow)
+
+        let started = ContinuousClock.now
+        let opening = Task { try await lan.open() }
+        try await Task.sleep(for: .milliseconds(100))
+        await lan.close()
+        await #expect(throws: RigError.notConnected) { try await opening.value }
+        #expect(ContinuousClock.now - started < .seconds(1.5))   // 20 × 150 ms before
+        #expect(await !lan.isOpen)
+    }
+
+    @Test func aStatusReplyWithoutACIVPortIsRefused() async throws {
+        let radio = try makeRadio { $0.reportsCIVPort = false }
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        await #expect(throws: IcomLANError.invalidResponse("status reply has no CI-V port")) { try await lan.open() }
+        #expect(await !lan.isOpen)
+    }
+
     // MARK: Construction
 
     @Test func credentialsLongerThanSixteenBytesAreRefused() {

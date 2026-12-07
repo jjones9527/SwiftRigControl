@@ -21,6 +21,12 @@ extension RigController {
     /// cancellation and queues in order. Calls made directly on a protocol
     /// through ``rawProtocol`` queue in order and honour cancellation.
     ///
+    /// The state commanded here is cached (as Hamlib caches `routing.ptt`) and
+    /// steers split frequency writes on the K3 family. Keying from the front
+    /// panel, VOX or a hardware PTT line updates the cache only when PTT
+    /// polling is on (``RigController/PollingConfiguration/ptt``); ``isPTTEnabled()`` reads the
+    /// radio but does not update it.
+    ///
     /// - Example:
     /// ```swift
     /// try await rig.setPTT(true)   // Start transmitting

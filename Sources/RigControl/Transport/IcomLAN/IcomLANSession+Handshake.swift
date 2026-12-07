@@ -139,6 +139,9 @@ extension IcomLANSession {
         let reply = try await request(packet, on: .control, expect: .status, step: "connection info")
         let status = try IcomLANPacket.parseStatus(reply)
         guard status.error == 0 else { throw IcomLANError.connectionRefused(code: status.error) }
+        // Hamlib uses the port as given (`network_session.c:2154`); a zero port
+        // would only show later as a CI-V probe timeout.
+        guard status.civPort != 0 else { throw IcomLANError.invalidResponse("status reply has no CI-V port") }
 
         let localAddress = channels[.control].map { Self.dotted($0.socket.localIPv4) }
         let civSocket = try await IcomLANSocket.open(
@@ -198,6 +201,7 @@ extension IcomLANSession {
             }
             if reply != nil { return }
             try Task.checkCancellation()
+            if connectAbandoned { throw RigError.notConnected }
         }
         throw IcomLANError.handshakeTimeout(step: step)
     }
@@ -213,6 +217,7 @@ extension IcomLANSession {
                 return reply
             }
             try Task.checkCancellation()
+            if connectAbandoned { throw RigError.notConnected }
         }
         throw IcomLANError.handshakeTimeout(step: step)
     }

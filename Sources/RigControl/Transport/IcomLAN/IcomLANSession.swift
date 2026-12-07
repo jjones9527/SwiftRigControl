@@ -111,6 +111,9 @@ actor IcomLANSession {
     var reconnectCount = 0
     /// True while stale CI-V frames are being drained after a (re)connect.
     var draining = false
+    /// Set by `disconnect()` during `connect()`: the handshake stops retrying
+    /// instead of running each remaining step to its timeout.
+    var connectAbandoned = false
     /// The last PTT command (`1C 00 nn`) asked of this session, kept so a
     /// reconnect can unkey a radio left keyed by the lost link.
     var lastPTT: (keyed: Bool, unkeyFrame: [UInt8], at: ContinuousClock.Instant)?
@@ -157,6 +160,7 @@ actor IcomLANSession {
     func connect() async throws {
         guard state == .idle || state == .closed else { return }
         state = .connecting
+        connectAbandoned = false
         do {
             try await handshake()
             state = .connected
@@ -173,6 +177,7 @@ actor IcomLANSession {
     /// then disconnect each socket. A session that is lost skips the wait.
     func disconnect() async {
         guard state != .idle, state != .closed else { return }
+        if state == .connecting { connectAbandoned = true }
         if let task = reconnectTask {
             // Let a background reconnect unwind first: it may be mid-handshake
             // and would otherwise add sockets after this teardown.

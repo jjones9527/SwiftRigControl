@@ -82,16 +82,34 @@ public actor IcomLANTransport: SerialTransport {
 
     public var isOpen: Bool { open_ }
 
+    private var opening = false
+    private var closedWhileOpening = false
+
     /// Connects: login, token, radio selection and the CI-V stream.
     ///
     /// - Throws: ``IcomLANError`` describing which step failed.
     public func open() async throws {
-        guard !open_ else { return }
+        guard !open_, !opening else { return }
+        opening = true
+        closedWhileOpening = false
+        defer { opening = false }
         try await session.connect()
+        // `close()` during the handshake: do not come up open afterwards.
+        if closedWhileOpening {
+            await session.disconnect()
+            throw RigError.notConnected
+        }
         open_ = true
     }
 
+    /// Closes the session. During ``open()`` it ends the handshake, and
+    /// `open()` throws ``RigError/notConnected``.
     public func close() async {
+        if opening {
+            closedWhileOpening = true
+            await session.disconnect()
+            return
+        }
         guard open_ else { return }
         open_ = false
         pending.removeAll()
@@ -115,6 +133,11 @@ public actor IcomLANTransport: SerialTransport {
 
     /// Returns the next whole CI-V frame. Every UDP packet carries exactly one
     /// frame ending in `FD`, so the terminator is only checked.
+    ///
+    /// One reader at a time: a second read started while one is waiting fails
+    /// at once with ``RigError/timeout``. `IcomCIVProtocol` serialises its
+    /// transactions, so this only matters to callers using the transport
+    /// directly.
     public func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
         guard open_ else { throw RigError.notConnected }
         let frame = pending.isEmpty ? try await nextFrame(timeout: timeout) : pending
