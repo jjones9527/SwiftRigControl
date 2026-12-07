@@ -319,7 +319,7 @@ Network framework (no new dependency). Proposed: CAT-only over LAN first, as
 a new `SerialTransport`-compatible transport reusing `IcomCIVProtocol`.
 Audio and scope streaming would come later. ~~A design doc comes before
 code.~~ Design doc written 2026-12-07: `ICOM_LAN_DESIGN_2026-12-07.md`
-(slices 7a-7e; owner decided API shape = additive init and licence credit = yes on 2026-12-07; the other four stand at their recommendations). **7a done 2026-12-07:** packet codec and sequence tracking, vectors generated from Hamlib's own C (`Scripts/icom-lan-vectors/run.sh`). Port all six Hamlib network models (IC-705, IC-7300MK2, IC-7610, IC-7760,
+(slices 7a-7e; owner decided API shape = additive init and licence credit = yes on 2026-12-07; the other four stand at their recommendations). **7a done 2026-12-07:** packet codec and sequence tracking, vectors generated from Hamlib's own C (`Scripts/icom-lan-vectors/run.py`). Port all six Hamlib network models (IC-705, IC-7300MK2, IC-7610, IC-7760,
 IC-905, IC-9700). Acceptance is a UDP fixture server replaying the Hamlib
 session/sequence/retransmit behaviour. The IC-9700 is available for an
 opportunistic live check.
