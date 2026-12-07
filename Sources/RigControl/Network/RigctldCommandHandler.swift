@@ -33,6 +33,19 @@ public actor RigctldCommandHandler {
     /// - Parameter command: The command to execute
     /// - Returns: Response for the command
     public func handle(_ command: RigctldCommand) async -> RigctldResponse {
+        // `T 0` skips the rigctld command queue and runs even if this task
+        // was cancelled: an unkey must not wait behind another client's
+        // composite command (`h` can take many transactions) or be dropped.
+        // The CAT gate still keeps it from splitting another frame.
+        if case .setPTT(false) = command {
+            do {
+                return try await executeCommand(command)
+            } catch let error as RigError {
+                return mapRigError(error, command: command)
+            } catch {
+                return .error(.internalError, command: command)
+            }
+        }
         await rigController.acquireRigctldCommand()
         let response: RigctldResponse
         if Task.isCancelled {

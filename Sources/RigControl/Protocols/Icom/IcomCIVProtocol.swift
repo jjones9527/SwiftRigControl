@@ -474,9 +474,14 @@ public actor IcomCIVProtocol:
             // (`frame.c:343-367`; the IC-746 answers FC while it tunes). A
             // collision in the reply stage is -RIG_EBUSBUSY (`frame.c:523`),
             // which is `.busy` here, with no resend.
+            //
+            // Divergence from Hamlib: when an unkey is queued, the resends stop
+            // and the command fails as busy, so the unkey is not held for up to
+            // 10 s behind them (pre-v1.5.0 review I1).
             if data.contains(0xFC) {
                 guard echoPending, let resend = lastSentFrame,
-                      collisionRetries < Self.collisionRetryBudget else {
+                      collisionRetries < Self.collisionRetryBudget,
+                      await !transactionGate.unkeyWaiting else {
                     throw RigError.busy
                 }
                 collisionRetries += 1

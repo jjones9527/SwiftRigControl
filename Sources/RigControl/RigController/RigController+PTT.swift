@@ -14,6 +14,13 @@ extension RigController {
     /// - Important: Always disable PTT when finished transmitting to avoid
     ///   accidentally transmitting when not intended.
     ///
+    /// Unkeying (`false`) is safe from a cancelled task, such as an abort
+    /// path or a SwiftUI `.task` going away: the command is still sent and
+    /// its reply awaited, and it goes ahead of CAT commands already queued
+    /// (it waits only for the one in progress). Keying (`true`) honours
+    /// cancellation and queues in order. Calls made directly on a protocol
+    /// through ``rawProtocol`` queue in order and honour cancellation.
+    ///
     /// - Example:
     /// ```swift
     /// try await rig.setPTT(true)   // Start transmitting
@@ -24,7 +31,18 @@ extension RigController {
         guard connected else {
             throw RigError.notConnected
         }
-        try await proto.setPTT(enabled)
+        if enabled {
+            try await proto.setPTT(true)
+        } else {
+            // An unstructured task does not inherit the caller's
+            // cancellation, so the write and its verification complete;
+            // `unkeying` (a task-local, copied into the task) puts it at the
+            // head of the CAT queue.
+            let radio = proto
+            try await CATTransactionGate.$unkeying.withValue(true) {
+                try await Task { try await radio.setPTT(false) }.value
+            }
+        }
         // Last commanded PTT state, like Hamlib's cached routing.ptt; split
         // routing uses it, and polling then won't re-emit this change.
         await stateCache.store(enabled, forKey: "ptt")

@@ -183,7 +183,7 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
     private func withCATTransaction<T: Sendable>(_ operation: () async throws -> T) async throws -> T {
         await transactionGate.acquire()
         do {
-            try Task.checkCancellation()
+            try CATTransactionGate.checkCancellation()
             let result = try await operation()
             await transactionGate.release()
             return result

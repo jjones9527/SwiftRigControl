@@ -63,6 +63,28 @@ import Testing
         #expect(countOf(read, in: await mock.recordedWrites) == 21)   // 1 send + 20 resends
     }
 
+    /// Pre-v1.5.0 review I1: a queued unkey ends the resends at once instead
+    /// of waiting up to 20 × 500 ms behind them.
+    @Test func queuedUnkeyStopsTheResends() async throws {
+        let (mock, ic7100) = try await connectIC7100()
+        let gate = await ic7100.transactionGate
+        await gate.acquire()   // the transaction in progress
+        let unkey = Task {
+            await CATTransactionGate.$unkeying.withValue(true) { await gate.acquire() }
+            await gate.release()
+        }
+        while await !gate.unkeyWaiting { await Task.yield() }
+        await mock.setChunkedResponse(Array(repeating: Self.collision, count: 21))
+
+        let read = Data([0xFE, 0xFE, Self.radio, 0xE0, 0x03, 0xFD])
+        try await ic7100.sendFrame(try CIVFrame.parse(read))
+        await #expect(throws: RigError.busy) { _ = try await ic7100.receiveFrame() }
+        #expect(countOf(read, in: await mock.recordedWrites) == 1)
+
+        await gate.release()
+        await unkey.value
+    }
+
     @Test func collisionAfterTheEchoIsBusyWithoutResend() async throws {
         let (mock, ic7100) = try await connectIC7100()
         await mock.setChunkedResponse(Self.selectVFOA + [Self.echo03, Self.collision])

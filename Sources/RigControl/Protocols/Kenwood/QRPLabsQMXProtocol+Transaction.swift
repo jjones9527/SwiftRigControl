@@ -11,7 +11,7 @@ extension QRPLabsQMXProtocol {
     ) async throws -> T {
         await transactionGate.acquire()
         do {
-            try Task.checkCancellation()
+            try CATTransactionGate.checkCancellation()
             let result = try await operation()
             await transactionGate.release()
             return result
