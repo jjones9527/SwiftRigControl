@@ -10,6 +10,12 @@ import Foundation
 
 extension IcomCIVProtocol: SupportsMemorySelection {
 
+    /// Selects a memory channel (rigctld `E`, Hamlib `set_mem`).
+    ///
+    /// - Parameters:
+    ///   - number: Channel number in the radio's own numbering.
+    ///   - vfo: Receiver to select on, or `nil` for the current one.
+    /// - Throws: ``RigError`` if the radio or the number is not supported, or the radio rejects it.
     public func selectMemoryChannel(_ number: Int, vfo: VFO?) async throws {
         guard (0...9999).contains(number) else {
             throw RigError.invalidParameter("Icom memory channel must be 0...9999")
@@ -28,6 +34,11 @@ extension IcomCIVProtocol: SupportsMemorySelection {
         }
     }
 
+    /// Reads the selected memory channel (rigctld `e`, Hamlib `get_mem`).
+    ///
+    /// - Parameter vfo: Receiver to read, or `nil` for the current one.
+    /// - Returns: The channel number.
+    /// - Throws: ``RigError`` if the radio cannot report it or the reply is invalid.
     public func selectedMemoryChannel(vfo: VFO?) async throws -> Int {
         throw RigError.unsupportedOperation("Icom radios cannot report the selected memory channel")
     }

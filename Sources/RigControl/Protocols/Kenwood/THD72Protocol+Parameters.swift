@@ -22,6 +22,9 @@ extension THD72Protocol: SupportsHamlibParameters {
 
     private static let apoMinutes = [0, 15, 30, 60]
 
+    /// The Hamlib parameters this model can read and write.
+    ///
+    /// - Parameter model: The radio's full catalog name.
     public func supportedParameters(model: String) async -> (readable: Set<HamlibParameter>, writable: Set<HamlibParameter>) {
         switch model {
         case "Kenwood TH-D72", "Kenwood TH-D72A": return family == .thd72 ? ([.autoPowerOff], [.autoPowerOff]) : ([], [])
@@ -30,6 +33,12 @@ extension THD72Protocol: SupportsHamlibParameters {
         }
     }
 
+    /// Writes a radio parameter (Hamlib `set_parm`).
+    ///
+    /// - Parameters:
+    ///   - parameter: The parameter to change.
+    ///   - value: The value in Hamlib's unit for that parameter.
+    /// - Throws: ``RigError`` if unsupported, out of range or rejected.
     public func setParameter(_ parameter: HamlibParameter, value: Double) async throws {
         guard parameter == .autoPowerOff, family == .thd72 else {
             throw RigError.unsupportedOperation("\(parameter.rawValue) is not settable on this radio")
@@ -45,6 +54,11 @@ extension THD72Protocol: SupportsHamlibParameters {
         }
     }
 
+    /// Reads a radio parameter (Hamlib `get_parm`).
+    ///
+    /// - Parameter parameter: The parameter to read.
+    /// - Returns: The value in Hamlib's unit for that parameter.
+    /// - Throws: ``RigError`` if unsupported or the reply is invalid.
     public func parameter(_ parameter: HamlibParameter) async throws -> Double {
         switch (parameter, family) {
         case (.autoPowerOff, .thd72):
@@ -83,10 +97,17 @@ extension THD72Protocol: SupportsHamlibParameters {
 
 extension THD72Protocol: SupportsClock {
 
+    /// Whether this model's clock can be set and read.
+    ///
+    /// - Parameter model: The radio's full catalog name.
     public func supportsClock(model: String) async -> Bool {
         model == "Kenwood TH-D75" && family == .thd74
     }
 
+    /// Sets the radio's clock (Hamlib `set_clock`).
+    ///
+    /// - Parameter clock: Date, time and UTC offset to write.
+    /// - Throws: ``RigError`` if unsupported, out of range or rejected.
     public func setClock(_ clock: RigClock) async throws {
         guard clock.utcOffset == 0 else {
             throw RigError.unsupportedOperation("TH-D75 clock has no UTC offset")
@@ -101,6 +122,10 @@ extension THD72Protocol: SupportsClock {
         }
     }
 
+    /// Reads the radio's clock (Hamlib `get_clock`).
+    ///
+    /// - Returns: The date, time and UTC offset the radio reports.
+    /// - Throws: ``RigError`` if unsupported or the reply is invalid.
     public func readClock() async throws -> RigClock {
         try await withCATTransaction {
             try await sendCommand("RT")

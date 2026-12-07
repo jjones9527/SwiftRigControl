@@ -14,10 +14,17 @@ import Foundation
 
 extension IcomCIVProtocol: SupportsClock {
 
+    /// Whether this model's clock can be set and read.
+    ///
+    /// - Parameter model: The radio's full catalog name.
     public func supportsClock(model: String) async -> Bool {
         IcomParameterManifest.clockAddresses(for: radioModel) != nil
     }
 
+    /// Sets the radio's clock (Hamlib `set_clock`).
+    ///
+    /// - Parameter clock: Date, time and UTC offset to write.
+    /// - Throws: ``RigError`` if unsupported, out of range or rejected.
     public func setClock(_ clock: RigClock) async throws {
         guard let addr = IcomParameterManifest.clockAddresses(for: radioModel) else {
             throw RigError.unsupportedOperation("\(radioModel.rawValue) has no clock command")
@@ -38,6 +45,10 @@ extension IcomCIVProtocol: SupportsClock {
         }
     }
 
+    /// Reads the radio's clock (Hamlib `get_clock`).
+    ///
+    /// - Returns: The date, time and UTC offset the radio reports.
+    /// - Throws: ``RigError`` if unsupported or the reply is invalid.
     public func readClock() async throws -> RigClock {
         guard let addr = IcomParameterManifest.clockAddresses(for: radioModel) else {
             throw RigError.unsupportedOperation("\(radioModel.rawValue) has no clock command")

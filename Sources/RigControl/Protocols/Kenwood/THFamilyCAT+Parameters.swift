@@ -13,12 +13,21 @@ import Foundation
 
 extension THFamilyCAT: SupportsHamlibParameters {
 
+    /// The Hamlib parameters this model can read and write.
+    ///
+    /// - Parameter model: The radio's full catalog name.
     public func supportedParameters(model: String) async -> (readable: Set<HamlibParameter>, writable: Set<HamlibParameter>) {
         let supported: Set<HamlibParameter> = ["Kenwood TH-F6A", "Kenwood TH-F7E"].contains(model)
             ? [.autoPowerOff, .beep, .backlight] : []
         return (supported, supported)
     }
 
+    /// Writes a radio parameter (Hamlib `set_parm`).
+    ///
+    /// - Parameters:
+    ///   - parameter: The parameter to change.
+    ///   - value: The value in Hamlib's unit for that parameter.
+    /// - Throws: ``RigError`` if unsupported, out of range or rejected.
     public func setParameter(_ parameter: HamlibParameter, value: Double) async throws {
         let command: String
         switch parameter {
@@ -36,6 +45,11 @@ extension THFamilyCAT: SupportsHamlibParameters {
         }
     }
 
+    /// Reads a radio parameter (Hamlib `get_parm`).
+    ///
+    /// - Parameter parameter: The parameter to read.
+    /// - Returns: The value in Hamlib's unit for that parameter.
+    /// - Throws: ``RigError`` if unsupported or the reply is invalid.
     public func parameter(_ parameter: HamlibParameter) async throws -> Double {
         let prefix: String
         switch parameter {

@@ -21,12 +21,21 @@ import Foundation
 
 extension IcomCIVProtocol: SupportsHamlibParameters {
 
+    /// The Hamlib parameters this model can read and write.
+    ///
+    /// - Parameter model: The radio's full catalog name.
     public func supportedParameters(model: String) async -> (readable: Set<HamlibParameter>, writable: Set<HamlibParameter>) {
         let entries = IcomParameterManifest.entries(for: radioModel)
         return (Set(entries.filter(\.readable).map(\.parameter)),
                 Set(entries.filter(\.writable).map(\.parameter)))
     }
 
+    /// Writes a radio parameter (Hamlib `set_parm`).
+    ///
+    /// - Parameters:
+    ///   - parameter: The parameter to change.
+    ///   - value: The value in Hamlib's unit for that parameter.
+    /// - Throws: ``RigError`` if unsupported, out of range or rejected.
     public func setParameter(_ parameter: HamlibParameter, value: Double) async throws {
         let entry = try manifestEntry(parameter, writing: true)
         try await withCATTransaction {
@@ -38,6 +47,11 @@ extension IcomCIVProtocol: SupportsHamlibParameters {
         }
     }
 
+    /// Reads a radio parameter (Hamlib `get_parm`).
+    ///
+    /// - Parameter parameter: The parameter to read.
+    /// - Returns: The value in Hamlib's unit for that parameter.
+    /// - Throws: ``RigError`` if unsupported or the reply is invalid.
     public func parameter(_ parameter: HamlibParameter) async throws -> Double {
         let entry = try manifestEntry(parameter, writing: false)
         return try await withCATTransaction {
