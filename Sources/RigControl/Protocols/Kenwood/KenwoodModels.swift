@@ -128,6 +128,7 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts870S,
                 receiverSettingsModel: .ts870s,
+                levelProfile: .ts870S,
                 dcdProfile: .single
             )
         }
@@ -255,7 +256,7 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts850S,
                 receiverSettingsModel: .ts850s,
-                levelProfile: .noAttenuator,
+                levelProfile: .ts850S,
                 readsMemoryChannelFromIF: true
             )
         }

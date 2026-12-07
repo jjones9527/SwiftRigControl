@@ -349,6 +349,8 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasDualReceiver: false,
         hasATU: true,
         supportsSignalStrength: true,
+        supportsSWRMeter: true,
+        supportsALCMeter: true,
         supportsSendCW: true,
         antennaCount: 2,
         supportedFunctions: [.autoNotch, .beatCancel, .compressor, .lock, .vox]

@@ -46,6 +46,8 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasDualReceiver: false,
         hasATU: true,
         supportsSignalStrength: true,
+        supportsSWRMeter: true,
+        supportsALCMeter: true,
         supportedVFOOperations: [.stepDown, .stepUp],
         supportedFunctions: [.advancedInterceptionPoint, .lock]
     )

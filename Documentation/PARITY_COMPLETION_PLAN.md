@@ -277,7 +277,13 @@ generic layouts.
 
 ## Milestone 6 — Meters, keyer, transports (P15, P17; medium)
 
-- Remaining TX meter and keyer models from the refreshed matrix.
+- Remaining TX meter and keyer models from the refreshed matrix
+  (`HAMLIB_OPERATIONS_HEAD_2026-12-06.json`: 56 refused `meter` rows over 23
+  radios). Done 2026-12-06: Kenwood TS-850S and TS-870S SWR/ALC. TS-450S/690S are
+  not ports (Hamlib's generic `kenwood_get_level` has no SWR/ALC case). Open:
+  Yaesu FT-100, FT-817/818/857/897 (`RFPOWER`, SWR, ALC, watts), FT-847 and
+  FT-1000MP family (`CWPITCH`, `RFPOWER`, `MICGAIN`, `COMP`), Ten-Tec SWR,
+  TH-D75 RAWSTR, TS-890S/FTDX-101 `TEMP_METER`.
 - **Native SmartSDR TCP harness** so the 8 unprobed slices get measured
   outcomes (currently inventory-only).
 - Serial framing/baud/flow-control variants; TCP bridge behaviour.
