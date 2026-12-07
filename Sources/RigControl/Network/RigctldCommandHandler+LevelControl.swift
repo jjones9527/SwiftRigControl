@@ -268,7 +268,12 @@ extension RigctldCommandHandler {
             // Hamlib-unit levels (VOXDELAY tenths of a second, IF Hz, PBT,
             // BKINDL, ...), gated by the model's Hamlib declarations.
             if let level = HamlibLevel(rawValue: name.uppercased()) {
-                guard let number = RigctldDecimal.parseDouble(value) else {
+                // Integer levels are read with sscanf("%d") like rigctl
+                // (rigctl_parse.c:4324), so `L IF 0.5` is 0.
+                let parsed = level.unit == .integer
+                    ? RigctldDecimal.parseLevelInteger(value).map(Double.init)
+                    : RigctldDecimal.parseDouble(value)
+                guard let number = parsed else {
                     throw RigError.invalidParameter("Invalid \(level.rawValue) value: \(value)")
                 }
                 try await rigController.setLevel(level, value: number)

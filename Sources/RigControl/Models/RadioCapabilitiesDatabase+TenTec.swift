@@ -103,7 +103,7 @@ extension RadioCapabilitiesDatabase {
     /// Ten-Tec Jupiter (TT-538) — compact 100W HF transceiver
     public static let tenTecJupiter = RigCapabilities(
         hasVFOB: false,  // Legacy protocol controls VFO A only
-        hasSplit: false,
+        hasSplit: true,  // tt538_set_split_vfo / get_split_vfo (jupiter.c:484-515)
         powerControl: false,
         maxPower: 100,
         supportedModes: [.lsb, .usb, .cw, .am, .fm],
