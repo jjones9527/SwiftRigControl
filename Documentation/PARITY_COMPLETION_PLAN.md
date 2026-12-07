@@ -317,8 +317,9 @@ Hamlib upstream now has IC-705/7300MK2/7610/7760/905/9700 network backends
 reordering). This is significant for modern radios and needs only the
 Network framework (no new dependency). Proposed: CAT-only over LAN first, as
 a new `SerialTransport`-compatible transport reusing `IcomCIVProtocol`.
-Audio and scope streaming would come later. A design doc comes before code.
-Port all six Hamlib network models (IC-705, IC-7300MK2, IC-7610, IC-7760,
+Audio and scope streaming would come later. ~~A design doc comes before
+code.~~ Design doc written 2026-12-07: `ICOM_LAN_DESIGN_2026-12-07.md`
+(proposed; six decisions await the owner, slices 7a-7e). Port all six Hamlib network models (IC-705, IC-7300MK2, IC-7610, IC-7760,
 IC-905, IC-9700). Acceptance is a UDP fixture server replaying the Hamlib
 session/sequence/retransmit behaviour. The IC-9700 is available for an
 opportunistic live check.
