@@ -37,6 +37,13 @@ v1.5.0 adds public enum cases (`AGCSpeed.superfast` and targeted
   replies. FT-2000/FTDX-5000/9000 `setReceiveAntenna` is provisional
   ([antenna audit](Documentation/ANTENNA_COMPLETION_2026-12-01.md)).
 
+- **Icom LAN (network) control:** `IcomLANTransport` carries CI-V over the
+  built-in network server of the IC-705, IC-7300MK2, IC-7610, IC-7760, IC-905
+  and IC-9700, using the new `RigController(radio:transport:)` initialiser. CAT
+  only (no audio). Sequence recovery, liveness and optional auto-reconnect follow
+  Hamlib's network backend. **Not hardware-verified:** tested against a simulator
+  and byte-compared with Hamlib's `rigctl` ([evidence](Documentation/HAMLIB_ICOM_LAN_2026-12-07.md)).
+
 - **Upstream catch-up:** caught up with Hamlib upstream master `49d0aeb`.
   K3/K3S/K4 frequency and split writes are now verified by readback, K4
   replies can no longer be confused after a timeout, and the FTX-1 Sub

@@ -94,6 +94,7 @@ final class FakeIcomRadio: @unchecked Sendable {
     struct Log {
         var controlPackets: [[UInt8]] = []
         var civPackets: [[UInt8]] = []
+        var audioPackets: [[UInt8]] = []
         var civFrames: [[UInt8]] = []
         var tokenRemoves = 0
         var tokenRenews = 0
@@ -372,6 +373,7 @@ final class FakeIcomRadio: @unchecked Sendable {
     }
 
     private func handleAudio(_ packet: [UInt8], from: sockaddr_in) {
+        lock.lock(); _log.audioPackets.append(packet); lock.unlock()
         _ = replyCommon(packet, role: .audio, descriptor: audioFD, from: from)
     }
 
@@ -466,14 +468,13 @@ final class FakeIcomRadio: @unchecked Sendable {
         let ack: [UInt8] = [0xfe, 0xfe, controller, radioAddress, 0xfb, 0xfd]
         switch command {
         case 0x03:
-            var digits: [UInt8] = []
-            var remaining = frequencyHz
-            for _ in 0..<5 {
-                let low = UInt8(remaining % 10); remaining /= 10
-                let high = UInt8(remaining % 10); remaining /= 10
-                digits.append(low | high << 4)
-            }
-            return [[0xfe, 0xfe, controller, radioAddress, 0x03] + digits + [0xfd]]
+            return [[0xfe, 0xfe, controller, radioAddress, 0x03] + bcdFrequency() + [0xfd]]
+        case 0x25 where frame.count == 7:
+            // Read the selected (00) or unselected (01) VFO's frequency (IC-9700, IC-7610, ...).
+            return [[0xfe, 0xfe, controller, radioAddress, 0x25, frame[5]] + bcdFrequency() + [0xfd]]
+        case 0x25 where frame.count >= 12:
+            frequencyHz = Self.decodeBCDFrequency(frame[6..<11])
+            return [ack]
         case 0x05:
             var value: UInt64 = 0
             for byte in frame[5..<10].reversed() { value = value * 100 + UInt64(byte >> 4) * 10 + UInt64(byte & 0x0f) }
@@ -482,5 +483,23 @@ final class FakeIcomRadio: @unchecked Sendable {
         default:
             return [ack]
         }
+    }
+
+    /// The frequency as five little-endian BCD bytes.
+    private func bcdFrequency() -> [UInt8] {
+        var digits: [UInt8] = []
+        var remaining = frequencyHz
+        for _ in 0..<5 {
+            let low = UInt8(remaining % 10); remaining /= 10
+            let high = UInt8(remaining % 10); remaining /= 10
+            digits.append(low | high << 4)
+        }
+        return digits
+    }
+
+    private static func decodeBCDFrequency(_ bytes: ArraySlice<UInt8>) -> UInt64 {
+        var value: UInt64 = 0
+        for byte in bytes.reversed() { value = value * 100 + UInt64(byte >> 4) * 10 + UInt64(byte & 0x0f) }
+        return value
     }
 }

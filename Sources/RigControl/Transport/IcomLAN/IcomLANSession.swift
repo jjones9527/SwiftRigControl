@@ -188,8 +188,11 @@ actor IcomLANSession {
     /// retransmits of those packets, and a disconnect on each socket.
     func closeStreams(graceful: Bool) async {
         if channels[.civ] != nil {
+            // The close carries send sequence 0, not the running CI-V counter
+            // (`icom_network_session_send_stream_close`, `network_session.c:2955`);
+            // found by the differential against Hamlib.
             let close = IcomLANPacket.openClose(
-                magic: 0x00, sendSequence: civSendSequence, sequence: nextSequence(.civ),
+                magic: 0x00, sendSequence: 0, sequence: nextSequence(.civ),
                 localID: id(.civ), remoteID: remote(.civ))
             sendTracked(close, on: .civ)
         }

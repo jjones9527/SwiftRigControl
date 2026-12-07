@@ -230,10 +230,16 @@ import Testing
         defer { radio.stop() }
         let lan = try transport(to: radio)
         try await lan.open()
+        try await lan.write(Data(readFrequency))
+        _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
         await lan.close()
         try await Task.sleep(for: .milliseconds(60))
         let log = radio.log
         #expect(log.civCloses == 1)
+        // Hamlib's stream close carries send sequence 0 whatever was sent before
+        // (`network_session.c:2955`); found by hamlib-icom-lan-diff.py.
+        let close = try #require(log.civPackets.last { $0.count == 0x16 && $0[0x15] == 0x00 })
+        #expect(Array(close[0x13...0x14]) == [0x00, 0x00])
         #expect(log.tokenRemoves == 1)
         #expect(log.civDisconnects == 1)
         #expect(log.controlDisconnects == 1)
