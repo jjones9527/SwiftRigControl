@@ -20,12 +20,14 @@ Each item is classified:
 
 Use --directions to add core getters, level/function getters and declared
 parameter gaps. --inventory-json includes all catalog mappings and operation
-plans, including SmartSDR slices which are not exercised by this serial harness.
+plans, including SmartSDR slices which this serial harness does not exercise
+(Scripts/hamlib-smartsdr-diff.py measures them over TCP).
 The report covers the command categories listed below, not every Hamlib API.
 
 This measures coverage, not wire correctness: hamlib-diff-audit.py and
-hamlib-set-matrix.py compare the bytes. SmartSDR slices are skipped
-(TCP, not a serial port).
+hamlib-set-matrix.py compare the bytes. SmartSDR slices are skipped here
+(TCP, not a serial port); hamlib-smartsdr-diff.py runs them against a fake
+SmartSDR server.
 
 Usage:
 
@@ -361,7 +363,7 @@ def inventory(catalog):
         rows.append({"radio": name, "protocol": protocol, "model": model,
                      "hamlib_name": caps["Model name"], "hamlib_manufacturer": caps["Mfg name"],
                      "backend_version": caps.get("Backend version"), "notes": notes,
-                     "probe_status": "not-probed-tcp" if protocol == "FlexSmartSDRProtocol" else "serial-probe-planned",
+                     "probe_status": "tcp-diff-harness" if protocol == "FlexSmartSDRProtocol" else "serial-probe-planned",
                      "operations": items(caps, directions=True)})
     version = subprocess.run([audit.RIGCTL, "--version"], capture_output=True,
                              text=True, check=True).stdout.strip()

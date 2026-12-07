@@ -23,7 +23,7 @@ without the radio.
 | 3 Levels and functions | Parts 1–2 done, part 3 open | [level parity](LEVEL_PARITY_2026-12-02.md) |
 | 4 Parameters and control | Done except the deferred items in the plan row | wire fixtures, no `P`/`p` differential yet |
 | 5 Memory channels | Done for every Hamlib backend that has native channel routines, see below | `ChannelReadTests` and the per-family `*ChannelWriteTests` |
-| 6 Meters, keyer, transports | In progress: CI-V collision retry and every refused `meter` row done; SmartSDR harness, serial framing variants and TCP bridge behaviour open | see below |
+| 6 Meters, keyer, transports | In progress: CI-V collision retry and every refused `meter` row done; SmartSDR TCP harness done (simulator only); serial framing variants and TCP bridge behaviour open | see below |
 | 7–9 | Not started | |
 
 ## Milestone 5 in detail

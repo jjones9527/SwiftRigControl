@@ -84,7 +84,7 @@ class CoverageTests(unittest.TestCase):
                 ("Icom ID-52", "IcomCIVProtocol"),
                 ("Ten-Tec Orion II (TT-599)", "TenTecOrionProtocol")])
         self.assertEqual(report["radios"][0]["model"], 23012)
-        self.assertEqual(report["radios"][0]["probe_status"], "not-probed-tcp")
+        self.assertEqual(report["radios"][0]["probe_status"], "tcp-diff-harness")
         self.assertTrue(report["radios"][1]["notes"])
         self.assertTrue(report["radios"][2]["notes"])
         self.assertTrue(report["radios"][0]["operations"])

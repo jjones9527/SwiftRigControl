@@ -283,9 +283,14 @@ generic layouts.
   Eagle and Jupiter SWR. FT-100 meters and levels; FT-1000MP `RFPOWER`/`COMP`/`MICGAIN`/`CWPITCH`. TH-D75 `RAWSTR`; FTDX-101D/MP `TEMP_METER`. Not ports: TS-890S `TEMP_METER` and FT-847UNI (Hamlib ENIMPL), TS-450S/690S (Hamlib's generic
   `kenwood_get_level` has no SWR/ALC case) and Pegasus SWR (no case in
   `tt550_get_level`). **The refused `meter` rows are closed**; the
-  remaining Milestone 6 items are the SmartSDR harness, serial framing variants and TCP bridge behaviour.
-- **Native SmartSDR TCP harness** so the 8 unprobed slices get measured
-  outcomes (currently inventory-only).
+  remaining Milestone 6 items are serial framing variants and TCP bridge behaviour (the SmartSDR harness is done).
+- ~~Native SmartSDR TCP harness~~ **Done 2026-12-06.**
+  `Scripts/hamlib-smartsdr-diff.py` runs all 8 slices against a fake
+  SmartSDR server ([evidence](HAMLIB_SMARTSDR_DIFF_2026-12-06.md)). Open from
+  it: Swift re-sends `sub slice` on every read where Hamlib only drains pushed
+  status (a behaviour change needing test rewrites), and `get_mode` reports a
+  nominal passband instead of the slice's `filter_hi`. Rerun at upstream
+  `bdd8272` once the reference build is refreshed.
 - Serial framing/baud/flow-control variants; TCP bridge behaviour.
 - ~~Icom CI-V collision handling~~ **Done 2026-12-06.** Hamlib reads to `FD`
   or `FC` and resends the command on a collision, up to 20 times at 500 ms

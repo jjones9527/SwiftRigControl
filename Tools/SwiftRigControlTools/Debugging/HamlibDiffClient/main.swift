@@ -159,10 +159,15 @@ if CommandLine.arguments.contains("--list") {
     exit(0)
 }
 
-guard let name = argument("--radio"), let port = argument("--port") else {
-    FileHandle.standardError.write(Data("usage: HamlibDiffClient --radio <full name> --port <path> [--baud N]\n".utf8))
+// `--tcp host:port` connects over TCP instead of a serial path. The SmartSDR
+// differential (Scripts/hamlib-smartsdr-diff.py) uses it against a fake
+// SmartSDR server.
+let tcpTarget = argument("--tcp")
+guard let name = argument("--radio"), tcpTarget != nil || argument("--port") != nil else {
+    FileHandle.standardError.write(Data("usage: HamlibDiffClient --radio <full name> (--port <path> [--baud N] | --tcp host:port)\n".utf8))
     exit(2)
 }
+let port = argument("--port") ?? ""
 
 guard let radio = RadioDefinition.allSupportedRadios.first(where: { $0.fullName == name }) else {
     emit("CONNECT-ERROR unknown radio \(name)")
@@ -172,7 +177,16 @@ guard let radio = RadioDefinition.allSupportedRadios.first(where: { $0.fullName 
 let baud = argument("--baud").flatMap(Int.init)
 let rig: RigController
 do {
-    rig = try RigController(radio: radio, connection: .serial(path: port, baudRate: baud))
+    if let tcpTarget {
+        let parts = tcpTarget.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2, let tcpPort = UInt16(parts[1]) else {
+            emit("CONNECT-ERROR bad --tcp value \(tcpTarget)")
+            exit(2)
+        }
+        rig = try RigController(radio: radio, connection: .tcp(host: parts[0], port: tcpPort))
+    } else {
+        rig = try RigController(radio: radio, connection: .serial(path: port, baudRate: baud))
+    }
     try await rig.connect()
 } catch {
     emit("CONNECT-ERROR \(error)")
