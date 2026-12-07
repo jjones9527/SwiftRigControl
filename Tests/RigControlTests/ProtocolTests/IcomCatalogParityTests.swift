@@ -13,6 +13,8 @@ import Testing
                 "\(radio.model) must create an IcomCIVProtocol"
             )
             for mode in radio.capabilities.supportedModes {
+                // The IC-F8101's DATA profiles are set with `1A 36`, not `06`.
+                if await proto.radioModel == .icf8101, ICF8101CommandSet.profileCode(for: mode) != nil { continue }
                 _ = try await proto.modeToIcomCode(mode)
             }
         }

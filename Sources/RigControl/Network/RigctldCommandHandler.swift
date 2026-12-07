@@ -473,6 +473,22 @@ public actor RigctldCommandHandler {
         case "PKTAM", "AM-D", "DATA-AM", "DATAAM": return .dataAM
         case "C4FM": return .c4fm
         case "D-STAR", "DSTAR", "DV": return .dstar
+        // misc.c:475-512 (rig_strrmode names).
+        case "PSK": return .psk
+        case "PSKR", "PSK-R": return .pskR
+        case "AMS", "AM-S": return .amSync
+        case "P25": return .p25
+        case "DPMR": return .dpmr
+        case "NXDN-VN", "NXDNVN": return .nxdnVN
+        case "NXDN-N", "NXDNN": return .nxdnN
+        case "DCR": return .dcr
+        // IC-F8101 DATA profiles; D1 is the ordinary DATA mode.
+        case "USBD1": return .dataUSB
+        case "LSBD1": return .dataLSB
+        case "USBD2": return .dataUSB2
+        case "USBD3": return .dataUSB3
+        case "LSBD2": return .dataLSB2
+        case "LSBD3": return .dataLSB3
         default:
             throw RigError.invalidParameter("Unknown mode: \(modeStr)")
         }
@@ -498,6 +514,18 @@ public actor RigctldCommandHandler {
         case .dataAM: return "PKTAM"
         case .c4fm: return "C4FM"
         case .dstar: return "D-STAR"
+        case .psk: return "PSK"
+        case .pskR: return "PSKR"
+        case .amSync: return "AMS"
+        case .p25: return "P25"
+        case .dpmr: return "DPMR"
+        case .nxdnVN: return "NXDN-VN"
+        case .nxdnN: return "NXDN-N"
+        case .dcr: return "DCR"
+        case .dataUSB2: return "USBD2"
+        case .dataUSB3: return "USBD3"
+        case .dataLSB2: return "LSBD2"
+        case .dataLSB3: return "LSBD3"
         }
     }
 
@@ -518,6 +546,11 @@ public actor RigctldCommandHandler {
         case .dataAM: return 6000
         case .c4fm: return 12500
         case .dstar: return 6000
+        case .psk, .pskR: return 500
+        case .amSync: return 6000
+        case .p25, .dpmr, .nxdnN, .dcr: return 12500
+        case .nxdnVN: return 6250
+        case .dataUSB2, .dataUSB3, .dataLSB2, .dataLSB3: return 2400
         }
     }
 

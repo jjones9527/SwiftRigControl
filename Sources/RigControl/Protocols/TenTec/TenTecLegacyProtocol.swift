@@ -357,7 +357,7 @@ public actor TenTecLegacyProtocol:
         case .cw:   return 0x33  // '3'
         case .fm:   return 0x34  // '4'
         case .cwR, .rtty, .rttyR, .dataUSB, .dataLSB, .dataFM, .dataFMN, .dataAM,
-             .fmN, .wfm, .amN, .c4fm, .dstar:
+             .fmN, .wfm, .amN, .c4fm, .dstar, .psk, .pskR, .amSync, .p25, .dpmr, .nxdnVN, .nxdnN, .dcr, .dataUSB2, .dataUSB3, .dataLSB2, .dataLSB3:
             return nil
         }
     }

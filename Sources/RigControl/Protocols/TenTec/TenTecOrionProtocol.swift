@@ -338,7 +338,7 @@ public actor TenTecOrionProtocol:
         case .fm:               return 0x46  // 'F'
         case .rtty:             return 0x54  // 'T'
         case .dataUSB, .dataLSB, .dataFM, .dataFMN, .dataAM, .fmN, .rttyR,
-             .wfm, .amN, .c4fm, .dstar:
+             .wfm, .amN, .c4fm, .dstar, .psk, .pskR, .amSync, .p25, .dpmr, .nxdnVN, .nxdnN, .dcr, .dataUSB2, .dataUSB3, .dataLSB2, .dataLSB3:
             return nil
         }
     }

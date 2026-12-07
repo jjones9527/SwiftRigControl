@@ -26,7 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > client code (checked by diffing every public enum against the `v1.4.1` tag):
 > `AGCSpeed.superfast`; `RigFunction.advancedInterceptionPoint`, `.automaticRepeaterOffset`,
 > `.beatCancel2`, `.civTransceive`, `.dcsSquelch`, `.rttyFilter` and `.vfoSync`;
-> `RadioDefinition.Manufacturer.dl2man`; `RigctldProtocol.ReturnCode.deprecated`; and 25
+> `RadioDefinition.Manufacturer.dl2man`; `RigctldProtocol.ReturnCode.deprecated`; 12 `Mode` cases:
+> `psk`, `pskR`, `amSync`, `p25`, `dpmr`, `nxdnVN`, `nxdnN`, `dcr`, `dataUSB2`, `dataUSB3`,
+> `dataLSB2` and `dataLSB3`; and 25
 > `RigctldCommand` cases: `clientVersion`, `getAntennaForVFO`, `setAntennaForVFO`, `getChannel`,
 > `setChannel`, `getClock`, `setClock`, `getDCD`, `getInfo`, `getLockMode`, `setLockMode`, `getMem`,
 > `setMem`, `getParm`, `setParm`, `getReceiverSetting`, `setReceiverSetting`, `getSplitFreqMode`,
@@ -39,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- New `Mode` cases for the modes Hamlib drives and we refused (owner decision 2026-12-07): PSK and PSK-R on the IC-7600, IC-7610, IC-7760, IC-7800, IC-7850 and IC-7851 (`06 12`/`06 13`); synchronous AM (`AMS`, `06 11`) on the IC-R75 and IC-R9500; P25, dPMR, NXDN-VN, NXDN-N and DCR (`06 16`/`18`/`19`/`20`/`21`) on the IC-R30 and IC-R8600; and the IC-F8101's second and third DATA profiles (`USBD2`/`USBD3`/`LSBD2`/`LSBD3`, `1A 36 00 20..23`, read with `1A 34`). rigctld `M`/`m` use Hamlib's names (`PSK`, `PSKR`, `AMS`, `P25`, `DPMR`, `NXDN-VN`, `NXDN-N`, `DCR`, `USBD1..3`, `LSBD1..3`). F8101 frames equal `rigctl` byte for byte. Differences: the receivers send FIL1 after the mode code, as for every other mode there (`rigctl` omits the optional filter byte for `M <mode> 0`); PSK on the HF flagships goes through `06` and `1A 06` rather than `26`, as for every Icom mode; the IC-7800 reads `12`/`13` back as PKTUSB/PKTLSB, as Hamlib does (`frame.c:999-1012`); and `m` on the F8101 prints the first DATA profile as `PKTUSB`/`PKTLSB` where Hamlib prints `USBD1`/`LSBD1` (both parse). The 12 cases break exhaustive `switch` statements over `Mode`. Mock-tested only.
 - rigctld `U NR 1` now only switches noise reduction on and keeps the radio's stored level, as Hamlib `RIG_FUNC_NR` does. Through v1.4.1 the bridge read the state first and, if NR was off, also wrote a mid level (`RL008;` on newcat, `14 06` on Icom). Frames now equal `rigctl`: `NR01;` (newcat), `NR1;` (Kenwood, K3/KX), `16 40 01` (Icom). Two exceptions: on the Ten-Tec Eagle NR is a level only, so switching on from 0 still writes a mid level; on the K4, `NRmmn` carries the level, so the bridge writes back the stored level. `RigController.setNoiseReduction(_:)` is unchanged. Mock- and simulator-tested only.
 - `USB_AF_INPUT` (USB transmit audio level, `HamlibLevel.usbAFInput`) on the TS-590S (`EX064`), TS-590SG (`EX071`) and TS-890S (`EX00706`); set frames match `rigctl`. Mock-tested only.
 - VFO tracking, `U SYNC` (`RigFunction.vfoSync`): IC-7610 and IC-7760 (`16 5E`), FTDX-101D/MP (`SY`); set frames match `rigctl`. Mock-tested only.

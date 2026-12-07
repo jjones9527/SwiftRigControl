@@ -22,7 +22,7 @@ extension RadioCapabilitiesDatabase.Icom {
         powerControl: true,
         maxPower: 200,
         supportedModes: [.lsb, .usb, .cw, .cwR, .rtty, .rttyR, .am, .dataAM, .fm, .fmN,
-                         .dataLSB, .dataUSB, .dataFM],
+                         .dataLSB, .dataUSB, .dataFM, .psk, .pskR],
         frequencyRange: FrequencyRange(min: 30_000, max: 54_000_000),
         detailedFrequencyRanges: [
             DetailedFrequencyRange(min: 30_000, max: 1_799_999, modes: [.lsb, .usb, .cw, .am], canTransmit: false),
@@ -383,7 +383,7 @@ extension RadioCapabilitiesDatabase.Icom {
         powerControl: false,
         maxPower: 0,
         // No PKT modes in Hamlib ICR30_MODES; D-STAR is native DV.
-        supportedModes: [.fm, .fmN, .am, .wfm, .lsb, .usb, .cw, .cwR, .dstar],
+        supportedModes: [.fm, .fmN, .am, .wfm, .lsb, .usb, .cw, .cwR, .dstar, .p25, .dpmr, .nxdnVN, .nxdnN, .dcr],
         frequencyRange: FrequencyRange(min: 100_000, max: 3_304_999_900),
         detailedFrequencyRanges: [
             // One huge RX-only range, per Hamlib (Region-2 has

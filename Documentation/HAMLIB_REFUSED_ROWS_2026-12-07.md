@@ -54,7 +54,7 @@ PR #81 had also removed, were restored in this pass: Hamlib writes `RT1;`/`XT1;`
 | Disposition | Rows | Items |
 | --- | ---: | --- |
 | Deferred (recorded decision) | 90 | Icom scope streaming `SPECTRUM*` (62, Phase 6); Icom `ANN` and Yaesu/Flex `BANDSELECT` (26, Milestone 4 close-out: needs a string/enum parameter API); TH-D72 `TIME` (2, reply layout unknown) |
-| Owner decision: new `Mode` cases | 30 | `PSK`/`PSKR` on IC-7600, IC-7610, IC-7760, IC-7800, IC-7850/7851; IC-F8101 `USBD1-3`/`LSBD1-3`; IC-R30/IC-R8600 `P25`, `DPMR`, `DCR`, `NXDN-N`, `NXDN-VN`; IC-R75/IC-R9500 `AMS` |
+| Owner decision: new `Mode` cases (added 2026-12-07, `IcomNewModeTests`) | 30 | `PSK`/`PSKR` on IC-7600, IC-7610, IC-7760, IC-7800, IC-7850/7851; IC-F8101 `USBD1-3`/`LSBD1-3`; IC-R30/IC-R8600 `P25`, `DPMR`, `DCR`, `NXDN-N`, `NXDN-VN`; IC-R75/IC-R9500 `AMS` |
 | Port from Hamlib source | 39 | FT-817/818/857/897 split (`02`/`82`), clarifier (`05`/`85`, `F5`) and power (`0F`/`8F`), 21 rows; Orion/Orion II RIT/XIT (`*RMR`/`*RMX`, 8); Jupiter PTT, split and IF (4); PowerSDR/Thetis `MUTE`/`SQL` (`ZZMA`/`ZZSO`, 4); SDR-Console `RFPOWER`/`BKIN_DLYMS` (2); FT-100 split, FT-891 split mode, FT-920 `TUNER`, FTX-1 `DUAL_WATCH`, Eagle RF meter (1 each) |
 | Needs a manual | 13 | IC-706MKIIG/IC-F8101 break-in (`16 47`); IC-R30 `ANL` and IC-R6 `AFLT` (`1A 00`, which writes memory on other Icoms); IC-9100 `SCOPE`; IC-2730 split (3); IC-R8600, TS-450S, TS-850S CW pitch; RX-320 IF |
 | Needs a radio | 2 | TM-D710/V71 `TBURST` keys the transmitter |
