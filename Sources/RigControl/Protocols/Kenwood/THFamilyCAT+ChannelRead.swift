@@ -24,6 +24,7 @@ import Foundation
 
 extension THFamilyCAT: SupportsNativeChannelRead {
 
+    /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         guard isMemory else { throw NativeChannelError.notImplemented }
         let rows = HamlibChannelManifest.entries["Kenwood TH-F6A"] ?? []

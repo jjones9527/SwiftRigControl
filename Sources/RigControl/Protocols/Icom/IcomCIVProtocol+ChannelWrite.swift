@@ -24,8 +24,10 @@ import Foundation
 
 extension IcomCIVProtocol: SupportsNativeChannelWrite {
 
+    /// Whether this radio has a native `set_channel` routine (see ``SupportsNativeChannelWrite``).
     public var implementsNativeChannelWrite: Bool { radioModel == .ic746pro || radioModel == .icr75 }
 
+    /// Writes a channel through the radio's own Hamlib `set_channel` routine (see ``SupportsNativeChannelWrite``).
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
         if radioModel == .icr75 { return try await writeR75Channel(channel) }
         guard radioModel == .ic746pro else {

@@ -33,6 +33,7 @@ extension IcomCIVProtocol: SupportsNativeChannelRead {
     /// Only the ported model refuses `read_only = 0`; the others fall through to RPRT -11.
     public var refusesWritableChannelRead: Bool { radioModel == .ic746pro || radioModel == .icr75 }
 
+    /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         if radioModel == .icr75 { return try await readR75Channel(number) }
         guard radioModel == .ic746pro else {

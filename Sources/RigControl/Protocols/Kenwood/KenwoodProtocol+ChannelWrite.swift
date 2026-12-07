@@ -33,6 +33,7 @@ import Foundation
 
 extension KenwoodProtocol: SupportsNativeChannelWrite {
 
+    /// Writes a channel through the radio's own Hamlib `set_channel` routine (see ``SupportsNativeChannelWrite``).
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
         switch receiverSettingsModel {
         case .ts2000?, .tx500?, .pihpsdr?:

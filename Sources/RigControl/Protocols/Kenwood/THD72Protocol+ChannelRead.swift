@@ -30,6 +30,7 @@ extension THD72Protocol: SupportsNativeChannelRead {
     static let fineSteps = [20, 100, 500, 1000]
     static let steps = [5000, 6250, 8330, 9000, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100_000]
 
+    /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         guard isMemory else { throw RigError.unsupportedOperation("VFO channel reads are not implemented") }
         if family == .thd72 { return try await readTHD72Channel(number) }

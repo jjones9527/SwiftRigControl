@@ -27,6 +27,7 @@ import Foundation
 
 extension KenwoodProtocol: SupportsNativeChannelRead {
 
+    /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         switch receiverSettingsModel {
         case .ts2000?, .tx500?, .pihpsdr?:

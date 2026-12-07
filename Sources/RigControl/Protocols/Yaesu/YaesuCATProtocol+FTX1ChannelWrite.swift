@@ -22,6 +22,7 @@ import Foundation
 
 extension YaesuCATProtocol: SupportsNativeChannelWrite {
 
+    /// Writes a channel through the radio's own Hamlib `set_channel` routine (see ``SupportsNativeChannelWrite``).
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
         guard quirks.usesFTX1PowerCommands else {
             try await writeNewcatChannel(channel)

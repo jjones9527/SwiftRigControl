@@ -369,6 +369,7 @@ public protocol SupportsClock: CATProtocol {
 }
 
 extension SupportsNativeChannelRead {
+    /// Whether a VFO-target read must answer `-11`, as Hamlib's routine does (see ``SupportsNativeChannelRead``).
     public var refusesWritableChannelRead: Bool { true }
 }
 

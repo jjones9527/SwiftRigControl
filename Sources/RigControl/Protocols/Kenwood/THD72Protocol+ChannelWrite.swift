@@ -23,6 +23,7 @@ import Foundation
 
 extension THD72Protocol: SupportsNativeChannelWrite {
 
+    /// Writes a channel through the radio's own Hamlib `set_channel` routine (see ``SupportsNativeChannelWrite``).
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
         switch family {
         case .thd72:

@@ -18,8 +18,10 @@ import Foundation
 
 extension YaesuCATProtocol: SupportsNativeChannelRead {
 
+    /// Whether a VFO-target read must answer `-11`, as Hamlib's routine does (see ``SupportsNativeChannelRead``).
     public var refusesWritableChannelRead: Bool { !quirks.usesFTX1PowerCommands }
 
+    /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         if quirks.usesFTX1PowerCommands { return try await readFTX1Channel(number) }
         guard let model = receiverSettingsModel else {

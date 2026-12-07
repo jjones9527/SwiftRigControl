@@ -18,6 +18,7 @@ import Foundation
 
 extension TMFamilyCAT: SupportsNativeChannelWrite {
 
+    /// Writes a channel through the radio's own Hamlib `set_channel` routine (see ``SupportsNativeChannelWrite``).
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
         guard let step = Self.tuningSteps.firstIndex(of: channel.tuningStep) else {
             throw RigError.invalidParameter("Unsupported tuning step \(channel.tuningStep)")  // tmd710.c:1651

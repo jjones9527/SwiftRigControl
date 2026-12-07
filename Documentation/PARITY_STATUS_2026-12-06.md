@@ -23,7 +23,7 @@ without the radio.
 | 3 Levels and functions | Parts 1–2 done, part 3 open | [level parity](LEVEL_PARITY_2026-12-02.md) |
 | 4 Parameters and control | Done except the deferred items in the plan row | wire fixtures, no `P`/`p` differential yet |
 | 5 Memory channels | Done for every Hamlib backend that has native channel routines, see below | `ChannelReadTests` and the per-family `*ChannelWriteTests` |
-| 6 Meters, keyer, transports | Starting | |
+| 6 Meters, keyer, transports | In progress: CI-V collision retry and every refused `meter` row done; SmartSDR harness, serial framing variants and TCP bridge behaviour open | see below |
 | 7–9 | Not started | |
 
 ## Milestone 5 in detail
@@ -64,9 +64,29 @@ the IC-746PRO duplex byte is the raw enum and its TX block and name sit two byte
 for an unset width. Where Hamlib would crash (a tone on a radio with no CTCSS list) the answer is RPRT -1.
 The TH-D72 read follows Hamlib's fixed offsets, which disagree with this library's own `KenwoodFOLayout.thd72`.
 
+## Milestone 6 so far
+
+| Item | Hamlib routine | Radios |
+| --- | --- | --- |
+| CI-V collision retry (20 resends at 500 ms, then `.busy`) | `frame.c:343-367`, `:523` | every Icom |
+| SWR, ALC | `ts850_get_level`, `ts870s_get_level` | TS-850S, TS-870S |
+| Power, SWR, ALC, watts; `l RFPOWER` reads the meter | `ft817.c:1065`, `ft857.c:927`, `ft897.c:853` | FT-817/818, FT-857/857D, FT-897/897D |
+| SWR | `tt565_get_level`, `tt538_get_level` | Orion, Orion II, Eagle, Jupiter |
+| Meter block, S-meter, `RFPOWER`/`MICGAIN`/`SQL` | `ft100_get_level` | FT-100 |
+| `RFPOWER`, `COMP`, `MICGAIN`, `CWPITCH` | `ft1000mp_get_level` | FT-1000MP family |
+| `RAWSTR` | `thd75_get_level` | TH-D75 |
+| `TEMP_METER` | `newcat_get_level` | FTDX-101D/MP |
+
+**Not ports:** TS-450S/690S SWR and ALC (no case in `kenwood_get_level`), Pegasus SWR (none in `tt550_get_level`),
+FT-847UNI/FT-650 levels (`UNIDIRECTIONAL` returns ENIMPL) and TS-890S `TEMP_METER` (ENIMPL).
+
+**Divergences, each commented in the code:** TS-870S SWR uses the TS-850S formula because Hamlib never assigns the value;
+Hamlib's `tx_level_tv` time cache is not reproduced; the FT-857 band divider and FT-897 ALC read the radio instead of
+Hamlib's cached frequency/TX status; the Jupiter reports 1 for no power where Hamlib divides by zero.
+
 ## Needs hardware
 
-Nothing in Milestone 5 has been checked against a radio. The IC-7100, IC-7600 and IC-9700 use the emulated
+Nothing in Milestones 5 or 6 has been checked against a radio. Milestone 6 meters need a keyed transmitter (a dummy load is enough): the FT-817 family `BD` block and band dividers, the Orion `?S` field layout, the TS-850/870 `RM` scales, the FT-100 meter block and the TH-D75 `SM` reply. The IC-7100, IC-7600 and IC-9700 use the emulated
 channel path, so they are the cheapest first checks (`H` then `h` on a scratch channel, then restore). Highest value:
 IC-746PRO and IC-R75 (record layouts and the 746's shifted TX block), TH-F6A/TM-D710 (`%8s`/`%10s` padding,
 `ME` echo), TH-D75 (new-record defaults, erase), a newcat radio (`MW` + `VM;` with the 8/9-digit probe), TS-2000.

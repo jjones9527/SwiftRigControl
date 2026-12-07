@@ -17,8 +17,10 @@ import Foundation
 
 extension TMFamilyCAT: SupportsNativeChannelRead {
 
+    /// Whether a VFO-target read must answer `-11`, as Hamlib's routine does (see ``SupportsNativeChannelRead``).
     public var refusesWritableChannelRead: Bool { false }
 
+    /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         try await withCATTransaction {
             try await sendCommand(String(format: "ME %03d", number))

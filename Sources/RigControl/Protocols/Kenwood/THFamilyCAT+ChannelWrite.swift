@@ -24,6 +24,7 @@ import Foundation
 
 extension THFamilyCAT: SupportsNativeChannelWrite {
 
+    /// Writes a channel through the radio's own Hamlib `set_channel` routine (see ``SupportsNativeChannelWrite``).
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
         let rows = HamlibChannelManifest.entries["Kenwood TH-F6A"] ?? []
         let step = Self.tuningSteps.firstIndex(where: { channel.tuningStep <= $0 }) ?? Self.tuningSteps.count
