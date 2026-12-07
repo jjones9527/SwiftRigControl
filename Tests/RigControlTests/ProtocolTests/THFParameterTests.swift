@@ -114,7 +114,11 @@ import Testing
         #expect(await rig.writableParameters.isEmpty)
         #expect(await rig.readableParameters == [.time])
         await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 261206134501"))
-        #expect(try await rig.parameter(.time) == 13 * 3600 + 45 * 60 + 1)
+        // 13:45:01 as seconds since midnight. Typed outside #expect: the Swift 6.2
+        // type checker gives up on the arithmetic inside the macro.
+        let expected: Double = 13 * 3600 + 45 * 60 + 1
+        let time = try await rig.parameter(.time)
+        #expect(time == expected)
         await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 261206254501"))
         await #expect(throws: RigError.invalidResponse) { _ = try await rig.parameter(.time) }
         await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 20261206134501"))
