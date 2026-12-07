@@ -55,6 +55,12 @@ extension RigController {
         emit(.pttChanged(enabled: enabled))
     }
 
+    /// The last PTT state commanded through ``setPTT(_:)``, seen by PTT
+    /// polling or reported by an Icom transceive frame; `false` if none.
+    var lastKnownPTT: Bool {
+        get async { await stateCache.getIfValid("ptt", maxAge: .greatestFiniteMagnitude) ?? false }
+    }
+
     /// Gets the current PTT state.
     ///
     /// - Returns: True if transmitting, false if receiving

@@ -13,6 +13,11 @@ import Foundation
 //   mode. Other radios use the `TO_VFO` route when `.memoryToVFO` is declared,
 //   and answer RPRT -12 (RIG_ENTARGET) otherwise, as Hamlib does with neither.
 // - Repeater offset, tuning step, CTCSS and DCS have no getter here and stay 0.
+// - Emulating a channel read selects the memory (and, off Icom, copies it into
+//   the operating VFO), so it is refused with RPRT -9 while the transmitter
+//   is keyed (``RigController/lastKnownPTT``): the radio would transmit on the
+//   memory's frequency. Hamlib does not check (pre-v1.5.0 review I4, owner
+//   decision 2026-12-07). Reading `currVFO` and read-only requests still work.
 // - Backends that implement `get_channel` themselves (Hamlib `Can get
 //   Channel: Y`, e.g. IC-7400, IC-746PRO, PiHPSDR) answer RPRT -11 until their
 //   content read is ported.
@@ -127,6 +132,7 @@ extension RigctldCommandHandler {
 
         // mem.c:892: read-only returns the channel as asked, with nothing read.
         guard readOnly == 0 else { return Self.dumpChannel(snapshot) }
+        guard await !rigController.lastKnownPTT else { return .error(.rejected, command: command) }
 
         let previousVFO = try? await rigController.currentVFO()
         var previousChannel: Int?

@@ -122,8 +122,8 @@ could not unkey), I1 (unkey queued behind every CAT transaction; now goes first,
 resends give way to it), I2 (Icom LAN open hung on an unresolvable host), I3 (unbounded retransmit
 answers), I5 (unkey after a LAN reconnect), P1–P3 (password in descriptions, non-ASCII credentials,
 LAN close-during-open and CI-V port 0) and the changelog's enum-case note. P4 (cached PTT) is
-documented. **Open, owner decision:** I4, rigctld `h`/`H` (Hamlib parity, or refuse while keyed and
-fail `H` when its frequency write fails).
+documented. I4 (rigctld `h`/`H`): the owner chose to differ from Hamlib; emulated `h`/`H` are
+refused while keyed and `H` fails when its frequency write fails.
 
 **Release steps** (need the owner's approval): `CHANGELOG.md` heading `[1.5.0]`, README badges,
 tag `v1.5.0`.
