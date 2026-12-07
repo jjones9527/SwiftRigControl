@@ -77,4 +77,38 @@ import Testing
         try await kx3.setSplit(true)
         #expect(await sent(mock) == ["FR0;", "ID;", "FT1;", "ID;"])
     }
+
+    // MARK: One deadline across readbacks (Hamlib db99ad4)
+
+    @Test func lateMatchingReadbackCannotTurnAnExpiredConfirmationIntoSuccess() async throws {
+        let transport = ScriptedDelayTransport()
+        let k4 = try #require(RadioDefinition.Elecraft.k4.createProtocol(transport: transport) as? ElecraftProtocol)
+        try await k4.connect()
+        // Pre-read old value, ID after the write, then two matching confirmations.
+        // The first arrives at 0.7 s, the second 0.5 s after that: 1.25 s, past the
+        // K4's one-second deadline. Before db99ad4 the second read got a fresh
+        // timeout and the late match counted as success.
+        await transport.script([
+            (0, Self.ascii("FA00007000000;")), (0, Self.id),
+            (0.7, Self.ascii("FA00014074000;")), (0.5, Self.ascii("FA00014074000;")),
+        ])
+        await #expect(throws: RigError.timeout) { try await k4.setFrequency(14_074_000, vfo: .a) }
+        let timeouts = await transport.readTimeouts
+        // The confirmation reads are the last two; the second waited only for what was left.
+        let confirmations = Array(timeouts.suffix(2))
+        #expect(confirmations.count == 2)
+        #expect(confirmations[0] <= 1.0)
+        #expect(confirmations[1] < 0.4)
+    }
+
+    @Test func promptConfirmationStillSucceeds() async throws {
+        let transport = ScriptedDelayTransport()
+        let k4 = try #require(RadioDefinition.Elecraft.k4.createProtocol(transport: transport) as? ElecraftProtocol)
+        try await k4.connect()
+        await transport.script([
+            (0, Self.ascii("FA00007000000;")), (0, Self.id),
+            (0.1, Self.ascii("FA00014074000;")), (0.1, Self.ascii("FA00014074000;")),
+        ])
+        try await k4.setFrequency(14_074_000, vfo: .a)
+    }
 }

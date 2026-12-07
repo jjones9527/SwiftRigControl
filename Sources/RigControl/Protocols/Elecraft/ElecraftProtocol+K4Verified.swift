@@ -9,6 +9,10 @@ import Foundation
 // - Otherwise send the change once and confirm the readback. K4 CAT replies
 //   are untagged, so a matching notification can precede a rollback: require
 //   two consecutive matching reads, 50 ms apart, within the port timeout.
+//   One monotonic deadline covers every readback (`db99ad4`, `04dc309`): each
+//   read waits only for the time left, and a reply that arrives after the
+//   deadline is discarded, so a late match cannot turn an expired
+//   confirmation into success.
 // - If the old value is retained across the window, the K4 refused the change.
 // - K4 split uses `FT` alone. `FR` cancels K4 split, so the shared
 //   `FR0` + `FT1` sequence would briefly drop split.
@@ -21,9 +25,11 @@ extension ElecraftProtocol {
     static let k4ConfirmInterval: UInt64 = 50_000_000
 
     /// Reads `FA`, `FB` or `FT` with the K4's strict reply contract.
-    func k4ReadValue(_ command: String) async throws -> UInt64 {
+    ///
+    /// - Parameter timeout: How long to wait for the reply; defaults to the port timeout.
+    func k4ReadValue(_ command: String, timeout: TimeInterval? = nil) async throws -> UInt64 {
         try await sendCommand(command)
-        let reply = try await receiveResponse()
+        let reply = try await receiveResponse(timeout: timeout ?? responseTimeout)
         let isFT = command == "FT"
         guard reply.hasPrefix(command), reply.count == (isFT ? 3 : 13) else {
             throw RigError.invalidResponse
@@ -39,27 +45,48 @@ extension ElecraftProtocol {
     }
 
     /// Confirms a K4 value with two consecutive matching reads.
+    ///
+    /// Mirrors `k4_confirm_value` after `db99ad4`: the loop runs only while more
+    /// than the settle interval remains, each readback is bounded by the time
+    /// left, and a readback that completes after the deadline is discarded.
+    /// Retention (the old value read twice in a row) is judged from completed
+    /// readbacks only.
     /// - Parameter alreadyMatched: The pre-write read already matched.
     /// - Throws: `RigError.commandFailed` when the K4 kept its previous value,
     ///   `RigError.timeout` when readback never settled.
     func k4ConfirmValue(_ command: String, requested: UInt64, alreadyMatched: Bool) async throws {
-        let deadline = Date().addingTimeInterval(responseTimeout)
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(responseTimeout)
+        let settle = Duration.nanoseconds(Int64(Self.k4ConfirmInterval))
+        var settleNeeded = alreadyMatched
         var matches = alreadyMatched ? 1 : 0
         var previous: UInt64?
-        if alreadyMatched { try await Task.sleep(nanoseconds: Self.k4ConfirmInterval) }
-        while true {
-            let observed = try await k4ReadValue(command)
-            matches = observed == requested ? matches + 1 : 0
-            if matches == 2 { return }
-            if Date() >= deadline {
-                if observed != requested, observed == previous {
-                    throw RigError.commandFailed("K4 retained \(command) \(observed); requested \(requested)")
-                }
-                throw RigError.timeout
+        var observed: UInt64?
+        var retained = false
+
+        while deadline - clock.now > (settleNeeded ? settle : .zero) {
+            if settleNeeded { try await Task.sleep(for: settle) }
+            if clock.now >= deadline { break }
+            let remaining = deadline - clock.now
+            let sample: UInt64
+            do {
+                sample = try await k4ReadValue(command, timeout: remaining.seconds)
+            } catch RigError.timeout {
+                break
             }
-            previous = observed
-            try await Task.sleep(nanoseconds: Self.k4ConfirmInterval)
+            if clock.now >= deadline { break }
+            observed = sample
+            matches = sample == requested ? matches + 1 : 0
+            if matches == 2 { return }
+            retained = sample != requested && sample == previous
+            previous = sample
+            settleNeeded = true
         }
+
+        if retained, let observed {
+            throw RigError.commandFailed("K4 retained \(command) \(observed); requested \(requested)")
+        }
+        throw RigError.timeout
     }
 
     /// Writes a K4 VFO frequency once and confirms the retained value.
@@ -84,5 +111,13 @@ extension ElecraftProtocol {
         }
         try await sendSetCommand(enabled ? "FT1" : "FT0")
         try await k4ConfirmValue("FT", requested: requested, alreadyMatched: false)
+    }
+}
+
+private extension Duration {
+    /// This duration in seconds.
+    var seconds: TimeInterval {
+        let parts = components
+        return TimeInterval(parts.seconds) + TimeInterval(parts.attoseconds) / 1e18
     }
 }
