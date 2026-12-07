@@ -60,18 +60,6 @@ import Testing
         let frame = try CIVFrame.parse(Self.frame(to: 0x00, from: Self.radio, [0x00]))
         await #expect(throws: RigError.invalidResponse) { _ = try await ic7100.asyncState(for: frame) }
     }
-
-    @Test func leadingCollisionByteFailsClosed() async throws {
-        let (mock, ic7100) = try await connectIC7100()
-        // FC (collision) prefixed to the reply: not a CI-V frame, so the
-        // read fails rather than reporting a frequency. Hamlib retries the
-        // command on collision (frame.c:343-367); see the transport backlog.
-        var collided = Data([0xFC])
-        collided.append(Self.frame(to: 0xE0, from: Self.radio, [0x03] + Self.bcd14074))
-        let replies: [Data] = Self.selectVFOA + [Self.frame(to: Self.radio, from: 0xE0, [0x03]), collided]
-        await mock.setChunkedResponse(replies)
-        await #expect(throws: RigError.invalidResponse) { _ = try await ic7100.getFrequency(vfo: .a) }
-    }
 }
 
 private actor FrameLog {

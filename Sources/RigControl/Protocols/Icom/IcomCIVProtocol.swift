@@ -84,6 +84,19 @@ public actor IcomCIVProtocol:
     /// rather than starting another gated CAT operation.
     private var asyncFrameHandler: (@Sendable (CIVFrame) async -> Void)?
 
+    /// The last frame `sendFrame` wrote, kept so a CI-V bus collision can resend it.
+    private var lastSentFrame: CIVFrame?
+
+    /// Pause before resending after a collision. Hamlib sleeps 500 ms
+    /// (`frame.c:352-358`); tests shorten it.
+    internal var collisionRetryDelay: Duration = .milliseconds(500)
+
+    /// Resends allowed per receive after a collision (`collision_retry++ < 20`, `frame.c:350`).
+    internal static let collisionRetryBudget = 20
+
+    /// Test hook: replaces the 500 ms collision pause.
+    internal func setCollisionRetryDelay(_ delay: Duration) { collisionRetryDelay = delay }
+
     /// Initializes a new Icom CI-V protocol instance with a command set.
     ///
     /// - Parameters:
@@ -422,6 +435,7 @@ public actor IcomCIVProtocol:
         if commandSet.requiresPreTransactionFlush {
             try await transport.flush()
         }
+        lastSentFrame = frame
         let data = Data(frame.bytes())
         try await transport.write(data)
     }
@@ -445,16 +459,38 @@ public actor IcomCIVProtocol:
     /// individual read still honors ``responseTimeout``.
     internal func receiveFrame() async throws -> CIVFrame {
         var skipsRemaining = Self.asyncFrameSkipBudget
+        var collisionRetries = 0
+        var echoPending = commandSet.echoesCommands
         while true {
             let data = try await transport.readUntil(
                 terminator: CIVFrame.terminator,
                 timeout: responseTimeout
             )
+
+            // `FC` is the CI-V collision byte. No data byte can be 0xFC, so any
+            // appearance ends the frame as a collision, as `read_icom_frame`
+            // does (`frame.c:724`). While the echo of our command is still
+            // expected, Hamlib resends it, up to 20 times at 500 ms
+            // (`frame.c:343-367`; the IC-746 answers FC while it tunes). A
+            // collision in the reply stage is -RIG_EBUSBUSY (`frame.c:523`),
+            // which is `.busy` here, with no resend.
+            if data.contains(0xFC) {
+                guard echoPending, let resend = lastSentFrame,
+                      collisionRetries < Self.collisionRetryBudget else {
+                    throw RigError.busy
+                }
+                collisionRetries += 1
+                try await Task.sleep(for: collisionRetryDelay)
+                try await sendFrame(resend)
+                continue
+            }
+
             let frame = try CIVFrame.parse(data)
 
             // Skip our own command echo (radios like IC-7100
             // echo every command on the bus before their reply).
             if commandSet.echoesCommands && frame.isEcho {
+                echoPending = false
                 if skipsRemaining > 0 {
                     skipsRemaining -= 1
                     continue

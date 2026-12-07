@@ -78,7 +78,7 @@ Outcome for the 18 commits `3fd5b99`..`49d0aeb` and older carried items:
 | `d0b184f` | K3 K22 AGC / NB reply forms | Ported |
 | `7d35955` | K3 VFO-targeted steps | Ported at protocol level (`performVFOOperation(_:vfo:)`); rigctld VFO-token retention is Milestone 2 |
 | `49d0aeb` `e8d49c1` | K3 split routing cache; passband cache after mode write | Already matched: controller reads split/VFO B uncached and does not cache passband |
-| `4a9adfd` | Icom frames between echo and reply | Not affected (frames parsed from their own bytes); regression tests added. CI-V collision retry (`frame.c:343-367`) moved to Milestone 6 |
+| `4a9adfd` | Icom frames between echo and reply | Not affected (frames parsed from their own bytes); regression tests added. CI-V collision retry (`frame.c:343-367`) done in Milestone 6 (2026-12-06) |
 | `45d56a1` | Refused get_vfo erasing shared caps | Not applicable: no shared mutable caps in Swift |
 | `f3d4e6a` `d7818b9` | FT-2000 AGC caps | Already matched (OFF/FAST/MEDIUM/SLOW/AUTO) |
 | `dcd9013` | FTX-1 Sub `SH` width | Ported: `setIFFilter(_:vfo:)` / `getIFFilter(vfo:)` |
@@ -281,9 +281,11 @@ generic layouts.
 - **Native SmartSDR TCP harness** so the 8 unprobed slices get measured
   outcomes (currently inventory-only).
 - Serial framing/baud/flow-control variants; TCP bridge behaviour.
-- Icom CI-V collision handling: Hamlib reads to `FD` or `FC` and resends
-  the command on a collision, up to 20 times at 500 ms (`frame.c:343-367`).
-  Ours fails closed with `invalidResponse`.
+- ~~Icom CI-V collision handling~~ **Done 2026-12-06.** Hamlib reads to `FD`
+  or `FC` and resends the command on a collision, up to 20 times at 500 ms
+  (`frame.c:343-367`). `IcomCIVProtocol.receiveFrame` now resends while the
+  echo is expected and throws `.busy` afterwards (`frame.c:523`).
+  `IcomCollisionRetryTests`; mock-only.
 
 ## Milestone 7 — Icom network (LAN) control (large; in scope)
 
