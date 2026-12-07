@@ -280,10 +280,9 @@ generic layouts.
 - Remaining TX meter and keyer models from the refreshed matrix
   (`HAMLIB_OPERATIONS_HEAD_2026-12-06.json`: 56 refused `meter` rows over 23
   radios). Done 2026-12-06: Kenwood TS-850S and TS-870S SWR/ALC; Yaesu FT-817/818/857/897 RFPOWER, SWR, ALC and watts; Ten-Tec Orion, Orion II,
-  Eagle and Jupiter SWR. Not ports: TS-450S/690S (Hamlib's generic
+  Eagle and Jupiter SWR. FT-100 meters and levels; FT-1000MP `RFPOWER`/`COMP`/`MICGAIN`/`CWPITCH`. Not ports: FT-847UNI (Hamlib ENIMPL), TS-450S/690S (Hamlib's generic
   `kenwood_get_level` has no SWR/ALC case) and Pegasus SWR (no case in
-  `tt550_get_level`). Open: Yaesu FT-100, FT-847 and FT-1000MP family
-  (`CWPITCH`, `RFPOWER`, `MICGAIN`, `COMP`), TH-D75 RAWSTR, TS-890S/FTDX-101 `TEMP_METER`.
+  `tt550_get_level`). Open: TH-D75 RAWSTR, TS-890S/FTDX-101 `TEMP_METER`.
 - **Native SmartSDR TCP harness** so the 8 unprobed slices get measured
   outcomes (currently inventory-only).
 - Serial framing/baud/flow-control variants; TCP bridge behaviour.

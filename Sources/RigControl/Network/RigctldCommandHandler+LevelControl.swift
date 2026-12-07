@@ -282,6 +282,12 @@ extension RigctldCommandHandler {
     func getLevel(name: String, command: RigctldCommand) async throws -> RigctldResponse {
         let normalized = name.uppercased()
 
+        // Levels the backend serves from a meter block (FT-100, FT-817 family, FT-1000MP).
+        if let value = try await rigController.meterSourcedLevel(normalized) {
+            let text = normalized == "CWPITCH" ? String(Int(value)) : String(format: "%.6f", value)
+            return RigctldResponse(value: text, command: command)
+        }
+
         switch normalized {
         case "AF":
             // AF gain: return 0.0-1.0 float (Hamlib convention)
@@ -339,9 +345,6 @@ extension RigctldCommandHandler {
             }
             if let fraction = try await rigController.dynamicPowerFraction() {
                 return RigctldResponse(value: String(format: "%.6f", fraction), command: command)
-            }
-            if let meter = try await rigController.portableMeterRFPowerLevel() {
-                return RigctldResponse(value: String(format: "%.6f", meter), command: command)
             }
             let level = try await rigController.power()
             let caps = await rigController.capabilities

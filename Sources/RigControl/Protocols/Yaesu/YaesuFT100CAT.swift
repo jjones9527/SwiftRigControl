@@ -21,7 +21,7 @@ import Foundation
 /// ```
 ///
 /// Serial: 4800 baud only, 8-N-2, no handshake (`ft100.c:325-330`).
-public actor YaesuFT100CAT: CATProtocol {
+public actor YaesuFT100CAT: CATProtocol, SupportsSignalStrength, SupportsTXMeters {
 
     public let transport: any SerialTransport
 
@@ -30,7 +30,7 @@ public actor YaesuFT100CAT: CATProtocol {
 
     /// Time to wait for a status or flags block. At 4800 baud the
     /// 32-byte status block takes about 70 ms on the wire.
-    private let responseTimeout: TimeInterval = 1.0
+    let responseTimeout: TimeInterval = 1.0
 
     /// Size of the status block returned by opcode `0x10`
     /// (`FT100_STATUS_INFO`, `ft100.c:94-111`).

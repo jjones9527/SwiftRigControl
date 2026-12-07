@@ -158,3 +158,24 @@ extension YaesuFT1000MPCAT {
 
 
 }
+
+// MARK: - Levels Hamlib reads from the meter selectors
+
+/// `ft1000mp_get_level` (ft1000mp.c:1566-1660) sends the selector in all four parameter
+/// bytes with opcode `F7` and returns the first reply byte: `0x80` RFPOWER, `0x83` COMP,
+/// `0x86` MICGAIN and `0xF1` CWPITCH. Float levels are the byte over 255; CWPITCH is the raw
+/// byte. (`0xF3` IF is not ported.) The FT-920 shares this actor but not the selectors.
+extension YaesuFT1000MPCAT {
+    func meterSourcedLevelNames() -> Set<String> {
+        family == .ft1000mp ? ["RFPOWER", "COMP", "MICGAIN", "CWPITCH"] : []
+    }
+
+    func meterSourcedLevel(_ name: String) async throws -> Double {
+        let selectors: [String: UInt8] = ["RFPOWER": 0x80, "COMP": 0x83, "MICGAIN": 0x86, "CWPITCH": 0xF1]
+        guard let selector = selectors[name] else {
+            throw RigError.unsupportedOperation("\(name) is not read from the FT-1000MP meter block")
+        }
+        let raw = try await withCATTransaction { try await readMeter(selector: selector) }
+        return name == "CWPITCH" ? Double(raw) : Double(raw) / 255
+    }
+}

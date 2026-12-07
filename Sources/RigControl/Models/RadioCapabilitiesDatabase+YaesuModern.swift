@@ -264,7 +264,9 @@ extension RadioCapabilitiesDatabase.Yaesu {
         hasATU: false,
         supportsSignalStrength: true,
         requiresVFOSelection: false,
-        requiresModeFilter: true
+        requiresModeFilter: true,
+        supportsSWRMeter: true,
+        supportsALCMeter: true
     )
 
     /// Yaesu FTDX-9000 series HF/6m flagship transceiver (200W/400W)

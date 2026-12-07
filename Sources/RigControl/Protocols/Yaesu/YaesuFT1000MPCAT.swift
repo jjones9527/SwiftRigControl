@@ -68,7 +68,7 @@ import Foundation
 /// `0x0F` PTT, `0x05` VFO select (`ft920.c:351-376`) — but its own mode
 /// table, so it runs on this actor with ``Family/ft920``.
 public actor YaesuFT1000MPCAT: CATProtocol, SupportsSplit, SupportsRIT, SupportsXIT,
-    SupportsSignalStrength, SupportsTXMeters {
+    SupportsSignalStrength, SupportsTXMeters, SupportsMeterSourcedLevels {
 
     static let responseTimeout: TimeInterval = 1.0
 

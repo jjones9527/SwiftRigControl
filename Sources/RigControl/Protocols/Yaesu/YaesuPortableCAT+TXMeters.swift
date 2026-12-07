@@ -137,16 +137,6 @@ extension YaesuPortableCAT {
         throw RigError.unsupportedOperation("Current meter is not available on this radio")
     }
 
-    /// The value Hamlib's `RFPOWER` get level returns on these radios: watts on the
-    /// FT-817/818 and FT-857 (the table value), `bars / 15` on the FT-897.
-    func hamlibRFPowerLevel() async throws -> Double? {
-        try await withCATTransaction {
-            guard let style = txMeterStyle else { return nil }
-            let reading = try await getRFPowerOutInTransaction()
-            return style == .ft897 ? reading.normalized : reading.physicalValue
-        }
-    }
-
     // MARK: - Wire reads
 
     /// FT-817: `nil` when not keyed, else the `BD` bars (power, SWR, ALC).
@@ -189,5 +179,19 @@ extension YaesuPortableCAT {
 
     private func ft897Bars() async throws -> Int {
         Int((try await ft897KeyedStatus() ?? 0) & 0x0F)
+    }
+}
+
+extension YaesuPortableCAT: SupportsMeterSourcedLevels {
+    func meterSourcedLevelNames() -> Set<String> { ["RFPOWER"] }
+
+    /// The value Hamlib's `RFPOWER` get level returns on these radios: watts on the
+    /// FT-817/818 and FT-857 (the table value), `bars / 15` on the FT-897.
+    func meterSourcedLevel(_ name: String) async throws -> Double {
+        try await withCATTransaction {
+            let style = try requireTXMeters()
+            let reading = try await getRFPowerOutInTransaction()
+            return style == .ft897 ? reading.normalized : (reading.physicalValue ?? 0)
+        }
     }
 }
