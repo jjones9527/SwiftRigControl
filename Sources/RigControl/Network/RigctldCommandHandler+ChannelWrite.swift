@@ -86,6 +86,21 @@ extension RigctldCommandHandler {
             channel.xit = values.xit ?? 0
             channel.ctcssTone = values.ctcssTone ?? 0
             channel.ctcssSquelch = values.ctcssSquelch ?? 0
+            channel.width = values.width ?? 0
+            channel.split = values.split ?? false
+            channel.txFrequency = Double(values.txFrequency ?? 0)
+            channel.txMode = values.txMode ?? ""
+            channel.offset = values.offset ?? 0
+            channel.tuningStep = values.step ?? 0
+            channel.dcsCode = values.dcsCode ?? 0
+            channel.dcsSquelch = values.dcsSquelch ?? 0
+            channel.scanGroup = values.scanGroup ?? 0
+            channel.bank = values.bank ?? 0
+            channel.skip = (values.flags ?? 0) & 1 != 0  // RIG_CHFLAG_SKIP
+            channel.name = values.name ?? ""
+            if let mask = values.functions {
+                channel.functions = HamlibChannelNames.functions.filter { mask & (1 << UInt64($0.bit)) != 0 }.map(\.name)
+            }
             try await native.writeNativeChannel(channel)
             return .ok(command: command)
         }
@@ -136,6 +151,14 @@ extension RigctldCommandHandler {
         var functions: UInt64?
         var ctcssTone: Int?
         var ctcssSquelch: Int?
+        var bank: Int?
+        var offset: Int?
+        var step: Int?
+        var dcsCode: Int?
+        var dcsSquelch: Int?
+        var scanGroup: Int?
+        var flags: Int?
+        var name: String?
     }
 
     /// `CHECK_PREPARED_ARG` for every field: any value that does not scan is -RIG_EINVAL.
@@ -153,7 +176,7 @@ extension RigctldCommandHandler {
             case .mode: values.mode = token
             case .txMode: values.txMode = token
             case .shift: values.shift = token
-            case .name: break
+            case .name: values.name = token
             case .functions:
                 guard let mask = UInt64(token, radix: 16) else { return nil }
                 values.functions = mask
@@ -168,7 +191,14 @@ extension RigctldCommandHandler {
                 case .xit: values.xit = integer
                 case .ctcssTone: values.ctcssTone = integer
                 case .ctcssSql: values.ctcssSquelch = integer
-                default: break  // bank, offset, step, tones, DCS, scan group, flags: scanned, no setter
+                case .bank: values.bank = integer
+                case .offset: values.offset = integer
+                case .step: values.step = integer
+                case .dcsCode: values.dcsCode = integer
+                case .dcsSql: values.dcsSquelch = integer
+                case .scanGroup: values.scanGroup = integer
+                case .flags: values.flags = integer
+                default: break
                 }
             }
         }
