@@ -112,7 +112,8 @@ extension RadioDefinition.Flex {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Flex.powerSDR,
                 modeStyle: .powerSDR,
-                levelProfile: .powerSDR
+                levelProfile: .powerSDR,
+                clarifierStyle: .unsupported
             )
         },
         hostRequirement: .windowsCompanion(app: "PowerSDR")
@@ -150,7 +151,8 @@ extension RadioDefinition.Flex {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Flex.thetis,
                 modeStyle: .powerSDR,
-                levelProfile: .powerSDR
+                levelProfile: .powerSDR,
+                clarifierStyle: .unsupported
             )
         },
         hostRequirement: .windowsCompanion(app: "Thetis")
@@ -195,7 +197,8 @@ extension RadioDefinition.Flex {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Flex.sdrConsole,
-                levelProfile: .sdrConsole
+                levelProfile: .sdrConsole,
+                clarifierStyle: .unsupported
             )
         },
         hostRequirement: .windowsCompanion(app: "SDR-Console")
@@ -239,7 +242,8 @@ extension RadioDefinition.Flex {
                 capabilities: RadioCapabilitiesDatabase.Flex.pihpsdr,
                 receiverSettingsModel: .pihpsdr,
                 levelProfile: .piHPSDR,
-                dcdProfile: .single
+                dcdProfile: .single,
+                clarifierStyle: .steps(hertz: 10)
             )
         },
         hostRequirement: .linuxCompanion(app: "PiHPSDR")

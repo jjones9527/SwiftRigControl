@@ -166,6 +166,13 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
     /// (`flex6xxx.c:1162`).
     public internal(set) var voxPrefix: String = "VX"
 
+    /// `AG0nnn` (receiver digit) or `AGnnn` (TS-890S).
+    public internal(set) var afGainHasReceiverDigit: Bool = true
+
+    /// Speech compressor switch: `PR` + 0/1, or `PR0` + 0/1 on the TS-890S
+    /// (`kenwood.c:5006-5016`). There `PR1` alone is a query, not a setting.
+    public internal(set) var compressorSwitch: String = "PR"
+
     /// Behavior before the Hamlib command audit; used for radios without
     /// a credible Hamlib reference.
     public static let generic = KenwoodLevelProfile(
@@ -243,6 +250,8 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
         $0.agc = .gc(codes: [.off: 0, .slow: 1, .medium: 2, .fast: 3])
         $0.attenuatorDigits = 1
         $0.squelchHasReceiverDigit = false
+        $0.afGainHasReceiverDigit = false
+        $0.compressorSwitch = "PR0"
         $0.noiseBlankerPrefix = "NB1"
         $0.cwPitch = .pt(minHz: 300, stepHz: 5, digits: 3)
         $0.cwMessageForm = .variable

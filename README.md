@@ -177,7 +177,7 @@ IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
 - ✅ **S-Meter Reading**: Real-time signal strength monitoring
 - ✅ **Performance Caching**: 10-20x faster queries with intelligent caching
 - ✅ **Batch Configuration**: Set multiple parameters in one call
-- ✅ **RIT/XIT Support**: Receiver/Transmitter incremental tuning across all protocols
+- ✅ **RIT/XIT Support**: Receiver/Transmitter incremental tuning across all protocols, on radios whose capabilities declare it
 - ✅ **Memory Channels**: Universal memory channel model with manufacturer-specific features
 - ✅ **Level & DSP Controls**: AF/RF gain, squelch, preamp, attenuator, AGC, NB, NR, IF filter
 - ✅ **Open Source**: LGPL v3.0 licensed

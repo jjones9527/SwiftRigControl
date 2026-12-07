@@ -78,6 +78,9 @@ public actor KenwoodProtocol:
     /// (`kenwood_get_channel`, kenwood.c:6573; `ts940_mode_table`).
     public let usesTS940Channels: Bool
 
+    /// How this radio writes its RIT/XIT offset.
+    public let clarifierStyle: KenwoodClarifierStyle
+
     /// Maximum number of unrelated replies (for example unsolicited
     /// `FA` / `FB` auto-information) skipped while waiting for the
     /// `ID;` verification reply after a set command.
@@ -100,6 +103,7 @@ public actor KenwoodProtocol:
     ///     and the legacy FT-only path for unmapped adapters.
     ///   - readsMemoryChannelFromIF: Hamlib `kenwood_get_mem_if` models.
     ///   - usesTS940Channels: TS-940S channel layout for native channel reads.
+    ///   - clarifierStyle: How the RIT/XIT offset is written.
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
@@ -109,7 +113,8 @@ public actor KenwoodProtocol:
         dcdProfile: KenwoodDCDProfile? = nil,
         splitProfile: KenwoodSplitProfile? = nil,
         readsMemoryChannelFromIF: Bool = false,
-        usesTS940Channels: Bool = false
+        usesTS940Channels: Bool = false,
+        clarifierStyle: KenwoodClarifierStyle = .offsetCommand
     ) {
         self.readsMemoryChannelFromIF = readsMemoryChannelFromIF
         self.usesTS940Channels = usesTS940Channels
@@ -120,6 +125,7 @@ public actor KenwoodProtocol:
         self.dcdProfile = dcdProfile
         self.receiverSettingsModel = receiverSettingsModel
         self.splitProfile = splitProfile ?? .inferred(model: receiverSettingsModel, levels: levelProfile)
+        self.clarifierStyle = clarifierStyle
     }
 
     /// Last PowerSDR SWR value, retained while receiving (Hamlib starts at zero).
@@ -340,6 +346,9 @@ public actor KenwoodProtocol:
     }
 
     func getSignalStrengthInTransaction() async throws -> SignalStrength {
+        if levelProfile.txMeterStyle == .ts890 {
+            return try await ts890SignalStrength()
+        }
         // Kenwood uses SM0; for main receiver S-meter
         try await sendCommand("SM0")
         let response = try await receiveResponse()

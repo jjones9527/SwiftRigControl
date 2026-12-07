@@ -22,7 +22,7 @@ extension KenwoodProtocol {
 
     /// Sets the AF (audio) output gain.
     ///
-    /// Command: `AG0nnn;` where nnn is 000–255.
+    /// Command: `AG0nnn;` (`AGnnn;` on the TS-890S) where nnn is 000–255.
     ///
     /// - Parameter level: Gain level 0–255
     /// - Throws: `RigError` if the command fails
@@ -34,13 +34,12 @@ extension KenwoodProtocol {
 
     func setAFGainInTransaction(_ level: Int) async throws {
         let clamped = min(max(level, 0), 255)
-        let command = String(format: "AG0%03d", clamped)
-        try await sendSetCommand(command)
+        try await sendSetCommand(afGainPrefix + String(format: "%03d", clamped))
     }
 
     /// Gets the current AF gain.
     ///
-    /// Command: `AG0;` — Response: `AG0nnn;`
+    /// Command: `AG0;` — Response: `AG0nnn;` (`AG;` / `AGnnn;` on the TS-890S)
     ///
     /// - Returns: Gain level 0–255
     /// - Throws: `RigError` if the command fails
@@ -51,16 +50,23 @@ extension KenwoodProtocol {
     }
 
     func getAFGainInTransaction() async throws -> Int {
-        try await sendCommand("AG0")
+        let prefix = afGainPrefix
+        try await sendCommand(prefix)
         let response = try await receiveResponse()
-        // Response: AG0nnn
-        guard response.hasPrefix("AG0"), response.count >= 6 else {
+        // Response: AG0nnn, or AGnnn on the TS-890S
+        guard response.hasPrefix(prefix), response.count >= prefix.count + 3 else {
             throw RigError.invalidResponse
         }
-        let start = response.index(response.startIndex, offsetBy: 3)
+        let start = response.index(response.startIndex, offsetBy: prefix.count)
         let end = response.index(start, offsetBy: 3)
         guard let value = Int(response[start..<end]) else { throw RigError.invalidResponse }
         return value
+    }
+
+    /// The TS-890S takes `AG` without the receiver digit (Hamlib selects the
+    /// form by probing, `kenwood.c:4653-4700`; `simts890` answers only `AG;`).
+    private var afGainPrefix: String {
+        levelProfile.afGainHasReceiverDigit ? "AG0" : "AG"
     }
 
     // MARK: - RF Gain

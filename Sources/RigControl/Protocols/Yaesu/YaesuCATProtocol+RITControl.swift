@@ -107,17 +107,14 @@ extension YaesuCATProtocol {
         return RITXITState(enabled: enabled, offset: offset)
     }
 
-    /// Sets the XIT (Transmitter Incremental Tuning) state.
+    /// Sets the XIT (Transmitter Incremental Tuning) switch and offset.
     ///
-    /// Yaesu radios using Kenwood-compatible CAT commands use:
-    /// - `XT1;` to enable XIT
-    /// - `XT0;` to disable XIT
-    /// - Offset is typically shared with RIT
+    /// RIT and XIT share one offset, so this changes the RIT offset too:
+    /// `XT1;` / `XT0;`, then `RC;` and `RUnnnn;` / `RDnnnn;` (Hamlib
+    /// `newcat_set_xit`, `newcat.c:3077-3128`). The switch goes first, so a
+    /// radio without XIT rejects it before the offset is touched.
     ///
-    /// **Note:** Many Yaesu radios don't support separate XIT control.
-    /// They use RIT for both receive and transmit offset.
-    ///
-    /// - Parameter state: The desired XIT state (enabled/disabled and offset)
+    /// - Parameter state: The desired state; the offset is -9999 to +9999 Hz
     /// - Throws: `RigError` if operation fails or unsupported
     public func setXIT(_ state: RITXITState) async throws {
         try await withCATTransaction {
@@ -131,18 +128,21 @@ extension YaesuCATProtocol {
             return
         }
 
-        // Try to set XIT - many radios don't support this
-        let enableCommand = state.enabled ? "XT1" : "XT0"
+        guard abs(state.offset) <= 9999 else {
+            throw RigError.invalidParameter("XIT offset must be between -9999 and +9999 Hz")
+        }
 
-        try await sendSetCommand(enableCommand)
+        try await sendSetCommand(state.enabled ? "XT1" : "XT0")
+        try await sendSetCommand("RC")
+        if state.offset != 0 {
+            try await sendSetCommand(String(format: state.offset > 0 ? "RU%04d" : "RD%04d", abs(state.offset)))
+        }
     }
 
-    /// Gets the current XIT state.
-    ///
-    /// **Note:** Many Yaesu radios don't support separate XIT control.
+    /// Gets the current XIT switch and the shared clarifier offset.
     ///
     /// - Returns: Current XIT state including enabled status and offset
-    /// - Throws: `RigError.unsupportedOperation` if XIT not supported
+    /// - Throws: `RigError` if operation fails or unsupported
     public func getXIT() async throws -> RITXITState {
         try await withCATTransaction {
             try await getXITInTransaction()
@@ -157,8 +157,12 @@ extension YaesuCATProtocol {
         try await sendCommand("XT")
         let response = try await receiveResponse()
         guard response == "XT0" || response == "XT1" else { throw RigError.invalidResponse }
-        // XIT typically shares offset with RIT on Yaesu radios.
-        return RITXITState(enabled: response == "XT1", offset: 0)
+
+        // Hamlib `newcat_get_xit` reads the same `IF` field as the RIT getter.
+        try await sendCommand("IF")
+        let status = try await receiveResponse()
+        let offset = try Self.ritOffset(fromIF: status, frequencyDigits: quirks.frequencyDigits)
+        return RITXITState(enabled: response == "XT1", offset: offset)
     }
 
     /// Parses the RIT/XIT clarifier offset from an `IF` reply (read

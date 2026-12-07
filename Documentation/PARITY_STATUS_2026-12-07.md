@@ -7,8 +7,8 @@ Hamlib by a differential, what is mock-tested only, and what still needs a radio
 Measured against Hamlib upstream `bdd8272` (local clone). The reference build reports `49e08d4`
 (the last non-merge commit of `bdd8272`). Older evidence documents name the revision they were
 measured against (`49d0aeb` or `91e7b97`); they are measurement records, not pins, and
-Milestone 9 re-measures them. Branch `parity/m4-parameters-control` (PR #80, stacked on #79).
-Nothing here is released: the single parity release is v1.5.0, after Milestone 9.
+Milestone 9 re-measures them. PRs #79 and #80 are merged into `main`; Milestone 9 work is on
+`parity/m9-differential`. Nothing here is released: the single parity release is v1.5.0, after Milestone 9.
 
 ## The three levels of evidence
 
@@ -31,7 +31,7 @@ simulator-tested. No radio was promoted to "verified" by this work, and the new 
 | 1 | Upstream catch-up (`3fd5b99`..`49d0aeb`, 18 commits) | | K3/K4 verified writes and split, FTX-1 `SH`, Icom frame regression tests, K4 confirmation deadline | K3, K4 and FTX-1 behaviour. `49d0aeb..bdd8272` was reviewed 2026-12-07 ([plan](PARITY_COMPLETION_PLAN.md)) |
 | 2 | Split and bridge | rigctld reply framing, 122 comparisons: 76 identical, 44 same framing but the Swift dummy lacks the feature, 2 differ (`dump_caps` text) ([bridge parity](BRIDGE_PARITY_2026-12-02.md)); split re-run via `hamlib-split-diff.py`: 37 match, 4 through a different documented query, 7 value differences, each explained in the bridge parity document | Per-family split routing, `get_vfo` readback, TM-D710 `BC` | Yaesu/Kenwood split on real rigs, TS-950 |
 | 3 | Levels and functions (parts 1–2 done, part 3 open) | Level frames: Icom/Xiegu 80 of 80 identical, newcat 83 of 88 (the 5 differ only because `simyaesu` identifies as an FT-991), Kenwood family 25 of 25 ([level parity](LEVEL_PARITY_2026-12-02.md)); antenna, receiver and AGC diffs per family | Orion, TH-D7x, FTX-1, APF, VOX delay, CSQL, ARO and many more | Every level on every radio except the four verified ones |
-| 4 | Parameters and control | `P` set frames for 14 Icom models: 280 comparisons, 130 identical, 150 refused by both, 0 differences ([parameters](HAMLIB_PARAMETERS_2026-12-07.md)). The `dump_state` `vfo_ops` mask is built from capabilities, not compared | `p` for the Icom models, `P`/`p` for TH-F and TM-D710; clocks for 13 Icom models and TH-D75; VFO ops and scan ops per family | `p` (get) has no differential; all of it on hardware |
+| 4 | Parameters and control | `P` set frames for 14 Icom models: 280 comparisons, 130 identical, 150 refused by both, 0 differences ([parameters](HAMLIB_PARAMETERS_2026-12-07.md)); `P` and `p` for 17 models: 680 comparisons, 296 identical, 368 refused by both, 16 differ on a Hamlib setter bug ([`p` run](HAMLIB_PARAMETERS_GET_2026-12-07.md)). The `dump_state` `vfo_ops` mask is built from capabilities, not compared | `P`/`p` for TH-F and TM-D710; clocks for 13 Icom models and TH-D75; VFO ops and scan ops per family | All of it on hardware |
 | 5 | Memory channels | `h` output for the emulated path against the reference `rigctl` | Native `get_channel`/`set_channel` for newcat (14), FTX-1, Kenwood HF, TH/TM handhelds, IC-746PRO, IC-R75, PiHPSDR | Channel read/write on every radio. Cheapest first checks: `H` then `h` on a scratch channel on the IC-7100, IC-7600 and IC-9700 |
 | 6 | Meters, keyer, transports | SmartSDR TCP, slices A–H: of 29 commands, 26 identical on the wire after the re-subscribe fix of 2026-12-07 ([SmartSDR](HAMLIB_SMARTSDR_DIFF_2026-12-06.md)); serial line settings for 137 catalog radios, 127 of 128 serial radios match ([serial audit](HAMLIB_SERIAL_AUDIT_2026-12-06.md)); rigctld byte-stream behaviour, 20 of 30 scenarios match and 10 differ on purpose ([connection audit](HAMLIB_BRIDGE_CONNECTION_2026-12-06.md)) | TX meters for TS-850S/870S, FT-817/857/897, Orion, FT-100, FT-1000MP, TH-D75, FTDX-101; CI-V collision retry | A keyed transmitter into a dummy load for every new meter. The SmartSDR server is a fake: nothing ran against a Flex |
 | 7 | Icom LAN control | `rigctl -m 3096` vs the Swift client against one simulator: connect/read/set/close, wrong password, radio not advertised all MATCH byte for byte after the masked fields; one library bug found and fixed ([evidence](HAMLIB_ICOM_LAN_2026-12-07.md)) | Packet codec against vectors generated from Hamlib's own C; session, loss recovery, liveness and auto-reconnect against a fault-injecting fake; the six models (IC-705, IC-7300MK2, IC-7610, IC-7760, IC-905, IC-9700) | **A live IC-9700 session.** Audio sockets and the `socketError` loss reason are untested |
@@ -69,7 +69,8 @@ available. Suggested order, each step reversible:
 
 ## Open items outside the hardware list
 
-- A `p` (get_parm) differential, which needs per-model simulators (`P` is done).
+- Non-Icom parameters have no differential.
+- The differences left open by the [simulator audit](HAMLIB_SIM_AUDIT_2026-12-07.md).
 - Milestone 3 part 3: `USB_AF_INPUT` (TS-590/890) and `SYNC` (IC-7610/7760, FTDX-101) were added
   2026-12-07. Refused rows that Hamlib does implement and that are still open:
   - `TBURST` on TH-F6A/F7E and TM-D710/V71: it keys the transmitter (`TT`, `th.c`, `tmd710.c`), so
@@ -84,8 +85,7 @@ available. Suggested order, each step reversible:
   radio shows a failure: pacing depends on real hardware, and the simulators accept any rate.
 - The FTX-1 head-detection decision (maximum power by head type needs a probe at open).
 - Older evidence was [re-measured](REMEASUREMENT_2026-12-07.md) against `49e08d4` with no changed
-  results; the level frame captures and the simulator audit are still owed (Milestone 9).
-- Retarget PR #80 to `main` when #79 merges.
+  results; the [level frames](HAMLIB_LEVELS_2026-12-07.md) were re-captured with a saved command list.
 
 ## Milestones 8 and 9
 
@@ -93,8 +93,10 @@ available. Suggested order, each step reversible:
 frames match `rigctl` for 13 commands and both refuse 3 ([truSDX](HAMLIB_TRUSDX_DIFF_2026-12-07.md)).
 Definition-only. ID-50, ID-5200 and IC-R15 wait for Hamlib backends.
 
-**Milestone 9 (catalog-wide differential), not started** beyond the
-[re-measurements](REMEASUREMENT_2026-12-07.md). Then v1.5.0.
+**Milestone 9 (catalog-wide differential), in progress.** Done: the
+[re-measurements](REMEASUREMENT_2026-12-07.md), level frames, Icom `P`/`p`, and a
+[simulator audit of 19 radios](HAMLIB_SIM_AUDIT_2026-12-07.md), which found RIT/XIT faults on
+Kenwood, Elecraft and Yaesu and three TS-890S command faults, all fixed. Then v1.5.0.
 
 Also changed on 2026-12-07: SmartSDR no longer re-subscribes before each read, and the IC-7760's
 115200 default baud is recorded as intentional (its CI-V baud menu governs the REMOTE jack only,

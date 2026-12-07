@@ -415,6 +415,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **RIT/XIT reads on Kenwood-protocol radios cleared the offset.** `getRIT`/`getXIT` sent `RC;` (clear) to "read" it and reported 0. They now read `IF` (`RF` on the TS-890S/990S) and change nothing.
+- **RIT/XIT writes on Kenwood-protocol radios used a form the radios do not take** (`RU+0500;`). They now follow Hamlib per model (new `KenwoodClarifierStyle`): `RC` then `RUnnnnn` on the TS-480/590/2000 and Flex 6000, a move from the `RF` reading on the TS-890S/990S, and `RC` then one step per `RU`/`RD` on the older HF models, TX-500 and PiHPSDR. Mock-tested only; offset frames compared with `rigctl` on the TS-890S, K3 and FTDX-101D ([audit](Documentation/HAMLIB_SIM_AUDIT_2026-12-07.md)).
+- PowerSDR, Thetis and SDR-Console no longer claim RIT or XIT (`supportsRIT`/`supportsXIT` are `false`): Hamlib implements neither, and we have no verified command form.
+- Elecraft RIT/XIT: the offset read took in the RIT flag, so +500 Hz read as 5001 (all models, K2 included; not re-run on a K2). The K3, K3S, KX2, KX3 and K4 ignored the offset when setting it; they now send `RO` / `RC`.
+- Yaesu newcat XIT: `setXIT` sent only `XT1;` and dropped the offset, and `getXIT` always reported 0. Both now use the shared clarifier offset.
+- TS-890S: S-meter reads used `SM0;` instead of `EX00011;` + `SM;` (0-70 scale), the speech compressor switch sent `PR1;`/`PR0;` (queries there, so nothing changed) instead of `PR01;`/`PR00;`, and AF gain carried a receiver digit it does not have. Now identical to `rigctl`. Mock-tested only.
 - Reading the IC-7760 backlight (`p BACKLIGHT`) failed on every reply: the check ignored the `14 19` subcommand. Found by the `P`/`p` differential. Mock-tested only.
 - The IC-746PRO, IC-7400 (backlight, beep) and IC-R75 (auto power-off, backlight, beep, time) refused parameters Hamlib implements in backend-specific functions. Added; auto power-off now accepts up to 1439 minutes. IC-R75 matches `rigctl`; on the IC-746PRO and IC-7400 we deliberately differ, because Hamlib's setter sends an uninitialised byte ([evidence](Documentation/HAMLIB_PARAMETERS_GET_2026-12-07.md)). Mock-tested only.
 - `RigControlServer.start(port:)` returns only once the port is bound, so a client can connect straight away, and throws `RigControlServerError.cannotBind` if another program holds the port. Before, it returned early and the failure was only printed.
