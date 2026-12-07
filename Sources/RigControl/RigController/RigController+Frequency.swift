@@ -51,6 +51,13 @@ extension RigController {
             emit(.frequencyChanged(vfo: .b, hz: hz))
             return
         }
+        if let portable = proto as? YaesuPortableCAT {
+            try await portable.setSplitFrequencyByToggling(hz)
+            await stateCache.invalidate("freq_\(VFO.b)")
+            emit(.splitChanged(enabled: true))
+            emit(.frequencyChanged(vfo: .b, hz: hz))
+            return
+        }
         let enabled: Bool
         do {
             enabled = try await isSplitEnabled()

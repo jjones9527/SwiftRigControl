@@ -193,7 +193,8 @@ extension RadioDefinition.Yaesu {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft897D,
                 dcsCodeEnablesEncoder: true,
-                txMeterStyle: .ft897
+                txMeterStyle: .ft897,
+                hasClarifierSwitch: false
             )
         }
     )

@@ -211,6 +211,12 @@ public actor RigctldCommandHandler {
         // it off. `j` / `z` report the offset, 0 when off.
         case .setRIT(let hz):
             try await requireCurrentVFOTarget()
+            // FT-817 family: set_rit writes the offset alone, 0 included
+            // (ft817.c:1916); `U RIT` is the switch.
+            if let portable = await rigController.rawProtocol as? YaesuPortableCAT {
+                try await portable.setClarifierOffset(hz)
+                return .ok(command: command)
+            }
             try await rigController.setRIT(hz == 0 ? .disabled : RITXITState(enabled: true, offset: hz))
             return .ok(command: command)
 

@@ -155,8 +155,11 @@ extension RigctldCommandHandler {
     /// back (the G90's RIT is set-only, Hamlib `aff6e940`).
     /// The Kenwood protocol of a radio with RT/XT switches but no offset
     /// commands (PowerSDR, Thetis), else `nil`.
-    func switchOnlyClarifier() async -> KenwoodProtocol? {
-        guard let kenwood = await rigController.rawProtocol as? KenwoodProtocol,
+    func switchOnlyClarifier() async -> (any ClarifierSwitching)? {
+        let raw = await rigController.rawProtocol
+        // FT-817 family: RIG_FUNC_RIT is `05`/`85` alone (ft817.c:1767).
+        if let portable = raw as? YaesuPortableCAT { return portable }
+        guard let kenwood = raw as? KenwoodProtocol,
               case .switchOnly = kenwood.clarifierStyle else { return nil }
         return kenwood
     }
