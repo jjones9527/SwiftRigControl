@@ -1985,7 +1985,8 @@ TM-D710/V71, TH-D7x, TH-F6A/F7E, Orion and FTX-1; TH-D75 VOX; the `BAL`
 level name, unscaled Icom integer levels, IC-910H VOX delay and PiHPSDR
 level reads. Refused level/function rows fell by more than half; see
 [coverage 2026-12-03](Documentation/HAMLIB_COVERAGE_2026-12-03.md). Part 3
-(TH-D7x/TH-F/Orion/FTX-1 levels, CSQL, newcat APF) follows.
+(TH-D7x/TH-F/Orion/FTX-1 levels, CSQL, newcat APF and the model-by-direction
+audit) was done by 2026-12-07; see below.
 
 **Milestones 4–7 (2026-12-06 to 2026-12-07):** `P`/`p` parameters and
 `set_clock`/`get_clock`, VFO and scan operations (4); `E`/`e`/`h`/`H` memory
@@ -1994,14 +1995,23 @@ collision retry, TX meters, a SmartSDR TCP harness and serial and bridge
 audits (6); Icom LAN control with a differential against Hamlib's `rigctl`
 (7). Summary of what is differential-checked, mock-tested and still needs a
 radio: [PARITY_STATUS_2026-12-07](Documentation/PARITY_STATUS_2026-12-07.md).
-A live IC-9700 LAN check is open. Milestones 8 (new radios) and 9
-(catalog-wide differential) remain.
+A live IC-9700 LAN check is open. Milestone 8 (new radios) is started.
+
+**Milestones 3 part 3 and 9 (2026-12-07):** a model-by-direction audit of
+130 models ([refused rows](Documentation/HAMLIB_REFUSED_ROWS_2026-12-07.md))
+and a second simulator audit of 19 radios
+([simulator audit](Documentation/HAMLIB_SIM_AUDIT_2026-12-07.md)), both
+against Hamlib `8fbfedd`. Fixed: Icom stray replies, Icom function reads that
+accepted any reply, PowerSDR/Thetis RIT/XIT switches; added `TRANSCEIVE` on
+ten Icoms and the IC-910H band scope. Every remaining difference has a
+disposition. What is left before v1.5.0 (two owner decisions and 39 rows to
+port from Hamlib source) is listed in
+[PARITY_STATUS_2026-12-07](Documentation/PARITY_STATUS_2026-12-07.md).
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
 harnesses after pulling upstream when a backend we depend on changes.
-Current evidence was measured at `49d0aeb`, which was still upstream
-master on 2026-12-01.
+The latest evidence was measured at `8fbfedd` (2026-12-07).
 
 Scope now includes every catalog radio and new CAT-capable releases. The
 [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md) is the

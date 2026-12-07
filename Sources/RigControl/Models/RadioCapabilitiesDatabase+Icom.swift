@@ -57,7 +57,7 @@ extension RadioCapabilitiesDatabase.Icom {
         // VFO ops — IC-9700 has no internal ATU, so no TUNE.
         // Matches Hamlib IC9700_VFO_OPS.
         supportedVFOOperations: .icomNoATU,
-        supportedFunctions: .icomIC9700Funcs,
+        supportedFunctions: .icomIC9700Funcs.union([.civTransceive]),
         preampLevels: [1, 2]
     )
 
@@ -138,7 +138,7 @@ extension RadioCapabilitiesDatabase.Icom {
         // VFO ops — IC-7610 uses the standard set (Hamlib uses
         // IC7300_VFO_OPS for both — same family).
         supportedVFOOperations: .icomStandard,
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync, .civTransceive],
         preampLevels: [12, 20]
     )
 
@@ -218,7 +218,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsProgrammedScan: true,
         // VFO ops — IC-7300 standard set per Hamlib IC7300_VFO_OPS.
         supportedVFOOperations: .icomStandard,
-        supportedFunctions: .icomIC7300Funcs,
+        supportedFunctions: .icomIC7300Funcs.union([.civTransceive]),
         preampLevels: [1, 2]
     )
 
@@ -494,7 +494,7 @@ extension RadioCapabilitiesDatabase.Icom {
         // VFO ops — IC-705 uses IC7300_VFO_OPS per Hamlib
         // (rigs/icom/ic7300.c:1824).
         supportedVFOOperations: .icomStandard,
-        supportedFunctions: .icomIC7300Funcs,
+        supportedFunctions: .icomIC7300Funcs.union([.civTransceive]),
         preampLevels: [1, 2]
     )
 
@@ -605,7 +605,7 @@ extension RadioCapabilitiesDatabase.Icom {
         // VFO ops — IC-905 lacks XCHG; TUNE drives an external
         // tuner accessory. Matches Hamlib IC905_VFO_OPS.
         supportedVFOOperations: .icom905,
-        supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .scope, .tuner, .vox],
+        supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .civTransceive],
         preampLevels: [1, 2]
     )
 

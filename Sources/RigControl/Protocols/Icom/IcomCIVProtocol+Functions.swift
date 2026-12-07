@@ -22,11 +22,16 @@ import Foundation
 //     0x59 — S_MEM_DUALMODE dual watch (IC-9100/9700/ID-5100)
 //
 //   0x1A 0x07 — S_MEM_SATMODE910, satellite mode on the IC-910H.
+//   0x1A 0x08 — S_MEM_BANDSCOPE, simple band scope on the IC-910H
+//     (ic910.c:137-170).
 //   0x07 0xC0 / 0xC1 / 0xC2 — dual watch off / on / read on the other
 //     dual-receiver radios (S_DUAL_OFF / S_DUAL_ON / S_DUAL).
 //
 //   0x1C 0x01 — antenna tuner enable (data byte 0x00/0x01;
 //     0x02 starts a tune cycle — that's `VFOOperation.tune`).
+//
+//   0x1A 0x05 <menu> — CI-V transceive, a menu item whose number differs
+//     by model (the RIG_FUNC_TRANSCEIVE rows of each backend's extcmds).
 //
 //   0x27 0x10 — spectrum scope on/off (data is status, not
 //     0x00/0x01).
@@ -52,6 +57,25 @@ extension IcomCIVProtocol {
             guard response.command == command, response.data.count == 1,
                   let value = response.data.first, value <= 1 else { throw RigError.invalidResponse }
             return value == 1
+        }
+    }
+
+    /// The `1A 05` menu number of the CI-V transceive switch, from the
+    /// `RIG_FUNC_TRANSCEIVE` row of each Hamlib backend's `extcmds`
+    /// (`ic7300.c:153,170`, `ic705.c:159`, `ic7610.c:137`, `ic7760.c:109`,
+    /// `ic785x.c:127`, `ic905.c:157`, `ic9700.c:145`, `icr8600.c:92`).
+    private var civTransceiveMenuNumber: [UInt8]? {
+        switch radioModel {
+        case .ic705: return [0x01, 0x31]
+        case .ic7300: return [0x00, 0x71]
+        case .ic7300mk2: return [0x00, 0x89]
+        case .ic7610: return [0x01, 0x12]
+        case .ic7760: return [0x01, 0x50]
+        case .ic7850, .ic7851: return [0x01, 0x55]
+        case .ic905: return [0x01, 0x42]
+        case .ic9700: return [0x01, 0x27]
+        case .icr8600: return [0x00, 0x92]
+        default: return nil
         }
     }
 
@@ -115,12 +139,21 @@ extension IcomCIVProtocol {
         // the combined command+data payload.
         let combined = response.command + response.data
         if function == .dcsSquelch || function == .advancedInterceptionPoint || function == .rttyFilter
-            || function == .vfoSync {
+            || function == .vfoSync || (function == .scope && radioModel == .ic910h) {
             guard combined.count == 3, Array(combined.prefix(2)) == command,
                   combined[2] == 0 || combined[2] == 1 else { throw RigError.invalidResponse }
             return combined[2] == 1
         }
-        guard let last = combined.last else {
+        if function == .civTransceive {
+            guard combined.count == command.count + 1, Array(combined.prefix(command.count)) == command,
+                  let value = combined.last, value <= 1 else { throw RigError.invalidResponse }
+            return value == 1
+        }
+        // icom_get_func (icom.c:7738) takes only the command echoed back with
+        // one status byte. Through v1.4.1 any reply was read by its last
+        // byte, so a bare ACK (FB) or a reply for another command read as on.
+        guard combined.count == command.count + 1, Array(combined.prefix(command.count)) == command,
+              let last = combined.last else {
             throw RigError.invalidResponse
         }
         return last != 0x00
@@ -196,6 +229,10 @@ extension IcomCIVProtocol {
             // Through v1.3.1 this sent 0x4D.
             return ([0x16, 0x4C], payloadBytes)
         case .scope:
+            // The IC-910H has a simple band scope on 1A 08 (ic910.c:142).
+            if radioModel == .ic910h {
+                return ([0x1A, 0x08], payloadBytes)
+            }
             return ([0x27, 0x10], payloadBytes)
         case .vfoSync:
             // Hamlib S_FUNC_SYNC 0x5E (icom_defs.h:348); IC-7610 / IC-7760 only.
@@ -203,6 +240,11 @@ extension IcomCIVProtocol {
                 throw RigError.unsupportedOperation("SYNC is not supported by this radio")
             }
             return ([0x16, 0x5E], payloadBytes)
+        case .civTransceive:
+            guard let menu = civTransceiveMenuNumber else {
+                throw RigError.unsupportedOperation("CI-V transceive is not supported by this radio")
+            }
+            return ([0x1A, 0x05] + menu, payloadBytes)
         case .scanResume:
             // RIG_FUNC_RESUME uses dedicated sub-commands rather
             // than an on/off payload: 0x0E 0xD3 (on) / 0x0E 0xD0

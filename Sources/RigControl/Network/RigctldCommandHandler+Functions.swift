@@ -116,6 +116,14 @@ extension RigctldCommandHandler {
         // Hamlib RIG_FUNC_RIT / RIG_FUNC_XIT switch the clarifier on or off
         // and keep its offset (icom.c `S_FUNC_RIT`, newcat `RT` / `XT`).
         // Through v1.3.1 these returned RPRT -4.
+        case "RIT" where await switchOnlyClarifier() != nil:
+            try await switchOnlyClarifier()?.setClarifierSwitch(xit: false, enabled: enabled)
+            return .ok(command: command)
+
+        case "XIT" where await switchOnlyClarifier() != nil:
+            try await switchOnlyClarifier()?.setClarifierSwitch(xit: true, enabled: enabled)
+            return .ok(command: command)
+
         case "RIT":
             let offset = try await currentOffset { try await self.rigController.getRIT(cached: false) }
             try await rigController.setRIT(RITXITState(enabled: enabled, offset: offset))
@@ -139,6 +147,14 @@ extension RigctldCommandHandler {
 
     /// The clarifier's current offset, or 0 on radios that can't read it
     /// back (the G90's RIT is set-only, Hamlib `aff6e940`).
+    /// The Kenwood protocol of a radio with RT/XT switches but no offset
+    /// commands (PowerSDR, Thetis), else `nil`.
+    func switchOnlyClarifier() async -> KenwoodProtocol? {
+        guard let kenwood = await rigController.rawProtocol as? KenwoodProtocol,
+              case .switchOnly = kenwood.clarifierStyle else { return nil }
+        return kenwood
+    }
+
     func currentOffset(_ read: () async throws -> RITXITState) async throws -> Int {
         do {
             return try await read().offset
@@ -201,6 +217,14 @@ extension RigctldCommandHandler {
             let on = try await rigController.noiseReduction() != .off
             return RigctldResponse(value: on ? "1" : "0", command: command)
 
+        case "RIT" where await switchOnlyClarifier() != nil:
+            let on = try await switchOnlyClarifier()?.clarifierSwitch(xit: false) ?? false
+            return RigctldResponse(value: on ? "1" : "0", command: command)
+
+        case "XIT" where await switchOnlyClarifier() != nil:
+            let on = try await switchOnlyClarifier()?.clarifierSwitch(xit: true) ?? false
+            return RigctldResponse(value: on ? "1" : "0", command: command)
+
         case "RIT":
             let on = try await rigController.getRIT(cached: false).enabled
             return RigctldResponse(value: on ? "1" : "0", command: command)
@@ -250,6 +274,7 @@ extension RigctldCommandHandler {
         case "RF":          return .rttyFilter
         case "SCOPE":       return .scope
         case "SYNC":        return .vfoSync
+        case "TRANSCEIVE":  return .civTransceive
         case "RESUME":      return .scanResume
         case "VSC":         return .voiceSquelch
         default:            return nil

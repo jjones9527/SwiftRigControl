@@ -179,7 +179,8 @@ extension RadioCapabilitiesDatabase.Flex {
         // Hamlib `POWERSDR_FUNC_ALL`: VOX, SQL, NB, ANF, MUTE,
         // RIT, XIT, TUNER. Only the pure on/off bits are listed here.
         // RIT and XIT are off above: Hamlib's PowerSDR and Thetis
-        // backends have no `set_rit` / `get_rit`.
+        // backends have no `set_rit` / `get_rit`. Their RT/XT switches
+        // are reached through `KenwoodClarifierStyle.switchOnly`.
         supportedFunctions: [.vox, .autoNotch, .mute, .tuner]
     )
 

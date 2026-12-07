@@ -144,7 +144,7 @@ extension KenwoodProtocol {
         case .automaticRepeaterOffset, .dcsSquelch, .manualNotch, .satelliteMode, .rttyFilter,
              .autoFrequencyControl, .dualWatch, .audioPeakFilter,
              .voiceSquelch, .reverseSplit, .mute, .diversity,
-             .scope, .scanResume, .vfoSync:
+             .scope, .scanResume, .vfoSync, .civTransceive:
             throw RigError.unsupportedOperation(
                 "Function '\(function.rawValue)' has no Kenwood text-protocol equivalent"
             )

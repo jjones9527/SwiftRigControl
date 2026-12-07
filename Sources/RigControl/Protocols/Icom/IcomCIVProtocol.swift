@@ -517,8 +517,34 @@ public actor IcomCIVProtocol:
                 }
             }
 
+            // A reply is an ACK/NAK, or carries the command we sent. Any other
+            // data frame is a late reply to an earlier command or one meant for
+            // another controller; skip it and read on (`frame.c:438-454`,
+            // upstream `4a9adfd`). Through v1.4.1 it was returned, so every
+            // later reply was read one frame behind.
+            if let sent = lastSentFrame, Self.isStrayReply(frame, after: sent) {
+                if skipsRemaining > 0 {
+                    skipsRemaining -= 1
+                    continue
+                }
+                return frame
+            }
+
             return frame
         }
+    }
+
+    /// True when `frame` is a data frame that does not answer `sent`.
+    ///
+    /// Hamlib's rule (`icom_frame_matches_cmd`, `frame.c:124-151`): a frame
+    /// longer than an ACK whose first byte is not ACK, NAK or collision must
+    /// start with the command byte sent and the first subcommand byte, when
+    /// there is one. Menu numbers and data are not compared.
+    static func isStrayReply(_ frame: CIVFrame, after sent: CIVFrame) -> Bool {
+        let body = frame.command + frame.data
+        guard body.count >= 2, ![CIVFrame.ack, CIVFrame.nak, 0xFC].contains(body[0]) else { return false }
+        let expected = Array(sent.command.prefix(2))
+        return !body.starts(with: expected)
     }
 
     /// Maximum number of echo/async frames `receiveFrame` will

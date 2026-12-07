@@ -186,7 +186,7 @@ extension YaesuCATProtocol {
             return set ? "SY\(digit)" : "SY"
         case .advancedInterceptionPoint, .automaticRepeaterOffset, .satelliteMode, .autoFrequencyControl, .beatCancel, .beatCancel2,
              .dualWatch, .voiceSquelch,
-             .reverseSplit, .mute, .diversity, .scope, .scanResume, .rttyFilter:
+             .reverseSplit, .mute, .diversity, .scope, .scanResume, .rttyFilter, .civTransceive:
             throw RigError.unsupportedOperation(
                 "Function '\(function.rawValue)' has no Yaesu newcat equivalent"
             )

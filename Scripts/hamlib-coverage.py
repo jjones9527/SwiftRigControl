@@ -257,7 +257,8 @@ def level_value(name, low, high, caps):
 
 
 # A representative value for each parameter `P` is probed with; others get 1.
-PARAM_VALUES = {"BACKLIGHT": "0.5", "TIME": "0", "SCREENSAVER": "3", "APO": "10"}
+# KEYERTYPE takes a name: rigctl refuses digits (rigctl_parse.c:4624-4630).
+PARAM_VALUES = {"BACKLIGHT": "0.5", "TIME": "0", "SCREENSAVER": "3", "APO": "10", "KEYERTYPE": "PADDLE"}
 
 
 def items(caps, directions=False):

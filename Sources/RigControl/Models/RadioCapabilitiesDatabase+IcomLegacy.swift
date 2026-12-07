@@ -215,7 +215,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox, .civTransceive],
         preampLevels: [12, 20]
     )
 
@@ -263,7 +263,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox, .civTransceive],
         preampLevels: [12, 20]
     )
 
@@ -298,7 +298,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsCWKeyer: true,
         supportsMemoryScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.autoFrequencyControl, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .satelliteMode, .scanResume, .vox],
+        supportedFunctions: [.autoFrequencyControl, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .satelliteMode, .scanResume, .scope, .vox],
         preampLevels: [20]
     )
 
@@ -487,7 +487,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 3,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.advancedInterceptionPoint, .dcsSquelch, .autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch],
+        supportedFunctions: [.advancedInterceptionPoint, .dcsSquelch, .autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch, .civTransceive],
         preampLevels: [20]
     )
 

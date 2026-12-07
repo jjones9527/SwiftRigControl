@@ -29,7 +29,14 @@ public enum KenwoodClarifierStyle: Sendable, Equatable {
     /// operator-precedence slip (`kenwood.c:2893`); we send the steps.
     case steps(hertz: Int)
 
-    /// RIT and XIT are not available. Hamlib implements neither for PowerSDR,
-    /// Thetis or SDR-Console.
+    /// Only the `RT` / `XT` switches; no offset commands. PowerSDR and Thetis:
+    /// Hamlib's `powersdr_set_func` / `powersdr_get_func` pass RIT and XIT to
+    /// the generic `kenwood_set_func` / `kenwood_get_func` (`flex6xxx.c:1174`),
+    /// but these backends have no `set_rit` / `get_rit`. ``KenwoodProtocol/setRIT(_:)``
+    /// and ``KenwoodProtocol/getRIT()`` refuse; use
+    /// ``KenwoodProtocol/setClarifierSwitch(xit:enabled:)``.
+    case switchOnly
+
+    /// RIT and XIT are not available. Hamlib implements neither for SDR-Console.
     case unsupported
 }

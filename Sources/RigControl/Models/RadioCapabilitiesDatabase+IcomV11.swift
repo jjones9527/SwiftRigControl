@@ -70,7 +70,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportedVFOOperations: .icomStandard,
         // Hamlib 43107cd: the IC-7760 refuses 16 4C (voice squelch).
         // Hamlib 48c24e2: dual watch is 07 C1 / C0 / C2.
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync, .civTransceive],
         // P.AMP 1 is 12 dB (Hamlib dae8f61); no priority scan
         // (Hamlib 4197119).
         preampLevels: [12, 20]
@@ -179,7 +179,7 @@ extension RadioCapabilitiesDatabase.Icom {
         // VFO ops — IC-7300MK2 inherits the IC-7300 family set
         // (Hamlib `IC7300_VFO_OPS` is shared between both models).
         supportedVFOOperations: .icomStandard,
-        supportedFunctions: .icomIC7300Funcs,
+        supportedFunctions: .icomIC7300Funcs.union([.civTransceive]),
         preampLevels: [1, 2]
     )
 

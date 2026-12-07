@@ -269,6 +269,13 @@ def hamlib_exchanges(trace):
     return found
 
 
+def is_error_line(line):
+    """rigctl's error line, stripped: "<cmd>: error = <text>", or a bare
+    "error =" when the text follows on later lines. Before 2026-12-07 only
+    the first form was recognised, so a bare one was read as a value."""
+    return "error = " in line or line == "error =" or line.endswith(": error =")
+
+
 def run_hamlib(model, port, command):
     # One retry and a short timeout: simulators ignore commands they don't
     # implement, and Hamlib's default 5 x 1 s retries make that very slow.
@@ -286,7 +293,7 @@ def run_hamlib(model, port, command):
         line = line.strip()
         if not line or line.startswith("Opened rig model"):
             continue
-        if "error = " in line:
+        if is_error_line(line):
             # rigctl prints "<cmd>: error = <rigerror>"; rigerror appends
             # recent debug lines, and the last line is the error text.
             error = stdout.strip().splitlines()[-1].strip()
