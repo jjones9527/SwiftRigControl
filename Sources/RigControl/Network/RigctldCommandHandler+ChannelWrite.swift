@@ -17,7 +17,8 @@ import Foundation
 // - `set_split_vfo` is only sent when the row declares SPLIT.
 // - Hamlib's `tx_vfo` and `bank_num` caps do not appear in any backend's
 //   chan_list, so they are not read.
-// - Backends with their own `set_channel` (`Can set Channel: Y`) answer RPRT -11.
+// - Backends with their own `set_channel` (`Can set Channel: Y`) go through `SupportsNativeChannelWrite`
+//   (the FTX-1 so far) and answer RPRT -11 where that is not ported yet.
 
 extension RigctldCommandHandler {
 
@@ -73,7 +74,20 @@ extension RigctldCommandHandler {
 
         // rig_set_channel calls the backend's own set_channel first (mem.c:706).
         if HamlibMemoryManifest.entries[rigController.radio.fullName]?.callbacks.contains(.setChannel) ?? false {
-            return .error(.notSupported, command: command)
+            guard let native = await rigController.rawProtocol as? any SupportsNativeChannelWrite else {
+                return .error(.notSupported, command: command)
+            }
+            guard body.count == fields.count, let values = Self.parseChannelBody(fields, body) else {
+                return .error(.invalidParam, command: command)
+            }
+            var channel = NativeChannel(number: number, frequency: Double(values.frequency ?? 0), mode: values.mode ?? "")
+            channel.shift = values.shift == "+" || values.shift == "-" ? values.shift ?? "None" : "None"
+            channel.rit = values.rit ?? 0
+            channel.xit = values.xit ?? 0
+            channel.ctcssTone = values.ctcssTone ?? 0
+            channel.ctcssSquelch = values.ctcssSquelch ?? 0
+            try await native.writeNativeChannel(channel)
+            return .ok(command: command)
         }
         guard !fields.isEmpty else { return .error(.notSupported, command: command) }  // see header
         let canSelect = await rigController.canSelectMemoryChannel
@@ -120,6 +134,8 @@ extension RigctldCommandHandler {
         var rit: Int?
         var xit: Int?
         var functions: UInt64?
+        var ctcssTone: Int?
+        var ctcssSquelch: Int?
     }
 
     /// `CHECK_PREPARED_ARG` for every field: any value that does not scan is -RIG_EINVAL.
@@ -150,6 +166,8 @@ extension RigctldCommandHandler {
                 case .split: values.split = integer != 0
                 case .rit: values.rit = integer
                 case .xit: values.xit = integer
+                case .ctcssTone: values.ctcssTone = integer
+                case .ctcssSql: values.ctcssSquelch = integer
                 default: break  // bank, offset, step, tones, DCS, scan group, flags: scanned, no setter
                 }
             }

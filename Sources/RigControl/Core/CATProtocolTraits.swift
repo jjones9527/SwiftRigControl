@@ -393,3 +393,17 @@ public protocol SupportsNativeChannelRead: CATProtocol {
     /// (`ftx1_get_channel`). Defaults to `true`.
     var refusesWritableChannelRead: Bool { get }
 }
+
+/// A backend that stores memory channels itself (Hamlib `set_channel`).
+public protocol SupportsNativeChannelWrite: CATProtocol {
+    /// Programs a memory channel from the fields Hamlib's `channel_t` carries.
+    ///
+    /// ```swift
+    /// var channel = NativeChannel(number: 5, frequency: 145_500_000, mode: "FM")
+    /// channel.shift = "-"
+    /// try await (rig.rawProtocol as? any SupportsNativeChannelWrite)?.writeNativeChannel(channel)
+    /// ```
+    /// - Parameter channel: The channel; only the fields the radio's backend stores are used.
+    /// - Throws: `RigError.invalidParameter` for a number or mode the radio cannot store.
+    func writeNativeChannel(_ channel: NativeChannel) async throws
+}

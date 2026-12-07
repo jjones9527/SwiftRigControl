@@ -397,3 +397,33 @@ extension ChannelReadTests {
         #expect(response.data[5].hasPrefix("CTCSS: 71.9Hz"))
     }
 }
+
+// MARK: - FTX-1 native write (ftx1_set_channel)
+
+extension ChannelReadTests {
+
+    @Test func ftx1WritesThroughVFOBAndCommitsWithBM() async throws {
+        let (handler, mock) = try await makeFTX1()
+        await mock.setResponse(for: Data("FB;".utf8), response: Data("FB007100000;".utf8))
+        await mock.setResponse(for: Data("MD1;".utf8), response: Data("MD12;".utf8))
+        // 145.5 MHz FM, shift -, RIT +120 Hz, tone 88.5 Hz with squelch (TSQ).
+        let body = ["145500000", "FM", "-", "120", "0", "885", "885"]
+        let response = await handler.handle(.setChannel(target: "5", body: body))
+        #expect(response.returnCode == .ok)
+        let sent = await writes(mock).filter { $0 != "ID;" }
+        #expect(sent == [
+            "FB;", "MD1;", "MC100005;", "VM000;", "FB145500000;", "MD14;",
+            "CT12;", "CN10008;", "OS12;",
+            "CF10010000;", "CF10020000;", "CF101+0120;", "BM;",
+            "CF10000000;", "CF10020000;", "CT10;", "FB007100000;", "MD12;",
+        ])
+    }
+
+    @Test func ftx1WriteRejectsAModeItCannotStoreAndAChannelOutOfRange() async throws {
+        let (handler, mock) = try await makeFTX1()
+        let body = ["14074000", "WFM", "None", "0", "0", "0", "0"]
+        #expect(await handler.handle(.setChannel(target: "5", body: body)).returnCode == .invalidParam)
+        #expect(await handler.handle(.setChannel(target: "500", body: ["14074000", "USB", "None", "0", "0", "0", "0"])).returnCode == .invalidParam)
+        #expect(await writes(mock).filter { $0 != "ID;" }.isEmpty)
+    }
+}
