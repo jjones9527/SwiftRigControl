@@ -38,22 +38,23 @@ changes on the wire).
 
 | Measure | Result per slice |
 | --- | --- |
-| Commands on the wire identical | 13 of 29 |
-| Differ only by Swift's extra per-read `sub slice N` | 13 of 29 |
+| Commands on the wire identical | 26 of 29 (13 before the 2026-12-07 fix) |
+| Differ only by Swift's extra per-read `sub slice N` | 0 of 29 (13 before) |
 | Wire differences that are real | 3 of 29 |
 | Printed values identical | 21 of 29 |
 
 ### Findings
 
-1. **Per-read re-subscribe (divergence, open).** Swift sends `sub slice N`
-   before every frequency, mode and PTT read and before CW. Hamlib subscribes
-   once at open and only drains the status lines the radio pushes
-   (`smartsdr_get_freq` and `smartsdr_get_ptt` call `smartsdr_transaction(rig, NULL)`;
-   the source comment on get_freq says a repeated subscribe "causes audio
-   problems"). The values still match, so this is a behaviour risk on real
-   hardware, not a parity failure in the simulator. Fixing it means replacing
-   `FlexSmartSDRProtocol.refreshSlice` with a bounded drain of pending status
-   lines and rewriting the tests that expect a `sub slice` per get.
+1. **Per-read re-subscribe (fixed 2026-12-07).** Swift sent `sub slice N`
+   before every frequency, mode and PTT read. Hamlib subscribes once at open and
+   only drains the status lines the radio pushes (`smartsdr_get_freq` and
+   `smartsdr_get_ptt` call `smartsdr_transaction(rig, NULL)`; the source comment
+   says a repeated subscribe "causes audio problems", `smartsdr.c:526`).
+   `FlexSmartSDRProtocol` now drains pending status with a 50 ms read and, like
+   `smartsdr_open`, waits up to 20 x 100 ms for the first frequency after the
+   subscribe. Re-run against the reference build `49e08d4`: 26 of 29 commands
+   identical on the wire, none differing only by the re-subscribe; the three
+   left are findings 2 and 3 below. Mock-tested; no Flex radio.
 2. **Narrow FM (deliberate).** Hamlib sends `mode=FMN`, which is not in the
    radio's `mode_list`, so the radio rejects it and the slice stays on its old
    mode. Swift sends `NFM`. Already documented in `smartSDRMode(for:)`.

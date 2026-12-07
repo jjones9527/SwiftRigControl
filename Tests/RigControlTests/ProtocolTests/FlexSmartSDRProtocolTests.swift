@@ -13,6 +13,21 @@ import Testing
         return (transport, proto)
     }
 
+    /// A connected protocol over a transport whose status lines are scripted and which
+    /// times out when nothing is pending, like a quiet TCP connection.
+    private func quietProtocol(slice: Int = 0, status: String? = nil)
+        async throws -> (ScriptedDelayTransport, FlexSmartSDRProtocol) {
+        let transport = ScriptedDelayTransport()
+        await transport.setUnscripted(nil)
+        let proto = FlexSmartSDRProtocol(transport: transport, slice: slice)
+        var script = [(TimeInterval, Data)]()
+        if let status { script.append((0, Data((status + "\n").utf8))) }
+        script.append((0, Data("R0|0|\n".utf8)))
+        await transport.script(script)
+        try await proto.connect()
+        return (transport, proto)
+    }
+
     @Test func connectSubscribesToSelectedSlice() async throws {
         let transport = MockTransport()
         let proto = FlexSmartSDRProtocol(transport: transport, slice: 3)
@@ -35,16 +50,39 @@ import Testing
     }
 
     @Test func getFrequencyParsesAsynchronousSliceStatus() async throws {
-        let (transport, proto) = try await connectedProtocol(slice: 1)
-        await transport.setChunkedResponse([
-            "S1234|slice 1 RF_frequency=7.074000 mode=DIGU tx=1\n".data(using: .ascii)!,
-            "R1|0|\n".data(using: .ascii)!,
-            "S1234|slice 1 RF_frequency=7.074000 mode=DIGU tx=1\n".data(using: .ascii)!,
-            "R2|0|\n".data(using: .ascii)!,
-        ])
-
+        let (transport, proto) = try await quietProtocol(
+            slice: 1, status: "S1234|slice 1 RF_frequency=7.074000 mode=DIGU tx=1")
         #expect(try await proto.getFrequency(vfo: .a) == 7_074_000)
         #expect(try await proto.getMode(vfo: .a) == .dataUSB)
+        // Subscribed once, at connect; reads only drain.
+        #expect(await transport.writes == ["C0|sub slice 1\n"])
+    }
+
+    @Test func readsApplyStatusPushedAfterConnect() async throws {
+        let (transport, proto) = try await quietProtocol(
+            slice: 1, status: "S1|slice 1 RF_frequency=7.074000 mode=USB tx=0")
+        await transport.script([(0, Data("S1|slice 1 RF_frequency=7.100000 mode=LSB tx=0\n".utf8))])
+        #expect(try await proto.getFrequency(vfo: .a) == 7_100_000)
+        #expect(try await proto.getMode(vfo: .a) == .lsb)
+        #expect(await transport.writes == ["C0|sub slice 1\n"])
+    }
+
+    @Test func connectWaitsForTheFirstFrequencyLikeHamlibOpen() async throws {
+        let transport = ScriptedDelayTransport()
+        await transport.setUnscripted(nil)
+        let proto = FlexSmartSDRProtocol(transport: transport, slice: 0)
+        // Subscribe reply first, the slice status 0.25 s later (smartsdr_open polls up to 2 s).
+        await transport.script([
+            (0, Data("R0|0|\n".utf8)),
+            (0.25, Data("S1|slice 0 RF_frequency=14.074000 mode=USB tx=0\n".utf8)),
+        ])
+        try await proto.connect()
+        #expect(try await proto.getFrequency(vfo: .a) == 14_074_000)
+    }
+
+    @Test func readFailsUntilTheRadioReportsAFrequency() async throws {
+        let (_, proto) = try await quietProtocol()
+        await #expect(throws: RigError.invalidResponse) { try await proto.getFrequency(vfo: .a) }
     }
 
     @Test func setModeUsesNativeSmartSDRNames() async throws {
@@ -108,11 +146,7 @@ import Testing
         // not copied, so they must not clear what was already known.
         await proto.parseStatus("S1|slice 0 RF_frequency= mode= tx=")
         await proto.parseStatus("S1|interlock state=")
-        await transport.setChunkedResponse([
-            "R1|0|\n".data(using: .ascii)!,
-            "R2|0|\n".data(using: .ascii)!,
-            "R3|0|\n".data(using: .ascii)!,
-        ])
+        await transport.setShouldThrowOnRead(true)  // nothing pending: the drain times out
 
         #expect(try await proto.getFrequency(vfo: .a) == 14_074_000)
         #expect(try await proto.getMode(vfo: .a) == .usb)
@@ -124,7 +158,7 @@ import Testing
         await proto.parseStatus("S1|slice 0 tx=1")
         await proto.parseStatus("S1|interlock state=TRANSMITTING")
         await proto.parseStatus("S1|interlock state=READY")
-        await transport.setChunkedResponse(["R1|0|\n".data(using: .ascii)!])
+        await transport.setShouldThrowOnRead(true)
 
         #expect(try await proto.getPTT() == false)
     }
@@ -133,7 +167,7 @@ import Testing
         let (transport, proto) = try await connectedProtocol(slice: 1)
         await proto.parseStatus("S1|slice 1 mode=CW")
         await proto.parseStatus("S1|slice 0 mode=AM")
-        await transport.setChunkedResponse(["R1|0|\n".data(using: .ascii)!])
+        await transport.setShouldThrowOnRead(true)
 
         #expect(try await proto.getMode(vfo: .a) == .cw)
     }
