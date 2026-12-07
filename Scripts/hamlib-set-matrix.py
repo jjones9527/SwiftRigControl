@@ -100,7 +100,10 @@ class AckRadio(threading.Thread):
             reads = {b"\x03": b"\x03" + freq, b"\x04": b"\x04\x01\x01",
                      b"\x25\x00": b"\x25\x00" + freq, b"\x25\x01": b"\x25\x01" + freq,
                      b"\x26\x00": b"\x26\x00\x01\x00\x01", b"\x26\x01": b"\x26\x01\x01\x00\x01",
-                     b"\x19\x00": b"\x19\x00" + bytes([radio])}
+                     b"\x19\x00": b"\x19\x00" + bytes([radio]),
+                     # Power status (icom_get_powerstat reads ackbuf[1] == S_PWR_ON);
+                     # models whose open checks it, such as the IC-R8600, read an ACK as "off".
+                     b"\x18": b"\x18\x01"}
             payload = reads.get(bytes(body), b"\xfb")
             return bytes([0xFE, 0xFE, 0xE0, radio]) + payload + b"\xfd"
         if frame == b"ID;":
