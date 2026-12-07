@@ -68,7 +68,10 @@ extension RigctldCommandHandler {
         if caps.supportsSignalStrength { readOnly += [26, 30] }              // RAWSTR, STRENGTH
         if caps.supportsSWRMeter { readOnly.append(28) }                     // SWR
         if caps.supportsALCMeter { readOnly.append(29) }                     // ALC
-        if caps.supportsRFPowerMeter { readOnly += [32, 39] }                // RFPOWER_METER(_WATTS)
+        if caps.supportsRFPowerMeter {                                       // RFPOWER_METER(_WATTS)
+            // The FT-817 and FT-857 declare only the watts level (`ft817.c:337`, `ft857.c:288`).
+            readOnly += proto is YaesuPortableCAT ? [39] : [32, 39]
+        }
         if caps.supportsCompMeter { readOnly.append(33) }                    // COMP_METER
         if caps.supportsVoltageMeter { readOnly.append(34) }                 // VD_METER
         if caps.supportsCurrentMeter { readOnly.append(35) }                 // ID_METER

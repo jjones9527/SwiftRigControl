@@ -69,6 +69,14 @@ extension RigController {
         return true
     }
 
+    /// Hamlib's `RFPOWER` get on the FT-817, FT-857 and FT-897 is the TX power meter
+    /// (`ft817.c:1192`, `ft857.c:992`, `ft897.c:1000`); nil on every other radio.
+    func portableMeterRFPowerLevel() async throws -> Double? {
+        guard connected else { throw RigError.notConnected }
+        guard let portable = proto as? YaesuPortableCAT else { return nil }
+        return try await portable.hamlibRFPowerLevel()
+    }
+
     func dynamicPowerFraction() async throws -> Double? {
         guard connected else { throw RigError.notConnected }
         guard let yaesu = proto as? YaesuCATProtocol else { return nil }

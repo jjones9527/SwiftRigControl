@@ -364,6 +364,9 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000],
+        supportsRFPowerMeter: true,
+        supportsSWRMeter: true,
+        supportsALCMeter: true,
         supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
         supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
     )
@@ -515,6 +518,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000],
+        supportsRFPowerMeter: true,
         supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
         supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
     )
@@ -562,6 +566,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [1, 5, 10, 100, 500, 1000, 5000, 6250, 10000, 12500, 20000, 25000, 50000, 100000],
+        supportsSWRMeter: true,
+        supportsALCMeter: true,
         supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
         supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
     )

@@ -340,6 +340,9 @@ extension RigctldCommandHandler {
             if let fraction = try await rigController.dynamicPowerFraction() {
                 return RigctldResponse(value: String(format: "%.6f", fraction), command: command)
             }
+            if let meter = try await rigController.portableMeterRFPowerLevel() {
+                return RigctldResponse(value: String(format: "%.6f", meter), command: command)
+            }
             let level = try await rigController.power()
             let caps = await rigController.capabilities
             let fullScale: Int
