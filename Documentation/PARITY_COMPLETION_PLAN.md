@@ -58,13 +58,25 @@ settings and antenna routing, so it overstates gaps such as `get_dcd` (85),
 
 ## Milestone 1 — Upstream catch-up (small–medium)
 
-**Reviewed-implementation watermark: `3ac2ed3` (2026-12-03).** `988b0ed`
-and `3ac2ed3` (Icom frame-reader buffer sizing in C) change no wire
-behaviour and need no port; evidence is still measured at `49d0aeb`.
-Previously `49d0aeb` (2026-12-02). Every
-upstream commit up to upstream master has been ported, recorded as already
-matching, or deferred with a milestone. The notification watermark (the
-digest issue marker) is separate.
+**Reviewed-implementation watermark: `bdd8272` (2026-12-07).** Previously
+`3ac2ed3` (2026-12-03) and `49d0aeb` (2026-12-02). Every upstream commit up to
+`bdd8272` has been ported, recorded as already matching, or deferred with a
+reason. The notification watermark (the digest issue marker) is separate.
+
+Review of `49d0aeb..bdd8272` (the 19 commits after `49d0aeb`; commits in the
+older ranges were reviewed in the CHANGELOG's upstream-review entries):
+
+| Commit(s) | Area | Outcome |
+| --- | --- | --- |
+| `db99ad4` `04dc309` | K4 confirmation deadline | Ported 2026-12-07: one monotonic deadline across readbacks, late replies discarded (`8866e22` is its C test) |
+| `a2c0cdb` | Icom network login rejection | Already matched: `authenticationFailed` for `0xfeffffff`, `loginRejected(code:)` otherwise |
+| `90ff190` `7f22515` `f4acdda` | FTX-1 RF power meter by head | Meter ported (`8047959`). Maximum power by head type not ported: needs an open-time head probe |
+| `49e08d4` | FTX-1 transmit range maximum | Not ported with the above |
+| `8091334` | `\get_modes` printed twice | Not applicable: we do not implement `get_modes` (`RPRT -11`, same on every call) |
+| `9798ce3` | Elecraft split-off keeps VFO B | Already matched |
+| `988b0ed` `3ac2ed3` | Icom C frame-buffer sizing | No wire change |
+| `f01f424` `934c4dd` | ACLog backend | Not in the catalog |
+| `c52906d` `1b47b60` `f62e2c0` `d04393e` `912717f` | CM108, rigctld UDP, C timing helper, tests | No library analogue |
 
 Outcome for the 18 commits `3fd5b99`..`49d0aeb` and older carried items:
 
@@ -286,17 +298,17 @@ generic layouts.
   the SmartSDR harness, serial framing audit and TCP bridge behaviour audit are done.
 - ~~Native SmartSDR TCP harness~~ **Done 2026-12-06.**
   `Scripts/hamlib-smartsdr-diff.py` runs all 8 slices against a fake
-  SmartSDR server ([evidence](HAMLIB_SMARTSDR_DIFF_2026-12-06.md)). Open from
-  it: Swift re-sends `sub slice` on every read where Hamlib only drains pushed
-  status (a behaviour change needing test rewrites), and `get_mode` reports a
-  nominal passband instead of the slice's `filter_hi`. Rerun at upstream
-  `bdd8272` once the reference build is refreshed.
+  SmartSDR server ([evidence](HAMLIB_SMARTSDR_DIFF_2026-12-06.md)). The
+  per-read `sub slice` was removed 2026-12-07 (subscribe once, drain pushed
+  status). Open from it: `get_mode` reports a nominal passband instead of the
+  slice's `filter_hi`.
 - ~~Serial framing/baud/flow-control variants~~ **Done 2026-12-06.**
   `Scripts/hamlib-serial-audit.py` compares all 128 serial catalog radios with
   Hamlib's declared line ([evidence](HAMLIB_SERIAL_AUDIT_2026-12-06.md)); the
-  TS-850S, IC-92D and RX-320 definitions were corrected. Open: IC-7760 default
-  baud (needs the radio's CI-V menu), Hamlib `write_delay`/`post_write_delay`
-  (44 radios) has no library setting.
+  TS-850S, IC-92D and RX-320 definitions were corrected. The IC-7760's
+  115200 default is intentional (Hamlib `8b35f35`). Open: Hamlib
+  `write_delay`/`post_write_delay` (44 radios) has no library setting; deferred
+  until a real radio shows a failure.
 - ~~TCP bridge behaviour~~ **Done 2026-12-06.**
   `Scripts/hamlib-bridge-connection-diff.py` (30 byte-stream scenarios,
   [evidence](HAMLIB_BRIDGE_CONNECTION_2026-12-06.md)): `Q` quit, tab-separated
@@ -326,7 +338,8 @@ opportunistic live check.
 
 ## Milestone 8 — New radios (P21; continuous)
 
-truSDX (`trusdx.c`). ID-50, ID-5200 and IC-R15 still wait for Hamlib
+truSDX (`trusdx.c`) added 2026-12-07, definition-only
+([evidence](HAMLIB_TRUSDX_DIFF_2026-12-07.md)). ID-50, ID-5200 and IC-R15 still wait for Hamlib
 backends. Each needs official manuals, a catalog mapping, wire fixtures and
 honest status.
 

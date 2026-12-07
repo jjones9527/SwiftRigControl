@@ -1657,7 +1657,8 @@ jjones9527/SwiftRigControl#46–#51.
 - [ ] Hardware: FTX-1 power on a field head and with the SPA-1.
       Battery operation still uses the 12 V field-head scale; no
       power-changing probe is performed to detect the 6 W battery limit.
-- [ ] Candidate radio: truSDX (Hamlib `trusdx.c`, `14c618f`).
+- [x] truSDX (Hamlib `trusdx.c`, `14c618f`) added 2026-12-07; definition-only,
+      for v1.5.0 (`Documentation/HAMLIB_TRUSDX_DIFF_2026-12-07.md`).
 - [x] Hamlib capability coverage measured for all 129 serial radios
       (`Documentation/HAMLIB_COVERAGE_2026-10-30.md`): 49% at first.
 - [x] Icom / Xiegu capability records synced from Hamlib caps and every
