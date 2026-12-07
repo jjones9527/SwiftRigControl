@@ -1,6 +1,6 @@
 # Icom LAN (network) control: design (Milestone 7)
 
-Status: **proposed, 2026-12-07; decision 2 confirmed by the owner the same day.** No code yet. This is the design doc the plan
+Status: **proposed, 2026-12-07; decisions 2 and 3 confirmed by the owner the same day.** No code yet. This is the design doc the plan
 requires before any Milestone 7 implementation. Decisions needing the owner
 are in "Decisions to confirm".
 
@@ -279,8 +279,8 @@ One vertical slice at a time, suite green and zero warnings per commit.
 2. **API shape: decided (owner, 2026-12-07).** Add
    `RigController.init(radio:transport:)` and `IcomLANTransport`; leave
    `ConnectionType` alone.
-3. **Licence:** accept crediting Hamlib's OH3BHX files in the headers of the
-   Swift port, under LGPL-3.0-or-later. (Needed before 7a.)
+3. **Licence: decided (owner, 2026-12-07).** The Swift port credits Hamlib's
+   OH3BHX files in its headers, under LGPL-3.0-or-later.
 4. **Connection-info flags:** mirror Hamlib byte for byte first, and test
    `rx_enable = 0` on the IC-9700 later.
 5. **CI-V address mismatch:** throw (recommended) or follow Hamlib and use the

@@ -24,7 +24,7 @@ without the radio.
 | 4 Parameters and control | Done except the deferred items in the plan row | wire fixtures, no `P`/`p` differential yet |
 | 5 Memory channels | Done for every Hamlib backend that has native channel routines, see below | `ChannelReadTests` and the per-family `*ChannelWriteTests` |
 | 6 Meters, keyer, transports | Done 2026-12-06: CI-V collision retry, every refused `meter` row, SmartSDR TCP harness, serial framing audit, TCP bridge behaviour audit. Open: IC-7760 default baud, Hamlib write delays, SmartSDR per-read `sub slice`, idle/half-open connection behaviour | see below |
-| 7 Icom LAN control | Design written 2026-12-07, no code; six decisions await the owner | [design](ICOM_LAN_DESIGN_2026-12-07.md) |
+| 7 Icom LAN control | Design written 2026-12-07; slice 7a done (internal packet codec and sequence tracking, no sockets); 7b–7e open. LAN is not usable yet | [design](ICOM_LAN_DESIGN_2026-12-07.md) |
 | 8–9 | Not started | |
 
 ## Milestone 5 in detail
