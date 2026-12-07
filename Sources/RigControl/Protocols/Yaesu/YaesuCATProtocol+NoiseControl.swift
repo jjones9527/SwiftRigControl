@@ -185,3 +185,14 @@ extension YaesuCATProtocol {
         }
     }
 }
+
+// MARK: - NR switch (Hamlib RIG_FUNC_NR)
+
+extension YaesuCATProtocol: NoiseReductionSwitch {
+    /// `NR00` / `NR01` only; the `RL` level is left alone (`newcat.c:6290-6330`).
+    func setNoiseReductionSwitch(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await sendSetCommand(enabled ? "NR01" : "NR00")
+        }
+    }
+}

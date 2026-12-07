@@ -2004,8 +2004,8 @@ and a second simulator audit of 19 radios
 against Hamlib `8fbfedd`. Fixed: Icom stray replies, Icom function reads that
 accepted any reply, PowerSDR/Thetis RIT/XIT switches; added `TRANSCEIVE` on
 ten Icoms and the IC-910H band scope. Every remaining difference has a
-disposition. What is left before v1.5.0 (two owner decisions and 39 rows to
-port from Hamlib source) is listed in
+disposition. What is left before v1.5.0 (one owner decision, new `Mode` cases, and
+39 rows to port from Hamlib source; the `U NR 1` decision is done) is listed in
 [PARITY_STATUS_2026-12-07](Documentation/PARITY_STATUS_2026-12-07.md).
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,

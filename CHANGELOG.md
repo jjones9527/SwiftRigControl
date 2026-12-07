@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- rigctld `U NR 1` now only switches noise reduction on and keeps the radio's stored level, as Hamlib `RIG_FUNC_NR` does. Through v1.4.1 the bridge read the state first and, if NR was off, also wrote a mid level (`RL008;` on newcat, `14 06` on Icom). Frames now equal `rigctl`: `NR01;` (newcat), `NR1;` (Kenwood, K3/KX), `16 40 01` (Icom). Two exceptions: on the Ten-Tec Eagle NR is a level only, so switching on from 0 still writes a mid level; on the K4, `NRmmn` carries the level, so the bridge writes back the stored level. `RigController.setNoiseReduction(_:)` is unchanged. Mock- and simulator-tested only.
 - `USB_AF_INPUT` (USB transmit audio level, `HamlibLevel.usbAFInput`) on the TS-590S (`EX064`), TS-590SG (`EX071`) and TS-890S (`EX00706`); set frames match `rigctl`. Mock-tested only.
 - VFO tracking, `U SYNC` (`RigFunction.vfoSync`): IC-7610 and IC-7760 (`16 5E`), FTDX-101D/MP (`SY`); set frames match `rigctl`. Mock-tested only.
 - IC-7760 scope on/off (`27 10`) is now offered, as Hamlib declares it; frames match `rigctl`. Mock-tested only.

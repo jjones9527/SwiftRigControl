@@ -106,6 +106,12 @@ extension RigctldCommandHandler {
                 try await radio.setPegasusNoiseReduction(enabled)
                 return .ok(command: command)
             }
+            // Hamlib RIG_FUNC_NR only switches NR; the stored level stays
+            // (owner decision 2026-12-07). Radios without a separate switch
+            // (the Dummy) still get a mid level when switched on from off.
+            if try await rigController.switchNoiseReduction(enabled) {
+                return .ok(command: command)
+            }
             if !enabled {
                 try await rigController.setNoiseReduction(.off)
             } else if case .off = try await rigController.noiseReduction() {

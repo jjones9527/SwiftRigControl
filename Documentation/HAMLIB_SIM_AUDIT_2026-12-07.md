@@ -50,8 +50,16 @@ FTDX-101D (we also send the `RT`/`XT` switch, because `setRIT` sets both). `rigc
 - **`M <mode> 0`.** Hamlib also sets the mode's default filter width (`SH`, `NA`, `BW`, `SF`) and
   `m` reads the real width. We set the mode only and `m` reports a nominal width.
 - **`F` on newer Yaesu radios.** Hamlib recalls the band stack (`BS`) when the band changes.
-- **`U NR 1`.** From off, our bridge also writes a mid noise-reduction level; Hamlib only switches
-  it on. **Open:** this overwrites the radio's stored level.
+- **`U NR 1`.** Changed 2026-12-07 (owner decision: match Hamlib). The bridge now only switches
+  noise reduction, as Hamlib `RIG_FUNC_NR` does, and leaves the radio's stored level alone. Set
+  frames now equal Hamlib's: `NR01;` on newcat (was `NR01;` + `RL008;` on the FT-710), `NR1;` on
+  the TS-590SG and K3, `16 40 01` on Icom. Before, five newcat radios, the TS-590SG and the Icoms
+  read the state first and failed when the simulator did not answer. Two documented exceptions:
+  - **Ten-Tec Eagle:** noise reduction is a level only (0 is off), and Hamlib has no NR function
+    for it (`TT599_FUNCS`). Switching on from 0 still writes a mid level.
+  - **Elecraft K4:** `NRmmn` carries the level with the switch, so the bridge reads the stored
+    level and writes it back (`NR;`, then `NR071;` for level 7). The level is kept, but the frames
+    differ from Hamlib's bare `NR1;`.
 - **Rounding.** `SQL`, `RF` and `RFPOWER` differ by one step on some radios.
 - **FT-991A `l VOXDELAY`.** We read with the scale Hamlib's setter uses (documented in the tests).
 - **K2 RIT offset.** Still not set: it has no `RO`, only `RU`/`RD` steps. Hamlib's step loop
@@ -127,7 +135,7 @@ Rows are per command run, so a read repeated after each mode set counts each tim
 | KX3/K4 `l RFPOWER_METER` | Hamlib reads `TQ` first and returns 0 when receiving; we read `PO` |
 | `\get_powerstat` (19) | Hamlib reports without asking the radio; we read the frequency to see that it answers |
 | Icom `s` | We print `VFOA`/`VFOB`; Hamlib prints `currVFO`/`otherVFO`. Both are valid VFO names |
-| `U NR 1` (newcat, TS-590SG) | Left open for the owner's decision (see below) |
+| `U NR 1` (newcat, TS-590SG, Icom) | Fixed after this run (owner decision): frames now equal Hamlib's; the K4 and Eagle exceptions are under "Differences that stay" |
 | Rounding and print precision | `SQL`, `RF`, `RFPOWER`, `MICGAIN`, `SWR` differ by one step or in the sixth digit |
 | FT-991A `l VOXDELAY` | We read with the scale Hamlib's setter uses |
 
@@ -155,7 +163,8 @@ Rows are per command run, so a read repeated after each mode set counts each tim
 - AF gain form on the TS-570, TS-850S, TS-870S and older Kenwoods (`AG0nnn;` versus `AGnnn;`).
 - K2 RIT offset: it has only `RU`/`RD` steps and Hamlib's step loop computes zero steps.
 
-**Owner decision:** `U NR 1` from off. Our bridge also writes a mid noise-reduction level; Hamlib only
-switches it on. Not changed.
+**Owner decision (2026-12-07):** `U NR 1` matches Hamlib: switch only, stored level kept. Done
+after this run; the FT-710, TS-590SG and IC-7300 frames were re-checked against the simulators
+one command at a time (the simulators do not answer these writes, so both sides time out).
 
 Nothing here ran against a radio.

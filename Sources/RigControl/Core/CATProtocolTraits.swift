@@ -97,6 +97,15 @@ public protocol SupportsNoiseReduction: CATProtocol {
     func getNoiseReduction() async throws -> NoiseReduction
 }
 
+/// Radios that switch noise reduction on or off without writing a level,
+/// as Hamlib `RIG_FUNC_NR` does (`icom.c` `16 40`, newcat `NR0n`,
+/// `kenwood_set_func` `NRn`). The rigctld bridge's `U NR` uses it so the
+/// radio's stored level is left alone.
+protocol NoiseReductionSwitch: CATProtocol {
+    /// Turns noise reduction on or off and leaves the stored level alone.
+    func setNoiseReductionSwitch(_ enabled: Bool) async throws
+}
+
 /// Conforming radios set and read the noise-reduction level on its own,
 /// without switching NR on or off, as Hamlib `RIG_LEVEL_NR` does.
 ///

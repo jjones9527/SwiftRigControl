@@ -97,23 +97,24 @@ stray replies, Icom function reads accepting any reply, and PowerSDR/Thetis RIT/
 
 ## Left before v1.5.0
 
-**Owner decisions** (nothing changes until decided):
+**Owner decision** (nothing changes until decided). The other one, `U NR 1`, was decided
+2026-12-07 (match Hamlib: switch only) and is done; the Eagle and K4 exceptions are in the
+[simulator audit](HAMLIB_SIM_AUDIT_2026-12-07.md).
 
-1. `U NR 1` from off: our bridge also writes a mid noise-reduction level; Hamlib only switches it on.
-2. New `Mode` cases for 30 refused rows: `PSK`/`PSKR` (IC-7600, IC-7610, IC-7760, IC-7800,
+1. New `Mode` cases for 30 refused rows: `PSK`/`PSKR` (IC-7600, IC-7610, IC-7760, IC-7800,
    IC-7850/7851), IC-F8101 `USBD1-3`/`LSBD1-3`, receiver digital modes on the IC-R30 and IC-R8600
    (`P25`, `DPMR`, `DCR`, `NXDN-N`, `NXDN-VN`), `AMS` on the IC-R75/IC-R9500. Add them in v1.5.0,
    or ship without them.
 
 **Ports from Hamlib source** (39 rows; each needs wire fixtures, and the owner may defer any):
 
-3. FT-817/818/857/897: split on/off (`02`/`82`), clarifier on/off and offset (`05`/`85`, `F5`),
+2. FT-817/818/857/897: split on/off (`02`/`82`), clarifier on/off and offset (`05`/`85`, `F5`),
    power on/off (`0F`/`8F`). Reading split needs the EEPROM (`0x7A` on the FT-817, `0x8D` on the
    FT-857). 21 rows.
-4. Orion/Orion II RIT/XIT (`*RMR`/`*RMX`, `tt565.c`). 8 rows.
-5. Jupiter PTT, split and IF (`tt538.c`). 4 rows.
-6. PowerSDR/Thetis `MUTE`/`SQL` (`ZZMA`/`ZZSO`); SDR-Console `RFPOWER`/`BKIN_DLYMS`. 6 rows.
-7. FT-100 split, FT-891 split mode, FT-920 `TUNER`, FTX-1 `DUAL_WATCH`, Eagle RF meter. 5 rows.
+3. Orion/Orion II RIT/XIT (`*RMR`/`*RMX`, `tt565.c`). 8 rows.
+4. Jupiter PTT, split and IF (`tt538.c`). 4 rows.
+5. PowerSDR/Thetis `MUTE`/`SQL` (`ZZMA`/`ZZSO`); SDR-Console `RFPOWER`/`BKIN_DLYMS`. 6 rows.
+6. FT-100 split, FT-891 split mode, FT-920 `TUNER`, FTX-1 `DUAL_WATCH`, Eagle RF meter. 5 rows.
 
 **Release steps** (need the owner's approval): `CHANGELOG.md` heading `[1.5.0]`, README badges,
 tag `v1.5.0`.

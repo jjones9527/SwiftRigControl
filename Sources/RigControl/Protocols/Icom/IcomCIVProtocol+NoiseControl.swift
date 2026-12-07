@@ -277,3 +277,12 @@ extension IcomCIVProtocol {
         }
     }
 }
+
+// MARK: - NR switch (Hamlib RIG_FUNC_NR)
+
+extension IcomCIVProtocol: NoiseReductionSwitch {
+    /// `16 40 0n` only; the `14 06` level is left alone (Hamlib `icom_set_func`).
+    func setNoiseReductionSwitch(_ enabled: Bool) async throws {
+        try await setNoiseReduction(enabled)
+    }
+}
