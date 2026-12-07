@@ -82,6 +82,9 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSignalStrength: true,
     requiresVFOSelection: false,
     requiresModeFilter: true,
+    supportsSWRMeter: true,
+    supportsALCMeter: true,
+    supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
     supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
@@ -161,6 +164,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsCurrentMeter: true,
     supportsCWKeyer: true,
     supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
     antennaCount: 2,
     supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
     supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
@@ -324,6 +328,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSignalStrength: true,
     requiresVFOSelection: false,
     requiresModeFilter: false,
+    supportsRFPowerMeter: true,
+    supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
     supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
@@ -404,6 +410,9 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsSignalStrength: true,
     requiresVFOSelection: false,
     requiresModeFilter: false,
+    supportsSWRMeter: true,
+    supportsALCMeter: true,
+    supportedVFOOperations: [.toggle],  // ft8x7_vfo_op: RIG_OP_TOGGLE only
     supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .lock]  // write-only, Hamlib set_func
   )
 
@@ -481,6 +490,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsALCMeter: true,
     supportsCWKeyer: true,
     supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
     supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .stepDown, .stepUp, .toggle, .tune],
     supportedFunctions: [.ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .tuner, .vox],
     preampLevels: [10]
@@ -562,6 +572,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     supportsCurrentMeter: true,
     supportsCWKeyer: true,
     supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
     antennaCount: 3,
     supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
     supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],

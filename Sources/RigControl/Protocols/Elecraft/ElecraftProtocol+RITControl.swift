@@ -225,10 +225,18 @@ extension ElecraftProtocol {
     /// - Throws: RigError.busy if radio returns `?;` (busy indication)
     /// - Throws: RigError.invalidResponse if response cannot be decoded
     func receiveResponse() async throws -> String {
+        try await receiveResponse(timeout: responseTimeout)
+    }
+
+    /// Receives a response, waiting at most `timeout` seconds.
+    ///
+    /// The K4 confirmation loop passes the time left before its deadline so a
+    /// late reply cannot extend the confirmation window (Hamlib `db99ad4`).
+    func receiveResponse(timeout: TimeInterval) async throws -> String {
         // Read until semicolon
         let data = try await transport.readUntil(
             terminator: ElecraftProtocol.terminator,
-            timeout: responseTimeout
+            timeout: timeout
         )
 
         // Remove the terminator

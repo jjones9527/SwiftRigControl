@@ -136,6 +136,7 @@ import Testing
             RadioDefinition.TenTec.allRadios,
             RadioDefinition.QRPLabs.allRadios,
             RadioDefinition.Hamgeek.allRadios,
+            RadioDefinition.DL2MAN.allRadios,
         ] {
             let sorted = radios.sorted { $0.model < $1.model }
             #expect(radios.map(\.model) == sorted.map(\.model))
@@ -156,6 +157,7 @@ import Testing
             + RadioDefinition.Lab599.allRadios.count
             + RadioDefinition.QRPLabs.allRadios.count
             + RadioDefinition.Hamgeek.allRadios.count
+            + RadioDefinition.DL2MAN.allRadios.count
         #expect(RadioDefinition.allSupportedRadios.count == expectedCount)
     }
 

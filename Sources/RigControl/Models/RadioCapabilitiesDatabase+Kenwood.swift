@@ -61,8 +61,9 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
-        supportedVFOOperations: .kenwoodStandard,
+        supportedVFOOperations: .kenwoodTS590,
         supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
         preampLevels: [12]
     )
@@ -150,8 +151,9 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 4,
-        supportedVFOOperations: .kenwoodStandard,
+        supportedVFOOperations: .kenwoodTS990,
         supportedFunctions: .kenwoodHFStandard,
         preampLevels: [20]
     )
@@ -263,6 +265,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
@@ -307,8 +310,9 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCompMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
-        supportedVFOOperations: .kenwoodStandard,
+        supportedVFOOperations: .kenwoodTS590,
         supportedFunctions: .kenwoodHFStandard.union([.beatCancel2]).union([.monitor]),
         preampLevels: [12]
     )
@@ -345,6 +349,8 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasDualReceiver: false,
         hasATU: true,
         supportsSignalStrength: true,
+        supportsSWRMeter: true,
+        supportsALCMeter: true,
         supportsSendCW: true,
         antennaCount: 2,
         supportedFunctions: [.autoNotch, .beatCancel, .compressor, .lock, .vox]
@@ -389,7 +395,7 @@ extension RadioCapabilitiesDatabase.Kenwood {
         supportsCWKeyer: true,
         supportsSendCW: true,
         antennaCount: 2,
-        supportedVFOOperations: [.bandDown, .bandUp, .stepDown, .stepUp, .tune],
+        supportedVFOOperations: .kenwoodStandard,
         supportedFunctions: [.beatCancel2, .beatCancel, .compressor, .lock, .tuner, .vox, .monitor],
         preampLevels: [12]
     )

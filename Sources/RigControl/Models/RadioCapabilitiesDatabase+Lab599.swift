@@ -84,6 +84,7 @@ extension RadioCapabilitiesDatabase.Lab599 {
         supportsCWKeyer: true,
         supportsSendCW: true,
         // Two antenna ports per Hamlib tx500.c:43 (RIG_ANT_1 | RIG_ANT_2).
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         // Hamlib tx500.c:41 — UP/DOWN/BAND_UP/BAND_DOWN.
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown],

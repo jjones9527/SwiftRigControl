@@ -165,6 +165,29 @@ public protocol SupportsMemoryChannels: CATProtocol {
     func clearMemoryChannel(_ number: Int) async throws
 }
 
+// MARK: - Memory channel selection (Hamlib set_mem / get_mem)
+
+/// Conforming radios can select, and report, the current memory channel
+/// number (Hamlib `rig_set_mem` / `rig_get_mem`, rigctld `E` / `e`).
+///
+/// This only moves the radio's channel cursor. It neither reads nor writes
+/// channel contents; see ``SupportsMemoryChannels`` for that.
+///
+/// Which models provide each direction is Hamlib's `set_mem` / `get_mem`
+/// declaration (`HamlibMemoryManifest`). ``RigController`` gates on it, so a
+/// conformer may implement both directions for every model of its family.
+public protocol SupportsMemorySelection: CATProtocol {
+    /// Selects memory channel `number` (Hamlib `set_mem`).
+    /// - Parameters:
+    ///   - number: Channel number in the radio's own numbering.
+    ///   - vfo: Target receiver for radios with more than one (TS-990S Main/Sub,
+    ///     FTX-1); nil means the current one.
+    func selectMemoryChannel(_ number: Int, vfo: VFO?) async throws
+
+    /// Reads the current memory channel number (Hamlib `get_mem`).
+    func selectedMemoryChannel(vfo: VFO?) async throws -> Int
+}
+
 // MARK: - Transmit meters (Phase 4.1)
 
 /// Conforming radios expose transmit-side meter readings.
@@ -319,4 +342,78 @@ public protocol SupportsHamlibLevels: CATProtocol {
     ///   - level: The level.
     ///   - model: The radio's `RadioDefinition.fullName`.
     func hamlibLevel(_ level: HamlibLevel, model: String) async throws -> Double
+}
+
+/// Radio-family wire support for ``HamlibParameter`` values in Hamlib units.
+///
+/// ``RigController`` gates each call on ``supportedParameters(model:)``.
+public protocol SupportsHamlibParameters: CATProtocol {
+    /// Parameters this radio can read (`readable`) and write (`writable`).
+    /// - Parameter model: The radio's `RadioDefinition.fullName`.
+    func supportedParameters(model: String) async -> (readable: Set<HamlibParameter>, writable: Set<HamlibParameter>)
+    /// Writes a parameter in Hamlib units.
+    func setParameter(_ parameter: HamlibParameter, value: Double) async throws
+    /// Reads a parameter in Hamlib units.
+    func parameter(_ parameter: HamlibParameter) async throws -> Double
+}
+
+/// Radio-family support for reading and setting the radio's real-time clock
+/// (Hamlib `set_clock` / `get_clock`).
+public protocol SupportsClock: CATProtocol {
+    /// Whether `model` (a `RadioDefinition.fullName`) has clock support.
+    func supportsClock(model: String) async -> Bool
+    /// Sets the clock. `RigController` has already validated `clock`.
+    func setClock(_ clock: RigClock) async throws
+    /// Reads the clock.
+    func readClock() async throws -> RigClock
+}
+
+extension SupportsNativeChannelRead {
+    /// Whether a VFO-target read must answer `-11`, as Hamlib's routine does (see ``SupportsNativeChannelRead``).
+    public var refusesWritableChannelRead: Bool { true }
+}
+
+/// A backend that reads memory channels itself (Hamlib `get_channel`).
+public protocol SupportsNativeChannelRead: CATProtocol {
+    /// Reads a memory channel without selecting it.
+    ///
+    /// ```swift
+    /// let channel = try await (rig.rawProtocol as? any SupportsNativeChannelRead)?.readNativeChannel(5, isMemory: true)
+    /// ```
+    /// - Parameters:
+    ///   - number: Channel number in the radio's own numbering (0 for a VFO target).
+    ///   - isMemory: `true` when the caller asked for a memory channel by number,
+    ///     `false` for a VFO name (Hamlib's `chan->vfo` is then not `RIG_VFO_MEM`).
+    /// - Returns: The channel; an empty one has `frequency == 0`.
+    /// - Throws: `RigError.unsupportedOperation` for a number outside the radio's
+    ///   channel list, or a protocol error.
+    func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel
+
+    /// Whether the backend refuses `read_only = 0` (Hamlib `RIG_ENIMPL`, e.g.
+    /// `newcat_get_channel`); `false` where the backend ignores the flag
+    /// (`ftx1_get_channel`). Defaults to `true`.
+    var refusesWritableChannelRead: Bool { get }
+}
+
+/// A backend that stores memory channels itself (Hamlib `set_channel`).
+public protocol SupportsNativeChannelWrite: CATProtocol {
+    /// Programs a memory channel from the fields Hamlib's `channel_t` carries.
+    ///
+    /// ```swift
+    /// var channel = NativeChannel(number: 5, frequency: 145_500_000, mode: "FM")
+    /// channel.shift = "-"
+    /// try await (rig.rawProtocol as? any SupportsNativeChannelWrite)?.writeNativeChannel(channel)
+    /// ```
+    /// - Parameter channel: The channel; only the fields the radio's backend stores are used.
+    /// - Throws: `RigError.invalidParameter` for a number or mode the radio cannot store.
+    func writeNativeChannel(_ channel: NativeChannel) async throws
+
+    /// `false` where the protocol class shares a callback with models whose backend is not
+    /// ported (rigctld then answers RPRT -11 before reading the body). Defaults to `true`.
+    var implementsNativeChannelWrite: Bool { get }
+}
+
+extension SupportsNativeChannelWrite {
+    /// Default: the protocol writes channels for every model that reaches it.
+    public var implementsNativeChannelWrite: Bool { true }
 }

@@ -238,7 +238,7 @@ extension THD72Protocol: SupportsHamlibLevels {
     private static let legacyDelays = [2500, 5000, 7500, 10000, 15000, 20000, 30000]
     private static let thd75Delays = [3, 5, 8, 10, 15, 20, 30]
 
-    private func readLevelMenu() async throws -> [String] {
+    func readLevelMenu() async throws -> [String] {
         try await sendCommand("MU")
         let reply = try await receiveResponse()
         guard reply.hasPrefix("MU "), reply.count == 40 else { throw RigError.invalidResponse }

@@ -58,13 +58,25 @@ settings and antenna routing, so it overstates gaps such as `get_dcd` (85),
 
 ## Milestone 1 — Upstream catch-up (small–medium)
 
-**Reviewed-implementation watermark: `3ac2ed3` (2026-12-03).** `988b0ed`
-and `3ac2ed3` (Icom frame-reader buffer sizing in C) change no wire
-behaviour and need no port; evidence is still measured at `49d0aeb`.
-Previously `49d0aeb` (2026-12-02). Every
-upstream commit up to upstream master has been ported, recorded as already
-matching, or deferred with a milestone. The notification watermark (the
-digest issue marker) is separate.
+**Reviewed-implementation watermark: `bdd8272` (2026-12-07).** Previously
+`3ac2ed3` (2026-12-03) and `49d0aeb` (2026-12-02). Every upstream commit up to
+`bdd8272` has been ported, recorded as already matching, or deferred with a
+reason. The notification watermark (the digest issue marker) is separate.
+
+Review of `49d0aeb..bdd8272` (the 19 commits after `49d0aeb`; commits in the
+older ranges were reviewed in the CHANGELOG's upstream-review entries):
+
+| Commit(s) | Area | Outcome |
+| --- | --- | --- |
+| `db99ad4` `04dc309` | K4 confirmation deadline | Ported 2026-12-07: one monotonic deadline across readbacks, late replies discarded (`8866e22` is its C test) |
+| `a2c0cdb` | Icom network login rejection | Already matched: `authenticationFailed` for `0xfeffffff`, `loginRejected(code:)` otherwise |
+| `90ff190` `7f22515` `f4acdda` | FTX-1 RF power meter by head | Meter ported (`8047959`). Maximum power by head type not ported: needs an open-time head probe |
+| `49e08d4` | FTX-1 transmit range maximum | Not ported with the above |
+| `8091334` | `\get_modes` printed twice | Not applicable: we do not implement `get_modes` (`RPRT -11`, same on every call) |
+| `9798ce3` | Elecraft split-off keeps VFO B | Already matched |
+| `988b0ed` `3ac2ed3` | Icom C frame-buffer sizing | No wire change |
+| `f01f424` `934c4dd` | ACLog backend | Not in the catalog |
+| `c52906d` `1b47b60` `f62e2c0` `d04393e` `912717f` | CM108, rigctld UDP, C timing helper, tests | No library analogue |
 
 Outcome for the 18 commits `3fd5b99`..`49d0aeb` and older carried items:
 
@@ -78,7 +90,7 @@ Outcome for the 18 commits `3fd5b99`..`49d0aeb` and older carried items:
 | `d0b184f` | K3 K22 AGC / NB reply forms | Ported |
 | `7d35955` | K3 VFO-targeted steps | Ported at protocol level (`performVFOOperation(_:vfo:)`); rigctld VFO-token retention is Milestone 2 |
 | `49d0aeb` `e8d49c1` | K3 split routing cache; passband cache after mode write | Already matched: controller reads split/VFO B uncached and does not cache passband |
-| `4a9adfd` | Icom frames between echo and reply | Not affected (frames parsed from their own bytes); regression tests added. CI-V collision retry (`frame.c:343-367`) moved to Milestone 6 |
+| `4a9adfd` | Icom frames between echo and reply | Not affected (frames parsed from their own bytes); regression tests added. CI-V collision retry (`frame.c:343-367`) done in Milestone 6 (2026-12-06) |
 | `45d56a1` | Refused get_vfo erasing shared caps | Not applicable: no shared mutable caps in Swift |
 | `f3d4e6a` `d7818b9` | FT-2000 AGC caps | Already matched (OFF/FAST/MEDIUM/SLOW/AUTO) |
 | `dcd9013` | FTX-1 Sub `SH` width | Ported: `setIFFilter(_:vfo:)` / `getIFFilter(vfo:)` |
@@ -277,13 +289,38 @@ generic layouts.
 
 ## Milestone 6 — Meters, keyer, transports (P15, P17; medium)
 
-- Remaining TX meter and keyer models from the refreshed matrix.
-- **Native SmartSDR TCP harness** so the 8 unprobed slices get measured
-  outcomes (currently inventory-only).
-- Serial framing/baud/flow-control variants; TCP bridge behaviour.
-- Icom CI-V collision handling: Hamlib reads to `FD` or `FC` and resends
-  the command on a collision, up to 20 times at 500 ms (`frame.c:343-367`).
-  Ours fails closed with `invalidResponse`.
+- Remaining TX meter and keyer models from the refreshed matrix
+  (`HAMLIB_OPERATIONS_HEAD_2026-12-06.json`: 56 refused `meter` rows over 23
+  radios). Done 2026-12-06: Kenwood TS-850S and TS-870S SWR/ALC; Yaesu FT-817/818/857/897 RFPOWER, SWR, ALC and watts; Ten-Tec Orion, Orion II,
+  Eagle and Jupiter SWR. FT-100 meters and levels; FT-1000MP `RFPOWER`/`COMP`/`MICGAIN`/`CWPITCH`. TH-D75 `RAWSTR`; FTDX-101D/MP `TEMP_METER`. Not ports: TS-890S `TEMP_METER` and FT-847UNI (Hamlib ENIMPL), TS-450S/690S (Hamlib's generic
+  `kenwood_get_level` has no SWR/ALC case) and Pegasus SWR (no case in
+  `tt550_get_level`). **The refused `meter` rows are closed**; the
+  the SmartSDR harness, serial framing audit and TCP bridge behaviour audit are done.
+- ~~Native SmartSDR TCP harness~~ **Done 2026-12-06.**
+  `Scripts/hamlib-smartsdr-diff.py` runs all 8 slices against a fake
+  SmartSDR server ([evidence](HAMLIB_SMARTSDR_DIFF_2026-12-06.md)). The
+  per-read `sub slice` was removed 2026-12-07 (subscribe once, drain pushed
+  status). Open from it: `get_mode` reports a nominal passband instead of the
+  slice's `filter_hi`.
+- ~~Serial framing/baud/flow-control variants~~ **Done 2026-12-06.**
+  `Scripts/hamlib-serial-audit.py` compares all 128 serial catalog radios with
+  Hamlib's declared line ([evidence](HAMLIB_SERIAL_AUDIT_2026-12-06.md)); the
+  TS-850S, IC-92D and RX-320 definitions were corrected. The IC-7760's
+  115200 default is intentional (Hamlib `8b35f35`). Open: Hamlib
+  `write_delay`/`post_write_delay` (44 radios) has no library setting; deferred
+  until a real radio shows a failure.
+- ~~TCP bridge behaviour~~ **Done 2026-12-06.**
+  `Scripts/hamlib-bridge-connection-diff.py` (30 byte-stream scenarios,
+  [evidence](HAMLIB_BRIDGE_CONNECTION_2026-12-06.md)): `Q` quit, tab-separated
+  arguments, final line without newline at EOF and invalid-UTF-8 replies were
+  fixed; 10 differences are intentional. Not covered: idle timeouts,
+  half-open connections, write back-pressure.
+  **Milestone 6 is complete** apart from the open items noted above.
+- ~~Icom CI-V collision handling~~ **Done 2026-12-06.** Hamlib reads to `FD`
+  or `FC` and resends the command on a collision, up to 20 times at 500 ms
+  (`frame.c:343-367`). `IcomCIVProtocol.receiveFrame` now resends while the
+  echo is expected and throws `.busy` afterwards (`frame.c:523`).
+  `IcomCollisionRetryTests`; mock-only.
 
 ## Milestone 7 — Icom network (LAN) control (large; in scope)
 
@@ -292,15 +329,17 @@ Hamlib upstream now has IC-705/7300MK2/7610/7760/905/9700 network backends
 reordering). This is significant for modern radios and needs only the
 Network framework (no new dependency). Proposed: CAT-only over LAN first, as
 a new `SerialTransport`-compatible transport reusing `IcomCIVProtocol`.
-Audio and scope streaming would come later. A design doc comes before code.
-Port all six Hamlib network models (IC-705, IC-7300MK2, IC-7610, IC-7760,
+Audio and scope streaming would come later. ~~A design doc comes before
+code.~~ Design doc written 2026-12-07: `ICOM_LAN_DESIGN_2026-12-07.md`
+(slices 7a-7e; owner decided API shape = additive init and licence credit = yes on 2026-12-07; the other four stand at their recommendations). **7a done 2026-12-07:** packet codec and sequence tracking, vectors generated from Hamlib's own C (`Scripts/icom-lan-vectors/run.py`). **7b done 2026-12-07:** fake radio (`FakeIcomRadio`), session handshake, `IcomLANTransport`, `IcomLANConfiguration`/`IcomLANError`, `RigController.init(radio:transport:)`; 19 session tests. **7c done 2026-12-07:** receive-side sequence tracking (duplicates dropped, gaps re-requested, resync), per-socket liveness, opt-in auto-reconnect with backoff, `lossReason`; 12 recovery tests against a fault-injecting fake (loss, duplicate, reorder, restart, silence, refusal, close during reconnect). Timing is shortened real time, not a virtual clock: the sockets are real loopback UDP, so only the pure sequencing rules (`IcomLANSequencingTests`) use injected time. **7e done 2026-12-07:** reference rebuilt (`rigctl` reports `49e08d4`, source `bdd8272`; lists 3095-3100), `Scripts/hamlib-icom-lan-diff.py` (3 scenarios MATCH), one library fix (stream close send sequence), evidence `HAMLIB_ICOM_LAN_2026-12-07.md`. **Milestone 7 is done in software; a live IC-9700 check is open.** Versioning: every addition is source-compatible (new types, an additive initialiser, no `ConnectionType` case), so **v1.5.0** stands, not v2.0.0-alpha. **7d done 2026-12-07:** the six models share one scenario set (`IcomLANModelTests`), `--icom-lan` in `HamlibDiffClient` and `RigctldEmulator`, network twins noted in `hamlib-coverage.py`. Port all six Hamlib network models (IC-705, IC-7300MK2, IC-7610, IC-7760,
 IC-905, IC-9700). Acceptance is a UDP fixture server replaying the Hamlib
 session/sequence/retransmit behaviour. The IC-9700 is available for an
 opportunistic live check.
 
 ## Milestone 8 — New radios (P21; continuous)
 
-truSDX (`trusdx.c`). ID-50, ID-5200 and IC-R15 still wait for Hamlib
+truSDX (`trusdx.c`) added 2026-12-07, definition-only
+([evidence](HAMLIB_TRUSDX_DIFF_2026-12-07.md)). ID-50, ID-5200 and IC-R15 still wait for Hamlib
 backends. Each needs official manuals, a catalog mapping, wire fixtures and
 honest status.
 
@@ -348,10 +387,10 @@ policy). Milestone 7's design doc must state which applies.
 | 0 Re-baseline and housekeeping | Done 2026-12-01 ([coverage](HAMLIB_COVERAGE_2026-12-01.md)) |
 | 1 Upstream catch-up | Done 2026-12-02 (watermark `49d0aeb`) |
 | 2 Split and bridge semantics | Done 2026-12-02 ([bridge parity](BRIDGE_PARITY_2026-12-02.md)) |
-| 3 Levels and functions | Parts 1–2 done 2026-12-03 ([level parity](LEVEL_PARITY_2026-12-02.md), [coverage](HAMLIB_COVERAGE_2026-12-03.md)); part 3 in progress. Main-receiver APF for FT-991/991A, FT-710/891/2000, FTDX-10/101D/101MP/1200/3000/5000 is wire-tested against Hamlib `49d0aeb` source, including malformed replies and rejected writes. FT-991 APF on/off writes match the Hamlib differential capture; other model differentials and hardware checks remain. TH-D72/74/75 VOX delay, TH-D72 and TH-F balance, Orion IF/anti-VOX and FTX-1 APF/notch/VOX delay/anti-VOX/IF have source-derived wire fixtures. FTX-1 break-in delay, meter and band select, CSQL for the declared Icom and Yaesu models, and ARO on TH-D72, TH-F6/F7 and TM-D710/V71 are implemented with wire fixtures. Orion VOX delay and TUNER/VOX use the [Ten-Tec 565 programmer guide rev 1.2, p. 28](https://www.tentec.com/wp-content/uploads/2016/05/565prg_Rev_1.2.pdf), correcting Hamlib's integer/float and binary-character formatting. The same backend covers Orion II; firmware/hardware verification remains outstanding. The [December 4 serial command-path re-measurement](HAMLIB_COVERAGE_2026-12-04.md) has no level/function outcome regressions but identifies additional refused rows. Model/direction wire differentials, remaining function/level gaps and broader P05 model/firmware audits remain; milestone 3 is not complete. |
-| 4 Parameters and control | Not started |
-| 5 Memory channels | Not started |
-| 6 Meters, keyer, transports | Not started |
-| 7 Icom LAN control | Not started |
+| 3 Levels and functions | Parts 1–2 done 2026-12-03 ([level parity](LEVEL_PARITY_2026-12-02.md), [coverage](HAMLIB_COVERAGE_2026-12-03.md)); part 3 in progress. Main-receiver APF for FT-991/991A, FT-710/891/2000, FTDX-10/101D/101MP/1200/3000/5000 is wire-tested against Hamlib `49d0aeb` source, including malformed replies and rejected writes. FT-991 APF on/off writes match the Hamlib differential capture; other model differentials and hardware checks remain. TH-D72/74/75 VOX delay, TH-D72 and TH-F balance, Orion IF/anti-VOX and FTX-1 APF/notch/VOX delay/anti-VOX/IF have source-derived wire fixtures. FTX-1 break-in delay, meter and band select, CSQL for the declared Icom and Yaesu models, and ARO on TH-D72, TH-F6/F7 and TM-D710/V71 are implemented with wire fixtures. Orion VOX delay and TUNER/VOX use the [Ten-Tec 565 programmer guide rev 1.2, p. 28](https://www.tentec.com/wp-content/uploads/2016/05/565prg_Rev_1.2.pdf), correcting Hamlib's integer/float and binary-character formatting. The same backend covers Orion II; firmware/hardware verification remains outstanding. The [December 4 serial command-path re-measurement](HAMLIB_COVERAGE_2026-12-04.md) has no level/function outcome regressions but identifies additional refused rows. 2026-12-07: `USB_AF_INPUT` (TS-590/890) and `SYNC` (IC-7610/7760, FTDX-101) added with set-frame differentials ([status](PARITY_STATUS_2026-12-07.md) lists the refused rows still open). Model/direction wire differentials, remaining function/level gaps and broader P05 model/firmware audits remain; milestone 3 is not complete. |
+| 4 Parameters and control | Done 2026-12-06 apart from the deferred items listed here (wire fixtures; no `P`/`p` differential yet). Parameters (`P`/`p`): Icom backlight, beep, keylight, screensaver, time, AFIF*, keyer type via generated `IcomParameterManifest` (wire fixtures; no differential). TH-F6A/F7E beep, lamp and APO (`th.c`) added. TH-D72/D72A APO and TH-D74 read-only TIME added. Clocks (`set_clock`/`get_clock`) done for 13 Icom models and the TH-D75. Open: TH-D72 TIME (reply layout unknown), TM-D710/V71 BACKLIGHT/BEEP/APO done (`MU` read-modify-write); Yaesu/Kenwood BANDSELECT (string parameter), Icom ANN/BANDSELECT/APO, clocks (`set_clock`: Icom and TH-D75 done; Hamlib's Anytone D578 clock is out of scope), FT-817/857/897 TOGGLE done. Kenwood HF CPY/TUNE/UP/DOWN/BAND and Elecraft UP/DOWN/TUNE aligned to Hamlib masks (bare `MC`/`MR` removed). Remaining VFO and scan operations (each needs a Hamlib source check first): Orion/Orion II UP/DOWN/TUNE done. Source checks: the FT-1000MP lists TO_VFO/FROM_VFO/CPY/UP/DOWN in `vfo_ops` but has no `.vfo_op`, so there is nothing to port; FTX-1 `ftx1_vfo_op` handles only CPY/XCHG/BAND/FROM/TO/TUNE (UP/DOWN/MCL are advertised but unreachable) and already matches for VFO A, and its TUNE is done (`AC123;`/`AC103;` from `PC;`/`VE4;`/`EX0301/0307` reads at tune time, `FTX1TuneTests`); Pegasus `tt550_tune` is a power/mode/PTT/LDG sequence (deferred). Still open: FROM_VFO/TO_VFO for Orion and Eagle (need `set_mem`/`get_mem`, the rigctld `E`/`e` commands), SCAN VFO (Kenwood-text and Yaesu newcat done, 24 models; Icom already had it; rigctld `g ?` and the Yaesu channel/direction argument done; Hamlib's `dump_state` does not print `scan_ops`; PiHPSDR VFO scan and IC-7760 selected-memory scan flags added after auditing every measured "no" scan row against Hamlib source, the others (SDR-Console, FT-1000MP) are advertised but unimplemented upstream), `dump_state` `vfo_ops` (done: real mask from capabilities). **Milestone 4 close-out, deferred with reasons:** BANDSELECT (Hamlib resolves a string through each model's `parm_gran` band list and then compares the list index to `RIG_BAND_*` constants, `newcat.c:6925-6990`, so exact parity needs a string-parameter API plus a differential first), Icom ANN (a speech-announce action whose rigctl value is an enum string; `RIG_ANN_OFF` actually sends announce-all, `icom.c:7812`, `ic7300.c:920`) and APO, Orion/Eagle TO_VFO/FROM_VFO (blocked on Milestone 5 memory), Pegasus tune, TH-D72 TIME. |
+| 5 Memory channels | Done 2026-12-06 for every Hamlib backend with native channel routines ([status](PARITY_STATUS_2026-12-06.md); the library's own `setMemoryChannel` store/clear API and VFO-target `h` on TH-D7x remain). Slice 1 done: `set_mem`/`get_mem` (rigctld `E`/`e`) for Icom, Kenwood-text (incl. TS-990S and the `IF`-based models), newcat `get_mem` and FTX-1, gated by the generated `HamlibMemoryManifest`. Audit finding for the next slices: the existing `setMemoryChannel`/`getMemoryChannel` on Yaesu, Kenwood and Elecraft only send `MC` (a select, not a store) and fabricate the channel from the VFO; the Icom helper encodes channel numbers little-endian, but `icom_set_mem` and the Hamlib channel commands use big-endian BCD. Slice 2 done: rigctld `h` (`get_channel`), Hamlib's `generic_save_channel` emulation (mem.c:355/828) over the bridge getters, `dump_chan` framing (rigctl_parse.c:5053) checked against the reference output, with `HamlibChannelManifest` (each radio's chan_list caps, generated) and `HamlibChannelNames` (level/function names by bit). Known limits: this library has no memory-VFO, so memory channels are read via `08 <ch>` on Icom or `TO_VFO` where declared, else RPRT -12; repeater offset, step, CTCSS and DCS have no getter (print 0); backends with their own `get_channel` (IC-7400, IC-746PRO, PiHPSDR, others) answer RPRT -11. Hamlib's `H` needs the per-channel caps to parse a multi-line body (`rigctl_prepare_channel`, rigctl_parse.c:1159) and on emulated radios only rewrites the VFO, so it is deferred. Slice 3 done: Orion/Orion II/Eagle `set_mem`/`get_mem` (local state, `tt565_set_mem`) and the TO_VFO/FROM_VFO ops they unblock (the M4 deferral is closed). Slice 4 done: rigctld `H` (`set_channel`) with caps-driven body lines and `generic_restore_channel` (see CHANGELOG for the refusals). Slice 5 done: `newcat_set_mem` (channel validation read, `MC%03d`, `VM`). Slice 6 done: TH-F6A/F7E, TH-D72/D72A/D74/D75 and TM-D710/V71 `set_mem`/`get_mem`. Slice 7 done: native newcat `get_channel` (`SupportsNativeChannelRead`, rigctld `h`); Slice 8 done: socket tests for the `H` body lines. Slice 9 done: FTX-1 native `get_channel` (`MR` plus the `CN` tone fetch). Slice 10 done: Kenwood TS-450S/570D/570S/690S/850S/940S (`kenwood_get_channel`) and TS-2000/TX-500 (`ts2000_get_channel`) native reads. Slices 11-12 done: TH-F6A/F7E (`th_get_channel`) and TM-D710/V71 (`tmd710_get_channel`) native reads. Slice 13 done: IC-746PRO and PiHPSDR native reads. Still native-only and unported: TH-D72/D72A/D74/D75 (`thd72_parse_channel` reads tone numbers at FO offsets that disagree with `KenwoodFOLayout`'s field layout for the D72, so the wire format needs a measurement or a second source before porting), IC-7400 (no backend in the current Hamlib source), IC-R75, and every native `set_channel` except the FTX-1's the newcat Yaesu family's, the Kenwood HF radios' the Kenwood handhelds' and the IC-746PRO's (slices 15-22: TH-D72/D72A/D74/D75 reads (memory channels only; VFO-target `h` on them is unported) and the D75 write, IC-R75 reads and writes; IC-7400 has no Hamlib backend, so nothing to port; slice 14 fixed the Icom channel-number endianness in the content commands). Open: Paragon `set_mem` (Paragon is not in the catalog, so skipped), native `get_channel` content reads and the Icom channel-number endianness fix, empty-channel and packed-field handling, bridge fixtures. |
+| 6 Meters, keyer, transports | Done 2026-12-06 apart from the open items in its section ([status](PARITY_STATUS_2026-12-07.md)) |
+| 7 Icom LAN control | Done in software 2026-12-07; mock- and simulator-tested only, live IC-9700 check open ([design](ICOM_LAN_DESIGN_2026-12-07.md), [evidence](HAMLIB_ICOM_LAN_2026-12-07.md), [status](PARITY_STATUS_2026-12-07.md)) |
 | 8 New radios | Not started |
 | 9 Catalog-wide differential | Not started |

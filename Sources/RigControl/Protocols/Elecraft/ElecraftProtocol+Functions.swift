@@ -125,7 +125,7 @@ extension ElecraftProtocol {
         case .advancedInterceptionPoint, .automaticRepeaterOffset, .dcsSquelch, .beatCancel2, .tuner, .autoNotch, .manualNotch, .satelliteMode,
              .monitor, .autoFrequencyControl, .beatCancel,
              .noiseBlanker2, .voiceSquelch, .reverseSplit,
-             .mute, .scope, .scanResume, .rttyFilter:
+             .mute, .scope, .scanResume, .rttyFilter, .vfoSync:
             throw RigError.unsupportedOperation(
                 "Function '\(function.rawValue)' is not exposed on Elecraft K-series via this protocol"
             )

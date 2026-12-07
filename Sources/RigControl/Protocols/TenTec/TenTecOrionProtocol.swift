@@ -30,7 +30,8 @@ import Foundation
 public actor TenTecOrionProtocol:
     CATProtocol,
     SupportsSplit,
-    SupportsSignalStrength
+    SupportsSignalStrength,
+    SupportsTXMeters
 {
     public let transport: any SerialTransport
 
@@ -39,6 +40,16 @@ public actor TenTecOrionProtocol:
 
     /// The radio model (determines dual-receiver capability)
     let radioModel: TenTecModel
+
+    /// VFO that `performVFOOperation` acts on. Hamlib tracks it in
+    /// `priv->vfo_curr` (VFO A at init, `orion.c:262`) and `tt565_set_vfo`
+    /// updates it for VFO A and B without sending anything (`orion.c:592`).
+    var currentVFO: VFO = .a
+
+    /// Memory channel `TO_VFO`/`FROM_VFO` act on. `tt565_set_mem` only stores
+    /// it (`orion.c:1916`) and `tt565_get_mem` returns it; the radio is never
+    /// asked. Hamlib initialises it to 0 (`orion.c:261`).
+    var memoryChannel = 0
 
     /// Command terminator (CR)
     private static let cr: UInt8 = 0x0D
@@ -204,7 +215,9 @@ public actor TenTecOrionProtocol:
     }
 
     func selectVFOInTransaction(_ vfo: VFO) async throws {
-        // Orion doesn't have a standalone VFO select command — VFO is embedded in each command
+        // Orion doesn't have a standalone VFO select command — VFO is embedded in each command.
+        // Hamlib still remembers the choice for VFO operations (tt565_set_vfo).
+        if vfo == .a || vfo == .b { currentVFO = vfo }
     }
 
     // MARK: - Split

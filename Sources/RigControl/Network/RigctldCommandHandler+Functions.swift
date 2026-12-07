@@ -249,6 +249,7 @@ extension RigctldCommandHandler {
         case "MUTE":        return .mute
         case "RF":          return .rttyFilter
         case "SCOPE":       return .scope
+        case "SYNC":        return .vfoSync
         case "RESUME":      return .scanResume
         case "VSC":         return .voiceSquelch
         default:            return nil
@@ -257,8 +258,19 @@ extension RigctldCommandHandler {
 
     // MARK: - Scanning (Phase 4.5)
 
-    func runScan(function: String, command: RigctldCommand) async throws -> RigctldResponse {
+    func runScan(function: String, channel: Int, command: RigctldCommand) async throws -> RigctldResponse {
         let normalized = function.uppercased()
+        if normalized == "?" {
+            // rigctl_parse.c:4942 prints rig_sprintf_scan(caps->scan_ops): the
+            // names in bit order, each followed by a space.
+            let caps = await rigController.capabilities
+            let names = [
+                (caps.supportsMemoryScan, "MEM"), (caps.supportsSelectedMemoryScan, "SLCT"),
+                (caps.supportsPriorityScan, "PRIO"), (caps.supportsProgrammedScan, "PROG"),
+                (caps.supportsDeltaFScan, "DELTA"), (caps.supportsVFOScan, "VFO"),
+            ].filter(\.0).map { $0.1 + " " }.joined()
+            return RigctldResponse(value: names, command: command)
+        }
         if normalized == "STOP" {
             try await rigController.stopScan()
             return .ok(command: command)
@@ -273,6 +285,12 @@ extension RigctldCommandHandler {
         case "DELTA": kind = .deltaF
         default:
             return .error(.invalidParam, command: command)
+        }
+        // newcat_scan formats the channel into SC<ch>; (1 up, 2 down, 0 stops),
+        // so a Yaesu VFO scan takes its direction from rigctl's second argument.
+        if kind == .vfo, let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
+            try await yaesu.startVFOScan(channel: channel)
+            return .ok(command: command)
         }
         try await rigController.startScan(kind)
         return .ok(command: command)

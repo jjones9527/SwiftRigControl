@@ -39,6 +39,8 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     case slopeHigh = "SLOPE_HIGH"
     /// `USB_AF`: USB/ACC audio output level, 0.0 ... 1.0.
     case usbAF = "USB_AF"
+    /// `USB_AF_INPUT`: USB audio input (transmit) level, 0.0 ... 1.0.
+    case usbAFInput = "USB_AF_INPUT"
     /// `METER`: displayed meter, Hamlib `meter_level_e` value.
     case meter = "METER"
     /// `IF`: IF shift in signed Hz, or the raw 0–255 knob position on Icom.
@@ -87,7 +89,7 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     /// The level's value type (`RIG_LEVEL_IS_FLOAT` in Hamlib).
     public var unit: Unit {
         switch self {
-        case .antiVOX, .pbtInner, .pbtOuter, .notchRaw, .audioPeakFilter, .usbAF, .balance, .squelch, .audioGain, .voxGain, .rfPower, .rfGain, .micGain, .compressor, .noiseReduction: return .normalized
+        case .antiVOX, .pbtInner, .pbtOuter, .notchRaw, .audioPeakFilter, .usbAF, .usbAFInput, .balance, .squelch, .audioGain, .voxGain, .rfPower, .rfGain, .micGain, .compressor, .noiseReduction: return .normalized
         case .agcTime: return .real
         default: return .integer
         }
@@ -125,6 +127,7 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
         case .notchRaw: return 36
         case .bandSelect: return 49
         case .usbAF: return 50
+        case .usbAFInput: return 51
         case .agcTime: return 52
         }
     }

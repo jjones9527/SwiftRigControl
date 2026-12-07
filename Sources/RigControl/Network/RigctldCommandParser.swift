@@ -174,7 +174,8 @@ public struct RigctldCommandParser {
     // MARK: - Short Command Parsing
 
     private func parseShortCommand(_ input: String) throws -> RigctldCommand {
-        let parts = input.split(separator: " ", maxSplits: 10, omittingEmptySubsequences: true)
+        let parts = input.split(maxSplits: 10, omittingEmptySubsequences: true,
+                                whereSeparator: { $0 == " " || $0 == "\t" })  // rigctl scans args with whitespace-skipping scanf
         guard let commandChar = parts.first, commandChar.count == 1 else {
             throw ParseError.unknownCommand(input)
         }
@@ -361,8 +362,8 @@ public struct RigctldCommandParser {
             }
             return .getLevel(name: name)
 
-        // Quit
-        case "q":
+        // Quit. `Q` is reserved for quit alongside `q` (rigctl_parse.c:317, 1671).
+        case "q", "Q":
             return .quit
 
         // Function toggles (Phase 4.5) — Hamlib `U`/`u` short forms
@@ -417,7 +418,8 @@ public struct RigctldCommandParser {
     // MARK: - Long Command Parsing
 
     private func parseLongCommand(_ input: String) throws -> RigctldCommand {
-        let parts = input.split(separator: " ", maxSplits: 10, omittingEmptySubsequences: true)
+        let parts = input.split(maxSplits: 10, omittingEmptySubsequences: true,
+                                whereSeparator: { $0 == " " || $0 == "\t" })  // rigctl scans args with whitespace-skipping scanf
         guard let commandName = parts.first else {
             throw ParseError.malformedCommand("Missing command name")
         }

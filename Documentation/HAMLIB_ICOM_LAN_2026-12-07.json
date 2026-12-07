@@ -1,0 +1,220 @@
+{
+  "reference": "rigctl Hamlib 5.0.0~git 2026-12-06T01:57:49Z SHA=49e08d4 64-bit",
+  "sha": "49e08d4",
+  "model": 3096,
+  "results": [
+    {
+      "scenario": "connect, read, set, close",
+      "findings": [],
+      "shape": {
+        "control": {
+          "kinds": [
+            "probe",
+            "ready",
+            "login",
+            "token",
+            "connection-info",
+            "token",
+            "disconnect"
+          ],
+          "noise": {
+            "hamlib": {
+              "civ-frame": 0,
+              "idle": 11,
+              "ping": 2,
+              "retransmit": 0
+            },
+            "swift": {
+              "civ-frame": 0,
+              "idle": 3,
+              "ping": 0,
+              "retransmit": 0
+            }
+          }
+        },
+        "civ": {
+          "kinds": [
+            "probe",
+            "ready",
+            "open-close",
+            "open-close",
+            "disconnect"
+          ],
+          "noise": {
+            "hamlib": {
+              "civ-frame": 7,
+              "idle": 8,
+              "ping": 2,
+              "retransmit": 0
+            },
+            "swift": {
+              "civ-frame": 6,
+              "idle": 3,
+              "ping": 0,
+              "retransmit": 0
+            }
+          }
+        }
+      },
+      "hamlib": {
+        "exit": 0,
+        "output": [
+          "Rig command: Frequency: 144200000",
+          "",
+          "Rig command: ",
+          "Rig command: Frequency: 145500000",
+          "",
+          "Rig command:"
+        ]
+      },
+      "swift": {
+        "exit": 0,
+        "output": [
+          "READY",
+          "144200000",
+          "RPRT 0",
+          "145500000"
+        ]
+      },
+      "civ_frames": {
+        "hamlib": [
+          "fefea2e003fd",
+          "fefea2e01659fd",
+          "fefea2e02500fd",
+          "fefea2e0165afd",
+          "fefea2e0140cfd",
+          "fefea2e025000000504501fd",
+          "fefea2e02500fd"
+        ],
+        "swift": [
+          "fefea2e00700fd",
+          "fefea2e003fd",
+          "fefea2e00700fd",
+          "fefea2e0050000504501fd",
+          "fefea2e00700fd",
+          "fefea2e003fd"
+        ]
+      }
+    },
+    {
+      "scenario": "wrong password",
+      "findings": [],
+      "shape": {
+        "control": {
+          "kinds": [
+            "probe",
+            "ready",
+            "login",
+            "disconnect"
+          ],
+          "noise": {
+            "hamlib": {
+              "civ-frame": 0,
+              "idle": 3,
+              "ping": 0,
+              "retransmit": 0
+            },
+            "swift": {
+              "civ-frame": 0,
+              "idle": 0,
+              "ping": 0,
+              "retransmit": 0
+            }
+          }
+        },
+        "civ": {
+          "kinds": [],
+          "noise": {
+            "hamlib": {
+              "civ-frame": 0,
+              "idle": 0,
+              "ping": 0,
+              "retransmit": 0
+            },
+            "swift": {
+              "civ-frame": 0,
+              "idle": 0,
+              "ping": 0,
+              "retransmit": 0
+            }
+          }
+        }
+      },
+      "hamlib": {
+        "exit": 2,
+        "output": []
+      },
+      "swift": {
+        "exit": 1,
+        "output": [
+          "CONNECT-ERROR authenticationFailed"
+        ]
+      },
+      "civ_frames": {
+        "hamlib": [],
+        "swift": []
+      }
+    },
+    {
+      "scenario": "radio not advertised",
+      "findings": [],
+      "shape": {
+        "control": {
+          "kinds": [
+            "probe",
+            "ready",
+            "login",
+            "token",
+            "token",
+            "disconnect"
+          ],
+          "noise": {
+            "hamlib": {
+              "civ-frame": 0,
+              "idle": 4,
+              "ping": 0,
+              "retransmit": 0
+            },
+            "swift": {
+              "civ-frame": 0,
+              "idle": 2,
+              "ping": 0,
+              "retransmit": 0
+            }
+          }
+        },
+        "civ": {
+          "kinds": [],
+          "noise": {
+            "hamlib": {
+              "civ-frame": 0,
+              "idle": 0,
+              "ping": 0,
+              "retransmit": 0
+            },
+            "swift": {
+              "civ-frame": 0,
+              "idle": 0,
+              "ping": 0,
+              "retransmit": 0
+            }
+          }
+        }
+      },
+      "hamlib": {
+        "exit": 2,
+        "output": []
+      },
+      "swift": {
+        "exit": 1,
+        "output": [
+          "CONNECT-ERROR radioNotAdvertised(requested: \"IC-9700\", advertised: [\"IC-7610\"])"
+        ]
+      },
+      "civ_frames": {
+        "hamlib": [],
+        "swift": []
+      }
+    }
+  ]
+}

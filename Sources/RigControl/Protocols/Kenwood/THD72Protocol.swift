@@ -50,6 +50,10 @@ public actor THD72Protocol:
     /// uses.
     public let family: Family
 
+    /// `true` for the TH-D75, which shares ``Family/thd74`` with the TH-D74 but alone
+    /// has a native channel write (`thd74_set_channel`, thd74.c:2148).
+    public let isTHD75: Bool
+
     /// Band last selected with `BC`; Hamlib's thd72_vfoc / thd74_vfoc
     /// resolve the current VFO from this cached selection.
     var selectedBand: VFO = .a
@@ -118,11 +122,14 @@ public actor THD72Protocol:
     ///   - family: Which TH-family variant to use. Defaults to
     ///     ``Family/thd72`` for source-compatibility with the
     ///     original single-variant init.
+    ///   - isTHD75: `true` only for the TH-D75 (see ``isTHD75``).
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
-        family: Family = .thd72
+        family: Family = .thd72,
+        isTHD75: Bool = false
     ) {
+        self.isTHD75 = isTHD75
         self.transport = transport
         self.capabilities = capabilities
         self.family = family
@@ -401,6 +408,20 @@ public actor THD72Protocol:
     }
 
     func getSignalStrengthInTransaction() async throws -> SignalStrength {
+        if isTHD75 {
+            // `thd75_get_level` RAWSTR (thd74.c:1467): `SM <band>` answers `SM <band>,<0-5>`
+            // (`thd75_parse_band_digit`, thd74.c:1031). Hamlib exposes only the raw 0-5
+            // meter (no `str_cal`), so the S-unit count is a display approximation.
+            let band = selectedBand == .b ? 1 : 0
+            try await sendCommand("SM \(band)")
+            let reply = try await receiveResponse()
+            let prefix = "SM \(band),"
+            guard reply.hasPrefix(prefix), reply.count == prefix.count + 1,
+                  let bars = reply.last?.wholeNumberValue, (0...5).contains(bars) else {
+                throw RigError.invalidResponse
+            }
+            return SignalStrength(sUnits: Int((Double(bars) * 9 / 5).rounded()), raw: bars)
+        }
         // The TH-D72 / TH-D72A does NOT expose a numeric S-meter
         // via CAT. Real-hardware testing on 2026-05-29 (and Hamlib
         // `rigs/kenwood/thd72.c` — `THD72_LEVEL_ALL` includes only

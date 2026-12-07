@@ -224,8 +224,8 @@ extension RigctldCommandHandler {
         // netrigctl parses each with `strtoll(buf, NULL, 0)` and copies
         // them into the client's caps; Hamlib then refuses any function
         // or level outside them before sending. Bits follow rig.h
-        // RIG_FUNC_* / RIG_LEVEL_*. has_get_parm / has_set_parm stay 0
-        // until `\get_parm` / `\set_parm` exist (completion-plan Milestone 4).
+        // RIG_FUNC_* / RIG_LEVEL_*. has_get_parm / has_set_parm list the
+        // parameters served by `\get_parm` / `\set_parm`.
         // Masks are built per radio (RigctldCommandHandler+CapabilityMasks).
         let functions = await hamlibFunctionMasks()
         let levels = await hamlibLevelMasks()
@@ -233,8 +233,9 @@ extension RigctldCommandHandler {
         lines.append("0x" + String(functions.set, radix: 16))  // has_set_func
         lines.append("0x" + String(levels.get, radix: 16))      // has_get_level
         lines.append("0x" + String(levels.set, radix: 16))      // has_set_level
-        lines.append("0")                                        // has_get_parm
-        lines.append("0")                                        // has_set_parm
+        let parms = await hamlibParameterMasks()
+        lines.append("0x" + String(parms.get, radix: 16))       // has_get_parm
+        lines.append("0x" + String(parms.set, radix: 16))       // has_set_parm
 
         // Protocol 1 extension: `setting=value` lines terminated
         // by a `done` line. netrigctl skips these for `prot_ver == 0`
@@ -245,7 +246,9 @@ extension RigctldCommandHandler {
         // them (protocol 1) or ignores them (protocol 0, but we
         // never claim that).
         let hasSetVFO = caps.hasVFOB ? 1 : 0
-        lines.append("vfo_ops=0x0")
+        // Hamlib prints caps->vfo_ops as "0x%x" (rigctl_parse.c:5383); the mask
+        // comes from the operations this radio really performs.
+        lines.append("vfo_ops=0x" + String(VFOOperation.hamlibMask(caps.supportedVFOOperations), radix: 16))
         lines.append("ptt_type=0x1")                             // RIG_PTT_RIG
         lines.append("targetable_vfo=0x0")
         lines.append("has_set_vfo=\(hasSetVFO)")

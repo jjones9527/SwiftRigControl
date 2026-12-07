@@ -258,14 +258,17 @@ extension IcomCIVProtocol {
 
     // MARK: - Memory Channel Encoding/Decoding Helpers
 
-    /// Encodes a channel number to 2-byte BCD format.
+    /// Encodes a channel number to 2-byte big-endian BCD (`[high, low]`).
     ///
-    /// - Parameter number: Channel number (0-999)
-    /// - Returns: 2-byte BCD representation [low, high]
+    /// Hamlib sends every Icom channel number with `to_bcd_be(buf, ch, 4)`
+    /// (`ic746pro_get_channel` ic746.c:938, `icom_set_mem` icom.c:8608,
+    /// `icom_set_channel`); earlier versions of this library sent it little-endian,
+    /// so channel 123 went out as `23 01` instead of `01 23`.
+    ///
+    /// - Parameter number: Channel number (0-9999)
+    /// - Returns: 2-byte BCD representation [high, low]
     internal func encodeChannelNumber(_ number: Int) -> [UInt8] {
-        let low = UInt8((number % 10) | ((number / 10 % 10) << 4))
-        let high = UInt8((number / 100 % 10) | ((number / 1000 % 10) << 4))
-        return [low, high]
+        Self.encodeBCD(number % 10_000, digits: 4)
     }
 
     /// Encodes a duplex offset to 3-byte signed BCD format.

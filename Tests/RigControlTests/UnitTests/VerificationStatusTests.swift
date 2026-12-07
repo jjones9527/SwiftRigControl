@@ -56,8 +56,8 @@ import Testing
         ]
 
         #expect(hardware == expectedHardware)
-        #expect(radios.count == 137)
-        #expect(radios.filter { $0.verificationStatus == .definition }.count == 131)
+        #expect(radios.count == 138)
+        #expect(radios.filter { $0.verificationStatus == .definition }.count == 132)
     }
 
     @Test func defaultVerificationStatusIsDefinition() {

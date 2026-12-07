@@ -18,14 +18,15 @@ Each item is classified:
   bridge   the library has no rigctld command for it at all
   local    accepted without writing to the radio (for example cached state)
 
-Use --directions to add core getters, level/function getters and declared
-parameter gaps. --inventory-json includes all catalog mappings and operation
-plans, including SmartSDR slices which are not exercised by this serial harness.
+Use --directions to add core getters, level/function getters and parameters. --inventory-json includes all catalog mappings and operation
+plans, including SmartSDR slices which this serial harness does not exercise
+(Scripts/hamlib-smartsdr-diff.py measures them over TCP).
 The report covers the command categories listed below, not every Hamlib API.
 
 This measures coverage, not wire correctness: hamlib-diff-audit.py and
-hamlib-set-matrix.py compare the bytes. SmartSDR slices are skipped
-(TCP, not a serial port).
+hamlib-set-matrix.py compare the bytes. SmartSDR slices are skipped here
+(TCP, not a serial port); hamlib-smartsdr-diff.py runs them against a fake
+SmartSDR server.
 
 Usage:
 
@@ -97,7 +98,7 @@ MODEL_MAP = {
     "Ten-Tec Orion (TT-565)": 16008, "Ten-Tec Orion II (TT-566)": 16008,
     "Ten-Tec Orion II (TT-599)": 16008,  # Legacy catalog alias; Orion II is TT-566.
     "Ten-Tec Pegasus (TT-550)": 16001, "Ten-Tec RX-320": 16003,
-    "Lab599 TX-500": 2050, "QRP Labs QMX": 2057, "Hamgeek uSDX": 2058,
+    "Lab599 TX-500": 2050, "QRP Labs QMX": 2057, "DL2MAN truSDX": 2055, "Hamgeek uSDX": 2058,
 }
 MODEL_MAP.update({f"FlexRadio SmartSDR Slice {letter}": 23005 + index
                   for index, letter in enumerate("ABCDEFGH")})
@@ -155,16 +156,42 @@ CORE_GET = [
 ]
 
 
+# Replies a protocol needs before it will connect or write: the (tr)uSDX checks
+# `ID020` at connect and reads FA/MD before setting them (trusdx.c).
+REPLIES = {"TRUSDXProtocol": {b"ID;": b"ID020;", b"FA;": b"FA00014074000;", b"MD;": b"MD2;"}}
+
+
 class Radio(matrix.AckRadio):
     """AckRadio that also echoes CR-terminated commands, which is how the
     Kenwood TH/TM and Ten-Tec text protocols acknowledge a set."""
 
+    replies = {}
+
+    def __init__(self, framing, replies=None):
+        super().__init__(framing)
+        self.replies = replies or {}
+
     def reply(self, frame):
+        if frame in self.replies:
+            return self.replies[frame]
         if self.framing == "cr":
             if frame in (b"BY 0\r", b"BY 1\r"):
                 return frame[:-1] + b",0\r"
             return frame
         return super().reply(frame)
+
+
+# Hamlib's six Icom network models (`rigs/icom/ic*net.c`, upstream `bdd8272`).
+# Each clones its serial model's caps (`icom_network_build_caps` copies
+# `base_caps`), so they declare the same operations; the difference is the
+# transport. SwiftRigControl treats LAN as a connection on the same catalog
+# entry (`IcomLANTransport`), so these are not separate rows and the coverage
+# numbers for the serial model stand for both. They only exist in a reference
+# build made from `bdd8272` or later (`rigctl -l` of `91e7b97` lacks them).
+NETWORK_TWINS = {
+    "Icom IC-7610": 3095, "Icom IC-9700": 3096, "Icom IC-705": 3097,
+    "Icom IC-905": 3098, "Icom IC-7760": 3099, "Icom IC-7300MK2": 3100,
+}
 
 
 def hamlib_caps(model):
@@ -229,6 +256,10 @@ def level_value(name, low, high, caps):
     return str(int(middle)) if float(int(low)) == low and float(int(high)) == high else f"{middle:.3f}"
 
 
+# A representative value for each parameter `P` is probed with; others get 1.
+PARAM_VALUES = {"BACKLIGHT": "0.5", "TIME": "0", "SCREENSAVER": "3", "APO": "10"}
+
+
 def items(caps, directions=False):
     """[(category, item, [command alternatives] or None)] for one model."""
     out = []
@@ -259,9 +290,9 @@ def items(caps, directions=False):
         for name in caps["get_funcs"]:
             out.append(("func_get", name, [f"u {name}"]))
         for name in caps["set_params"]:
-            out.append(("param_set", name, None))
+            out.append(("param_set", name, [f"P {name} {PARAM_VALUES.get(name, '1')}"]))
         for name in caps["get_params"]:
-            out.append(("param_get", name, None))
+            out.append(("param_get", name, [f"p {name}"]))
     return out
 
 
@@ -280,7 +311,7 @@ def probe(name, protocol, model, directions=False):
     framing = FRAMING.get(protocol, "text")
     caps = hamlib_caps(model)
     plan = items(caps, directions)
-    radio = Radio(framing)
+    radio = Radio(framing, REPLIES.get(protocol))
     radio.start()
     results = []
     try:
@@ -358,10 +389,13 @@ def inventory(catalog):
             notes.append("Comparison proxy only: Hamlib exposes PLUS; original is independently mapped to Icom's ID-52 CI-V guide (address A6, not PLUS B4)")
         if name == "Ten-Tec Orion II (TT-599)":
             notes.append("Catalog label needs review: Hamlib identifies Orion II as TT-566")
+        if name in NETWORK_TWINS:
+            notes.append(f"Hamlib network twin {NETWORK_TWINS[name]} declares the same operations; "
+                         "reachable here through IcomLANTransport (not separate coverage)")
         rows.append({"radio": name, "protocol": protocol, "model": model,
                      "hamlib_name": caps["Model name"], "hamlib_manufacturer": caps["Mfg name"],
                      "backend_version": caps.get("Backend version"), "notes": notes,
-                     "probe_status": "not-probed-tcp" if protocol == "FlexSmartSDRProtocol" else "serial-probe-planned",
+                     "probe_status": "tcp-diff-harness" if protocol == "FlexSmartSDRProtocol" else "serial-probe-planned",
                      "operations": items(caps, directions=True)})
     version = subprocess.run([audit.RIGCTL, "--version"], capture_output=True,
                              text=True, check=True).stdout.strip()
@@ -376,7 +410,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--json")
     parser.add_argument("--markdown")
-    parser.add_argument("--directions", action="store_true", help="also probe read directions and list parameter gaps")
+    parser.add_argument("--directions", action="store_true", help="also probe read directions and parameters")
     parser.add_argument("--inventory-json", help="write all catalog mappings, including unprobed TCP slices")
     args = parser.parse_args()
 

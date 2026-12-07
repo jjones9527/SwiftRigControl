@@ -30,6 +30,13 @@ Get parameters: BEEP(0..1/1)
 """
 
 
+class NetworkTwinTests(unittest.TestCase):
+    def test_the_six_icom_network_models_map_to_catalog_radios(self):
+        self.assertEqual(sorted(coverage.NETWORK_TWINS.values()), list(range(3095, 3101)))
+        for name in coverage.NETWORK_TWINS:
+            self.assertIn(name, coverage.MODEL_MAP)
+
+
 class CoverageTests(unittest.TestCase):
     def caps(self):
         with patch.object(coverage.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, CAPS)):
@@ -44,8 +51,8 @@ class CoverageTests(unittest.TestCase):
         self.assertIn(("meter", "SWR", ["l SWR"]), items)
         self.assertEqual(sum(item == "SWR" for _, item, _ in items), 1)
         self.assertIn(("func_get", "LOCK", ["u LOCK"]), items)
-        self.assertIn(("param_set", "BEEP", None), items)
-        self.assertIn(("param_get", "BEEP", None), items)
+        self.assertIn(("param_set", "BEEP", ["P BEEP 1"]), items)
+        self.assertIn(("param_get", "BEEP", ["p BEEP"]), items)
         self.assertIn(("core_get", "get_channel", None), items)
         self.assertFalse(any(item == "get_ptt" for _, item, _ in items))
 
@@ -84,7 +91,7 @@ class CoverageTests(unittest.TestCase):
                 ("Icom ID-52", "IcomCIVProtocol"),
                 ("Ten-Tec Orion II (TT-599)", "TenTecOrionProtocol")])
         self.assertEqual(report["radios"][0]["model"], 23012)
-        self.assertEqual(report["radios"][0]["probe_status"], "not-probed-tcp")
+        self.assertEqual(report["radios"][0]["probe_status"], "tcp-diff-harness")
         self.assertTrue(report["radios"][1]["notes"])
         self.assertTrue(report["radios"][2]["notes"])
         self.assertTrue(report["radios"][0]["operations"])

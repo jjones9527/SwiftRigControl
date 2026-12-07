@@ -16,6 +16,8 @@
 // Usage:
 //   swift run HamlibDiffClient --radio "Elecraft KX3" --port /dev/ttys012 [--baud 38400]
 //   swift run HamlibDiffClient --list      # catalog names
+//   swift run HamlibDiffClient --radio "Icom IC-9700" --icom-lan 192.168.1.50[:50001] \
+//       [--user NAME --password SECRET]     # Icom LAN; or ICOM_LAN_USER / ICOM_LAN_PASSWORD
 
 import Foundation
 import RigControl
@@ -127,6 +129,25 @@ if CommandLine.arguments.contains("--list"), CommandLine.arguments.contains("--c
     exit(0)
 }
 
+if CommandLine.arguments.contains("--list"), CommandLine.arguments.contains("--serial") {
+    // One JSON object per line with each radio's default baud rate and
+    // termios settings, for Scripts/hamlib-serial-audit.py.
+    for radio in RadioDefinition.allSupportedRadios {
+        let defaults = radio.serialDefaults
+        let fields: [String: Any] = [
+            "name": radio.fullName,
+            "defaultBaud": radio.defaultBaudRate,
+            "stopBits": defaults.stopBits,
+            "parity": "\(defaults.parity)",
+            "hardwareFlowControl": defaults.hardwareFlowControl,
+            "softwareFlowControl": defaults.softwareFlowControl,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]),
+           let text = String(data: data, encoding: .utf8) { emit(text) }
+    }
+    exit(0)
+}
+
 if CommandLine.arguments.contains("--list"), CommandLine.arguments.contains("--traits") {
     // "<name>\t<protocol>\t<trait,trait,...>"
     let transport = UnopenedTransport()
@@ -159,10 +180,20 @@ if CommandLine.arguments.contains("--list") {
     exit(0)
 }
 
-guard let name = argument("--radio"), let port = argument("--port") else {
-    FileHandle.standardError.write(Data("usage: HamlibDiffClient --radio <full name> --port <path> [--baud N]\n".utf8))
+// `--tcp host:port` connects over TCP instead of a serial path. The SmartSDR
+// differential (Scripts/hamlib-smartsdr-diff.py) uses it against a fake
+// SmartSDR server.
+let tcpTarget = argument("--tcp")
+// `--icom-lan host[:port]` connects over an Icom radio's network server (the
+// six LAN-capable models). Credentials come from the environment by
+// preference, so they stay out of the process list.
+let icomLANTarget = argument("--icom-lan")
+guard let name = argument("--radio"),
+      tcpTarget != nil || icomLANTarget != nil || argument("--port") != nil else {
+    FileHandle.standardError.write(Data("usage: HamlibDiffClient --radio <full name> (--port <path> [--baud N] | --tcp host:port | --icom-lan host[:port])\n".utf8))
     exit(2)
 }
+let port = argument("--port") ?? ""
 
 guard let radio = RadioDefinition.allSupportedRadios.first(where: { $0.fullName == name }) else {
     emit("CONNECT-ERROR unknown radio \(name)")
@@ -172,7 +203,25 @@ guard let radio = RadioDefinition.allSupportedRadios.first(where: { $0.fullName 
 let baud = argument("--baud").flatMap(Int.init)
 let rig: RigController
 do {
-    rig = try RigController(radio: radio, connection: .serial(path: port, baudRate: baud))
+    if let icomLANTarget {
+        let parts = icomLANTarget.split(separator: ":", maxSplits: 1).map(String.init)
+        let environment = ProcessInfo.processInfo.environment
+        let configuration = try IcomLANConfiguration(
+            host: parts[0], controlPort: parts.count == 2 ? (UInt16(parts[1]) ?? 50001) : 50001,
+            username: argument("--user") ?? environment["ICOM_LAN_USER"] ?? "",
+            password: argument("--password") ?? environment["ICOM_LAN_PASSWORD"] ?? "")
+        rig = try RigController(
+            radio: radio, transport: try IcomLANTransport(configuration: configuration, for: radio))
+    } else if let tcpTarget {
+        let parts = tcpTarget.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2, let tcpPort = UInt16(parts[1]) else {
+            emit("CONNECT-ERROR bad --tcp value \(tcpTarget)")
+            exit(2)
+        }
+        rig = try RigController(radio: radio, connection: .tcp(host: parts[0], port: tcpPort))
+    } else {
+        rig = try RigController(radio: radio, connection: .serial(path: port, baudRate: baud))
+    }
     try await rig.connect()
 } catch {
     emit("CONNECT-ERROR \(error)")

@@ -118,7 +118,8 @@ extension RadioDefinition.Yaesu {
             YaesuPortableCAT(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft817,
-                antennaModel: .ft817
+                antennaModel: .ft817,
+                txMeterStyle: .ft817
             )
         }
     )
@@ -171,7 +172,8 @@ extension RadioDefinition.Yaesu {
             YaesuPortableCAT(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft857D,
-                dcsCodeEnablesEncoder: true
+                dcsCodeEnablesEncoder: true,
+                txMeterStyle: .ft857
             )
         }
     )
@@ -190,7 +192,8 @@ extension RadioDefinition.Yaesu {
             YaesuPortableCAT(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft897D,
-                dcsCodeEnablesEncoder: true
+                dcsCodeEnablesEncoder: true,
+                txMeterStyle: .ft897
             )
         }
     )
@@ -227,7 +230,8 @@ extension RadioDefinition.Yaesu {
             YaesuPortableCAT(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft818,
-                antennaModel: .ft818
+                antennaModel: .ft818,
+                txMeterStyle: .ft817
             )
         }
     )
@@ -546,7 +550,8 @@ extension RadioDefinition.Yaesu {
             YaesuPortableCAT(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft857,
-                dcsCodeEnablesEncoder: true
+                dcsCodeEnablesEncoder: true,
+                txMeterStyle: .ft857
             )
         }
     )
@@ -565,7 +570,8 @@ extension RadioDefinition.Yaesu {
             YaesuPortableCAT(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft897,
-                dcsCodeEnablesEncoder: true
+                dcsCodeEnablesEncoder: true,
+                txMeterStyle: .ft897
             )
         }
     )

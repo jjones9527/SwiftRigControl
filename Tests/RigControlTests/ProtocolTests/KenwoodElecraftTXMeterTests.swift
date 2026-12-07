@@ -248,7 +248,7 @@ import Testing
         await #expect(throws: RigError.invalidResponse) { _ = try await proto.getRFPowerOut() }
     }
 
-    @Test(arguments: [RadioDefinition.Elecraft.k2, .Kenwood.ts570D, .Kenwood.ts870S, .Flex.flex6000, .Flex.pihpsdr])
+    @Test(arguments: [RadioDefinition.Elecraft.k2, .Kenwood.ts570D, .Kenwood.ts450S, .Flex.flex6000, .Flex.pihpsdr])
     func unimplementedModelsSendNoMeterCommands(radio: RadioDefinition) async throws {
         let (proto, mock) = try await makeProtocol(radio)
         await #expect(throws: RigError.self) { _ = try await proto.getRFPowerOut() }
@@ -617,5 +617,76 @@ import Testing
         let handler = RigctldCommandHandler(rigController: rig)
         #expect(await handler.handle(.getLevel(name: "RFPOWER_METER")).data == ["0.125000"])
         #expect(await handler.handle(.getLevel(name: "RFPOWER_METER_WATTS")).data == ["12.500000"])
+    }
+}
+
+/// TS-850S and TS-870S `RM` meters (`ts850.c:436-499`, `ts870s.c:319-427`).
+/// Mock-tested only.
+@Suite struct KenwoodLegacyTXMeterTests {
+    private func connect(_ radio: RadioDefinition) async throws -> (any SupportsTXMeters, MockTransport) {
+        let mock = MockTransport()
+        let proto = try #require(radio.createProtocol(transport: mock) as? any SupportsTXMeters)
+        try await proto.connect()
+        await mock.reset()
+        return (proto, mock)
+    }
+
+    private func sent(_ mock: MockTransport) async -> [String] {
+        await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    @Test func ts850SWRSelectsThenReads() async throws {
+        let (proto, mock) = try await connect(.Kenwood.ts850S)
+        // `RM1;` is verified with `ID;`, then `RM;` reads: 15 counts -> 60/15 - 1 = 3.
+        await mock.setChunkedResponse(["ID009;", "RM10015;"].map { Data($0.utf8) })
+        let swr = try await proto.getSWR()
+        #expect(swr.raw == 15)
+        #expect(swr.swrRatio == 3.0)
+        #expect(await sent(mock) == ["RM1;", "ID;", "RM;"])
+    }
+
+    @Test func ts850SWRFullScaleIsOneHundredFifty() async throws {
+        let (proto, mock) = try await connect(.Kenwood.ts850S)
+        await mock.setChunkedResponse(["ID009;", "RM10030;"].map { Data($0.utf8) })
+        #expect(try await proto.getSWR().swrRatio == 150)
+    }
+
+    @Test func ts850ALCIsCountsOverThirty() async throws {
+        let (proto, mock) = try await connect(.Kenwood.ts850S)
+        await mock.setChunkedResponse(["ID009;", "RM30012;"].map { Data($0.utf8) })
+        let alc = try await proto.getALC()
+        #expect(alc.normalized == 0.4)
+        #expect(await sent(mock) == ["RM3;", "ID;", "RM;"])
+    }
+
+    @Test func ts850RejectsAnOutOfScaleReply() async throws {
+        let (proto, mock) = try await connect(.Kenwood.ts850S)
+        await mock.setChunkedResponse(["ID009;", "RM10031;"].map { Data($0.utf8) })
+        await #expect(throws: RigError.invalidResponse) { _ = try await proto.getSWR() }
+    }
+
+    @Test func ts870ReadsFirstAndSkipsSelectionWhenAlreadySelected() async throws {
+        let (proto, mock) = try await connect(.Kenwood.ts870S)
+        await mock.setChunkedResponse([Data("RM30006;".utf8)])
+        #expect(try await proto.getALC().normalized == 0.2)
+        #expect(await sent(mock) == ["RM;"])
+    }
+
+    @Test func ts870SelectsALCWhenAnotherMeterIsShown() async throws {
+        let (proto, mock) = try await connect(.Kenwood.ts870S)
+        await mock.setChunkedResponse(["RM10001;", "ID015;", "RM30015;"].map { Data($0.utf8) })
+        #expect(try await proto.getALC().normalized == 0.5)
+        #expect(await sent(mock) == ["RM;", "RM3;", "ID;", "RM;"])
+    }
+
+    @Test func ts870SWRUsesTheTS850Formula() async throws {
+        let (proto, mock) = try await connect(.Kenwood.ts870S)
+        await mock.setChunkedResponse([Data("RM10015;".utf8)])
+        #expect(try await proto.getSWR().swrRatio == 3.0)
+    }
+
+    @Test(arguments: [RadioDefinition.Kenwood.ts450S, .Kenwood.ts690S])
+    func ts450AndTs690StayUnsupported(radio: RadioDefinition) async throws {
+        #expect(!radio.capabilities.supportsSWRMeter && !radio.capabilities.supportsALCMeter)
     }
 }

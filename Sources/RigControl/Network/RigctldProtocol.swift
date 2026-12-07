@@ -226,6 +226,35 @@ public enum RigctldCommand: Sendable, Equatable {
     /// RFPOWER_METER_WATTS, COMP_METER, VD_METER, ID_METER.
     case getLevel(name: String)
 
+    // MARK: - Radio parameters
+
+    /// Set parameter (P or \set_parm): Hamlib `RIG_PARM_*` name and value.
+    case setParm(name: String, value: String)
+
+    /// Get parameter (p or \get_parm).
+    case getParm(name: String)
+
+    /// Select memory channel (E or \set_mem), Hamlib `rig_set_mem`.
+    case setMem(channel: Int)
+
+    /// Write a channel (H or \set_channel). `body` holds the value lines Hamlib
+    /// reads after the command (rigctl_parse.c:1159); the parser leaves it empty
+    /// and the server fills it from the connection once it knows the channel.
+    case setChannel(target: String, body: [String])
+
+    /// Read a channel or VFO state (h or \get_channel): `target` is a channel
+    /// number or a VFO name, `readOnly` is Hamlib's second argument.
+    case getChannel(target: String, readOnly: Int)
+
+    /// Read the current memory channel (e or \get_mem).
+    case getMem
+
+    /// Set the radio clock (\set_clock): `local`, `utc` or an ISO timestamp.
+    case setClock(String)
+
+    /// Read the radio clock (\get_clock).
+    case getClock
+
     // MARK: - Function toggles (Phase 4.5)
 
     /// Set a function bit (`U` or `\set_func`). SwiftRigControl
@@ -384,6 +413,14 @@ public enum RigctldCommand: Sendable, Equatable {
         case .mW2power: return "mW2power"
         case .setLevel: return "set_level"
         case .getLevel: return "get_level"
+        case .setParm: return "set_parm"
+        case .getParm: return "get_parm"
+        case .setMem: return "set_mem"
+        case .getMem: return "get_mem"
+        case .getChannel: return "get_channel"
+        case .setChannel: return "set_channel"
+        case .setClock: return "set_clock"
+        case .getClock: return "get_clock"
         case .setFunc, .setFuncValue: return "set_func"
         case .getFunc: return "get_func"
         case .setAntenna, .setAntennaForVFO: return "set_ant"

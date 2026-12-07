@@ -322,6 +322,23 @@ import Testing
         })
     }
 
+    @Test func ic7760HasDualWatchAndNoVoiceSquelch() async throws {
+        // Hamlib 48c24e2 and 43107cd, checked there against a radio.
+        let functions = RadioDefinition.Icom.ic7760().capabilities.supportedFunctions
+        #expect(functions.contains(.dualWatch))
+        #expect(!functions.contains(.voiceSquelch))
+        #expect(try await sends([0x07, 0xC1], on: .Icom.ic7760()) {
+            try await $0.setFunction(.dualWatch, enabled: true)
+        })
+    }
+
+    @Test func ic7760ScopeOnOffIs2710() async throws {
+        // RIG_FUNC_SCOPE is declared by Hamlib's ic7760.c, as on the IC-7610.
+        #expect(try await sends([0x27, 0x10, 0x01], on: .Icom.ic7760()) {
+            try await $0.setFunction(.scope, enabled: true)
+        })
+    }
+
     @Test func satelliteModeOnTheIC910HIs1A07() async throws {
         // icom.c:7312-7323 S_MEM_SATMODE910.
         #expect(try await sends([0x1A, 0x07, 0x01], on: .Icom.ic910H()) {

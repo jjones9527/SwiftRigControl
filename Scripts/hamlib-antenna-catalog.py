@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location('diff_audit', ROOT / 'Scripts/hamlib-diff-audit.py')
 audit = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(audit)
+_spec = importlib.util.spec_from_file_location('coverage_map', ROOT / 'Scripts/hamlib-coverage.py')
+coverage = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(coverage)
 
 
 def antenna_hooks(text):
@@ -45,7 +48,8 @@ def main():
         name = cap['name']
         # Explicit historical rename; preserve the baseline model mapping.
         key = 'Ten-Tec Orion II (TT-599)' if name == 'Ten-Tec Orion II (TT-566)' else name
-        model = reference[key].get('model')
+        # Radios added after that baseline come from the coverage model map.
+        model = reference[key].get('model') if key in reference else coverage.MODEL_MAP.get(name)
         hooks = None
         if model is not None:
             if model not in dumps:

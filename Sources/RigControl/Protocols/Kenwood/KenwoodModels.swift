@@ -128,6 +128,7 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts870S,
                 receiverSettingsModel: .ts870s,
+                levelProfile: .ts870S,
                 dcdProfile: .single
             )
         }
@@ -195,7 +196,8 @@ extension RadioDefinition.Kenwood {
             THD72Protocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.thd75,
-                family: .thd74
+                family: .thd74,
+                isTHD75: true
             )
         }
     )
@@ -242,11 +244,13 @@ extension RadioDefinition.Kenwood {
 
     /// Kenwood TS-850S HF 100W transceiver with internal ATU
     ///
-    /// Default baud rate is 1200 — significantly lower than modern Kenwood radios.
+    /// Default baud rate is 4800, the only rate Hamlib allows
+    /// (`ts850.c:111-112`, `.serial_rate_min = .serial_rate_max = 4800`).
+    /// Before v1.5.0 this was 1200, which Hamlib's backend never offers.
     public static let ts850S = RadioDefinition(
         manufacturer: .kenwood,
         model: "TS-850S",
-        defaultBaudRate: 1200,
+        defaultBaudRate: 4800,
         capabilities: RadioCapabilitiesDatabase.Kenwood.ts850S,
         serialDefaults: .kenwoodLegacy,
         protocolFactory: { transport in
@@ -254,7 +258,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts850S,
                 receiverSettingsModel: .ts850s,
-                levelProfile: .noAttenuator
+                levelProfile: .ts850S,
+                readsMemoryChannelFromIF: true
             )
         }
     )
@@ -318,7 +323,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts450S,
                 levelProfile: .noAttenuator,
                 dcdProfile: .single,
-                splitProfile: .frFT
+                splitProfile: .frFT,
+                readsMemoryChannelFromIF: true
             )
         }
     )
@@ -340,7 +346,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts690S,
                 levelProfile: .noAttenuator,
                 dcdProfile: .single,
-                splitProfile: .frFT
+                splitProfile: .frFT,
+                readsMemoryChannelFromIF: true
             )
         }
     )
@@ -362,7 +369,9 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts940S,
                 levelProfile: .noAttenuator,
-                splitProfile: .sp
+                splitProfile: .sp,
+                readsMemoryChannelFromIF: true,
+                usesTS940Channels: true
             )
         }
     )

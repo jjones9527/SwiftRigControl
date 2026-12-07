@@ -169,6 +169,11 @@ extension RadioDefinition.Hamgeek {
     public static let allRadios: [RadioDefinition] = [usdx]
 }
 
+extension RadioDefinition.DL2MAN {
+    /// Every DL2MAN radio SwiftRigControl supports.
+    public static let allRadios: [RadioDefinition] = [truSDX]
+}
+
 extension RadioDefinition.Elecraft {
 
     /// Every Elecraft radio SwiftRigControl supports, alphabetically by
@@ -345,6 +350,7 @@ extension RadioDefinition {
         + Lab599.allRadios
         + QRPLabs.allRadios
         + Hamgeek.allRadios
+        + DL2MAN.allRadios
         + Guohetec.allRadios
         + Anytone.allRadios
         + Elad.allRadios
@@ -374,6 +380,7 @@ extension RadioDefinition {
         case .lab599:    return Lab599.allRadios
         case .qrpLabs:   return QRPLabs.allRadios
         case .hamgeek:   return Hamgeek.allRadios
+        case .dl2man:    return DL2MAN.allRadios
         case .guohetec:  return Guohetec.allRadios
         case .anytone:   return Anytone.allRadios
         case .elad:      return Elad.allRadios

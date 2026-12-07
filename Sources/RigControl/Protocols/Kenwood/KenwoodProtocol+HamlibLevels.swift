@@ -13,6 +13,8 @@ import Foundation
 // - USB_AF: TS-590S `EX065` / TS-590SG `EX072` one-digit menu,
 //   round((v + 0.045) * 9) (ts590.c); TS-890S `EX00708 nnn` in 0.01 steps
 //   (ts890s.c).
+// - USB_AF_INPUT: the same encodings through TS-590S `EX064`, TS-590SG `EX071`
+//   and TS-890S `EX00706` (ts590.c, ts890s.c).
 // - IF `ZZIT%+05d` in Hz on PowerSDR and Thetis (flex6xxx.c).
 // - PiHPSDR reads VOXDELAY, BKINDL and METER but cannot set them.
 // - SLOPE_LOW/HIGH: per-model slope tables, see KenwoodProtocol+Slope.swift.
@@ -31,7 +33,7 @@ extension KenwoodProtocol: SupportsHamlibLevels {
         if ["Kenwood TS-2000", "Kenwood TS-480SAT", "Kenwood TS-480HX", "FlexRadio SDR-Console"].contains(model) {
             levels.insert(.meter)
         }
-        if ["Kenwood TS-590S", "Kenwood TS-590SG", "Kenwood TS-890S"].contains(model) { levels.insert(.usbAF) }
+        if ["Kenwood TS-590S", "Kenwood TS-590SG", "Kenwood TS-890S"].contains(model) { levels.formUnion([.usbAF, .usbAFInput]) }
         if ["FlexRadio PowerSDR", "FlexRadio Thetis"].contains(model) { levels.insert(.ifShift) }
         if let profile = slopeProfile(for: model) {
             levels.insert(.slopeLow)
@@ -85,11 +87,12 @@ extension KenwoodProtocol: SupportsHamlibLevels {
                     throw RigError.invalidParameter("Unsupported METER \(integer)")
                 }
                 try await sendSetCommand("RM\(selector)")
-            case .usbAF:
+            case .usbAF, .usbAFInput:
                 if model == "Kenwood TS-890S" {
-                    try await sendSetCommand(String(format: "EX00708 %03d", Int(value / 0.01 + 0.5)))
+                    let menu = level == .usbAF ? "EX00708" : "EX00706"
+                    try await sendSetCommand(String(format: "\(menu) %03d", Int(value / 0.01 + 0.5)))
                 } else {
-                    let menu = model == "Kenwood TS-590SG" ? 72 : 65
+                    let menu = Self.ts590USBMenu(level, model: model)
                     let step = Int(((value + 0.045) * 9).rounded())
                     try await sendSetCommand(String(format: "EX%03d0000%d", menu, step))
                 }
@@ -133,16 +136,17 @@ extension KenwoodProtocol: SupportsHamlibLevels {
                 }
                 // ts2000_get_level: an unknown selector reads as RIG_METER_NONE.
                 return Double(Self.meterSelectors.first { $0.value == selector }?.key ?? 0)
-            case .usbAF:
+            case .usbAF, .usbAFInput:
                 if model == "Kenwood TS-890S" {
-                    try await sendCommand("EX00708")
+                    let menu = level == .usbAF ? "EX00708" : "EX00706"
+                    try await sendCommand(menu)
                     let reply = try await receiveResponse()
-                    guard reply.hasPrefix("EX00708 "), let raw = Int(reply.dropFirst(8)) else {
+                    guard reply.hasPrefix(menu + " "), let raw = Int(reply.dropFirst(8)) else {
                         throw RigError.invalidResponse
                     }
                     return Double(raw) * 0.01
                 }
-                let menu = model == "Kenwood TS-590SG" ? "EX0720000" : "EX0650000"
+                let menu = String(format: "EX%03d0000", Self.ts590USBMenu(level, model: model))
                 try await sendCommand(menu)
                 let reply = try await receiveResponse()
                 guard reply.hasPrefix(menu), reply.count == menu.count + 1,
@@ -159,6 +163,13 @@ extension KenwoodProtocol: SupportsHamlibLevels {
                 throw RigError.unsupportedOperation("\(level.rawValue) is not mapped for \(model)")
             }
         }
+    }
+
+    /// EX menu numbers for the USB audio output and input levels (ts590.c).
+    private static func ts590USBMenu(_ level: HamlibLevel, model: String) -> Int {
+        let isSG = model == "Kenwood TS-590SG"
+        if level == .usbAF { return isSG ? 72 : 65 }
+        return isSG ? 71 : 64
     }
 
     private func readHamlibNumber(_ query: String, digits: Int) async throws -> Int {

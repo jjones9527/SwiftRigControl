@@ -54,6 +54,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCurrentMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         supportedVFOOperations: .yaesuStandard,
         supportedFunctions: .yaesuHFStandard.union([.audioPeakFilter, .dcsSquelch]),
         preampLevels: [10, 20]
@@ -104,6 +105,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsALCMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
@@ -157,6 +159,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCurrentMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 4,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
@@ -210,6 +213,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCurrentMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 2,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .noiseBlanker2, .tuner, .vox],
@@ -260,7 +264,9 @@ extension RadioCapabilitiesDatabase.Yaesu {
         hasATU: false,
         supportsSignalStrength: true,
         requiresVFOSelection: false,
-        requiresModeFilter: true
+        requiresModeFilter: true,
+        supportsSWRMeter: true,
+        supportsALCMeter: true
     )
 
     /// Yaesu FTDX-9000 series HF/6m flagship transceiver (200W/400W)
@@ -304,6 +310,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsALCMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib scan_ops = RIG_SCAN_VFO
         antennaCount: 4,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .stepDown, .stepUp, .toggle, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .noiseBlanker2, .vox],

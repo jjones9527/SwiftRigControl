@@ -138,7 +138,7 @@ extension RadioCapabilitiesDatabase.Icom {
         // VFO ops — IC-7610 uses the standard set (Hamlib uses
         // IC7300_VFO_OPS for both — same family).
         supportedVFOOperations: .icomStandard,
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync],
         preampLevels: [12, 20]
     )
 

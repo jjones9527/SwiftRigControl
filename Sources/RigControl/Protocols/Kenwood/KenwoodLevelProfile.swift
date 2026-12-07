@@ -39,6 +39,10 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
         case ts890
         /// TS-990S: selected RM SWR only.
         case ts990
+        /// TS-850S: `RMn` selects, then `RM` reads SWR and ALC on a 0...30 scale.
+        case ts850
+        /// TS-870S: as the TS-850S, but reads `RM` before selecting.
+        case ts870
         /// PowerSDR/Thetis: ZZTX status and ZZRM5/8 meters.
         case powerSDR
     }
@@ -264,6 +268,12 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
         $0.compressorHasTwoValues = true
         $0.cwPitch = .pt(minHz: 300, stepHz: 50, digits: 2)
     }
+
+    /// TS-850S: as ``noAttenuator`` with the `RM` SWR and ALC meters.
+    public static let ts850S = noAttenuator.with { $0.txMeterStyle = .ts850 }
+
+    /// TS-870S: the generic profile with the `RM` SWR and ALC meters.
+    public static let ts870S = generic.with { $0.txMeterStyle = .ts870 }
 
     /// OpenHPSDR PiHPSDR: a single 20 dB attenuator (Hamlib caps).
     public static let piHPSDR = generic.with { $0.attenuatorSteps = [20] }

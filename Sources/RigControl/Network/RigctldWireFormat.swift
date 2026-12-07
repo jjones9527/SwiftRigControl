@@ -49,6 +49,7 @@ struct RigctldWireFormat {
         "power2mW": ["Power mW"],
         "mW2power": ["Power [0.0..1.0]"],
         "get_ts": ["Tuning Step"],
+        "get_mem": ["Memory#"],
         "get_rptr_shift": ["Repeater Shift"],
         "get_rptr_offs": ["Repeater Offset"],
         "get_ctcss_tone": ["CTCSS Tone"],

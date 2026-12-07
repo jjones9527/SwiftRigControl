@@ -21,6 +21,7 @@ struct RigctldTest {
         var baudRate: UInt32 = 19200
         var radioModel: String = "IC-7600"
         var vfoMode = false
+        var icomLANHost: String?
 
         var i = 1
         while i < arguments.count {
@@ -43,6 +44,11 @@ struct RigctldTest {
             case "-r", "--radio":
                 if i + 1 < arguments.count {
                     radioModel = arguments[i + 1]
+                    i += 1
+                }
+            case "-l", "--icom-lan":
+                if i + 1 < arguments.count {
+                    icomLANHost = arguments[i + 1]
                     i += 1
                 }
             case "-o", "--vfo":
@@ -78,6 +84,12 @@ struct RigctldTest {
             radio = RadioDefinition.Icom.ic7100()
         case "IC-705", "IC705", "705":
             radio = RadioDefinition.Icom.ic705()
+        case "IC-7300MK2", "IC7300MK2", "7300MK2":
+            radio = RadioDefinition.Icom.ic7300MK2()
+        case "IC-7760", "IC7760", "7760":
+            radio = RadioDefinition.Icom.ic7760()
+        case "IC-905", "IC905", "905":
+            radio = RadioDefinition.Icom.ic905()
         default:
             print("Unknown radio model: \(radioModel)")
             print("Using IC-7600 as default")
@@ -87,7 +99,9 @@ struct RigctldTest {
         print("Configuration:")
         print("  Radio:       \(radioModel)")
         print("  Port:        \(port)")
-        if let serialPort = serialPort {
+        if let icomLANHost {
+            print("  Icom LAN:    \(icomLANHost)")
+        } else if let serialPort = serialPort {
             print("  Serial Port: \(serialPort)")
             print("  Baud Rate:   \(baudRate)")
         } else {
@@ -98,7 +112,22 @@ struct RigctldTest {
         // Create rig controller
         let rig: RigController
         do {
-            if let serialPort = serialPort {
+            if let icomLANHost {
+                // Credentials: ICOM_LAN_USER / ICOM_LAN_PASSWORD, so they stay
+                // out of the process list. Only the six LAN-capable models work.
+                let parts = icomLANHost.split(separator: ":", maxSplits: 1).map(String.init)
+                let environment = ProcessInfo.processInfo.environment
+                let configuration = try IcomLANConfiguration(
+                    host: parts[0], controlPort: parts.count == 2 ? (UInt16(parts[1]) ?? 50001) : 50001,
+                    username: environment["ICOM_LAN_USER"] ?? "",
+                    password: environment["ICOM_LAN_PASSWORD"] ?? "")
+                rig = try RigController(
+                    radio: radio, transport: try IcomLANTransport(configuration: configuration, for: radio))
+                print("Connecting to radio over the LAN...")
+                try await rig.connect()
+                print("✓ Connected to radio")
+                print("")
+            } else if let serialPort = serialPort {
                 rig = try RigController(
                     radio: radio,
                     connection: .serial(path: serialPort, baudRate: Int(baudRate))
@@ -179,9 +208,13 @@ struct RigctldTest {
           -p, --port <port>        TCP port to listen on (default: 4532)
           -s, --serial <path>      Serial port path (e.g., /dev/cu.usbserial-0)
           -b, --baud <rate>        Baud rate (default: 19200)
+          -l, --icom-lan <host[:port]>
+                                   Connect over an Icom radio's network server instead of serial
+                                   (IC-705, IC-7300MK2, IC-7610, IC-7760, IC-905, IC-9700).
+                                   Credentials: ICOM_LAN_USER and ICOM_LAN_PASSWORD
           -o, --vfo                VFO-argument mode, as rigctld -o
           -r, --radio <model>      Radio model (default: IC-7600)
-                                   Supported: IC-9700, IC-7610, IC-7300, IC-7600, IC-7100, IC-705, DUMMY (in-memory)
+                                   Supported: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760, IC-905, DUMMY (in-memory)
           -h, --help               Show this help message
 
         Examples:

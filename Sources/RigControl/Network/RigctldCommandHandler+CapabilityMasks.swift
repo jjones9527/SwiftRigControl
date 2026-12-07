@@ -68,10 +68,17 @@ extension RigctldCommandHandler {
         if caps.supportsSignalStrength { readOnly += [26, 30] }              // RAWSTR, STRENGTH
         if caps.supportsSWRMeter { readOnly.append(28) }                     // SWR
         if caps.supportsALCMeter { readOnly.append(29) }                     // ALC
-        if caps.supportsRFPowerMeter { readOnly += [32, 39] }                // RFPOWER_METER(_WATTS)
+        if caps.supportsRFPowerMeter {                                       // RFPOWER_METER(_WATTS)
+            // The FT-817 and FT-857 declare only the watts level (`ft817.c:337`, `ft857.c:288`).
+            readOnly += proto is YaesuPortableCAT ? [39] : [32, 39]
+        }
         if caps.supportsCompMeter { readOnly.append(33) }                    // COMP_METER
         if caps.supportsVoltageMeter { readOnly.append(34) }                 // VD_METER
         if caps.supportsCurrentMeter { readOnly.append(35) }                 // ID_METER
+        if let metered = proto as? any SupportsMeterSourcedLevels {
+            let bits = ["SQL": 5, "CWPITCH": 11, "RFPOWER": 12, "MICGAIN": 13, "COMP": 16, "TEMP_METER": 48]
+            readOnly += await metered.meterSourcedLevelNames().compactMap { bits[$0] }
+        }
         // Hamlib-unit levels the model declares and the family encodes.
         readOnly += await rigController.readableHamlibLevels.map(\.hamlibBit)
         let settable = await rigController.writableHamlibLevels.map(\.hamlibBit)
@@ -108,6 +115,7 @@ extension RigctldCommandHandler {
         case .noiseBlanker2: return 32
         case .dualWatch: return 37
         case .diversity: return 38
+        case .vfoSync: return 48
         }
     }
 }

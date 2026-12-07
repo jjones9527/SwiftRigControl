@@ -267,6 +267,7 @@ extension RadioCapabilitiesDatabase.Flex {
         // Hamlib RFPOWER and COMP are controls, not TX meter levels.
         supportsCWKeyer: true,
         supportsSendCW: true,
+        supportsVFOScan: true,  // Hamlib PIHPSDR_SCAN_OP = RIG_SCAN_VFO, .scan = kenwood_scan
         antennaCount: 2,       // PIHPSDR_ANTS = ANT_1 | ANT_2
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown],
         // PIHPSDR_FUNC_ALL: TONE, TSQL, BC (beat cancel), NB, NR,

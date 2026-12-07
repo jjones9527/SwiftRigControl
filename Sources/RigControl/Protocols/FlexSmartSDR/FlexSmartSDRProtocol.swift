@@ -17,6 +17,10 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
 
     private static let terminator: UInt8 = 0x0A
     private let responseTimeout: TimeInterval = 2.0
+    /// How long a status drain waits for one more pending line. Hamlib's
+    /// `smartsdr_flush` uses a non-blocking `network_flush2`; a short wait
+    /// is the closest a timed transport read can come.
+    private let statusDrainTimeout: TimeInterval = 0.05
     private var sequence = 0
     private var frequency: UInt64?
     private var mode: Mode?
@@ -50,6 +54,7 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
         try await transport.open()
         try await transport.flush()
         try await perform("sub slice \(slice)")
+        try await awaitInitialStatus()
     }
 
     public func disconnect() async {
@@ -79,7 +84,7 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
 
     func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         try requireVFOA(vfo)
-        try await refreshSlice()
+        try await drainStatus()
         guard let frequency else { throw RigError.invalidResponse }
         return frequency
     }
@@ -105,7 +110,7 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
 
     func getModeInTransaction(vfo: VFO) async throws -> Mode {
         try requireVFOA(vfo)
-        try await refreshSlice()
+        try await drainStatus()
         guard let mode else { throw RigError.invalidResponse }
         return mode
     }
@@ -133,7 +138,7 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
     }
 
     func getPTTInTransaction() async throws -> Bool {
-        try await refreshSlice()
+        try await drainStatus()
         return transmitSlice && transmitting
     }
 
@@ -182,8 +187,33 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
         try await perform("cwx clear")
     }
 
-    private func refreshSlice() async throws {
-        try await perform("sub slice \(slice)")
+    /// Applies the status lines the radio has pushed since the last operation.
+    ///
+    /// SmartSDR streams slice status after the one `sub slice` made at connect,
+    /// so reads only drain what is pending (Hamlib `smartsdr_get_freq` and
+    /// `smartsdr_get_ptt` call `smartsdr_transaction(rig, NULL)`; the source
+    /// notes that subscribing again "causes audio problems", `smartsdr.c:526`).
+    /// Nothing is written and no sequence number is used. Replies to earlier
+    /// commands that are still pending are skipped, as in `smartsdr_flush`.
+    private func drainStatus(timeout: TimeInterval? = nil) async throws {
+        for _ in 0..<64 {
+            let line: String
+            do {
+                line = try await readLine(timeout: timeout ?? statusDrainTimeout)
+            } catch RigError.timeout {
+                return
+            }
+            if line.hasPrefix("S") { parseStatus(line) }
+        }
+    }
+
+    /// Waits for the first frequency after subscribing, as `smartsdr_open`
+    /// does (up to 20 polls, 100 ms apart, `smartsdr.c:293`). Gives up quietly:
+    /// a read then fails with `invalidResponse` until the radio reports one.
+    private func awaitInitialStatus() async throws {
+        for _ in 0..<20 where frequency == nil {
+            try await drainStatus(timeout: 0.1)
+        }
     }
 
     private func perform(_ command: String) async throws {
@@ -216,10 +246,10 @@ public actor FlexSmartSDRProtocol: CATProtocol, SupportsSendCW {
         throw RigError.invalidResponse
     }
 
-    private func readLine() async throws -> String {
+    private func readLine(timeout: TimeInterval? = nil) async throws -> String {
         var data = try await transport.readUntil(
             terminator: Self.terminator,
-            timeout: responseTimeout
+            timeout: timeout ?? responseTimeout
         )
         if data.last == Self.terminator { data.removeLast() }
         if data.last == 0x0D { data.removeLast() }

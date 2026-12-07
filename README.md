@@ -16,8 +16,11 @@ status still apply.
 ### Unreleased (planned v1.5.0)
 
 All of this is mock- and fixture-tested only; hardware verification is pending.
-v1.5.0 adds public enum cases (`AGCSpeed.superfast` and targeted
-`RigctldCommand` antenna cases), so exhaustive `switch` statements need updating.
+v1.5.0 adds public enum cases (`AGCSpeed.superfast`, targeted
+`RigctldCommand` antenna cases and `Manufacturer.dl2man`), so exhaustive
+`switch` statements need updating.
+
+- **New radio: DL2MAN (tr)uSDX** (definition-only), the 138th catalog entry.
 
 - **Transaction safety:** all 16 physical protocol engines, including native
   SmartSDR, QMX, uSDX and Ten-Tec, now run each operation without interleaving.
@@ -37,13 +40,20 @@ v1.5.0 adds public enum cases (`AGCSpeed.superfast` and targeted
   replies. FT-2000/FTDX-5000/9000 `setReceiveAntenna` is provisional
   ([antenna audit](Documentation/ANTENNA_COMPLETION_2026-12-01.md)).
 
-- **Upstream catch-up:** caught up with Hamlib upstream master `49d0aeb`.
+- **Icom LAN (network) control:** `IcomLANTransport` carries CI-V over the
+  built-in network server of the IC-705, IC-7300MK2, IC-7610, IC-7760, IC-905
+  and IC-9700, using the new `RigController(radio:transport:)` initialiser. CAT
+  only (no audio). Sequence recovery, liveness and optional auto-reconnect follow
+  Hamlib's network backend. **Not hardware-verified:** tested against a simulator
+  and byte-compared with Hamlib's `rigctl` ([evidence](Documentation/HAMLIB_ICOM_LAN_2026-12-07.md)).
+
+- **Upstream catch-up:** caught up with Hamlib upstream master `bdd8272`.
   K3/K3S/K4 frequency and split writes are now verified by readback, K4
   replies can no longer be confused after a timeout, and the FTX-1 Sub
   IF filter can be set.
 
-See the [current parity status](Documentation/PARITY_STATUS_2026-11-30.md),
-the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-11-30.md)
+See the [current parity status](Documentation/PARITY_STATUS_2026-12-07.md),
+the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-12-07.md)
 and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured
 against Hamlib upstream master.
 
@@ -174,7 +184,7 @@ IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
 
 ## Hardware verification status
 
-SwiftRigControl ships with **137 radio definitions**, but only a subset
+SwiftRigControl ships with **138 radio definitions**, but only a subset
 has been validated against real hardware. Status categories:
 
 - **Hardware** — exercised against the real radio via the matching
@@ -215,7 +225,7 @@ hardware-verified set are recorded in
 
 ## Supported Radios
 
-**137 radio definitions across 10 manufacturers.** Models tagged
+**138 radio definitions across 11 manufacturers.** Models tagged
 **[Hardware]** below — and listed in the Hardware verification status
 table above — are field-tested; all others are definition-only.
 
@@ -372,6 +382,12 @@ table above — are field-tested; all others are definition-only.
 - **uSDX** - Definition-only, VFO-A-only TS-480 subset over USB serial or
   Bluetooth. Supports frequency, mode, and PTT with model-specific reply and
   digital-mode handling.
+
+### DL2MAN — 1 model
+
+- **(tr)uSDX** (`.DL2MAN.truSDX`) - Definition-only, 3.5–29.7 MHz QRP transceiver
+  over USB serial: one VFO, LSB/USB/CW/AM/FM, PTT and power-on, following Hamlib
+  model 2055. A different radio from the Hamgeek uSDX.
 
 ### FlexRadio family — 13 definitions
 
@@ -840,7 +856,7 @@ Common patterns:
 | ID-52A/E | 9600 | 5W | 108-550 MHz | Yes | No | No |
 | ID-51A/E | 9600 | 5W | 118-550 MHz | Yes | No | No |
 | ID-31A/E | 9600 | 5W | 400-479 MHz | No | No | No |
-| IC-92D | 9600 | 5W | 495 kHz-1 GHz | Yes | No | No |
+| IC-92D | 38400 | 5W | 495 kHz-1 GHz | Yes | No | No |
 | IC-R8600 | 19200 | N/A | 10 kHz - 3 GHz | No | No | No |
 | IC-R30 | 9600 | N/A | 100 kHz - 3.3 GHz | Yes | No | No |
 

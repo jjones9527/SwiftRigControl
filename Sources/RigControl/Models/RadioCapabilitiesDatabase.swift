@@ -48,4 +48,7 @@ public struct RadioCapabilitiesDatabase {
 
     /// Hamgeek Arduino-based HF transceivers.
     public enum Hamgeek {}
+
+    /// DL2MAN transceivers.
+    public enum DL2MAN {}
 }

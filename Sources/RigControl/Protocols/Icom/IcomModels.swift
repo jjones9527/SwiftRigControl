@@ -136,6 +136,10 @@ extension RadioDefinition.Icom {
     /// factory-default IC-7760 that address addresses nothing.
     ///
     /// - Parameter civAddress: CI-V bus address (default: **0xB2**)
+    /// - Note: The default 115200 baud is for the USB CI-V port, which runs at whatever rate the host
+    ///   opens it with. The radio's CI-V Baud Rate menu (4800, 9600, 19200 or Auto) governs the REMOTE
+    ///   jack only, which is why Hamlib's `ic7760.c` declares 4800...19200 (Hamlib `8b35f35`). On the
+    ///   REMOTE jack, pass a matching `baudRate` in `ConnectionType.serial(path:baudRate:)`.
     /// - Returns: RadioDefinition for IC-7760
     public static func ic7760(civAddress: UInt8? = nil) -> RadioDefinition {
         RadioDefinition(

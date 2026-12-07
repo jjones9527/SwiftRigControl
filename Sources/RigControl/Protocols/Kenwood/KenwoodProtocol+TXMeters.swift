@@ -64,6 +64,7 @@ extension KenwoodProtocol: SupportsTXMeters {
 
     func getSWRInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsSWRMeter)
+        if usesLegacyRMMeters { return try await readLegacySWR() }
         if levelProfile.txMeterStyle == .powerSDR { return try await readPowerSDRSWR() }
         let raw: Int
         let calibration: FloatCalibrationTable
@@ -92,6 +93,7 @@ extension KenwoodProtocol: SupportsTXMeters {
 
     func getALCInTransaction() async throws -> MeterReading {
         try requireMeter(capabilities.supportsALCMeter)
+        if usesLegacyRMMeters { return try await readLegacyALC() }
         if levelProfile.txMeterStyle == .ts890 {
             let raw = try await readSelectedMeter(number: 1)
             return MeterReading(kind: .alc, raw: raw, normalized: Double(raw) / 35)

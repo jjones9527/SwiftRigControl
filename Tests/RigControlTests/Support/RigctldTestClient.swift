@@ -9,7 +9,6 @@ func startOnFreePort(_ server: RigControlServer) async throws -> UInt16 {
         let port = UInt16.random(in: 40_000...60_000)
         do {
             try await server.start(port: port)
-            try await Task.sleep(for: .milliseconds(100))
             return port
         } catch RigControlServerError.cannotBind {
             continue
@@ -36,10 +35,16 @@ final class TestClient: @unchecked Sendable {
         let client = TestClient(connection: connection)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let once = Once()
+            // A refused connection parks in `.waiting` indefinitely, which
+            // would hang the whole test run.
+            client.queue.asyncAfter(deadline: .now() + 5) {
+                once.run { continuation.resume(throwing: RigError.timeout) }
+            }
             connection.stateUpdateHandler = { state in
                 switch state {
                 case .ready: once.run { continuation.resume() }
-                case .failed(let error): once.run { continuation.resume(throwing: error) }
+                case .waiting(let error), .failed(let error):
+                    once.run { continuation.resume(throwing: error) }
                 case .cancelled: once.run { continuation.resume(throwing: RigControlServerError.connectionClosed) }
                 default: break
                 }
@@ -91,6 +96,34 @@ final class TestClient: @unchecked Sendable {
     func close() {
         connection.cancel()
     }
+
+    /// Closes only this side's write direction, as `shutdown(SHUT_WR)` does.
+    func halfClose() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connection.send(content: nil, contentContext: .finalMessage, isComplete: true,
+                            completion: .contentProcessed { error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            })
+        }
+    }
+
+    /// Sends `text` and closes the write direction in one operation, so the
+    /// bytes and the end of stream reach the server together.
+    func sendAndHalfClose(_ text: String) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connection.send(content: Data(text.utf8), contentContext: .finalMessage, isComplete: true,
+                            completion: .contentProcessed { error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            })
+        }
+    }
+
+    /// Reads whatever arrives next (up to the timeout) without waiting for `RPRT`.
+    func readAvailable(timeout: TimeInterval = 2) async throws -> String? {
+        try await receive(timeout: timeout)
+    }
+
+    func sendRaw(_ text: String) async throws { try await send(text) }
 
     private func send(_ text: String) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in

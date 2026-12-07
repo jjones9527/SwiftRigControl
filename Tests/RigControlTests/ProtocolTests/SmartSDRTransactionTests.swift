@@ -15,26 +15,40 @@ import Testing
         #expect(try await frequency.value == 14_074_000)
         #expect(paused && queued)
         #expect(writesWhilePaused == ["C1|dax audio set 3 tx=1\n"])
+        // The queued read only drains pushed status: it writes nothing (Hamlib
+        // `smartsdr_get_freq` calls `smartsdr_transaction(rig, NULL)`).
         #expect(await transport.writes == [
-            "C1|dax audio set 3 tx=1\n", "C2|slice set 2 tx=1\n",
-            "C3|xmit 1\n", "C4|sub slice 2\n"
+            "C1|dax audio set 3 tx=1\n", "C2|slice set 2 tx=1\n", "C3|xmit 1\n"
         ])
     }
 
-    @Test func asynchronousStatusAndReplyStayWithTheirQuery() async throws {
+    @Test func readsDrainPushedStatusWithoutResubscribing() async throws {
         let (radio, transport) = try await makeRadio()
-        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let clear = Task { try await radio.stopCW() }
         let paused = await transport.waitForPause()
+        let frequency = Task { try await radio.getFrequency(vfo: .a) }
         let mode = Task { try await radio.getMode(vfo: .a) }
         let queued = await waitForQueue(radio)
         let writesWhilePaused = await transport.writes
         await transport.resume()
+        try await clear.value
         #expect(try await frequency.value == 14_074_000)
         #expect(try await mode.value == .dataUSB)
         #expect(paused && queued)
-        #expect(writesWhilePaused == ["C1|sub slice 2\n"])
-        #expect(await transport.writes == ["C1|sub slice 2\n", "C2|sub slice 2\n"])
+        #expect(writesWhilePaused == ["C1|cwx clear\n"])
+        // Neither read wrote anything: a second `sub slice` "causes audio
+        // problems" (Hamlib smartsdr.c:526), so reads only apply pushed status.
+        #expect(await transport.writes == ["C1|cwx clear\n"])
         #expect(await transport.pendingReplyCount == 0)
+    }
+
+    @Test func pushedStatusIsAppliedByTheNextRead() async throws {
+        let (radio, transport) = try await makeRadio()
+        await transport.push("S1|slice 7 RF_frequency=50.100000 mode=FM tx=0\n")
+        await transport.push("S1|slice 2 RF_frequency=7.074000 mode=LSB tx=0\n")
+        #expect(try await radio.getFrequency(vfo: .a) == 7_074_000)
+        #expect(try await radio.getMode(vfo: .a) == .lsb)
+        #expect(await transport.writes.isEmpty)
     }
 
     @Test(arguments: ["rejected", "malformed", "read-error"])
@@ -48,29 +62,29 @@ import Testing
         await #expect(throws: RigError.self) { try await ptt.value }
         #expect(try await frequency.value == 14_074_000)
         #expect(paused && queued)
-        #expect(await transport.writes == ["C1|dax audio set 3 tx=1\n", "C2|sub slice 2\n"])
+        #expect(await transport.writes == ["C1|dax audio set 3 tx=1\n"])
         #expect(await transport.pendingReplyCount == 0)
     }
 
     @Test func cancelledQueuedCWCallDoesNotAllocateSequenceOrWrite() async throws {
         let (radio, transport) = try await makeRadio()
-        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let mode = Task { try await radio.setMode(.usb, vfo: .a) }
         let paused = await transport.waitForPause()
         let cancelled = Task { try await radio.stopCW() }
         let queued = await waitForQueue(radio)
         cancelled.cancel()
         await transport.resume()
-        _ = try await frequency.value
+        try await mode.value
         await #expect(throws: CancellationError.self) { try await cancelled.value }
         try await radio.sendCW("CQ")
         #expect(paused && queued)
-        #expect(await transport.writes == ["C1|sub slice 2\n", "C2|cwx send \"CQ\"\n"])
+        #expect(await transport.writes == ["C1|slice set 2 mode=USB\n", "C2|cwx send \"CQ\"\n"])
     }
 
     @Test(arguments: [false, true])
     func lifecycleWaitsForPendingReply(reconnect: Bool) async throws {
         let (radio, transport) = try await makeRadio()
-        let frequency = Task { try await radio.getFrequency(vfo: .a) }
+        let pending = Task { try await radio.setMode(.usb, vfo: .a) }
         let paused = await transport.waitForPause()
         let lifecycle = Task {
             if reconnect { try await radio.connect() } else { await radio.disconnect() }
@@ -78,12 +92,12 @@ import Testing
         let queued = await waitForQueue(radio)
         let eventsWhilePaused = await transport.lifecycle
         await transport.resume()
-        #expect(try await frequency.value == 14_074_000)
+        try await pending.value
         try await lifecycle.value
         #expect(paused && queued)
         #expect(eventsWhilePaused == ["open", "flush"])
         #expect(await transport.lifecycle == (reconnect ? ["open", "flush", "open", "flush"] : ["open", "flush", "close"]))
-        #expect(await transport.writes == (reconnect ? ["C1|sub slice 2\n", "C2|sub slice 2\n"] : ["C1|sub slice 2\n"]))
+        #expect(await transport.writes == (reconnect ? ["C1|slice set 2 mode=USB\n", "C2|sub slice 2\n"] : ["C1|slice set 2 mode=USB\n"]))
     }
 
     private func makeRadio(failure: String? = nil) async throws -> (FlexSmartSDRProtocol, PausedSmartSDRTransport) {
@@ -124,6 +138,8 @@ private actor PausedSmartSDRTransport: SerialTransport {
     func setDTR(_ enabled: Bool) {}
     func setRTS(_ enabled: Bool) {}
     func resetWrites() { writes.removeAll() }
+    /// Queues a status line the radio pushed on its own (no command, sequence 0).
+    func push(_ line: String) { replies.append((0, line)) }
     func write(_ data: Data) throws {
         guard isOpen else { throw RigError.notConnected }
         let command = String(decoding: data, as: UTF8.self)

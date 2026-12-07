@@ -50,7 +50,9 @@ extension RadioCapabilitiesDatabase {
         supportsSignalStrength: true,
         requiresVFOSelection: true,
         requiresModeFilter: false,
+        supportsSWRMeter: true,
         antennaCount: 2,
+        supportedVFOOperations: [.stepUp, .stepDown, .tune, .memoryToVFO, .vfoToMemory],  // TT565_VFO_OPS
         supportedFunctions: [.lock, .tuner, .vox],  // Tuner requires the optional ATU
         preampLevels: [20]
     )
@@ -69,7 +71,9 @@ extension RadioCapabilitiesDatabase {
         supportsSignalStrength: true,
         requiresVFOSelection: true,
         requiresModeFilter: false,
+        supportsSWRMeter: true,
         antennaCount: 2,
+        supportedVFOOperations: [.stepUp, .stepDown, .tune, .memoryToVFO, .vfoToMemory],  // TT565_VFO_OPS
         supportedFunctions: [.lock, .tuner, .vox],  // Tuner requires the optional ATU
         preampLevels: [20]
     )
@@ -88,6 +92,8 @@ extension RadioCapabilitiesDatabase {
         supportsSignalStrength: true,
         requiresVFOSelection: true,
         requiresModeFilter: false,
+        supportsSWRMeter: true,
+        supportedVFOOperations: [.memoryToVFO, .vfoToMemory],  // TT599_VFO_OPS (orion.h:412)
         supportedFunctions: [.autoNotch],
         preampLevels: [10]
     )
@@ -116,6 +122,7 @@ extension RadioCapabilitiesDatabase {
         supportsSignalStrength: true,
         requiresVFOSelection: false,
         requiresModeFilter: false,
+        supportsSWRMeter: true,
         supportedFunctions: [.autoNotch]
     )
 

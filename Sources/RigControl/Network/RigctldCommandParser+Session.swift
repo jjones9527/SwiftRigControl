@@ -10,16 +10,15 @@ extension RigctldCommandParser {
     static let sessionShortForms: [Character: String] = [
         "_": "get_info", "1": "dump_caps", "K": "set_split_freq_mode", "k": "get_split_freq_mode",
         "A": "set_trn", "a": "get_trn",
-        // Recognised, answered RPRT -11 (memory/parameters: Milestones 4-5;
-        // raw passthrough deliberately not exposed).
+        // set_bank is recognised and answered RPRT -11; raw passthrough is not exposed.
         "E": "set_mem", "e": "get_mem", "H": "set_channel", "h": "get_channel", "B": "set_bank",
         "P": "set_parm", "p": "get_parm", "w": "send_cmd", "W": "send_cmd_rx", "*": "reset", "3": "dump_conf",
     ]
 
     /// Hamlib commands this bridge recognises but does not implement.
     static let unsupportedHamlibCommands: Set<String> = [
-        "set_mem", "get_mem", "set_channel", "get_channel", "set_bank", "set_parm", "get_parm",
-        "set_clock", "get_clock", "set_conf", "get_conf", "dump_conf", "set_gpio", "get_gpio",
+        "set_bank",
+        "set_conf", "get_conf", "dump_conf", "set_gpio", "get_gpio",
         "send_cmd", "send_cmd_rx", "send_raw", "send_dtmf", "recv_dtmf", "send_voice_mem",
         "stop_voice_mem", "wait_morse", "reset", "uplink", "halt", "pause", "test", "password",
         "set_password", "set_cache", "get_cache", "set_twiddle", "get_twiddle", "set_separator",
@@ -55,6 +54,35 @@ extension RigctldCommandParser {
             if args.count == 1, Self.vfoNames.contains(args[0]) { args.removeFirst() }
             guard args.isEmpty else { throw ParseError.invalidParameter("arguments", value: args.joined(separator: " ")) }
             return .getSplitFreqMode
+        case "set_parm":
+            guard args.count >= 2 else { throw ParseError.missingParameter("parameter name and value") }
+            return .setParm(name: args[0], value: args[1])
+        case "get_parm":
+            guard let parm = args.first else { throw ParseError.missingParameter("parameter name") }
+            return .getParm(name: parm)
+        case "set_mem":
+            // sscanf("%d") in Hamlib; a non-number is a missing argument there.
+            guard let first = args.first, let channel = Int(first) else {
+                throw ParseError.missingParameter("memory channel")
+            }
+            return .setMem(channel: channel)
+        case "get_mem":
+            return .getMem
+        case "set_channel":
+            // rigctl_parse.c:4964: `H <channel|VFO>`, followed by one value per field.
+            guard let target = args.first else { throw ParseError.missingParameter("channel") }
+            return .setChannel(target: target, body: [])
+        case "get_channel":
+            // rigctl_parse.c:4970: `h <channel|VFO> <read_only>`, both sscanf'd.
+            guard args.count >= 2, let readOnly = Int(args[1]) else {
+                throw ParseError.missingParameter("channel and read-only flag")
+            }
+            return .getChannel(target: args[0], readOnly: readOnly)
+        case "set_clock":
+            guard let stamp = args.first else { throw ParseError.missingParameter("timestamp") }
+            return .setClock(stamp)
+        case "get_clock":
+            return .getClock
         case "set_trn":
             return .transceive(set: true)
         case "get_trn":

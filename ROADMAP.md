@@ -1657,7 +1657,8 @@ jjones9527/SwiftRigControl#46–#51.
 - [ ] Hardware: FTX-1 power on a field head and with the SPA-1.
       Battery operation still uses the 12 V field-head scale; no
       power-changing probe is performed to detect the 6 W battery limit.
-- [ ] Candidate radio: truSDX (Hamlib `trusdx.c`, `14c618f`).
+- [x] truSDX (Hamlib `trusdx.c`, `14c618f`) added 2026-12-07; definition-only,
+      for v1.5.0 (`Documentation/HAMLIB_TRUSDX_DIFF_2026-12-07.md`).
 - [x] Hamlib capability coverage measured for all 129 serial radios
       (`Documentation/HAMLIB_COVERAGE_2026-10-30.md`): 49% at first.
 - [x] Icom / Xiegu capability records synced from Hamlib caps and every
@@ -1985,6 +1986,16 @@ level name, unscaled Icom integer levels, IC-910H VOX delay and PiHPSDR
 level reads. Refused level/function rows fell by more than half; see
 [coverage 2026-12-03](Documentation/HAMLIB_COVERAGE_2026-12-03.md). Part 3
 (TH-D7x/TH-F/Orion/FTX-1 levels, CSQL, newcat APF) follows.
+
+**Milestones 4–7 (2026-12-06 to 2026-12-07):** `P`/`p` parameters and
+`set_clock`/`get_clock`, VFO and scan operations (4); `E`/`e`/`h`/`H` memory
+channels with native routines for every Hamlib backend that has them (5); CI-V
+collision retry, TX meters, a SmartSDR TCP harness and serial and bridge
+audits (6); Icom LAN control with a differential against Hamlib's `rigctl`
+(7). Summary of what is differential-checked, mock-tested and still needs a
+radio: [PARITY_STATUS_2026-12-07](Documentation/PARITY_STATUS_2026-12-07.md).
+A live IC-9700 LAN check is open. Milestones 8 (new radios) and 9
+(catalog-wide differential) remain.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential

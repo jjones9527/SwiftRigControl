@@ -630,14 +630,24 @@ import Testing
         #expect(String(data: writes[0], encoding: .ascii) == "BD;")
     }
 
-    @Test func vfoOpMemoryToVFO() async throws {
+    @Test func vfoOpCopyVFOSendsVV() async throws {
         try await kenwoodProtocol.connect()
         await mockTransport.reset()
         await stubIDReply()
-        try await kenwoodProtocol.performVFOOperation(.memoryToVFO)
+        try await kenwoodProtocol.performVFOOperation(.copyVFO)
 
+        // kenwood_vfo_op: RIG_OP_CPY -> "VV" (kenwood.c:6405).
         let writes = await mockTransport.recordedWrites
-        #expect(String(data: writes[0], encoding: .ascii) == "MR;")
+        #expect(String(data: writes[0], encoding: .ascii) == "VV;")
+    }
+
+    @Test(arguments: [VFOOperation.memoryToVFO, .memoryClear, .vfoToMemory, .toggle])
+    func vfoOpWithoutHamlibEquivalentWritesNothing(op: VFOOperation) async throws {
+        try await kenwoodProtocol.connect()
+        await mockTransport.reset()
+        // Hamlib returns -RIG_EINVAL; bare MC/MR were never valid set forms.
+        await #expect(throws: RigError.self) { try await kenwoodProtocol.performVFOOperation(op) }
+        #expect(await mockTransport.recordedWrites.isEmpty)
     }
 
     @Test func vfoOpTune() async throws {
