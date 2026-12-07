@@ -45,7 +45,8 @@ import Foundation
 /// Reference: Hamlib `rigs/tentec/tentec.c:181` and `rigs/tentec/tentec.c:228`.
 public actor TenTecLegacyProtocol:
     CATProtocol,
-    SupportsSignalStrength
+    SupportsSignalStrength,
+    SupportsTXMeters
 {
     public let transport: any SerialTransport
 
@@ -62,10 +63,10 @@ public actor TenTecLegacyProtocol:
     var cachedPegasusNR = false
 
     /// Command terminator (CR = 0x0D)
-    private static let cr: UInt8 = 0x0D
+    static let cr: UInt8 = 0x0D
 
     /// Response timeout
-    private let responseTimeout: TimeInterval = 2.0
+    let responseTimeout: TimeInterval = 2.0
 
     /// Cached current frequency (legacy protocol has no reliable get-frequency query)
     private var cachedFrequency: UInt64 = 14_000_000

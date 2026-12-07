@@ -30,7 +30,8 @@ import Foundation
 public actor TenTecOrionProtocol:
     CATProtocol,
     SupportsSplit,
-    SupportsSignalStrength
+    SupportsSignalStrength,
+    SupportsTXMeters
 {
     public let transport: any SerialTransport
 
