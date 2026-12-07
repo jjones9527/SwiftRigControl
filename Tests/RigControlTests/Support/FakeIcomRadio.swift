@@ -113,6 +113,17 @@ final class FakeIcomRadio: @unchecked Sendable {
     }
     var log: Log { lock.lock(); defer { lock.unlock() }; return _log }
 
+    /// The log once `condition` holds, or as it stands after three seconds.
+    /// Datagrams the client has sent may not yet have reached this radio's
+    /// queue, so assertions about them must wait rather than read at once.
+    func log(until condition: (Log) -> Bool) async -> Log {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while !condition(log), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return log
+    }
+
     // MARK: Radio state used by the default responder
 
     private var _frequencyHz: UInt64 = 144_200_000

@@ -107,8 +107,11 @@ public actor RigControlServer {
 
     /// Start the server
     ///
+    /// Returns once the port is bound, so a client can connect straight away.
+    ///
     /// - Parameter port: TCP port to listen on (default: 4532)
-    /// - Throws: Error if server cannot start
+    /// - Throws: ``RigControlServerError/alreadyRunning``, or
+    ///   ``RigControlServerError/cannotBind(port:)`` if the port is unavailable
     public func start(port: UInt16 = RigctldProtocol.defaultPort) async throws {
         guard state == .stopped else {
             throw RigControlServerError.alreadyRunning
@@ -136,21 +139,47 @@ public actor RigControlServer {
         }
 
         // Configure state update handler
+        let (states, continuation) = AsyncStream<NWListener.State>.makeStream()
         listener.stateUpdateHandler = { [weak self] newState in
+            continuation.yield(newState)
             Task {
                 await self?.handleListenerStateChange(newState)
             }
         }
 
-        // Start listening
+        // `NWListener.start` returns before the port is bound; a failure, and
+        // any client that connects too early, only show up later.
         listener.start(queue: .main)
+        let bound = await Self.becomesReady(states)
+
+        // `stop()` may have run while the port was being bound.
+        guard self.listener === listener else { return }
+        guard bound else {
+            listener.cancel()
+            self.listener = nil
+            self.port = nil
+            state = .stopped
+            throw RigControlServerError.cannotBind(port: port)
+        }
 
         state = .running
     }
 
+    /// Waits for the listener to settle: `true` once it is accepting.
+    private static func becomesReady(_ states: AsyncStream<NWListener.State>) async -> Bool {
+        for await state in states {
+            switch state {
+            case .ready: return true
+            case .failed, .waiting, .cancelled: return false
+            default: continue
+            }
+        }
+        return false
+    }
+
     /// Stop the server
     public func stop() async {
-        guard state == .running else { return }
+        guard state == .running || state == .starting else { return }
 
         state = .stopping
 
@@ -180,7 +209,9 @@ public actor RigControlServer {
         // straight after `accept()` (upstream `2870074`). Without a
         // limit every connection got a session, so a misbehaving
         // client could open sessions without bound.
-        guard state == .running, sessions.count < maxClients else {
+        // The listener accepts as soon as it is ready, which can be just
+        // before `start` has resumed to mark the server running.
+        guard state == .running || state == .starting, sessions.count < maxClients else {
             connection.start(queue: .main)
             connection.cancel()
             return
@@ -212,6 +243,9 @@ public actor RigControlServer {
             break  // Server is ready
         case .failed(let error):
             print("rigctld server failed: \(error)")
+            // While starting, `start` sees the failure itself and throws;
+            // stopping here would make it return as if it had succeeded.
+            guard state == .running else { break }
             Task {
                 await self.stop()
             }
@@ -347,6 +381,10 @@ private actor ClientSession {
     /// for the fragmentation/coalescing rationale.
     private var lineBuffer = LineBuffer()
 
+    /// Set once the peer's end of stream has been delivered. It can arrive in
+    /// the same read as the last bytes, and no read may follow it.
+    private var peerFinished = false
+
     init(connection: NWConnection, handler: RigctldCommandHandler, vfoMode: Bool) {
         self.connection = connection
         self.handler = handler
@@ -473,26 +511,29 @@ private actor ClientSession {
     /// Read one chunk of bytes off the socket. Throws
     /// `.connectionClosed` when the peer closes with no more data.
     private func receiveChunk() async throws -> Data {
-        return try await withCheckedThrowingContinuation { continuation in
+        if peerFinished { throw RigControlServerError.connectionClosed }
+        let (chunk, finished): (Data, Bool) = try await withCheckedThrowingContinuation { continuation in
             connection.receive(minimumIncompleteLength: 1, maximumLength: 1024) { data, _, isComplete, error in
-                if let error = error {
-                    continuation.resume(throwing: error)
-                    return
-                }
                 if let data = data, !data.isEmpty {
-                    continuation.resume(returning: data)
-                } else if isComplete {
+                    continuation.resume(returning: (data, isComplete))
+                } else if isComplete || error == .posix(.ENODATA) {
+                    // ENODATA: a read after the end of stream, which some
+                    // macOS versions report instead of `isComplete`.
                     continuation.resume(throwing: RigControlServerError.connectionClosed)
+                } else if let error = error {
+                    continuation.resume(throwing: error)
                 } else {
                     // NWConnection can call the completion with no
                     // data and no isComplete when a receive was
                     // satisfied by an empty flush (rare). Return
                     // an empty chunk so the caller loops and tries
                     // again.
-                    continuation.resume(returning: Data())
+                    continuation.resume(returning: (Data(), false))
                 }
             }
         }
+        peerFinished = finished
+        return chunk
     }
 
     private func send(_ formatted: String) async throws {

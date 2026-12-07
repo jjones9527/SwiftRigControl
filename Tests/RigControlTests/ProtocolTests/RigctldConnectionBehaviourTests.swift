@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Testing
 @testable import RigControl
@@ -84,6 +85,39 @@ import Testing
         try await client.halfClose()
         let reply = try await client.readAvailable()
         #expect(reply?.contains("RPRT 0") == true)
+    }
+
+    // The data and the end of stream can arrive in one read.
+    @Test func finalCommandSentWithTheCloseIsStillAnswered() async throws {
+        let (server, port) = try await makeServer()
+        defer { Task { await server.stop() } }
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        try await client.sendAndHalfClose("T 0")
+        let reply = try await client.readAvailable()
+        #expect(reply?.contains("RPRT 0") == true)
+    }
+
+    @Test func startFailsWhenAnotherProgramHoldsThePort() async throws {
+        // A plain listening socket, as another program would hold the port.
+        let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+        defer { _ = Darwin.close(descriptor) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafeMutablePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(descriptor, $0, length) == 0 && getsockname(descriptor, $0, &length) == 0
+            }
+        }
+        try #require(bound && listen(descriptor, 1) == 0)
+        let rig = try RigController(radio: .dummy(), connection: .mock)
+        let server = RigControlServer(rigController: rig)
+        let port = UInt16(bigEndian: address.sin_port)
+
+        await #expect(throws: RigControlServerError.self) { try await server.start(port: port) }
+        #expect(!(await server.isRunning))
     }
 
     @Test func invalidBytesGetAnErrorReplyInsteadOfSilence() async throws {

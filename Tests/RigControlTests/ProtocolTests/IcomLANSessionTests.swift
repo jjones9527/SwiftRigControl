@@ -141,7 +141,7 @@ import Testing
             try await lan.open()
         }
         // The token had been granted, so a failed connect gives it back and disconnects.
-        let log = radio.log
+        let log = await radio.log { $0.tokenRemoves > 0 && $0.controlDisconnects > 0 }
         #expect(log.tokenRemoves == 1)
         #expect(log.controlDisconnects == 1)
     }
@@ -153,7 +153,8 @@ import Testing
         await #expect(throws: IcomLANError.civAddressMismatch(advertised: 0xa4, configured: 0xa2)) {
             try await lan.open()
         }
-        #expect(radio.log.tokenRemoves == 1)
+        let removed = await radio.log { $0.tokenRemoves > 0 }
+        #expect(removed.tokenRemoves == 1)
     }
 
     @Test func aRadioThatOffersNoMatchingRateIsRefused() async throws {
@@ -170,7 +171,8 @@ import Testing
         defer { radio.stop() }
         let lan = try transport(to: radio)
         await #expect(throws: IcomLANError.connectionRefused(code: 0xffff_ffff)) { try await lan.open() }
-        #expect(radio.log.tokenRemoves == 1)
+        let removed = await radio.log { $0.tokenRemoves > 0 }
+        #expect(removed.tokenRemoves == 1)
     }
 
     @Test func aRadioThatNeverAnswersTheLoginTimesOut() async throws {
@@ -178,7 +180,8 @@ import Testing
         defer { radio.stop() }
         let lan = try transport(to: radio)
         await #expect(throws: IcomLANError.handshakeTimeout(step: "login")) { try await lan.open() }
-        #expect(radio.log.logins == 4)
+        let attempts = await radio.log { $0.logins >= 4 }
+        #expect(attempts.logins == 4)
     }
 
     // MARK: Selection
@@ -233,8 +236,9 @@ import Testing
         try await lan.write(Data(readFrequency))
         _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
         await lan.close()
-        try await Task.sleep(for: .milliseconds(60))
-        let log = radio.log
+        let log = await radio.log {
+            $0.civCloses > 0 && $0.tokenRemoves > 0 && $0.civDisconnects > 0 && $0.controlDisconnects > 0
+        }
         #expect(log.civCloses == 1)
         // Hamlib's stream close carries send sequence 0 whatever was sent before
         // (`network_session.c:2955`); found by hamlib-icom-lan-diff.py.
@@ -301,6 +305,7 @@ import Testing
         #expect(radio.frequencyHz == 145_500_000)
         #expect(try await rig.frequency(vfo: .a, cached: false) == 145_500_000)
         await rig.disconnect()
-        #expect(radio.log.tokenRemoves == 1)
+        let removed = await radio.log { $0.tokenRemoves > 0 }
+        #expect(removed.tokenRemoves == 1)
     }
 }

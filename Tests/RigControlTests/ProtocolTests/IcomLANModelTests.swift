@@ -56,8 +56,9 @@ import Testing
             try await rig.setFrequency(145_500_000, vfo: .a)
             #expect(radio.frequencyHz == 145_500_000, "\(name)")
             await rig.disconnect()
-            #expect(radio.log.tokenRemoves == 1, "\(name)")
-            #expect(radio.log.civCloses == 1, "\(name)")
+            let log = await radio.log { $0.tokenRemoves > 0 && $0.civCloses > 0 }
+            #expect(log.tokenRemoves == 1, "\(name)")
+            #expect(log.civCloses == 1, "\(name)")
         }
     }
 
