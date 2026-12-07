@@ -277,6 +277,33 @@ import Testing
         }
     }
 
+    /// Pre-v1.5.0 review P2: characters the substitution table cannot carry
+    /// are refused, instead of failing later as a wrong password.
+    @Test(arguments: ["pässword", "tab\there", "emoji🙂", "\u{7f}"])
+    func credentialsOutsidePrintableASCIIAreRefused(text: String) {
+        #expect(throws: IcomLANError.credentialNotEncodable(field: "password")) {
+            try IcomLANConfiguration(host: "h", username: "u", password: text)
+        }
+        #expect(throws: IcomLANError.credentialNotEncodable(field: "username")) {
+            try IcomLANConfiguration(host: "h", username: text, password: "p")
+        }
+        #expect(throws: Never.self) {
+            try IcomLANConfiguration(host: "h", username: " !~user", password: "P@ss w0rd~")
+        }
+    }
+
+    /// Pre-v1.5.0 review P1: printing or dumping a configuration hides the password.
+    @Test func descriptionsRedactThePassword() throws {
+        let configuration = try IcomLANConfiguration(host: "radio.local", username: "op", password: "hunter2")
+        var dumped = ""
+        dump(configuration, to: &dumped)
+        for text in ["\(configuration)", String(reflecting: configuration), dumped] {
+            #expect(!text.contains("hunter2"), "\(text)")
+            #expect(text.contains("<redacted>") && text.contains("radio.local"), "\(text)")
+        }
+        #expect(configuration.password == "hunter2")
+    }
+
     @Test func onlyTheSixLANRadiosAreAccepted() throws {
         let configuration = try IcomLANConfiguration(host: "h", username: "u", password: "p")
         for radio: RadioDefinition in [

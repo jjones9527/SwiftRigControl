@@ -451,6 +451,22 @@ final class FakeIcomRadio: @unchecked Sendable {
         send(packet, on: civFD, to: peer)
     }
 
+    /// Sends a range-form retransmit request with the given `[first, last]`
+    /// entries, as a malformed or spoofed packet might.
+    func requestClientRetransmit(ranges: [(UInt16, UInt16)]) {
+        lock.lock(); let peer = civPeer; let client = civClientID; lock.unlock()
+        guard let peer, var packet = try? IcomLANPacket.retransmitRequest(
+            sequences: ranges.map(\.0) + (ranges.count == 1 ? [0] : []),
+            localID: Self.serverID, remoteID: client) else { return }
+        packet = Array(packet.prefix(0x10 + ranges.count * 4))
+        packet.putLE16(UInt16(packet.count), at: 0)
+        for (index, range) in ranges.enumerated() {
+            packet.putLE16(range.0, at: 0x10 + index * 4)
+            packet.putLE16(range.1, at: 0x10 + index * 4 + 2)
+        }
+        send(packet, on: civFD, to: peer)
+    }
+
     /// Tells the client the session is over, as the radio does when another
     /// client takes it: an unsolicited status packet with the disconnect flag.
     func disconnectClient() {

@@ -4,11 +4,18 @@ import Foundation
 ///
 /// The credentials are the **network user** configured in the radio's own
 /// menu, not an account of this library. The protocol obfuscates them into
-/// a fixed 16-byte field, so both are limited to 16 UTF-8 bytes; longer values
-/// are refused rather than truncated into a login failure that looks like a
-/// wrong password.
+/// a fixed 16-byte field, so both are limited to 16 printable ASCII
+/// characters; longer values or other characters are refused rather than
+/// sent as a login failure that looks like a wrong password.
 ///
-/// Passwords are never logged and never appear in an error description.
+/// Passwords are never logged and never appear in an error description, and
+/// a configuration's `description`, `debugDescription` and `dump` show the
+/// password as `<redacted>`. The `password` property itself still holds it.
+///
+/// - Important: Use the radio's network server on a trusted LAN only. The
+///   Icom protocol sends the credentials through a fixed substitution table
+///   (as Hamlib and wfview do), which anyone who can see the traffic can
+///   reverse, and nothing else on the link is encrypted.
 ///
 /// ```swift
 /// let lan = try IcomLANConfiguration(host: "192.168.1.50", username: "user", password: "secret")
@@ -72,10 +79,19 @@ public struct IcomLANConfiguration: Sendable, Equatable {
     /// Longest credential the protocol can carry, in UTF-8 bytes.
     public static let maximumCredentialLength = 16
 
+    /// Whether every character is printable ASCII (space to `~`), the range
+    /// the protocol's substitution table covers. Other bytes map to zero and
+    /// the radio rejects the login as a wrong password.
+    static func isEncodable(_ credential: String) -> Bool {
+        credential.utf8.allSatisfy { (0x20...0x7e).contains($0) }
+    }
+
     /// Creates a configuration.
     ///
     /// - Throws: ``IcomLANError/credentialTooLong(field:)`` if the username or
-    ///   password exceeds 16 UTF-8 bytes.
+    ///   password exceeds 16 UTF-8 bytes, or
+    ///   ``IcomLANError/credentialNotEncodable(field:)`` if either holds a
+    ///   character other than printable ASCII.
     public init(
         host: String,
         controlPort: UInt16 = 50001,
@@ -92,6 +108,8 @@ public struct IcomLANConfiguration: Sendable, Equatable {
         guard password.utf8.count <= Self.maximumCredentialLength else {
             throw IcomLANError.credentialTooLong(field: "password")
         }
+        guard Self.isEncodable(username) else { throw IcomLANError.credentialNotEncodable(field: "username") }
+        guard Self.isEncodable(password) else { throw IcomLANError.credentialNotEncodable(field: "password") }
         self.host = host
         self.controlPort = controlPort
         self.username = username
@@ -103,6 +121,27 @@ public struct IcomLANConfiguration: Sendable, Equatable {
     }
 }
 
+extension IcomLANConfiguration: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    /// The settings with the password shown as `<redacted>`.
+    public var description: String {
+        "IcomLANConfiguration(host: \(host), controlPort: \(controlPort), username: \(username), "
+            + "password: <redacted>, radioSelection: \(radioSelection), clientName: \(clientName), "
+            + "livenessTimeout: \(livenessTimeout.map { "\($0)" } ?? "nil"), autoReconnect: \(autoReconnect))"
+    }
+
+    /// Same as ``description``.
+    public var debugDescription: String { description }
+
+    /// The settings for `dump` and debuggers, with the password redacted.
+    public var customMirror: Mirror {
+        Mirror(self, children: [
+            "host": host, "controlPort": controlPort, "username": username, "password": "<redacted>",
+            "radioSelection": radioSelection, "clientName": clientName,
+            "livenessTimeout": livenessTimeout as Any, "autoReconnect": autoReconnect,
+        ], displayStyle: .struct)
+    }
+}
+
 /// Why an Icom LAN session could not be established or was lost.
 ///
 /// These are separate from ``RigError`` because callers need to tell a wrong
@@ -111,6 +150,9 @@ public struct IcomLANConfiguration: Sendable, Equatable {
 public enum IcomLANError: Error, Sendable, Equatable {
     /// A credential is longer than the 16 bytes the protocol carries.
     case credentialTooLong(field: String)
+    /// A credential holds a character other than printable ASCII, which the
+    /// protocol's substitution table cannot carry.
+    case credentialNotEncodable(field: String)
     /// The host name did not resolve to an IPv4 address.
     case invalidHost(String)
     /// The radio did not answer a handshake step. The radio holds a half-open

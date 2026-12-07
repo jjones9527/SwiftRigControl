@@ -107,6 +107,7 @@ extension IcomLANSession {
     /// over; without it the state is kept and the reason stays readable.
     func markLost(_ reason: IcomLANError.LossReason) {
         guard state == .connected else { return }
+        lastHeardBeforeLoss = channels[.civ]?.lastHeard
         if configuration.autoReconnect {
             state = .reconnecting(reason)
             reconnectTask = Task { [weak self] in await self?.reconnectLoop() }
@@ -138,6 +139,7 @@ extension IcomLANSession {
             do {
                 try await handshake()
                 draining = true
+                try unkeyAfterReconnectIfNeeded()
                 await discardStaleFrames()
                 draining = false
                 if Task.isCancelled { await abortConnect(); return }
@@ -152,6 +154,26 @@ extension IcomLANSession {
                 delay = min(delay * 2, timing.reconnectMaximum)
             }
         }
+    }
+
+    /// Unkeys the radio first thing after a reconnect if the lost link may
+    /// have left it keyed (pre-v1.5.0 review I5): the last PTT command was a
+    /// key, or it was an unkey sent after the radio was last heard (so it may
+    /// never have arrived, or was refused while the session was down). The
+    /// application's own retry would fail or time out while the link was
+    /// down, and nothing else re-sends it. Key again to resume transmitting.
+    ///
+    /// The reply is consumed by the stale-frame drain that follows, so it
+    /// cannot be taken as the answer to the application's next command.
+    /// Whether the radio unkeys by itself when its control link is lost is
+    /// not verified; this does not rely on it.
+    func unkeyAfterReconnectIfNeeded() throws {
+        guard let ptt = lastPTT else { return }
+        let unheard = lastHeardBeforeLoss.map { ptt.at >= $0 } ?? true
+        guard ptt.keyed || unheard else { return }
+        try sendFrameUnchecked(ptt.unkeyFrame)
+        lastPTT = (keyed: false, unkeyFrame: ptt.unkeyFrame, at: .now)
+        unkeysAfterReconnect += 1
     }
 
     /// Discards CI-V frames the radio flushes when the stream opens: left over
