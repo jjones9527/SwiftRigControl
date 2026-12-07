@@ -24,9 +24,10 @@ import Foundation
 
 extension IcomCIVProtocol: SupportsNativeChannelWrite {
 
-    public var implementsNativeChannelWrite: Bool { radioModel == .ic746pro }
+    public var implementsNativeChannelWrite: Bool { radioModel == .ic746pro || radioModel == .icr75 }
 
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
+        if radioModel == .icr75 { return try await writeR75Channel(channel) }
         guard radioModel == .ic746pro else {
             throw RigError.unsupportedOperation("Channel writes are not implemented for \(radioModel.rawValue)")
         }
@@ -70,7 +71,8 @@ extension IcomCIVProtocol: SupportsNativeChannelWrite {
     }
 
     /// `rig2icom_mode` (frame.c:769) for this radio: the mode byte and the filter byte.
-    static func ic746CodeAndFilter(_ mode: String, width: Int) throws -> (UInt8, UInt8) {
+    static func ic746CodeAndFilter(_ mode: String, width: Int, filters: [(modes: Set<String>, width: Int)] = ic746proFilters,
+                                   defaultFilter: UInt8? = 0x02) throws -> (UInt8, UInt8) {
         let codes: [String: UInt8] = [
             "LSB": 0x00, "PKTLSB": 0x00, "USB": 0x01, "PKTUSB": 0x01, "AM": 0x02, "PKTAM": 0x02, "AMN": 0x02,
             "AMS": 0x11, "CW": 0x03, "CWR": 0x07, "RTTY": 0x04, "RTTYR": 0x08, "PSK": 0x12, "PSKR": 0x13,
@@ -78,9 +80,9 @@ extension IcomCIVProtocol: SupportsNativeChannelWrite {
         ]
         guard let code = codes[mode] else { throw RigError.invalidParameter("Unsupported mode '\(mode)'") }  // frame.c:867
         let folded = mode == "CWR" ? "CW" : mode == "RTTYR" ? "RTTY" : mode
-        let medium = ic746proFilters.first { $0.modes.contains(folded) }?.width ?? 0
+        let medium = filters.first { $0.modes.contains(folded) }?.width ?? 0
         let filter: UInt8
-        if width == 0 { filter = 0x02 }  // PD_MEDIUM_3 stands in for "radio default" (ic746.c:1136)
+        if width == 0 { filter = defaultFilter ?? 0xFF }  // the IC-746PRO writes PD_MEDIUM_3 (ic746.c:1136); the IC-R75 leaves -1
         else if width < medium { filter = 0x03 }
         else if width == medium { filter = 0x02 }
         else { filter = 0x01 }

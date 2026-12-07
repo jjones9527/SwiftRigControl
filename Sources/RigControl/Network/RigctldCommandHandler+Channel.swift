@@ -86,6 +86,10 @@ extension RigctldCommandHandler {
             snapshot.number = channel.number
             snapshot.vfo = channel.vfoName ?? (channel.isMemory ? "MEM" : "currVFO")
             snapshot.name = channel.name
+            snapshot.antenna = channel.antenna
+            for (bit, name) in HamlibChannelNames.levels {
+                if let value = channel.levels[name] { snapshot.levels[bit] = value }
+            }
             snapshot.split = channel.split
             snapshot.txFreq = UInt64(max(channel.txFrequency, 0))
             snapshot.txMode = channel.txMode

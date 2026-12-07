@@ -84,4 +84,55 @@ struct HandheldChannelWriteTests {
         let native74 = try #require(await rig74.rawProtocol as? any SupportsNativeChannelWrite)
         await #expect(throws: NativeChannelError.notImplemented) { try await native74.writeNativeChannel(NativeChannel(number: 1)) }
     }
+
+    // MARK: TH-D74 / TH-D75 (thd74_get_channel, thd74_set_channel)
+
+    private func respond(_ mock: MockSerialTransport, _ command: String, _ reply: String) async {
+        await mock.setResponse(for: Data((command + "\r").utf8), response: Data((reply + "\r").utf8))
+    }
+
+    @Test func thD75ReadsAMemoryRecord() async throws {
+        let (handler, mock) = try await make(.Kenwood.thd75)
+        await respond(mock, "ME 005", "ME 005,0145500000,0000600000,5,5,0,0,0,1,0,0,0,0,0,2,08,08,000,0,CQCQCQ,0,00,0")
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 0))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[2].contains("Mode:   FM"))
+        #expect(response.data[4].contains("Shift: -"))
+        #expect(response.data[5].hasPrefix("CTCSS: 88.5Hz, CTCSSsql: 0.0Hz"))
+        await respond(mock, "ME 006", "N")
+        #expect(await handler.handle(.getChannel(target: "6", readOnly: 1)).returnCode == .notSupported)
+    }
+
+    @Test func thD75WritesANewRecordWithHamlibsDefaults() async throws {
+        let (handler, mock) = try await make(.Kenwood.thd75)
+        await respond(mock, "ME 005", "N")
+        let record = "ME 005,0145500000,0000600000,0,0,0,0,0,1,0,0,0,0,0,2,08,08,000,0,CQCQCQ,0,00,0"
+        await respond(mock, record, record)
+        // FREQ MODE WIDTH TXFREQ SPLIT RPTRSHIFT RPTROFS TS FUNC TONE CTCSS DCSCODE DCSSQL FLAG
+        let body = ["145500000", "FM", "0", "0", "0", "-", "600000", "5000", "0", "885", "0", "0", "0", "0"]
+        #expect(await handler.handle(.setChannel(target: "5", body: body)).returnCode == .ok)
+        #expect(await writes(mock) == ["ME 005\r", record + "\r"])
+    }
+
+    @Test func thD75ErasesWhenTheFrequencyIsZeroAndRefusesANameOrData() async throws {
+        let (handler, mock) = try await make(.Kenwood.thd75)
+        await respond(mock, "ME 005,", "ME 005")
+        await respond(mock, "ME 005", "N")
+        let erase = ["0", "", "0", "0", "0", "None", "0", "0", "0", "0", "0", "0", "0", "0"]
+        #expect(await handler.handle(.setChannel(target: "5", body: erase)).returnCode == .ok)
+        #expect(await writes(mock) == ["ME 005,\r", "ME 005\r"])
+        await mock.reset()
+        var data = ["145500000", "FM", "0", "0", "0", "None", "0", "5000", "0", "0", "0", "0", "0", "2"]
+        data[13] = "2"  // RIG_CHFLAG_DATA
+        #expect(await handler.handle(.setChannel(target: "5", body: data)).returnCode == .invalidParam)
+        #expect(await writes(mock).isEmpty)
+    }
+
+    @Test func thD74WritesAreNotImplemented() async throws {
+        let (handler, mock) = try await make(.Kenwood.thd74)
+        // TH-D74 caps have no DCS or FLAG fields: FREQ MODE WIDTH TXFREQ SPLIT RPTRSHIFT RPTROFS TS FUNC TONE CTCSS (+ NAME).
+        let short = ["145500000", "FM", "0", "0", "0", "None", "0", "5000", "0", "0", "0", "name"]
+        #expect(await handler.handle(.setChannel(target: "5", body: short)).returnCode == .notImplemented)
+        #expect(await writes(mock).isEmpty)
+    }
 }

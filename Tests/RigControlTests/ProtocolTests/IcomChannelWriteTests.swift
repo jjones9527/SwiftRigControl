@@ -6,8 +6,8 @@ import Testing
 @Suite("IC-746PRO set_channel")
 struct IcomChannelWriteTests {
 
-    private func make() async throws -> (RigctldCommandHandler, MockSerialTransport, UInt8) {
-        let rig = try RigController(radio: .Icom.ic746PRO(), connection: .mock)
+    private func make(_ radio: RadioDefinition = .Icom.ic746PRO()) async throws -> (RigctldCommandHandler, MockSerialTransport, UInt8) {
+        let rig = try RigController(radio: radio, connection: .mock)
         try await rig.connect()
         let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
         let mock = await proto.transport as! MockSerialTransport
@@ -46,5 +46,38 @@ struct IcomChannelWriteTests {
         let empty = ["0", "", "0", "0", "", "0", "0", "None", "0", "0", "0", "0", ""]
         #expect(await handler.handle(.setChannel(target: "5", body: empty)).returnCode == .ok)
         #expect(await mock.recordedWrites == [select, clear])
+    }
+
+    // MARK: IC-R75 (icr75_get_channel / icr75_set_channel)
+
+    private func reply(_ address: UInt8, _ body: [UInt8]) -> Data { Data([0xFE, 0xFE, 0xE0, address] + body + [0xFD]) }
+
+    @Test func r75WritesTheRecordWithAnUnsetFilterByte() async throws {
+        let (handler, mock, address) = try await make(.Icom.icR75())
+        // ANT FREQ MODE WIDTH FLAG NAME
+        let body = ["1", "10000000", "AM", "0", "0", "R75TEST!X"]
+        let data: [UInt8] = [0x1A, 0x00, 0x00, 0x05, 0x01, 0x00, 0x00, 0x00, 0x10, 0x00, 0x02, 0xFF, 0x00, 0x00, 0x01] + Array("R75TEST!".utf8)
+        let command = frame(address, data)
+        await mock.setResponse(for: command, response: ack(address))
+        #expect(await handler.handle(.setChannel(target: "5", body: body)).returnCode == .ok)
+        #expect(await mock.recordedWrites == [command])
+    }
+
+    @Test func r75ReadsARecordAndABlankChannel() async throws {
+        let (handler, mock, address) = try await make(.Icom.icR75())
+        let record: [UInt8] = [0x1A, 0x00, 0x00, 0x05, 0x00, 0x00, 0x40, 0x07, 0x07, 0x00, 0x00, 0x01, 0x01, 0x00, 0x02] + Array("ABCDEFGH".utf8)
+        await mock.setResponse(for: frame(address, [0x1A, 0x00, 0x00, 0x05]), response: reply(address, record))
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[0] == "Channel: 5, Name: 'ABCDEFGH'")
+        #expect(response.data[1].hasPrefix("VFO: MEM, Antenna: 2"))
+        #expect(response.data[2] == "Freq:   7.0740000 MHz\tMode:   LSB\tWidth:   6.0000 kHz")
+        #expect(response.data.last?.contains("ATT: 20") == true)
+
+        await mock.setResponse(for: frame(address, [0x1A, 0x00, 0x00, 0x09]), response: reply(address, [0x1A, 0x00, 0x00, 0x09, 0xFF]))
+        let blank = await handler.handle(.getChannel(target: "9", readOnly: 1))
+        #expect(blank.data[0] == "Channel: 9, Name: '        '")
+        await mock.reset()
+        #expect(await handler.handle(.getChannel(target: "9", readOnly: 0)).returnCode == .notImplemented)
     }
 }

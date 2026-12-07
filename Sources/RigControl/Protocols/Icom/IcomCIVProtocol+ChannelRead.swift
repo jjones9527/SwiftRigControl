@@ -31,9 +31,10 @@ import Foundation
 extension IcomCIVProtocol: SupportsNativeChannelRead {
 
     /// Only the ported model refuses `read_only = 0`; the others fall through to RPRT -11.
-    public var refusesWritableChannelRead: Bool { radioModel == .ic746pro }
+    public var refusesWritableChannelRead: Bool { radioModel == .ic746pro || radioModel == .icr75 }
 
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
+        if radioModel == .icr75 { return try await readR75Channel(number) }
         guard radioModel == .ic746pro else {
             throw RigError.unsupportedOperation("Channel reads are not implemented for \(radioModel.rawValue)")
         }
@@ -80,12 +81,11 @@ extension IcomCIVProtocol: SupportsNativeChannelRead {
     }
 
     /// `icom2rig_mode` for the IC-746PRO (frame.c:924) with `ic746pro_caps.filters` (ic746.c:523).
-    static func ic746Mode(_ code: UInt8, filter: Int) -> (String, Int) {
+    static func ic746Mode(_ code: UInt8, filter: Int, filters: [(modes: Set<String>, width: Int)] = ic746proFilters) -> (String, Int) {
         let names: [UInt8: String] = [
-            0: "LSB", 1: "USB", 2: "AM", 3: "CW", 4: "RTTY", 5: "FM", 6: "WFM", 7: "CWR", 8: "RTTYR",
+            0: "LSB", 1: "USB", 2: "AM", 3: "CW", 4: "RTTY", 5: "FM", 6: "WFM", 7: "CWR", 8: "RTTYR", 0x11: "AMS",
         ]
         let mode = names[code] ?? ""
-        let filters = ic746proFilters
         func matches(_ modes: Set<String>) -> Bool { !mode.isEmpty && modes.contains(mode) }
         // rig_passband_normal folds CWR to CW and RTTYR to RTTY (rig.c:3382).
         let folded = mode == "CWR" ? "CW" : mode == "RTTYR" ? "RTTY" : mode

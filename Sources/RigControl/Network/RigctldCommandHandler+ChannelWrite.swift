@@ -88,6 +88,7 @@ extension RigctldCommandHandler {
             channel.ctcssTone = values.ctcssTone ?? 0
             channel.ctcssSquelch = values.ctcssSquelch ?? 0
             channel.width = values.width ?? 0
+            channel.antenna = values.antenna ?? 0
             channel.split = values.split ?? false
             channel.txFrequency = Double(values.txFrequency ?? 0)
             channel.txMode = values.txMode ?? ""

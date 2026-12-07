@@ -195,7 +195,8 @@ extension RadioDefinition.Kenwood {
             THD72Protocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.thd75,
-                family: .thd74
+                family: .thd74,
+                isTHD75: true
             )
         }
     )

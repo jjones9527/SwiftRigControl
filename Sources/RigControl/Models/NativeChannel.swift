@@ -54,6 +54,10 @@ public struct NativeChannel: Sendable, Equatable {
     public var dataFlag: Bool = false
     /// Passband width of the transmit side in Hz when split, else 0.
     public var txWidth: Int = 0
+    /// Antenna number as the backend stores it (Hamlib `ant`).
+    public var antenna: Int = 0
+    /// Level values stored with the channel, by Hamlib level name (`ATT`, `PREAMP`, ...).
+    public var levels: [String: Double] = [:]
     /// Memory bank (Hamlib `bank_num`).
     public var bank: Int = 0
     /// The VFO name the backend leaves in `chan->vfo`, overriding `isMemory`

@@ -50,6 +50,10 @@ public actor THD72Protocol:
     /// uses.
     public let family: Family
 
+    /// `true` for the TH-D75, which shares ``Family/thd74`` with the TH-D74 but alone
+    /// has a native channel write (`thd74_set_channel`, thd74.c:2148).
+    public let isTHD75: Bool
+
     /// Band last selected with `BC`; Hamlib's thd72_vfoc / thd74_vfoc
     /// resolve the current VFO from this cached selection.
     var selectedBand: VFO = .a
@@ -118,11 +122,14 @@ public actor THD72Protocol:
     ///   - family: Which TH-family variant to use. Defaults to
     ///     ``Family/thd72`` for source-compatibility with the
     ///     original single-variant init.
+    ///   - isTHD75: `true` only for the TH-D75 (see ``isTHD75``).
     public init(
         transport: any SerialTransport,
         capabilities: RigCapabilities,
-        family: Family = .thd72
+        family: Family = .thd72,
+        isTHD75: Bool = false
     ) {
+        self.isTHD75 = isTHD75
         self.transport = transport
         self.capabilities = capabilities
         self.family = family
