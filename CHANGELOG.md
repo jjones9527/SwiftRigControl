@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- IC-7760 scope on/off (`27 10`) is now offered, as Hamlib declares it; frames match `rigctl`. Mock-tested only.
+- Re-measured the older differential evidence against reference `49e08d4` with no changed results ([summary](Documentation/REMEASUREMENT_2026-12-07.md), [coverage](Documentation/HAMLIB_COVERAGE_2026-12-07.md)).
 - `Scripts/hamlib-coverage.py --directions` now probes `P`/`p` for every declared parameter instead of listing them all as unbridged.
 - IC-7760 functions follow current Hamlib: dual watch (`07 C1`/`C0`/`C2`, Hamlib `48c24e2`) is now offered, and voice squelch is no longer claimed (the radio refuses `16 4C`, Hamlib `43107cd`). Mock-tested only.
 - New radio: DL2MAN (tr)uSDX (`RadioDefinition.DL2MAN.truSDX`, `TRUSDXProtocol`), after Hamlib model 2055 (`trusdx.c`, upstream `14c618f`): one VFO, LSB/USB/CW/AM/FM, `ID020` identity, verified set commands, PTT and power-on. Definition-only; no hardware. Frames match `rigctl -m 2055` against a fake radio (13 identical, 3 refused by both, [evidence](Documentation/HAMLIB_TRUSDX_DIFF_2026-12-07.md)). `RadioDefinition.Manufacturer.dl2man` is a new public enum case, which breaks exhaustive `switch` statements. The catalog is now 138 radios.

@@ -156,11 +156,24 @@ CORE_GET = [
 ]
 
 
+# Replies a protocol needs before it will connect or write: the (tr)uSDX checks
+# `ID020` at connect and reads FA/MD before setting them (trusdx.c).
+REPLIES = {"TRUSDXProtocol": {b"ID;": b"ID020;", b"FA;": b"FA00014074000;", b"MD;": b"MD2;"}}
+
+
 class Radio(matrix.AckRadio):
     """AckRadio that also echoes CR-terminated commands, which is how the
     Kenwood TH/TM and Ten-Tec text protocols acknowledge a set."""
 
+    replies = {}
+
+    def __init__(self, framing, replies=None):
+        super().__init__(framing)
+        self.replies = replies or {}
+
     def reply(self, frame):
+        if frame in self.replies:
+            return self.replies[frame]
         if self.framing == "cr":
             if frame in (b"BY 0\r", b"BY 1\r"):
                 return frame[:-1] + b",0\r"
@@ -298,7 +311,7 @@ def probe(name, protocol, model, directions=False):
     framing = FRAMING.get(protocol, "text")
     caps = hamlib_caps(model)
     plan = items(caps, directions)
-    radio = Radio(framing)
+    radio = Radio(framing, REPLIES.get(protocol))
     radio.start()
     results = []
     try:

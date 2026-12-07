@@ -74,8 +74,8 @@ available. Suggested order, each step reversible:
 - Hamlib write delays (44 radios declare one; the library has no per-radio setting). Deferred until a
   radio shows a failure: pacing depends on real hardware, and the simulators accept any rate.
 - The FTX-1 head-detection decision (maximum power by head type needs a probe at open).
-- Evidence documents measured against `91e7b97` or `49d0aeb` need re-measuring against the rebuilt
-  reference (Milestone 9).
+- Older evidence was [re-measured](REMEASUREMENT_2026-12-07.md) against `49e08d4` with no changed
+  results; the level frame captures and the simulator audit are still owed (Milestone 9).
 - Retarget PR #80 to `main` when #79 merges.
 
 ## Milestones 8 and 9
@@ -84,7 +84,8 @@ available. Suggested order, each step reversible:
 frames match `rigctl` for 13 commands and both refuse 3 ([truSDX](HAMLIB_TRUSDX_DIFF_2026-12-07.md)).
 Definition-only. ID-50, ID-5200 and IC-R15 wait for Hamlib backends.
 
-**Milestone 9 (catalog-wide differential), not started** beyond the re-measurements. Then v1.5.0.
+**Milestone 9 (catalog-wide differential), not started** beyond the
+[re-measurements](REMEASUREMENT_2026-12-07.md). Then v1.5.0.
 
 Also changed on 2026-12-07: SmartSDR no longer re-subscribes before each read, and the IC-7760's
 115200 default baud is recorded as intentional (its CI-V baud menu governs the REMOTE jack only,

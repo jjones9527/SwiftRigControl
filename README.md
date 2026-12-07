@@ -47,13 +47,13 @@ v1.5.0 adds public enum cases (`AGCSpeed.superfast`, targeted
   Hamlib's network backend. **Not hardware-verified:** tested against a simulator
   and byte-compared with Hamlib's `rigctl` ([evidence](Documentation/HAMLIB_ICOM_LAN_2026-12-07.md)).
 
-- **Upstream catch-up:** caught up with Hamlib upstream master `49d0aeb`.
+- **Upstream catch-up:** caught up with Hamlib upstream master `bdd8272`.
   K3/K3S/K4 frequency and split writes are now verified by readback, K4
   replies can no longer be confused after a timeout, and the FTX-1 Sub
   IF filter can be set.
 
 See the [current parity status](Documentation/PARITY_STATUS_2026-12-07.md),
-the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-11-30.md)
+the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-12-07.md)
 and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured
 against Hamlib upstream master.
 

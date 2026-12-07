@@ -70,7 +70,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportedVFOOperations: .icomStandard,
         // Hamlib 43107cd: the IC-7760 refuses 16 4C (voice squelch).
         // Hamlib 48c24e2: dual watch is 07 C1 / C0 / C2.
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .tuner, .vox],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox],
         // P.AMP 1 is 12 dB (Hamlib dae8f61); no priority scan
         // (Hamlib 4197119).
         preampLevels: [12, 20]
