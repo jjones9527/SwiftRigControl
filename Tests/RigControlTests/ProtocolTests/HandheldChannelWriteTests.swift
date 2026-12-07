@@ -135,4 +135,18 @@ struct HandheldChannelWriteTests {
         #expect(await handler.handle(.setChannel(target: "5", body: short)).returnCode == .notImplemented)
         #expect(await writes(mock).isEmpty)
     }
+
+    @Test func thD72ReadsAtHamlibsFixedOffsets() async throws {
+        let (handler, mock) = try await make(.Kenwood.thd72)
+        let data = ["0145500000", "4", "2", "0", "1", "0", "0", "0", "08", "00", "000", "0", "00600000", "1"].joined(separator: ",")
+        await respond(mock, "ME 005", "ME 005," + data)
+        await respond(mock, "MN 005", "MN 005,NAME")
+        let response = await handler.handle(.getChannel(target: "5", readOnly: 1))
+        #expect(response.returnCode == .ok)
+        #expect(response.data[0] == "Channel: 5, Name: 'NAME'")
+        #expect(response.data[2] == "Freq:   145.5000000 MHz\tMode:   FMN\tWidth:   5.0000 kHz")
+        #expect(response.data[4].hasPrefix("Shift: -, Offset: +600.0000 kHz, Step: 12.5000 kHz"))
+        #expect(response.data[5].hasPrefix("CTCSS: 88.5Hz"))
+        #expect(await handler.handle(.getChannel(target: "5", readOnly: 0)).returnCode == .notImplemented)
+    }
 }
