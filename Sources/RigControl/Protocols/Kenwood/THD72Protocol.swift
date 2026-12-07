@@ -408,6 +408,20 @@ public actor THD72Protocol:
     }
 
     func getSignalStrengthInTransaction() async throws -> SignalStrength {
+        if isTHD75 {
+            // `thd75_get_level` RAWSTR (thd74.c:1467): `SM <band>` answers `SM <band>,<0-5>`
+            // (`thd75_parse_band_digit`, thd74.c:1031). Hamlib exposes only the raw 0-5
+            // meter (no `str_cal`), so the S-unit count is a display approximation.
+            let band = selectedBand == .b ? 1 : 0
+            try await sendCommand("SM \(band)")
+            let reply = try await receiveResponse()
+            let prefix = "SM \(band),"
+            guard reply.hasPrefix(prefix), reply.count == prefix.count + 1,
+                  let bars = reply.last?.wholeNumberValue, (0...5).contains(bars) else {
+                throw RigError.invalidResponse
+            }
+            return SignalStrength(sUnits: Int((Double(bars) * 9 / 5).rounded()), raw: bars)
+        }
         // The TH-D72 / TH-D72A does NOT expose a numeric S-meter
         // via CAT. Real-hardware testing on 2026-05-29 (and Hamlib
         // `rigs/kenwood/thd72.c` — `THD72_LEVEL_ALL` includes only

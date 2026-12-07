@@ -76,7 +76,7 @@ extension RigctldCommandHandler {
         if caps.supportsVoltageMeter { readOnly.append(34) }                 // VD_METER
         if caps.supportsCurrentMeter { readOnly.append(35) }                 // ID_METER
         if let metered = proto as? any SupportsMeterSourcedLevels {
-            let bits = ["SQL": 5, "CWPITCH": 11, "RFPOWER": 12, "MICGAIN": 13, "COMP": 16]
+            let bits = ["SQL": 5, "CWPITCH": 11, "RFPOWER": 12, "MICGAIN": 13, "COMP": 16, "TEMP_METER": 48]
             readOnly += await metered.meterSourcedLevelNames().compactMap { bits[$0] }
         }
         // Hamlib-unit levels the model declares and the family encodes.

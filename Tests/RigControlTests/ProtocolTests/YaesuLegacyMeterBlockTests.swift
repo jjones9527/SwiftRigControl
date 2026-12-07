@@ -83,3 +83,25 @@ import Testing
         #expect(await radio.meterSourcedLevelNames() == ["RFPOWER", "COMP", "MICGAIN", "CWPITCH"])
     }
 }
+
+/// FTDX-101 TEMP_METER (`newcat.c:5489`, `6038`; declared in `ftdx101.h:62`). Mock-tested only.
+@Suite struct YaesuTempMeterTests {
+    @Test(arguments: [RadioDefinition.Yaesu.ftdx101D, .Yaesu.ftdx101MP])
+    func readsRM9AsPercentOf255(definition: RadioDefinition) async throws {
+        let mock = MockTransport()
+        let radio = try #require(definition.createProtocol(transport: mock) as? YaesuCATProtocol)
+        try await radio.connect()
+        await mock.reset()
+        await mock.setResponse(for: Data("RM9;".utf8), response: Data("RM9128000;".utf8))
+        #expect(await radio.meterSourcedLevelNames() == ["TEMP_METER"])
+        let celsius = try await radio.meterSourcedLevel("TEMP_METER")
+        #expect(abs(celsius - 128.0 / 255 * 100) < 1e-9)
+        #expect(await mock.recordedWrites == [Data("RM9;".utf8)])
+    }
+
+    @Test func otherNewcatRadiosDeclareNone() async throws {
+        let mock = MockTransport()
+        let radio = try #require(RadioDefinition.Yaesu.ftdx10.createProtocol(transport: mock) as? YaesuCATProtocol)
+        #expect(await radio.meterSourcedLevelNames().isEmpty)
+    }
+}

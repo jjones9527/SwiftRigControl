@@ -151,7 +151,7 @@ extension YaesuCATProtocol: SupportsTXMeters {
 
     /// Sends the `RM` read and returns the first three digits of the
     /// value (some radios, the FTDX-101 among them, send six).
-    private func readMeter(single: Int, ftdx9000: Int) async throws -> Int {
+    func readMeter(single: Int, ftdx9000: Int) async throws -> Int {
         let query = quirks.usesTwoDigitMeterNumbers ? String(format: "RM%02d", ftdx9000) : "RM\(single)"
         try await sendCommand(query)
         let response = try await receiveResponse()
