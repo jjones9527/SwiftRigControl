@@ -18,7 +18,8 @@ Usage:
     Scripts/hamlib-set-matrix.py --models-file kenwood.txt --commands-file levels.txt --json out.json
 
     # Simulator "ack" is a built-in radio that ACKs every frame (best for
-    # CI-V). A third field names our catalog radio and adds an "ours" row
+    # CI-V); "regs" also serves written CI-V settings back to reads.
+    # A third field names our catalog radio and adds an "ours" row
     # per command, marked same / DIFF:
     Scripts/hamlib-set-matrix.py --framing civ \\
         --model "IC-705=3085:ack:Icom IC-705" -- "L RFPOWER 0.5"
@@ -128,6 +129,45 @@ class AckRadio(threading.Thread):
                 pass
 
 
+class RegisterRadio(AckRadio):
+    """An ACK radio that remembers CI-V settings and serves them back.
+
+    A `1A` or `14` frame that is the start of a longer one written earlier is a
+    read, answered with the newest such frame; any other is a write, stored and
+    ACKed. Address lengths differ by backend (`1A 05 00 23`, `1A 05 02`,
+    `1A 02 21`, `14 19`), so none is assumed. That is enough to compare reads
+    (`p`) after writes (`P`) without a model-specific simulator. Both sides run
+    against their own instance in the same order.
+    """
+
+    def __init__(self, framing):
+        super().__init__(framing)
+        self.written = []
+
+    def reply(self, frame):
+        start = frame.find(b"\xfe\xfe")
+        if self.framing == "civ" and start >= 0 and len(frame) >= start + 5:
+            radio, body = frame[start + 2], frame[start + 4:-1]
+            if body[:1] in (b"\x1a", b"\x14"):
+                for stored in reversed(self.written):
+                    if len(stored) > len(body) and stored.startswith(body):
+                        return bytes([0xFE, 0xFE, 0xE0, radio]) + stored + b"\xfd"
+                self.written.append(body)
+        return super().reply(frame)
+
+
+FAKES = {"ack": AckRadio, "regs": RegisterRadio}
+
+
+def keys(commands):
+    """One row key per command, numbering repeats such as `p BEEP #2`."""
+    seen, result = {}, []
+    for command in commands:
+        seen[command] = seen.get(command, 0) + 1
+        result.append(command if seen[command] == 1 else f"{command} #{seen[command]}")
+    return result
+
+
 def tx_frames(exchanges, framing):
     """Every distinct frame written, in order, whatever the reply. For
     reads and read-modify-write sets, which fail against the ACK radio
@@ -154,8 +194,8 @@ def ours(name, commands, framing, tx=False, sim_name="ack", values=False):
     kind of radio Hamlib got: the ACK radio, or a fresh instance of the
     Hamlib simulator (text protocols, whose reads need real replies)."""
     sim = None
-    if sim_name == "ack":
-        radio = AckRadio(framing)
+    if sim_name in FAKES:
+        radio = FAKES[sim_name](framing)
     else:
         sim = audit.Simulator(sim_name)
         radio = audit.Relay(sim.port, civ=(framing == "civ"))
@@ -164,9 +204,9 @@ def ours(name, commands, framing, tx=False, sim_name="ack", values=False):
     try:
         client = audit.SwiftClient(name, radio.port, radio)
         try:
-            for index, command in enumerate(commands):
+            for index, (key, command) in enumerate(zip(keys(commands), commands)):
                 result = client.run(command, f"{index}:{command}")
-                row[command] = cell(result, framing, tx, values)
+                row[key] = cell(result, framing, tx, values)
         finally:
             client.stop()
     finally:
@@ -210,11 +250,11 @@ def main():
     commands = args.commands + (lines(args.commands_file) if args.commands_file else [])
     table = {}
     for label, model, sim_name, catalog in models:
-        if sim_name == "ack":
+        if sim_name in FAKES:
             # Hamlib against the ACK radio: set frames don't depend on the
             # reply, and some simulators stall Hamlib's Icom open.
             sim = None
-            relay = AckRadio(args.framing)
+            relay = FAKES[sim_name](args.framing)
             relay.start()
         else:
             try:
@@ -226,10 +266,10 @@ def main():
             relay.start()
         row = {}
         try:
-            for command in commands:
+            for key, command in zip(keys(commands), commands):
                 result = audit.run_hamlib(model, relay.port, command)
-                row[command] = cell(result, args.framing, args.tx, args.values)
-                print(f"{label:<12} {command:<22} {' '.join(row[command])}", flush=True)
+                row[key] = cell(result, args.framing, args.tx, args.values)
+                print(f"{label:<12} {key:<22} {' '.join(row[key])}", flush=True)
         finally:
             relay.stop()
             if sim:
@@ -238,7 +278,7 @@ def main():
         if catalog:
             mine = ours(catalog, commands, args.framing, args.tx, sim_name, args.values)
             table[label + " (ours)"] = mine
-            for command in commands:
+            for command in keys(commands):
                 verdict = "same" if mine[command] == row[command] else "DIFF"
                 print(f"{label:<12} {command:<22} ours={' '.join(mine[command])}   [{verdict}]", flush=True)
     if args.json:

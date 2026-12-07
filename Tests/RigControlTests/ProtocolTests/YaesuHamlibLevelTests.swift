@@ -103,11 +103,23 @@ import Testing
         let (rig, mock) = try await make(.Yaesu.ft991A, id: "0670")
         let radio = try #require(await rig.rawProtocol as? YaesuCATProtocol)
         await mock.setResponse(for: Self.ascii("XT;"), response: Self.ascii("XT1;"))
-        #expect(try await radio.getXIT().enabled)
+        await mock.setResponse(for: Self.ascii("IF;"), response: Self.ascii("IF001014074000-0450101000;"))
+        // The shared clarifier offset comes from `IF` (`newcat_get_xit`).
+        #expect(try await radio.getXIT() == RITXITState(enabled: true, offset: -450))
         await mock.setResponse(for: Self.ascii("XT;"), response: Self.ascii("XT2;"))
         await #expect(throws: RigError.invalidResponse) { try await radio.getXIT() }
         await mock.setShouldThrowOnRead(true)
         await #expect(throws: RigError.timeout) { try await radio.getXIT() }
+    }
+
+    /// XIT shares the clarifier offset; it used to be dropped.
+    @Test func ft991AXITWritesTheOffsetAfterTheSwitch() async throws {
+        let (rig, mock) = try await make(.Yaesu.ft991A, id: "0670")
+        try await rig.setXIT(RITXITState(enabled: true, offset: 300))
+        try await rig.setXIT(RITXITState(enabled: false, offset: -20))
+        try await rig.setXIT(.disabled)
+        let sets = await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }.filter { $0 != "ID;" }
+        #expect(sets == ["XT1;", "RC;", "RU0300;", "XT0;", "RC;", "RD0020;", "XT0;", "RC;"])
     }
 
     @Test func ft950RejectsThePowerMeterInsteadOfAnSilentSuccess() async throws {

@@ -122,7 +122,7 @@ extension KenwoodProtocol {
     /// The read command and the prefix of its reply.
     private func kenwoodQuery(for function: RigFunction) throws -> (query: String, replyPrefix: String) {
         switch function {
-        case .compressor: return ("PR", "PR")
+        case .compressor: return (levelProfile.compressorSwitch, levelProfile.compressorSwitch)
         case .vox:        return (levelProfile.voxPrefix, levelProfile.voxPrefix)
         case .ctcssTone:  return ("TO", "TO")
         case .ctcssSquelch: return ("CT", "CT")

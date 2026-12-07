@@ -49,7 +49,9 @@ import tty
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.expanduser(os.environ.get("HAMLIB_BUILD", "~/Developer/hamlib-build"))
 RIGCTL = os.path.join(BUILD, "tests", "rigctl")
-CLIENT = os.path.join(ROOT, "Tools", "SwiftRigControlTools", ".build", "debug", "HamlibDiffClient")
+# HAMLIB_DIFF_CLIENT measures another build, e.g. one made with --scratch-path.
+CLIENT = os.environ.get("HAMLIB_DIFF_CLIENT") or os.path.join(
+    ROOT, "Tools", "SwiftRigControlTools", ".build", "debug", "HamlibDiffClient")
 HEX_LINE = re.compile(r"^0[0-9a-f]{3}\s+((?:[0-9a-f]{2} )+)")
 REVISION = re.compile(r"SHA=([0-9a-f]{7,40})")
 

@@ -25,15 +25,7 @@ extension KenwoodProtocol: SupportsTXMeters {
         }
         if levelProfile.txMeterStyle == .ts890 {
             // Hamlib checks EX00011 even for power, then reads SM (no receiver digit).
-            try await sendCommand("EX00011")
-            let meterType = try await receiveResponse()
-            guard meterType.utf8.count == 11, meterType.hasPrefix("EX00011"),
-                  meterType.suffix(3) == "000" || meterType.suffix(3) == "001" else {
-                throw RigError.invalidResponse
-            }
-            try await sendCommand("SM")
-            let raw = try meterDigits(try await receiveResponse(), prefix: "SM")
-            guard raw <= 70 else { throw RigError.invalidResponse }
+            let raw = try await ts890Meter().raw
             let watts = Self.ts890PowerCalibration.value(forRaw: raw).rounded()
             return MeterReading(kind: .rfPower, raw: raw, normalized: watts / 100,
                                 physicalValue: watts, supportsNormalizedRFPower: false)
@@ -292,6 +284,41 @@ extension KenwoodProtocol: SupportsTXMeters {
         }
         return value
     }
+
+    /// The meter type (`EX00011`, 0 Kenwood or 1 IARU), then the `SM` reading.
+    private func ts890Meter() async throws -> (iaru: Bool, raw: Int) {
+        try await sendCommand("EX00011")
+        let meterType = try await receiveResponse()
+        guard meterType.utf8.count == 11, meterType.hasPrefix("EX00011"),
+              meterType.suffix(3) == "000" || meterType.suffix(3) == "001" else {
+            throw RigError.invalidResponse
+        }
+        try await sendCommand("SM")
+        let raw = try meterDigits(try await receiveResponse(), prefix: "SM")
+        guard raw <= 70 else { throw RigError.invalidResponse }
+        return (meterType.hasSuffix("001"), raw)
+    }
+
+    /// TS-890S S-meter, `SM` on a 0...70 scale (Hamlib `ts890s.c:297-398`).
+    func ts890SignalStrength() async throws -> SignalStrength {
+        let meter = try await ts890Meter()
+        let table = meter.iaru ? Self.ts890IARUStrength : Self.ts890KenwoodStrength
+        let decibels = table.value(forRaw: meter.raw)
+        guard decibels < 0 else {
+            return SignalStrength(sUnits: 9, overS9: Int(decibels.rounded()), raw: meter.raw)
+        }
+        return SignalStrength(sUnits: max(0, 9 + Int((decibels / 6).rounded())), overS9: 0, raw: meter.raw)
+    }
+
+    /// dB relative to S9 for the factory (Kenwood) meter type.
+    private static let ts890KenwoodStrength = FloatCalibrationTable([
+        (0, -28.4), (3, -26), (11, -19.5), (19, -13), (27, -6.5), (35, 0), (48, 20), (59, 40), (70, 60)
+    ])
+
+    /// dB relative to S9 for the IARU meter type.
+    private static let ts890IARUStrength = FloatCalibrationTable([
+        (0, -54), (3, -48), (11, -36), (19, -24), (27, -12), (35, 0), (48, 20), (59, 40), (70, 60)
+    ])
 
     private static let ts890SWRCalibration = FloatCalibrationTable([
         (0, 1), (11, 1.5), (23, 2), (35, 3), (70, 15)

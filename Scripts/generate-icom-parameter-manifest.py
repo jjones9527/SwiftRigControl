@@ -8,6 +8,10 @@ A parameter is exposed only when Hamlib's mask also declares it (as
 rig_get_parm / rig_set_parm check), so rows that exist in extcmds but not in
 the mask (for example the IC-7000's APO) are skipped.
 
+Two backends code parameters in their own set_parm / get_parm instead of
+extcmds (OWN_TARGETS below); their addresses are transcribed here and checked
+against the same masks.
+
 Usage: python3 Scripts/generate-icom-parameter-manifest.py
 Skipped on purpose: ANN (Hamlib sends the raw enum value, which does not match
 the CI-V 13 00/01/02 announce selectors) and BANDSELECT (string result).
@@ -46,6 +50,24 @@ CLOCK_TARGETS = [
     ("ic7700.c", "ic7700_caps", ["ic7700"]), ("ic7760.c", "ic7760_caps", ["ic7760"]),
     ("ic7800.c", "ic7800_caps", ["ic7800"]), ("ic785x.c", "ic785x_caps", ["ic7850", "ic7851"]),
     ("ic905.c", "ic905_caps", ["ic905"]), ("ic9700.c", "ic9700_caps", ["ic9700"]),
+]
+# Backends with their own set_parm / get_parm: (file, caps struct, [IcomRadioModel
+# cases], rows of (parameter, command, subcommand, extension, kind, length)).
+OWN_TARGETS = [
+    # ic746.c:347 S_MEM_BKLIT 0x502, S_MEM_BEEP 0x506 (sent as 05 02 / 05 06).
+    # Hamlib has one model for the IC-746PRO and IC-7400. Its setter sends an
+    # uninitialised byte in front of the value; the layout here is the getter's.
+    ("ic746.c", "ic746pro_caps", ["ic746pro", "ic7400"], [
+        ("BACKLIGHT", 0x1A, 0x05, [0x02], "level", 2),
+        ("BEEP", 0x1A, 0x05, [0x06], "bool", 1),
+    ]),
+    # icr75.c:440-640, 1A 02 plus the S_PRM_* number (icom_defs.h:535-541).
+    ("icr75.c", "icr75_caps", ["icr75"], [
+        ("APO", 0x1A, 0x02, [0x33], "minutes", 2),
+        ("BACKLIGHT", 0x1A, 0x02, [0x21], "level", 2),
+        ("BEEP", 0x1A, 0x02, [0x02], "bool", 1),
+        ("TIME", 0x1A, 0x02, [0x27], "time", 3),
+    ]),
 ]
 PARMS = {
     "BACKLIGHT": "backlight", "BEEP": "beep", "KEYLIGHT": "keyLight",
@@ -109,6 +131,16 @@ def main():
                 rows.append((PARMS[name], cmdv, subv, ext_b, TYPES[dat], int(dlen), rd, wr))
         for model in models:
             out[model] = rows
+    for fname, caps, models, entries in OWN_TARGETS:
+        text = (ICOM / fname).read_text()
+        block = caps_block(text, caps)
+        get_m = mask_names(text, re.search(r"\.has_get_parm\s*=\s*([^,]+),", block).group(1))
+        set_m = mask_names(text, re.search(r"\.has_set_parm\s*=\s*(.+?),\s*(?:/\*.*)?\n", block).group(1))
+        names = dict(PARMS, APO="autoPowerOff")
+        rows = [(names[name], cmd, sub, ext, kind, length, name in get_m, name in set_m)
+                for name, cmd, sub, ext, kind, length in entries if name in get_m | set_m]
+        for model in models:
+            out[model] = rows
     clocks = {}
     for fname, caps, models in CLOCK_TARGETS:
         text = (ICOM / fname).read_text()
@@ -128,10 +160,11 @@ def main():
         "// Do not edit by hand; regenerate after a Hamlib update.",
         "",
         "/// Hamlib parameter addresses (`CMD_PARAM_TYPE_PARM` rows of each Icom",
-        "/// backend's `extcmds`) restricted to the parameters its masks declare.",
+        "/// backend's `extcmds`, or the IC-746PRO and IC-R75's own functions)",
+        "/// restricted to the parameters its masks declare.",
         "enum IcomParameterManifest {",
         "    struct Entry: Sendable {",
-        "        enum Kind: Sendable { case bool, integer, level, time }",
+        "        enum Kind: Sendable { case bool, integer, level, time, minutes }",
         "        let parameter: HamlibParameter",
         "        let command: UInt8",
         "        let subcommand: UInt8",

@@ -72,6 +72,58 @@ import Testing
         #expect(await mock.recordedWrites == [frame(address, [0x14, 0x19, 0x02, 0x55])])
     }
 
+    @Test func ic746ProAndIC7400UseTheirOwnAddresses() async throws {
+        // ic746.c:347: 1A 05 02 (backlight) and 1A 05 06 (beep).
+        for radio in [RadioDefinition.Icom.ic746PRO(), .Icom.ic7400()] {
+            let (rig, mock, address) = try await make(radio)
+            #expect(await rig.writableParameters == [.backlight, .beep])
+            let backlight = frame(address, [0x1A, 0x05, 0x02, 0x01, 0x27])
+            let beep = frame(address, [0x1A, 0x05, 0x06, 0x01])
+            await mock.setResponse(for: backlight, response: reply(address, [0xFB]))
+            await mock.setResponse(for: beep, response: reply(address, [0xFB]))
+            try await rig.setParameter(.backlight, value: 0.5)
+            try await rig.setParameter(.beep, value: 1)
+            #expect(await mock.recordedWrites == [backlight, beep])
+            await mock.setResponse(for: frame(address, [0x1A, 0x05, 0x02]),
+                                   response: reply(address, [0x1A, 0x05, 0x02, 0x02, 0x55]))
+            #expect(try await rig.parameter(.backlight) == 1)
+        }
+    }
+
+    @Test func icR75WritesSetModeItems() async throws {
+        let (rig, mock, address) = try await make(.Icom.icR75())
+        #expect(await rig.writableParameters == [.autoPowerOff, .backlight, .beep, .time])
+        // icr75.c:494-535. 90 minutes is 01 30; 49,530 s is 13:45:30.
+        let wires = [[0x33, 0x01, 0x30], [0x21, 0x01, 0x27], [0x02, 0x01], [0x27, 0x13, 0x45, 0x30]]
+            .map { frame(address, [0x1A, 0x02] + $0.map { UInt8($0) }) }
+        for wire in wires { await mock.setResponse(for: wire, response: reply(address, [0xFB])) }
+        try await rig.setParameter(.autoPowerOff, value: 90)
+        try await rig.setParameter(.backlight, value: 0.5)
+        try await rig.setParameter(.beep, value: 1)
+        try await rig.setParameter(.time, value: 49_530)
+        #expect(await mock.recordedWrites == wires)
+    }
+
+    @Test func icR75ReadsMinutesAndSeconds() async throws {
+        let (rig, mock, address) = try await make(.Icom.icR75())
+        await mock.setResponse(for: frame(address, [0x1A, 0x02, 0x33]),
+                               response: reply(address, [0x1A, 0x02, 0x33, 0x23, 0x59]))
+        #expect(try await rig.parameter(.autoPowerOff) == 1439)
+        await mock.setResponse(for: frame(address, [0x1A, 0x02, 0x27]),
+                               response: reply(address, [0x1A, 0x02, 0x27, 0x13, 0x45, 0x30]))
+        #expect(try await rig.parameter(.time) == 49_530)
+        await mock.setResponse(for: frame(address, [0x1A, 0x02, 0x27]),
+                               response: reply(address, [0x1A, 0x02, 0x27, 0x13, 0x45, 0x60]))
+        await #expect(throws: RigError.invalidResponse) { _ = try await rig.parameter(.time) }
+    }
+
+    @Test func ic7760BacklightReadsThroughTheLevelCommand() async throws {
+        let (rig, mock, address) = try await make(.Icom.ic7760())
+        await mock.setResponse(for: frame(address, [0x14, 0x19]),
+                               response: reply(address, [0x14, 0x19, 0x01, 0x27]))
+        #expect(abs(try await rig.parameter(.backlight) - 127.0 / 255) < 1e-12)
+    }
+
     @Test func declaredSetsFollowHamlibMasks() async throws {
         let (c7300, _, _) = try await make(.Icom.ic7300())
         #expect(await c7300.writableParameters == [.backlight, .beep, .screensaver, .time, .afif, .keyerType])

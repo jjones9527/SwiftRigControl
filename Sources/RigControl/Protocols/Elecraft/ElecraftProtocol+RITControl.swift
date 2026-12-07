@@ -6,11 +6,15 @@ extension ElecraftProtocol {
 
     /// Sets the RIT (Receiver Incremental Tuning) state.
     ///
-    /// Note: The K2 and other Elecraft radios only support enabling/disabling RIT via CAT.
-    /// The offset must be adjusted using the radio's physical RIT knob. When setting RIT,
-    /// the offset parameter is ignored.
+    /// The K3, K3S, KX2, KX3 and K4 set the offset too (`RO`, or `RC` for zero);
+    /// RIT and XIT share it. The K2 has no `RO`, so there the offset is ignored
+    /// and only the on/off state is sent.
     ///
-    /// - Parameter state: The desired RIT state
+    /// ```swift
+    /// try await k3.setRIT(RITXITState(enabled: true, offset: 500))
+    /// ```
+    ///
+    /// - Parameter state: The desired RIT state; the offset is -9999 ... 9999 Hz
     /// - Throws: RigError if operation fails
     public func setRIT(_ state: RITXITState) async throws {
         try await withCATTransaction {
@@ -19,8 +23,7 @@ extension ElecraftProtocol {
     }
 
     func setRITInTransaction(_ state: RITXITState) async throws {
-        let command = state.enabled ? "RT1" : "RT0"
-        try await sendSetCommand(command)
+        try await setClarifier(state, switch: "RT")
     }
 
     /// Gets the current RIT state including offset.
@@ -48,9 +51,8 @@ extension ElecraftProtocol {
 
     /// Sets the XIT (Transmitter Incremental Tuning) state.
     ///
-    /// Note: The K2 and other Elecraft radios only support enabling/disabling XIT via CAT.
-    /// The offset must be adjusted using the radio's VFO A/B controls. When setting XIT,
-    /// the offset parameter is ignored.
+    /// The K3, K3S, KX2, KX3 and K4 set the offset too (`RO`, or `RC` for zero);
+    /// RIT and XIT share it. The K2 has no `RO`, so there the offset is ignored.
     ///
     /// - Parameter state: The desired XIT state
     /// - Throws: RigError if operation fails
@@ -61,8 +63,22 @@ extension ElecraftProtocol {
     }
 
     func setXITInTransaction(_ state: RITXITState) async throws {
-        let command = state.enabled ? "XT1" : "XT0"
-        try await sendSetCommand(command)
+        try await setClarifier(state, switch: "XT")
+    }
+
+    /// Switches RIT (`RT`) or XIT (`XT`) and, except on the K2, writes the
+    /// shared offset (Hamlib `set_rit_xit`, `k3.c:3241-3282`).
+    private func setClarifier(_ state: RITXITState, switch command: String) async throws {
+        // Written even when switching off, as the Icom and Yaesu paths do, so
+        // `setRIT(.disabled)` also clears the offset.
+        let writesOffset = !isK2
+        if writesOffset, !(-9999...9999).contains(state.offset) {
+            throw RigError.invalidParameter("RIT/XIT offset must be -9999 ... 9999 Hz")
+        }
+        try await sendSetCommand(command + (state.enabled ? "1" : "0"))
+        if writesOffset {
+            try await sendSetCommand(state.offset == 0 ? "RC" : String(format: "RO%+05d", state.offset))
+        }
     }
 
     /// Gets the current XIT state including offset.
@@ -107,17 +123,19 @@ extension ElecraftProtocol {
         // [00-01]: IF (command)
         // [02-12]: VFO A frequency (11 digits)
         // [13-17]: 5 spaces
-        // [18-23]: RIT/XIT offset (+/-00000 format, 6 chars including sign)
-        // [24]   : space
+        // [18-22]: RIT/XIT offset (sign and 4 digits)
+        // [23]   : RIT on/off
+        // [24]   : XIT on/off
         // [25-34]: additional status fields
         guard response.hasPrefix("IF"),
               response.count >= 24 else {
             throw RigError.invalidResponse
         }
 
-        // Extract RIT offset (characters at positions 18-23, 0-indexed)
+        // Extract the offset (positions 18-22, KIO2 reference `IF`). Reading
+        // a sixth character takes in the RIT flag: +500 became 5000 or 5001.
         let startIndex = response.index(response.startIndex, offsetBy: 18)
-        let endIndex = response.index(startIndex, offsetBy: 6)
+        let endIndex = response.index(startIndex, offsetBy: 5)
         let offsetString = String(response[startIndex..<endIndex])
 
         guard let offset = Int(offsetString) else {

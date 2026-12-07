@@ -15,7 +15,8 @@ extension RadioDefinition.Kenwood {
                 receiverSettingsModel: .ts890s,
                 modeStyle: .setFrequencyAndMode,
                 levelProfile: .ts890S,
-                dcdProfile: .single
+                dcdProfile: .single,
+                clarifierStyle: .relativeOffset
             )
         }
     )
@@ -34,7 +35,8 @@ extension RadioDefinition.Kenwood {
                 receiverSettingsModel: .ts990s,
                 modeStyle: .operatingMode,
                 levelProfile: .ts990S,
-                dcdProfile: .dualReceiver
+                dcdProfile: .dualReceiver,
+                clarifierStyle: .relativeOffset
             )
         }
     )
@@ -129,7 +131,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts870S,
                 receiverSettingsModel: .ts870s,
                 levelProfile: .ts870S,
-                dcdProfile: .single
+                dcdProfile: .single,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )
@@ -259,7 +262,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts850S,
                 receiverSettingsModel: .ts850s,
                 levelProfile: .ts850S,
-                readsMemoryChannelFromIF: true
+                readsMemoryChannelFromIF: true,
+                clarifierStyle: .steps(hertz: 20)
             )
         }
     )
@@ -279,7 +283,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts570D,
                 receiverSettingsModel: .ts570d,
                 levelProfile: .ts570,
-                dcdProfile: .single
+                dcdProfile: .single,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )
@@ -299,7 +304,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts570S,
                 receiverSettingsModel: .ts570s,
                 levelProfile: .ts570,
-                dcdProfile: .single
+                dcdProfile: .single,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )
@@ -324,7 +330,8 @@ extension RadioDefinition.Kenwood {
                 levelProfile: .noAttenuator,
                 dcdProfile: .single,
                 splitProfile: .frFT,
-                readsMemoryChannelFromIF: true
+                readsMemoryChannelFromIF: true,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )
@@ -347,7 +354,8 @@ extension RadioDefinition.Kenwood {
                 levelProfile: .noAttenuator,
                 dcdProfile: .single,
                 splitProfile: .frFT,
-                readsMemoryChannelFromIF: true
+                readsMemoryChannelFromIF: true,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )
@@ -371,7 +379,8 @@ extension RadioDefinition.Kenwood {
                 levelProfile: .noAttenuator,
                 splitProfile: .sp,
                 readsMemoryChannelFromIF: true,
-                usesTS940Channels: true
+                usesTS940Channels: true,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )
@@ -394,7 +403,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts950S,
                 receiverSettingsModel: .ts950s,
-                dcdProfile: .single
+                dcdProfile: .single,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )
@@ -415,7 +425,8 @@ extension RadioDefinition.Kenwood {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts950SDX,
                 receiverSettingsModel: .ts950sdx,
-                dcdProfile: .single
+                dcdProfile: .single,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )

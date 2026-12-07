@@ -166,6 +166,8 @@ extension RadioCapabilitiesDatabase.Flex {
         hasDualReceiver: true,
         hasATU: true,
         supportsSignalStrength: true,
+        supportsRIT: false,
+        supportsXIT: false,
         availableTuningSteps: [1, 10, 100, 1000, 5000, 10000, 100000],
         supportsRFPowerMeter: true,
         supportsSWRMeter: true,
@@ -175,10 +177,9 @@ extension RadioCapabilitiesDatabase.Flex {
         // Hamlib `POWERSDR_VFO_OP` — band step + tuning step.
         supportedVFOOperations: [.stepUp, .stepDown, .bandUp, .bandDown],
         // Hamlib `POWERSDR_FUNC_ALL`: VOX, SQL, NB, ANF, MUTE,
-        // RIT, XIT, TUNER. SQL / NB / RIT / XIT live on dedicated
-        // traits (`SupportsSquelch`, `SupportsNoiseBlanker`,
-        // `SupportsRIT`, `SupportsXIT`), so only the pure on/off
-        // bits are listed here.
+        // RIT, XIT, TUNER. Only the pure on/off bits are listed here.
+        // RIT and XIT are off above: Hamlib's PowerSDR and Thetis
+        // backends have no `set_rit` / `get_rit`.
         supportedFunctions: [.vox, .autoNotch, .mute, .tuner]
     )
 
@@ -197,6 +198,8 @@ extension RadioCapabilitiesDatabase.Flex {
         hasDualReceiver: true,
         hasATU: true,
         supportsSignalStrength: true,
+        supportsRIT: false,
+        supportsXIT: false,
         availableTuningSteps: [1, 10, 100, 1000, 5000, 10000, 100000],
         supportsRFPowerMeter: true,
         supportsSWRMeter: true,
@@ -230,6 +233,8 @@ extension RadioCapabilitiesDatabase.Flex {
         detailedFrequencyRanges: flexFrequencyRanges,
         hasATU: false,
         supportsSignalStrength: true,
+        supportsRIT: false,
+        supportsXIT: false,
         supportsRFPowerMeter: true,
         supportsSWRMeter: true,
         supportsALCMeter: true,

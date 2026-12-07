@@ -28,7 +28,8 @@ extension RadioDefinition.Lab599 {
                 capabilities: RadioCapabilitiesDatabase.Lab599.tx500,
                 receiverSettingsModel: .tx500,
                 levelProfile: .tx500,
-                dcdProfile: .single
+                dcdProfile: .single,
+                clarifierStyle: .steps(hertz: 10)
             )
         }
     )

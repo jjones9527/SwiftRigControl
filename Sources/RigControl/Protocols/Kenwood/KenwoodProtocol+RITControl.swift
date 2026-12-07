@@ -1,19 +1,22 @@
 import Foundation
 
-// RIT / XIT for Kenwood-protocol radios (RU / RD / RT / XT / RC).
+// RIT / XIT for Kenwood-protocol radios (RT / XT / RC / RU / RD, RF on the
+// TS-890S and TS-990S). Reads never send `RC`: it clears the offset.
 
 extension KenwoodProtocol {
     // MARK: - RIT/XIT Control
 
-    /// Sets the RIT (Receiver Incremental Tuning) state.
+    /// Sets the RIT (Receiver Incremental Tuning) switch and offset.
     ///
-    /// Kenwood radios use:
-    /// - `RT1;` to enable RIT
-    /// - `RT0;` to disable RIT
-    /// - `RU+nnnn;` or `RD+nnnn;` to set offset (in Hz, -9999 to +9999)
+    /// RIT and XIT share the offset. How it is written depends on the model
+    /// (``KenwoodClarifierStyle``).
     ///
-    /// - Parameter state: The desired RIT state (enabled/disabled and offset)
-    /// - Throws: `RigError` if operation fails
+    /// ```swift
+    /// try await radio.setRIT(RITXITState(enabled: true, offset: 500))
+    /// ```
+    ///
+    /// - Parameter state: The desired state; the offset is -9999 ... 9999 Hz
+    /// - Throws: `RigError` if the radio rejects a command or has no RIT
     public func setRIT(_ state: RITXITState) async throws {
         try await withCATTransaction {
             try await setRITInTransaction(state)
@@ -21,32 +24,12 @@ extension KenwoodProtocol {
     }
 
     func setRITInTransaction(_ state: RITXITState) async throws {
-        // Validate offset range
-        guard abs(state.offset) <= 9999 else {
-            throw RigError.invalidParameter("RIT offset must be between -9999 and +9999 Hz")
-        }
-
-        // Set RIT offset using RU (up) or RD (down) command
-        // Format: RU+nnnn; or RD-nnnn;
-        let command: String
-        if state.offset >= 0 {
-            command = String(format: "RU%+05d", state.offset)
-        } else {
-            command = String(format: "RD%+05d", state.offset)
-        }
-
-        try await sendSetCommand(command)
-
-        // Set RIT ON/OFF
-        let enableCommand = state.enabled ? "RT1" : "RT0"
-        try await sendSetCommand(enableCommand)
+        try await setClarifier(state, switch: "RT")
     }
 
-    /// Gets the current RIT state.
+    /// Gets the current RIT switch and offset.
     ///
-    /// Queries both RIT ON/OFF status and frequency offset.
-    ///
-    /// - Returns: Current RIT state including enabled status and offset
+    /// - Returns: Current RIT state
     /// - Throws: `RigError` if operation fails
     public func getRIT() async throws -> RITXITState {
         try await withCATTransaction {
@@ -55,54 +38,15 @@ extension KenwoodProtocol {
     }
 
     func getRITInTransaction() async throws -> RITXITState {
-        // Read RIT ON/OFF status
-        try await sendCommand("RT")
-        let enableResponse = try await receiveResponse()
-
-        // Response format: RTx; where x is 0 or 1
-        guard enableResponse.hasPrefix("RT"),
-              enableResponse.count >= 3 else {
-            throw RigError.invalidResponse
-        }
-
-        let enableIndex = enableResponse.index(enableResponse.startIndex, offsetBy: 2)
-        let enableChar = enableResponse[enableIndex]
-        let enabled = enableChar == "1"
-
-        // Read RIT offset using RC (Read Clarifier) command
-        var offset = 0
-        do {
-            try await sendCommand("RC")
-            let offsetResponse = try await receiveResponse()
-
-            // Response format: RC+nnnnn; or RC-nnnnn;
-            guard offsetResponse.hasPrefix("RC"),
-                  offsetResponse.count >= 8 else {
-                throw RigError.invalidResponse
-            }
-
-            let startIndex = offsetResponse.index(offsetResponse.startIndex, offsetBy: 2)
-            let endIndex = offsetResponse.index(startIndex, offsetBy: 6)
-            let offsetString = String(offsetResponse[startIndex..<endIndex])
-
-            offset = Int(offsetString) ?? 0
-        } catch {
-            // If RC command not supported, default to 0 offset
-            offset = 0
-        }
-
-        return RITXITState(enabled: enabled, offset: offset)
+        try await getClarifier(switch: "RT")
     }
 
-    /// Sets the XIT (Transmitter Incremental Tuning) state.
+    /// Sets the XIT (Transmitter Incremental Tuning) switch and offset.
     ///
-    /// Kenwood radios use:
-    /// - `XT1;` to enable XIT
-    /// - `XT0;` to disable XIT
-    /// - Offset is typically controlled by the same RU/RD commands as RIT
+    /// RIT and XIT share the offset, so this changes the RIT offset too.
     ///
-    /// - Parameter state: The desired XIT state (enabled/disabled and offset)
-    /// - Throws: `RigError` if operation fails
+    /// - Parameter state: The desired state; the offset is -9999 ... 9999 Hz
+    /// - Throws: `RigError` if the radio rejects a command or has no XIT
     public func setXIT(_ state: RITXITState) async throws {
         try await withCATTransaction {
             try await setXITInTransaction(state)
@@ -110,33 +54,12 @@ extension KenwoodProtocol {
     }
 
     func setXITInTransaction(_ state: RITXITState) async throws {
-        // Validate offset range
-        guard abs(state.offset) <= 9999 else {
-            throw RigError.invalidParameter("XIT offset must be between -9999 and +9999 Hz")
-        }
-
-        // Set XIT offset (shares with RIT on most Kenwood radios)
-        let command: String
-        if state.offset >= 0 {
-            command = String(format: "RU%+05d", state.offset)
-        } else {
-            command = String(format: "RD%+05d", state.offset)
-        }
-
-        try await sendSetCommand(command)
-
-        // Set XIT ON/OFF
-        let enableCommand = state.enabled ? "XT1" : "XT0"
-        try await sendSetCommand(enableCommand)
+        try await setClarifier(state, switch: "XT")
     }
 
-    /// Gets the current XIT state.
+    /// Gets the current XIT switch and the shared offset.
     ///
-    /// Queries both XIT ON/OFF status and frequency offset.
-    ///
-    /// **Note:** On most Kenwood radios, RIT and XIT share the same offset value.
-    ///
-    /// - Returns: Current XIT state including enabled status and offset
+    /// - Returns: Current XIT state
     /// - Throws: `RigError` if operation fails
     public func getXIT() async throws -> RITXITState {
         try await withCATTransaction {
@@ -145,42 +68,87 @@ extension KenwoodProtocol {
     }
 
     func getXITInTransaction() async throws -> RITXITState {
-        // Read XIT ON/OFF status
-        try await sendCommand("XT")
-        let enableResponse = try await receiveResponse()
+        try await getClarifier(switch: "XT")
+    }
 
-        // Response format: XTx; where x is 0 or 1
-        guard enableResponse.hasPrefix("XT"),
-              enableResponse.count >= 3 else {
+    // MARK: - Shared clarifier
+
+    private func requireClarifier() throws {
+        if clarifierStyle == .unsupported {
+            throw RigError.unsupportedOperation("RIT/XIT is not supported on this radio")
+        }
+    }
+
+    private func setClarifier(_ state: RITXITState, switch command: String) async throws {
+        try requireClarifier()
+        guard (-9999...9999).contains(state.offset) else {
+            throw RigError.invalidParameter("RIT/XIT offset must be between -9999 and +9999 Hz")
+        }
+
+        if clarifierStyle == .relativeOffset {
+            try await sendSetCommand(command + (state.enabled ? "1" : "0"))
+            let change = try await state.offset - clarifierOffset()
+            if change != 0 {
+                try await sendSetCommand(Self.offsetStep(change))
+            }
+            return
+        }
+
+        // `RC` only works while a clarifier is on (Hamlib `ts590.c:1109`).
+        try await sendSetCommand(command + "1")
+        try await sendSetCommand("RC")
+        if case .steps(let hertz) = clarifierStyle {
+            let size = max(1, hertz)
+            for _ in 0..<((abs(state.offset) + size / 2) / size) {
+                try await sendSetCommand(state.offset > 0 ? "RU" : "RD")
+            }
+        } else if state.offset != 0 {
+            try await sendSetCommand(Self.offsetStep(state.offset))
+        }
+        if !state.enabled {
+            try await sendSetCommand(command + "0")
+        }
+    }
+
+    private static func offsetStep(_ hertz: Int) -> String {
+        (hertz > 0 ? "RU" : "RD") + String(format: "%05d", abs(hertz))
+    }
+
+    private func getClarifier(switch command: String) async throws -> RITXITState {
+        try requireClarifier()
+        try await sendCommand(command)
+        let reply = try await receiveResponse()
+        guard reply == command + "0" || reply == command + "1" else {
             throw RigError.invalidResponse
         }
+        return RITXITState(enabled: reply == command + "1", offset: try await clarifierOffset())
+    }
 
-        let enableIndex = enableResponse.index(enableResponse.startIndex, offsetBy: 2)
-        let enableChar = enableResponse[enableIndex]
-        let enabled = enableChar == "1"
-
-        // Read offset using RC command (shared with RIT)
-        var offset = 0
-        do {
-            try await sendCommand("RC")
-            let offsetResponse = try await receiveResponse()
-
-            // Response format: RC+nnnnn; or RC-nnnnn;
-            guard offsetResponse.hasPrefix("RC"),
-                  offsetResponse.count >= 8 else {
+    /// The shared RIT/XIT offset in Hz.
+    private func clarifierOffset() async throws -> Int {
+        if clarifierStyle == .relativeOffset {
+            // `RF` + direction (0 up, 1 down) + 4 digits (Hamlib `kenwood_get_rit_new`).
+            try await sendCommand("RF")
+            let reply = Array(try await receiveResponse())
+            guard reply.count == 7, String(reply[0..<2]) == "RF", reply[2] == "0" || reply[2] == "1",
+                  let magnitude = Int(String(reply[3...])), magnitude >= 0 else {
                 throw RigError.invalidResponse
             }
-
-            let startIndex = offsetResponse.index(offsetResponse.startIndex, offsetBy: 2)
-            let endIndex = offsetResponse.index(startIndex, offsetBy: 6)
-            let offsetString = String(offsetResponse[startIndex..<endIndex])
-
-            offset = Int(offsetString) ?? 0
-        } catch {
-            // If RC command not supported, default to 0 offset
-            offset = 0
+            return reply[2] == "1" ? -magnitude : magnitude
         }
 
-        return RITXITState(enabled: enabled, offset: offset)
+        // The `IF` offset field ends at index 22. Its sign is at 17 (6-character
+        // field) or 18 (5-character field), as Hamlib's `kenwood_get_rit` and
+        // `ts590_get_rit` read it.
+        try await sendCommand("IF")
+        let reply = Array(try await receiveResponse())
+        guard reply.count >= 23, String(reply[0..<2]) == "IF" else {
+            throw RigError.invalidResponse
+        }
+        let start = reply[17] == "+" || reply[17] == "-" ? 17 : 18
+        guard let offset = Int(String(reply[start..<23]).trimmingCharacters(in: .whitespaces)) else {
+            throw RigError.invalidResponse
+        }
+        return offset
     }
 }
