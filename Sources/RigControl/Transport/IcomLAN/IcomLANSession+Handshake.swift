@@ -170,9 +170,15 @@ extension IcomLANSession {
 
     /// A channel for a newly opened socket, with the id the radio will know it by.
     private func makeChannel(_ socket: IcomLANSocket) -> Channel {
-        Channel(
+        var channel = Channel(
             socket: socket, localID: IcomLANPacket.makeID(ipv4: socket.localIPv4, port: socket.localPort),
             lastHeard: .now)
+        // The radio numbers a stream's tracked packets from 0 (the login reply
+        // on the control socket, the first CI-V frame on the CI-V socket), so a
+        // lost first packet is noticed from the gap the next leaves
+        // (`network_session.c:357`).
+        channel.rx.expect(first: 0)
+        return channel
     }
 
     private static func dotted(_ octets: (UInt8, UInt8, UInt8, UInt8)) -> String {

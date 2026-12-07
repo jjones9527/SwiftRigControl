@@ -27,7 +27,7 @@ import Foundation
 /// Sandboxed apps need the `com.apple.security.network.client` entitlement,
 /// and macOS asks the user for Local Network access on first use.
 public actor IcomLANTransport: SerialTransport {
-    private let session: IcomLANSession
+    let session: IcomLANSession
     private var open_ = false
     /// Frames the protocol layer has asked for beyond one packet's worth.
     private var pending: [UInt8] = []
@@ -60,6 +60,22 @@ public actor IcomLANTransport: SerialTransport {
     /// What the radio advertised, once connected.
     public var advertisedRadioName: String? {
         get async { await session.radio?.name }
+    }
+
+    /// Why the session was last declared lost, or `nil` while it is healthy.
+    ///
+    /// With ``IcomLANConfiguration/autoReconnect`` on, this stays set until the
+    /// background reconnect succeeds; with it off it stays set (silence can
+    /// clear it if the radio is heard again). Calls fail with
+    /// ``IcomLANError/sessionLost(reason:)`` when the radio ended the session
+    /// or a reconnect is under way, and otherwise time out.
+    public var lossReason: IcomLANError.LossReason? {
+        get async {
+            switch await session.state {
+            case .lost(let reason), .reconnecting(let reason): return reason
+            default: return nil
+            }
+        }
     }
 
     // MARK: SerialTransport

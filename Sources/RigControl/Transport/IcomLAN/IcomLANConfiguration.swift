@@ -50,6 +50,25 @@ public struct IcomLANConfiguration: Sendable, Equatable {
     /// Name this client reports to the radio (at most 16 bytes are sent).
     public var clientName: String
 
+    /// How long the radio may stay silent on a socket before the session is
+    /// declared lost. Default 5 s (ten missed pings); `nil` never gives up,
+    /// leaving loss to show as command timeouts. Values outside 1 s...60 s are
+    /// brought into that range (Hamlib's `net_liveness_timeout` rejects them).
+    ///
+    /// What "lost" does depends on ``autoReconnect``. A radio that disconnects
+    /// the session (another client took it) always fails calls with
+    /// ``IcomLANError/sessionLost(reason:)``. Plain silence does not: as in
+    /// Hamlib, calls keep timing out instead, so a brief network hiccup cannot
+    /// break control of a radio that comes back.
+    public var livenessTimeout: Duration?
+
+    /// Re-establish a lost session in the background, retrying after 1, 2, 4,
+    /// 8, 16 and then every 30 seconds until it works or the transport is
+    /// closed. Off by default, as in Hamlib. While a session is down, calls
+    /// fail at once with ``IcomLANError/sessionLost(reason:)``; the radio
+    /// refuses a new session for about 20 seconds after an unclean one.
+    public var autoReconnect: Bool
+
     /// Longest credential the protocol can carry, in UTF-8 bytes.
     public static let maximumCredentialLength = 16
 
@@ -63,7 +82,9 @@ public struct IcomLANConfiguration: Sendable, Equatable {
         username: String,
         password: String,
         radioSelection: RadioSelection = .matchingRadio,
-        clientName: String = "SwiftRigControl"
+        clientName: String = "SwiftRigControl",
+        livenessTimeout: Duration? = .seconds(5),
+        autoReconnect: Bool = false
     ) throws {
         guard username.utf8.count <= Self.maximumCredentialLength else {
             throw IcomLANError.credentialTooLong(field: "username")
@@ -77,6 +98,8 @@ public struct IcomLANConfiguration: Sendable, Equatable {
         self.password = password
         self.radioSelection = radioSelection
         self.clientName = clientName
+        self.livenessTimeout = livenessTimeout
+        self.autoReconnect = autoReconnect
     }
 }
 

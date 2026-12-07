@@ -186,7 +186,7 @@ changed the radio's address that is friendlier, so decision 5 asks which.)
 | Failed connect | send token remove and disconnect, or the radio refuses retries for ~20 s | `abort_connect` |
 | Auto-reconnect | 1, 2, 4, 8, 16, then 30 s, forever | `reconnect_thread` |
 
-Timers go through an injected clock so tests run in virtual time. Keepalive
+Timers are injectable (`IcomLANTiming`) so tests shorten them; a full virtual clock was not built because the fake radio speaks real loopback UDP. Keepalive
 and retransmit loops are child `Task`s of the session actor, cancelled on
 teardown; no `DispatchQueue` except where `NWConnection` requires a queue
 (`TCPSerialTransport` is the precedent).
@@ -238,7 +238,7 @@ One vertical slice at a time, suite green and zero warnings per commit.
 | --- | --- | --- |
 | 7a | `IcomLANPacket` + `IcomLANSequencing`, vectors and seqbuf tests | codec round-trips every vector; no sockets yet |
 | 7b | Fake radio, session handshake, `IcomLANTransport`, `RigController(radio:transport:)`, `IcomLANError` (instead of `RigError` additions) | frequency round-trip through the fake for IC-9700 (done; mode/PTT go through the same CI-V layer, unchanged) |
-| 7c | Retransmit, duplicates, restart, liveness, teardown, auto-reconnect | loss and failure scenarios pass in virtual time |
+| 7c | Retransmit, duplicates, restart, liveness, teardown, auto-reconnect | loss and failure scenarios pass (done; shortened real time against the loopback fake, not a virtual clock, because the sockets are real) |
 | 7d | The other five models, name and address cross-checks, `--icom-lan` in `HamlibDiffClient` and `RigctldEmulator`, coverage tool note | six radios pass the same scenario set |
 | 7e | Rebuild reference at `bdd8272`, differential harness, evidence doc, README/CHANGELOG/status | differential run published; every difference fixed or listed as intentional |
 

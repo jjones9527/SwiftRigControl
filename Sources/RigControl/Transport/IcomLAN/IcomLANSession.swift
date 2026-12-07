@@ -5,9 +5,10 @@ import Foundation
 // Behaviour and timings follow Hamlib `rigs/icom/network_session.c` at
 // upstream `bdd8272` (copyright (c) 2026 Mikael Nousiainen OH3BHX,
 // LGPL-2.1-or-later), reimplemented as an actor; see IcomLANPacket.swift for
-// provenance. This slice (7b) covers the happy path: handshake, keepalive,
-// the CI-V tunnel and teardown. Loss detection beyond a peer disconnect,
-// duplicate and gap handling and auto-reconnect are slice 7c.
+// provenance. The session is split across files: this one holds the lifecycle
+// and sending, `+Handshake` the connect stages, `+Receive` the inbound path
+// (sequence tracking, retransmit answers, CI-V frames) and `+Health` the
+// keepalive, retransmit requests, liveness and auto-reconnect.
 
 /// Timing knobs. Production values follow Hamlib; tests shorten them.
 struct IcomLANTiming: Sendable {
@@ -30,6 +31,14 @@ struct IcomLANTiming: Sendable {
     var civDrainTotal: Duration = .milliseconds(250)
     /// How often the keepalive loop wakes.
     var tick: Duration = .milliseconds(25)
+    /// A missing sequence is asked for again after this long (`..._RETRANSMIT_MS`).
+    var retransmitInterval: Duration = .milliseconds(100)
+    /// The shortest liveness timeout honoured (`ICOM_NETWORK_MIN_LIVENESS_MS`).
+    var minimumLiveness: Duration = .seconds(1)
+    /// Auto-reconnect backoff: starts here, doubles, stops at the maximum
+    /// (`..._RECONNECT_MIN_MS`, `..._RECONNECT_MAX_MS`).
+    var reconnectInitial: Duration = .seconds(1)
+    var reconnectMaximum: Duration = .seconds(30)
 }
 
 /// What the session knows about the radio it selected.
@@ -44,8 +53,19 @@ struct IcomLANRadioInfo: Sendable, Equatable {
 actor IcomLANSession {
     enum State: Sendable, Equatable {
         case idle, connecting, connected
+        /// Detected as lost; with auto-reconnect off this stays until `disconnect()`.
         case lost(IcomLANError.LossReason)
+        /// Lost, and the background task is bringing the session back.
+        case reconnecting(IcomLANError.LossReason)
         case closed
+    }
+
+    /// What the receive path has noticed on a socket.
+    struct Statistics: Sendable, Equatable {
+        var duplicates = 0
+        var resyncs = 0
+        var retransmitRequests = 0
+        var retransmitsAnswered = 0
     }
 
     /// Per-socket protocol state.
@@ -61,11 +81,15 @@ actor IcomLANSession {
         var lastHeard: ContinuousClock.Instant
         var replay = IcomLANTransmitReplayBuffer()
         var reader: Task<Void, Never>?
+        /// The radio's own numbering, to spot gaps and drop copies.
+        var rx = IcomLANReceiveGapTracker()
+        /// The datagram stream ended: the socket reported an error.
+        var failed = false
         var lastIdle = ContinuousClock.now
         var lastPing = ContinuousClock.now
     }
 
-    private struct Waiter {
+    struct Waiter {
         let id: Int
         let role: IcomLAN.SocketRole
         let accept: @Sendable ([UInt8], IcomLAN.PacketKind) -> Bool
@@ -80,13 +104,21 @@ actor IcomLANSession {
     /// The CI-V address of the radio definition, checked against the advertised one.
     let configuredCIVAddress: UInt8
 
-    private(set) var state: State = .idle
+    var state: State = .idle
+    /// Background reconnect in progress, if any.
+    var reconnectTask: Task<Void, Never>?
+    /// Sessions re-established since `connect()`.
+    var reconnectCount = 0
+    /// True while stale CI-V frames are being drained after a (re)connect.
+    var draining = false
+    /// Per-socket receive statistics, for tests and diagnostics.
+    var statistics: [IcomLAN.SocketRole: Statistics] = [:]
     private(set) var radio: IcomLANRadioInfo?
 
     var channels: [IcomLAN.SocketRole: Channel] = [:]
-    private var keepalive: Task<Void, Never>?
-    private var waiters: [Waiter] = []
-    private var nextWaiterID = 0
+    var keepalive: Task<Void, Never>?
+    var waiters: [Waiter] = []
+    var nextWaiterID = 0
 
     // Handshake products.
     var token: UInt32 = 0
@@ -95,12 +127,12 @@ actor IcomLANSession {
     var radioIdentity: [UInt8] = []
     var radioName = ""
     var civSendSequence: UInt16 = 0
-    private var lastTokenRenewal = ContinuousClock.now
+    var lastTokenRenewal = ContinuousClock.now
 
     // CI-V frames from the radio, oldest first (a full queue drops the oldest).
-    private var frames: [[UInt8]] = []
-    private var frameWaiter: (continuation: CheckedContinuation<[UInt8]?, Never>, id: Int, timeout: Task<Void, Never>?)?
-    private static let frameQueueLimit = 32
+    var frames: [[UInt8]] = []
+    var frameWaiter: (continuation: CheckedContinuation<[UInt8]?, Never>, id: Int, timeout: Task<Void, Never>?)?
+    static let frameQueueLimit = 32
 
     init(
         configuration: IcomLANConfiguration, expectedRadioName: String, configuredCIVAddress: UInt8,
@@ -134,8 +166,27 @@ actor IcomLANSession {
     /// then disconnect each socket. A session that is lost skips the wait.
     func disconnect() async {
         guard state != .idle, state != .closed else { return }
+        if let task = reconnectTask {
+            // Let a background reconnect unwind first: it may be mid-handshake
+            // and would otherwise add sockets after this teardown.
+            task.cancel()
+            await task.value
+            reconnectTask = nil
+        }
         let wasLost: Bool
-        if case .lost = state { wasLost = true } else { wasLost = false }
+        switch state {
+        case .lost, .reconnecting: wasLost = true
+        default: wasLost = false
+        }
+        await closeStreams(graceful: !wasLost)
+        teardown()
+        state = .closed
+    }
+
+    /// The close sequence: CI-V stream close, token remove, then (when the
+    /// link is believed good) a grace period for the radio to ask for
+    /// retransmits of those packets, and a disconnect on each socket.
+    func closeStreams(graceful: Bool) async {
         if channels[.civ] != nil {
             let close = IcomLANPacket.openClose(
                 magic: 0x00, sendSequence: civSendSequence, sequence: nextSequence(.civ),
@@ -143,15 +194,13 @@ actor IcomLANSession {
             sendTracked(close, on: .civ)
         }
         if token != 0 { sendTokenRemove() }
-        if !wasLost { try? await Task.sleep(for: timing.disconnectGrace) }
+        if graceful { try? await Task.sleep(for: timing.disconnectGrace) }
         for role in [IcomLAN.SocketRole.audio, .civ, .control] {
             await sendDisconnect(on: role)
         }
-        teardown()
-        state = .closed
     }
 
-    private func teardown() {
+    func teardown() {
         keepalive?.cancel()
         keepalive = nil
         for role in channels.keys {
@@ -171,12 +220,13 @@ actor IcomLANSession {
         }
         frames.removeAll()
         token = 0
+        civSendSequence = 0
     }
 
     /// A connect that fails part-way gives back what the radio already granted:
     /// otherwise it holds the half-open session's slot and refuses the next
     /// attempts for about 20 seconds.
-    private func abortConnect() async {
+    func abortConnect() async {
         if channels[.control] != nil {
             if token != 0 {
                 sendTokenRemove()
@@ -189,7 +239,7 @@ actor IcomLANSession {
 
     /// Sends the disconnect packet and waits until it has left, so closing the
     /// socket cannot discard it.
-    private func sendDisconnect(on role: IcomLAN.SocketRole) async {
+    func sendDisconnect(on role: IcomLAN.SocketRole) async {
         guard let socket = channels[role]?.socket else { return }
         await socket.sendAndWait(
             IcomLANPacket.control(.disconnect, sequence: 0, localID: id(role), remoteID: remote(role)))
@@ -212,7 +262,7 @@ actor IcomLANSession {
     /// session ended. Frames are delivered whole, one per packet.
     func nextFrame(timeout: Duration) async -> [UInt8]? {
         if !frames.isEmpty { return frames.removeFirst() }
-        guard state == .connected || state == .connecting, frameWaiter == nil else { return nil }
+        guard isServing, frameWaiter == nil else { return nil }
         nextWaiterID += 1
         let waiterID = nextWaiterID
         return await withCheckedContinuation { continuation in
@@ -224,10 +274,20 @@ actor IcomLANSession {
         }
     }
 
-    private func expireFrameWaiter(_ id: Int) {
+    func expireFrameWaiter(_ id: Int) {
         guard let waiter = frameWaiter, waiter.id == id else { return }
         frameWaiter = nil
         waiter.continuation.resume(returning: nil)
+    }
+
+    /// Whether frames can still arrive and callers should wait for them.
+    var isServing: Bool {
+        switch state {
+        case .connected, .connecting: return true
+        case .lost(let reason): return reason != .peerDisconnected
+        case .reconnecting: return draining
+        default: return false
+        }
     }
 
     func discardFrames() {
@@ -237,7 +297,12 @@ actor IcomLANSession {
     func requireConnected() throws {
         switch state {
         case .connected: return
-        case .lost(let reason): throw IcomLANError.sessionLost(reason: reason)
+        case .lost(let reason):
+            // Silence alone keeps timing out, as Hamlib does, so a brief hiccup
+            // cannot break control of a radio that comes back; only a radio
+            // that ended the session fails at once.
+            if reason == .peerDisconnected { throw IcomLANError.sessionLost(reason: reason) }
+        case .reconnecting(let reason): throw IcomLANError.sessionLost(reason: reason)
         default: throw RigError.notConnected
         }
     }
@@ -282,7 +347,7 @@ actor IcomLANSession {
         sendTracked(packet, on: .control)
     }
 
-    private let epoch = ContinuousClock.now
+    let epoch = ContinuousClock.now
 
     /// Milliseconds on a monotonic clock, for the replay buffer's ages and ping timestamps.
     func nowMilliseconds() -> Int64 {
@@ -290,211 +355,7 @@ actor IcomLANSession {
         return elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
     }
 
-    // MARK: - Receiving
-
-    /// Starts the single consumer of a socket's datagrams.
-    func startReader(_ role: IcomLAN.SocketRole) {
-        guard let channel = channels[role] else { return }
-        channels[role]?.reader = Task { [weak self] in
-            for await packet in channel.socket.packets {
-                guard let self else { return }
-                await self.receive(packet, on: role)
-            }
-        }
-    }
-
-    /// Waits for a packet on `role` that `accept` approves, or `timeout`.
-    ///
-    /// The caller sends its request and calls this without an intervening
-    /// suspension, so the reply cannot arrive before the waiter is registered
-    /// (the actor does not run `receive` in between). Anything that does not
-    /// match is dropped, as Hamlib drops handshake noise.
-    func awaitPacket(
-        _ role: IcomLAN.SocketRole, timeout: Duration,
-        accept: @escaping @Sendable ([UInt8], IcomLAN.PacketKind) -> Bool
-    ) async -> [UInt8]? {
-        nextWaiterID += 1
-        let waiterID = nextWaiterID
-        return await withCheckedContinuation { continuation in
-            let timer = Task { [weak self] in
-                try? await Task.sleep(for: timeout)
-                if !Task.isCancelled { await self?.expireWaiter(waiterID) }
-            }
-            waiters.append(Waiter(
-                id: waiterID, role: role, accept: accept, continuation: continuation, timeout: timer))
-        }
-    }
-
-    private func expireWaiter(_ id: Int) {
-        guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
-        let waiter = waiters.remove(at: index)
-        waiter.continuation.resume(returning: nil)
-    }
-
-    private func receive(_ packet: [UInt8], on role: IcomLAN.SocketRole) {
-        guard var channel = channels[role] else { return }
-        let kind = IcomLANPacket.classify(packet, role: role)
-        channel.lastHeard = ContinuousClock.now
-        // The radio's connection id is learned from the first packet it sends.
-        if channel.remoteID == 0, let header = try? IcomLANPacket.parseHeader(packet) {
-            channel.remoteID = header.localID
-        }
-        channels[role] = channel
-
-        switch kind {
-        case .ping:
-            if packet.count >= IcomLAN.civHeaderLength, packet[0x10] == 0x00 {
-                var reply = packet
-                reply[0x10] = 0x01
-                reply.putBE32(channel.localID, at: 0x08)
-                reply.putBE32(channel.remoteID, at: 0x0c)
-                channel.socket.send(reply)
-            }
-            return
-        case .retransmit:
-            answerRetransmit(packet, on: role)
-            return
-        default:
-            break
-        }
-
-        if let index = waiters.firstIndex(where: { $0.role == role && $0.accept(packet, kind) }) {
-            let waiter = waiters.remove(at: index)
-            waiter.timeout?.cancel()
-            waiter.continuation.resume(returning: packet)
-            return
-        }
-
-        if role == .civ, kind == .civ {
-            receiveCIV(packet)
-        } else if role == .control, kind == .status, let status = try? IcomLANPacket.parseStatus(packet),
-                  status.disconnect, state == .connected {
-            // Unsolicited status with the disconnect flag: the radio is ending
-            // the session, usually because another client has taken it.
-            markLost(.peerDisconnected)
-        }
-    }
-
-    /// Replays packets the radio asked for; sequences no longer held are
-    /// answered with an idle of that sequence, as wfview does, because the
-    /// radio holds back what follows a missing sequence until it has it.
-    private func answerRetransmit(_ packet: [UInt8], on role: IcomLAN.SocketRole) {
-        guard let channel = channels[role] else { return }
-        let entryCount = packet.count > IcomLAN.headerLength ? (packet.count - IcomLAN.headerLength) / 4 : 0
-        var ranges: [(UInt16, UInt16)] = []
-        if entryCount == 0 {
-            let sequence = packet.le16(0x06)
-            ranges.append((sequence, sequence))
-        } else {
-            for index in 0..<entryCount {
-                let offset = IcomLAN.headerLength + index * 4
-                ranges.append((packet.le16(offset), packet.le16(offset + 2)))
-            }
-        }
-        for (first, last) in ranges {
-            let held = channel.replay.packets(from: first, through: last)
-            let end = held.first.map { $0.le16(0x06) } ?? last &+ 1
-            var sequence = first
-            // Stop at the next sequence to send: nothing from there on was sent.
-            while sequence != end, Int16(bitPattern: channel.sendSequence &- sequence) > 0 {
-                channel.socket.send(IcomLANPacket.control(
-                    .idle, sequence: sequence, localID: channel.localID, remoteID: channel.remoteID))
-                sequence &+= 1
-            }
-            for replay in held { channel.socket.send(replay) }
-        }
-    }
-
-    private func receiveCIV(_ packet: [UInt8]) {
-        guard let civ = try? IcomLANPacket.parseCIV(packet) else { return }
-        var frame = civ.frame
-        // The radio sometimes drops the second preamble byte; restore it so the
-        // address check below is reliable (`icom_network_session_civ_handle_frame`).
-        if frame.count >= 2, frame[0] == 0xfe, frame[1] != 0xfe { frame.insert(0xfe, at: 0) }
-        // The radio echoes our own commands back, addressed to itself
-        // (FE FE <radio> <controller> ...); only responses and unsolicited
-        // frames reach the transaction layer.
-        if frame.count >= 3, let radio, frame[2] == radio.civAddress { return }
-
-        if let waiter = frameWaiter {
-            frameWaiter = nil
-            waiter.timeout?.cancel()
-            waiter.continuation.resume(returning: frame)
-            return
-        }
-        if frames.count >= Self.frameQueueLimit { frames.removeFirst() }
-        frames.append(frame)
-    }
-
-    func markLost(_ reason: IcomLANError.LossReason) {
-        guard state == .connected else { return }
-        state = .lost(reason)
-        if let waiter = frameWaiter {
-            frameWaiter = nil
-            waiter.timeout?.cancel()
-            waiter.continuation.resume(returning: nil)
-        }
-    }
-
     func setRadio(_ info: IcomLANRadioInfo) { radio = info }
 
     func addChannel(_ role: IcomLAN.SocketRole, _ channel: Channel) { channels[role] = channel }
-
-    // MARK: - Keepalive
-
-    /// Idles (100 ms) and pings (500 ms) on the control and CI-V sockets and
-    /// the 60-second token renewal. The radio drops a session that stops pinging.
-    func startKeepalive() {
-        guard keepalive == nil else { return }
-        keepalive = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                await self.keepaliveTick()
-                try? await Task.sleep(for: self.timing.tick)
-            }
-        }
-    }
-
-    private func keepaliveTick() {
-        let now = ContinuousClock.now
-        for role in [IcomLAN.SocketRole.control, .civ] {
-            guard var channel = channels[role] else { continue }
-            if now - channel.lastIdle >= timing.idleInterval {
-                channel.lastIdle = now
-                channels[role] = channel
-                sendControl(.idle, on: role)
-            }
-            if now - channel.lastPing >= timing.pingInterval {
-                channel.lastPing = now
-                let sequence = channel.untrackedSequence
-                channel.untrackedSequence &+= 1
-                channels[role] = channel
-                sendUntracked(
-                    IcomLANPacket.ping(
-                        reply: 0, timeMilliseconds: UInt32(truncatingIfNeeded: nowMilliseconds()),
-                        sequence: sequence, localID: channel.localID, remoteID: channel.remoteID),
-                    on: role)
-            }
-        }
-        for role in channels.keys { channels[role]?.replay.purge(now: nowMilliseconds(), age: 10_000) }
-        if state == .connected, now - lastTokenRenewal >= timing.tokenRenewal {
-            lastTokenRenewal = now
-            let packet = IcomLANPacket.token(
-                request: .renew, innerSequence: authInnerSequence, tokenRequest: tokenRequest, token: token,
-                authID: radioIdentity, sequence: nextSequence(.control), localID: id(.control),
-                remoteID: remote(.control))
-            authInnerSequence &+= 1
-            sendTracked(packet, on: .control)
-        }
-    }
-
-    /// Discards CI-V frames the radio flushes when the stream opens: left over
-    /// from the previous client, a stale NAK among them would be taken as the
-    /// reply to this session's first command.
-    private func discardStaleFrames() async {
-        let deadline = ContinuousClock.now.advanced(by: timing.civDrainTotal)
-        while ContinuousClock.now < deadline {
-            guard await nextFrame(timeout: timing.civDrainQuiet) != nil else { break }
-        }
-    }
 }

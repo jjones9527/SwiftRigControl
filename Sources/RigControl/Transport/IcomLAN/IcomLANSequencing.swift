@@ -90,8 +90,10 @@ struct IcomLANReceiveGapTracker: Sendable {
         var lastRequest: Int64
     }
 
-    private var started = false
-    private var lastSequence: UInt16 = 0
+    /// Whether a first packet (or `expect`) has set the high-water mark.
+    private(set) var started = false
+    /// The newest sequence seen: the high-water mark.
+    private(set) var lastSequence: UInt16 = 0
     private var missing: [Missing] = []
     /// The most recent sequence received for each low byte, so a packet is
     /// called a duplicate only when that very number did arrive before.

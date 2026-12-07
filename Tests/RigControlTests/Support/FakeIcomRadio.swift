@@ -56,6 +56,37 @@ final class FakeIcomRadio: @unchecked Sendable {
     var echoesCommands = true
     /// Ignore the first N login requests, to exercise the client's resend.
     var dropLoginRequests = 0
+    /// Send an idle on the CI-V stream every ~30 ms, numbered in the same
+    /// sequence as the frames, as a real radio does. A lost frame shows up as
+    /// a gap when the next idle arrives.
+    var sendsIdles = true
+
+    // MARK: Fault injection (thread-safe; change at any time)
+
+    private var _silent = false
+    private var _dropNextFrames = 0
+    private var _duplicateFrames = false
+    private var _reorderNext = false
+    /// Stop sending anything to the client, pings included.
+    var silent: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _silent }
+        set { lock.lock(); _silent = newValue; lock.unlock() }
+    }
+    /// Lose the next N CI-V frame packets on the way to the client (idles are not lost).
+    var dropNextFrames: Int {
+        get { lock.lock(); defer { lock.unlock() }; return _dropNextFrames }
+        set { lock.lock(); _dropNextFrames = newValue; lock.unlock() }
+    }
+    /// Send every CI-V frame packet twice.
+    var duplicateFrames: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _duplicateFrames }
+        set { lock.lock(); _duplicateFrames = newValue; lock.unlock() }
+    }
+    /// Deliver the next CI-V frame packet after the packet that follows it.
+    var reorderNextFrame: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _reorderNext }
+        set { lock.lock(); _reorderNext = newValue; lock.unlock() }
+    }
 
     // MARK: Observations
 
@@ -76,6 +107,8 @@ final class FakeIcomRadio: @unchecked Sendable {
         var controlPings = 0
         var retransmitRequests = 0
         var clientCIVPort: UInt16 = 0
+        /// Sequences the client asked for again on the CI-V socket, one entry per request.
+        var civRetransmitRequests: [[UInt16]] = []
     }
     var log: Log { lock.lock(); defer { lock.unlock() }; return _log }
 
@@ -94,6 +127,11 @@ final class FakeIcomRadio: @unchecked Sendable {
     private var civPeer: sockaddr_in?
     private var controlPeer: sockaddr_in?
     private var controlClientID: UInt32 = 0
+    private var civClientID: UInt32 = 0
+    /// CI-V packets sent, by sequence, for retransmit requests.
+    private var civSent: [UInt16: [UInt8]] = [:]
+    private var heldPacket: [UInt8]?
+    private var lastIdle = Date.distantPast
 
     init() throws {
         func makeSocket() throws -> (Int32, UInt16) {
@@ -150,6 +188,7 @@ final class FakeIcomRadio: @unchecked Sendable {
                 pollfd(fd: civFD, events: Int16(POLLIN), revents: 0),
                 pollfd(fd: audioFD, events: Int16(POLLIN), revents: 0),
             ]
+            sendIdleIfDue()
             guard poll(&fds, 3, 20) > 0 else { continue }
             for (index, descriptor) in fds.enumerated() where descriptor.revents & Int16(POLLIN) != 0 {
                 var from = sockaddr_in()
@@ -171,6 +210,7 @@ final class FakeIcomRadio: @unchecked Sendable {
     }
 
     private func send(_ packet: [UInt8], on descriptor: Int32, to address: sockaddr_in) {
+        if silent { return }
         var destination = address
         _ = withUnsafePointer(to: &destination) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
@@ -188,6 +228,10 @@ final class FakeIcomRadio: @unchecked Sendable {
         case .control:
             switch packet.le16(0x04) {
             case IcomLAN.Control.probe.rawValue:
+                // A new client numbers its stream from scratch, and so does the radio.
+                lock.lock()
+                if role == .control { controlSequence = 0 } else if role == .civ { civSequence = 0; civSent = [:]; heldPacket = nil }
+                lock.unlock()
                 send(IcomLANPacket.control(.present, sequence: 0, localID: Self.serverID, remoteID: client),
                      on: descriptor, to: from)
             case IcomLAN.Control.ready.rawValue:
@@ -299,9 +343,16 @@ final class FakeIcomRadio: @unchecked Sendable {
         lock.unlock()
 
         switch kind {
+        case .retransmit:
+            let sequences = Self.requestedSequences(packet)
+            lock.lock()
+            _log.civRetransmitRequests.append(sequences)
+            let replay = sequences.compactMap { civSent[$0] }
+            lock.unlock()
+            for packet in replay { send(packet, on: civFD, to: from) }
         case .openClose:
             if packet[0x15] == 0x04 {
-                lock.lock(); civPeer = from; _log.civOpens += 1; let stale = staleFrames; lock.unlock()
+                lock.lock(); civPeer = from; civClientID = client; _log.civOpens += 1; let stale = staleFrames; lock.unlock()
                 for frame in stale { sendCIV(frame, to: from, client: client) }
             } else {
                 lock.lock(); _log.civCloses += 1; lock.unlock()
@@ -324,13 +375,67 @@ final class FakeIcomRadio: @unchecked Sendable {
         _ = replyCommon(packet, role: .audio, descriptor: audioFD, from: from)
     }
 
+    /// The sequences in a retransmit request: one in the header, or `(first, last)` pairs.
+    private static func requestedSequences(_ packet: [UInt8]) -> [UInt16] {
+        guard packet.count > 0x10 else { return [packet.le16(0x06)] }
+        return stride(from: 0x10, to: packet.count - 3, by: 4).map { packet.le16($0) }
+    }
+
+    /// Sends a CI-V frame as the next numbered packet, applying the fault knobs.
     private func sendCIV(_ frame: [UInt8], to address: sockaddr_in, client: UInt32) {
+        emitCIV(isFrame: true, to: address) { sequence in
+            try? IcomLANPacket.civ(
+                frame: frame, reply: 0xc0, sendSequence: 0, sequence: sequence, localID: Self.serverID, remoteID: client)
+        }
+    }
+
+    private func sendIdleIfDue() {
+        lock.lock()
+        let due = sendsIdles && civPeer != nil && Date().timeIntervalSince(lastIdle) >= 0.03
+        let peer = civPeer, client = civClientID
+        if due { lastIdle = Date() }
+        lock.unlock()
+        guard due, let peer else { return }
+        emitCIV(isFrame: false, to: peer) { sequence in
+            IcomLANPacket.control(.idle, sequence: sequence, localID: Self.serverID, remoteID: client)
+        }
+    }
+
+    /// Numbers, stores and sends one CI-V stream packet. Only frames are
+    /// dropped, duplicated or held back; idles carry the gap to the client.
+    private func emitCIV(isFrame: Bool, to address: sockaddr_in, build: (UInt16) -> [UInt8]?) {
+        lock.lock()
         let sequence = civSequence
         civSequence &+= 1
-        if let packet = try? IcomLANPacket.civ(
-            frame: frame, reply: 0xc0, sendSequence: 0, sequence: sequence, localID: Self.serverID, remoteID: client) {
-            send(packet, on: civFD, to: address)
+        var outgoing: [[UInt8]] = []
+        if let packet = build(sequence) {
+            civSent[sequence] = packet
+            if isFrame && _dropNextFrames > 0 {
+                _dropNextFrames -= 1
+            } else if isFrame && _reorderNext && heldPacket == nil {
+                heldPacket = packet
+                _reorderNext = false
+            } else {
+                outgoing = [packet]
+                if let held = heldPacket { outgoing.append(held); heldPacket = nil }
+                if isFrame && _duplicateFrames { outgoing = outgoing.flatMap { [$0, $0] } }
+            }
         }
+        lock.unlock()
+        for packet in outgoing { send(packet, on: civFD, to: address) }
+    }
+
+    /// Moves the radio's CI-V numbering, as a restarted radio or a long outage would.
+    func shiftCIVSequence(by delta: Int) {
+        lock.lock(); civSequence = UInt16(truncatingIfNeeded: Int(civSequence) + delta); lock.unlock()
+    }
+
+    /// Asks the client to send these CI-V sequences again, as the radio does after a loss.
+    func requestClientRetransmit(_ sequences: [UInt16]) {
+        lock.lock(); let peer = civPeer; let client = civClientID; lock.unlock()
+        guard let peer, let packet = try? IcomLANPacket.retransmitRequest(
+            sequences: sequences, localID: Self.serverID, remoteID: client) else { return }
+        send(packet, on: civFD, to: peer)
     }
 
     /// Tells the client the session is over, as the radio does when another

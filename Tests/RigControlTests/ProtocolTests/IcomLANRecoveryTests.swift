@@ -1,0 +1,253 @@
+import Foundation
+import Testing
+@testable import RigControl
+
+/// Loss, duplicate, reorder, restart, liveness and reconnect behaviour of the
+/// Icom LAN session, against `FakeIcomRadio`. Real loopback UDP with shortened
+/// timings (the sockets are real, so a virtual clock would not reach them);
+/// the pure sequencing rules are covered with injected time in
+/// `IcomLANSequencingTests`. Nothing here has been run against a radio.
+@Suite(.serialized) struct IcomLANRecoveryTests {
+    private static let fast = IcomLANTiming(
+        handshakeAttempts: 6, handshakeTimeout: .milliseconds(150), idleInterval: .milliseconds(20),
+        pingInterval: .milliseconds(60), tokenRenewal: .seconds(60), disconnectGrace: .milliseconds(20),
+        civDrainQuiet: .milliseconds(30), civDrainTotal: .milliseconds(120), tick: .milliseconds(10),
+        retransmitInterval: .milliseconds(40), minimumLiveness: .milliseconds(100),
+        reconnectInitial: .milliseconds(80), reconnectMaximum: .milliseconds(320))
+
+    private let readFrequency: [UInt8] = [0xfe, 0xfe, 0xa2, 0xe0, 0x03, 0xfd]
+
+    private func makeRadio(_ configure: (FakeIcomRadio) -> Void = { _ in }) throws -> FakeIcomRadio {
+        let radio = try FakeIcomRadio()
+        configure(radio)
+        radio.start()
+        return radio
+    }
+
+    private func transport(
+        to radio: FakeIcomRadio, liveness: Duration? = .seconds(5), autoReconnect: Bool = false
+    ) throws -> IcomLANTransport {
+        let configuration = try IcomLANConfiguration(
+            host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: "secret",
+            livenessTimeout: liveness, autoReconnect: autoReconnect)
+        return try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: Self.fast)
+    }
+
+    /// Reads the frequency and returns the reply's BCD digits.
+    private func readReply(_ lan: IcomLANTransport, timeout: TimeInterval = 2) async throws -> [UInt8] {
+        try await lan.write(Data(readFrequency))
+        return Array(try await lan.readUntil(terminator: 0xfd, timeout: timeout))
+    }
+
+    /// Polls until `condition` holds, or fails after `seconds`.
+    private func eventually(_ seconds: Double = 3, _ condition: () async -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
+        while ContinuousClock.now < deadline {
+            if await condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return await condition()
+    }
+
+    // MARK: Packet loss and ordering
+
+    @Test func aLostReplyIsAskedForAgainAndDelivered() async throws {
+        let radio = try makeRadio { $0.echoesCommands = false; $0.frequencyHz = 144_300_000 }
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+
+        radio.dropNextFrames = 1
+        let reply = try await readReply(lan)
+        // 144.300 MHz as little-endian BCD.
+        #expect(Array(reply[5..<10]) == [0x00, 0x00, 0x30, 0x44, 0x01])
+        let asked = radio.log.civRetransmitRequests.flatMap { $0 }
+        #expect(!asked.isEmpty)
+        await lan.close()
+    }
+
+    @Test func aDuplicatedReplyIsDeliveredOnce() async throws {
+        let radio = try makeRadio { $0.echoesCommands = false }
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+
+        radio.duplicateFrames = true
+        _ = try await readReply(lan)
+        // The copy must not be taken as the answer to the next command.
+        await #expect(throws: RigError.timeout) { _ = try await lan.readUntil(terminator: 0xfd, timeout: 0.3) }
+        let duplicates = await lan.session.statistics[.civ]?.duplicates ?? 0
+        #expect(duplicates >= 1)
+        await lan.close()
+    }
+
+    @Test func aReorderedReplyIsDeliveredOnce() async throws {
+        let radio = try makeRadio { $0.echoesCommands = false }
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+
+        radio.reorderNextFrame = true
+        let reply = try await readReply(lan)
+        #expect(reply.first == 0xfe)
+        await #expect(throws: RigError.timeout) { _ = try await lan.readUntil(terminator: 0xfd, timeout: 0.3) }
+        await lan.close()
+    }
+
+    @Test func theRadioCanAskForOurCommandAgain() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+        _ = try await readReply(lan)
+
+        let sent = radio.log.civPackets.filter { $0.count > 0x15 && $0.le16(0x04) == 0 }
+        let command = try #require(sent.last { $0.last == 0xfd })
+        let before = radio.log.civPackets.filter { $0 == command }.count
+        radio.requestClientRetransmit([command.le16(0x06)])
+        #expect(await eventually { radio.log.civPackets.filter { $0 == command }.count == before + 1 })
+        await lan.close()
+    }
+
+    @Test func aRestartedSequenceIsResynchronised() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+        _ = try await readReply(lan)
+
+        // Far ahead: more than can be recovered, so tracking starts over.
+        radio.shiftCIVSequence(by: 1000)
+        #expect(await eventually { await lan.session.statistics[.civ]?.resyncs ?? 0 >= 1 })
+        _ = try await readReply(lan)
+
+        // Far behind: a radio that began counting again.
+        radio.shiftCIVSequence(by: -400)
+        #expect(await eventually { await lan.session.statistics[.civ]?.resyncs ?? 0 >= 2 })
+        _ = try await readReply(lan)
+        await lan.close()
+    }
+
+    // MARK: Liveness
+
+    @Test func silenceIsReportedButKeepsTimingOutWithoutAutoReconnect() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio, liveness: .milliseconds(300))
+        try await lan.open()
+        #expect(await lan.lossReason == nil)
+
+        radio.silent = true
+        #expect(await eventually { await lan.lossReason == .linkTimeout })
+        // As in Hamlib, a quiet link is not failed fast: the call times out.
+        try await lan.write(Data(readFrequency))
+        await #expect(throws: RigError.timeout) { _ = try await lan.readUntil(terminator: 0xfd, timeout: 0.2) }
+
+        // The radio comes back: the flag clears and control carries on.
+        radio.silent = false
+        #expect(await eventually { await lan.lossReason == nil })
+        _ = try await readReply(lan)
+        await lan.close()
+    }
+
+    @Test func aLivenessTimeoutOfNilNeverGivesUp() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio, liveness: nil)
+        try await lan.open()
+        radio.silent = true
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(await lan.lossReason == nil)
+        radio.silent = false
+        await lan.close()
+    }
+
+    // MARK: Reconnect
+
+    @Test func aDisconnectedSessionIsReestablishedInTheBackground() async throws {
+        let radio = try makeRadio { $0.frequencyHz = 144_250_000 }
+        defer { radio.stop() }
+        let lan = try transport(to: radio, autoReconnect: true)
+        try await lan.open()
+        _ = try await readReply(lan)
+
+        radio.disconnectClient()
+        #expect(await eventually { await lan.lossReason == .peerDisconnected })
+        // Calls fail at once while the session is down.
+        await #expect(throws: IcomLANError.sessionLost(reason: .peerDisconnected)) {
+            try await lan.write(Data(readFrequency))
+        }
+
+        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await lan.session.reconnectCount == 1)
+        #expect(radio.log.logins == 2)
+        let reply = try await readReply(lan)
+        #expect(Array(reply[5..<10]) == [0x00, 0x00, 0x25, 0x44, 0x01])
+        await lan.close()
+    }
+
+    @Test func silenceStartsAReconnectWhenItIsOn() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        try await lan.open()
+
+        radio.silent = true
+        #expect(await eventually { await lan.lossReason == .linkTimeout })
+        await #expect(throws: IcomLANError.sessionLost(reason: .linkTimeout)) {
+            try await lan.write(Data(readFrequency))
+        }
+        radio.silent = false
+        #expect(await eventually(5) { await lan.lossReason == nil })
+        _ = try await readReply(lan)
+        await lan.close()
+    }
+
+    @Test func reconnectBacksOffWhileTheRadioRefuses() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio, autoReconnect: true)
+        try await lan.open()
+
+        radio.loginError = IcomLAN.loginErrorCredentials
+        radio.disconnectClient()
+        // Attempts at 80, 160, 320 ms ... each one logs in once.
+        #expect(await eventually(5) { radio.log.logins >= 4 })
+        #expect(await lan.lossReason != nil)
+
+        radio.loginError = 0
+        #expect(await eventually(5) { await lan.lossReason == nil })
+        _ = try await readReply(lan)
+        await lan.close()
+    }
+
+    @Test func closingWhileReconnectingStopsTheRetries() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio, autoReconnect: true)
+        try await lan.open()
+
+        radio.loginError = IcomLAN.loginErrorCredentials
+        radio.disconnectClient()
+        #expect(await eventually { radio.log.logins >= 2 })
+        await lan.close()
+        #expect(!(await lan.isOpen))
+        let attempts = radio.log.logins
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(radio.log.logins == attempts)
+        #expect(await lan.session.state == .closed)
+    }
+
+    @Test func aTransportCanBeReopenedAfterClose() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+        _ = try await readReply(lan)
+        await lan.close()
+        try await lan.open()
+        _ = try await readReply(lan)
+        await lan.close()
+        #expect(radio.log.logins == 2)
+    }
+}
