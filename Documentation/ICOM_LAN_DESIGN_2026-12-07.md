@@ -1,6 +1,6 @@
 # Icom LAN (network) control: design (Milestone 7)
 
-Status: **proposed, 2026-12-07.** No code yet. This is the design doc the plan
+Status: **proposed, 2026-12-07; decision 2 confirmed by the owner the same day.** No code yet. This is the design doc the plan
 requires before any Milestone 7 implementation. Decisions needing the owner
 are in "Decisions to confirm".
 
@@ -276,9 +276,9 @@ One vertical slice at a time, suite green and zero warnings per commit.
 
 1. **Scope:** CAT only for Milestone 7, audio and I/Q deferred. (Recommended;
    it matches the plan.)
-2. **API shape:** add `RigController.init(radio:transport:)` and
-   `IcomLANTransport`, leave `ConnectionType` alone. (Recommended; the
-   alternative is a `.icomLAN` case and a major-version-style break.)
+2. **API shape: decided (owner, 2026-12-07).** Add
+   `RigController.init(radio:transport:)` and `IcomLANTransport`; leave
+   `ConnectionType` alone.
 3. **Licence:** accept crediting Hamlib's OH3BHX files in the headers of the
    Swift port, under LGPL-3.0-or-later. (Needed before 7a.)
 4. **Connection-info flags:** mirror Hamlib byte for byte first, and test
