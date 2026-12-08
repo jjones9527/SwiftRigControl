@@ -169,7 +169,7 @@ IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
 - ✅ **Function toggles** *(v1.1)*: 21 on/off radio bits — compressor, VOX, CTCSS, lock, ATU enable, satellite mode, scope, … via `setFunction(.compressor, enabled: true)`
 - ✅ **Secondary level controls** *(v1.1)*: mic gain, compressor level, monitor gain, VOX gain/delay, IF shift — the second-tier knobs every SSB/CW operator touches
 - ✅ **rigctld TCP bridge**: drive a SwiftRigControl-backed app from WSJT-X, fldigi, JS8Call, or any Hamlib-compatible client via `RigControlServer`
-- ✅ **Mac App Store Compatible**: XPC helper pattern for sandboxed apps
+- ⚠️ **XPC helper for sandboxed apps (experimental, unsupported)**: `RigControlXPC` / `RigControlHelper` sketch the pattern; see [its status](#mac-app-store--sandboxed-apps) before shipping it
 - ✅ **Protocol-Based**: Clean abstraction supporting multiple radio protocols
 - ✅ **Type-Safe**: Full Swift type safety with enums and error handling
 - ✅ **Well-Tested**: More than 900 tests on Swift Testing framework with mock transport
@@ -783,7 +783,19 @@ do {
 
 ### Mac App Store / Sandboxed Apps
 
-For Mac App Store applications, use the XPC helper:
+> **Status: experimental and unsupported.** `RigControlXPC` and
+> `RigControlHelper` are unchanged since v1.4.1 and have no automated tests.
+> Known gaps:
+> - The helper accepts a connection from any local process; it does not
+>   check the client's code signature.
+> - Its documented install path, `SMJobBless`, is deprecated since macOS 13
+>   in favour of `SMAppService`.
+> - If a client crashes or disconnects while transmitting, the helper does
+>   not unkey the radio.
+>
+> Treat it as sample code, and fix these before shipping it in a product.
+
+For Mac App Store applications, the XPC helper sketches the pattern:
 
 ```swift
 import RigControlXPC
