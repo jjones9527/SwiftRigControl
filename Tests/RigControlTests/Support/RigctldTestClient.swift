@@ -26,9 +26,9 @@ final class TestClient: @unchecked Sendable {
         self.connection = connection
     }
 
-    static func connect(port: UInt16) async throws -> TestClient {
+    static func connect(host: NWEndpoint.Host = "127.0.0.1", port: UInt16) async throws -> TestClient {
         let connection = NWConnection(
-            host: "127.0.0.1",
+            host: host,
             port: NWEndpoint.Port(rawValue: port)!,
             using: .tcp
         )

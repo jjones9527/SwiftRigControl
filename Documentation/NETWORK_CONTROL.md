@@ -361,8 +361,14 @@ The main server class for rigctld protocol.
 
 ```swift
 public actor RigControlServer {
-    /// Initialize with a rig controller
-    public init(rigController: RigController)
+    /// Initialize with a rig controller.
+    /// listenAddress: a numeric IPv4/IPv6 address to listen on, like
+    /// `rigctld -T`; nil (the default) listens on every interface.
+    public init(rigController: RigController, maxClients: Int = 32,
+                vfoMode: Bool = false, listenAddress: String? = nil)
+
+    /// "127.0.0.1": only apps on this Mac can connect
+    public static let loopbackAddress: String
 
     /// Start the server on specified port
     /// - Parameter port: TCP port (default: 4532)
@@ -379,6 +385,18 @@ public actor RigControlServer {
     public var port: UInt16? { get }
 }
 ```
+
+To accept clients on this Mac only, as `rigctld -T 127.0.0.1` does:
+
+```swift
+let server = RigControlServer(rigController: rig,
+                              listenAddress: RigControlServer.loopbackAddress)
+try await server.start(port: 4532)
+```
+
+The address must be numeric (`127.0.0.1`, `::1`, or one of this Mac's own
+addresses); host names are not resolved. An address the server cannot bind
+makes `start(port:)` throw `RigControlServerError.cannotBind`.
 
 ### Error Handling
 
