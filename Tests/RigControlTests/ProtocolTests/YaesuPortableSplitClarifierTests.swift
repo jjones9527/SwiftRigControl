@@ -78,6 +78,42 @@ import Testing
         #expect(await mock.recordedWrites == frames.map { Data($0) })
     }
 
+    /// Review N1 (2026-12-07). While keyed, `I` answers OK with no I/O when
+    /// VFO B was set to that frequency within 1 s (Hamlib rig.c:4933-4943
+    /// reads it from its 1 s cache); anything else is refused without a
+    /// write, where Hamlib would toggle VFOs mid-transmission.
+    @Test(arguments: family)
+    func splitFrequencyWhileKeyedOnlyAcceptsTheFrequencyAlreadySet(radio: RadioDefinition) async throws {
+        let (handler, mock, _) = try await make(radio)
+        let toggle: [[UInt8]] = [[0, 0, 0, 0, 0x02], [0, 0, 0, 0, 0x81], [0x01, 0x40, 0x75, 0x00, 0x01]]
+        await acked(mock, toggle + [[0, 0, 0, 0, 0x08], [0, 0, 0, 0, 0x88]])
+        #expect(await handler.handle(.setSplitFrequency(hz: 14_075_000)).returnCode == .ok)
+        #expect(await handler.handle(.setPTT(enabled: true)).returnCode == .ok)
+
+        var before = await mock.recordedWrites.count
+        #expect(await handler.handle(.setSplitFrequency(hz: 14_075_000)).returnCode == .ok)
+        let other = await handler.handle(.setSplitFrequency(hz: 14_076_000))
+        #expect(other.returnCode == .rejected)
+        #expect(await mock.recordedWrites.count == before)
+
+        // Unkeyed, the same request goes to the radio again.
+        #expect(await handler.handle(.setPTT(enabled: false)).returnCode == .ok)
+        before = await mock.recordedWrites.count
+        #expect(await handler.handle(.setSplitFrequency(hz: 14_075_000)).returnCode == .ok)
+        #expect(await mock.recordedWrites.count == before + 4)
+    }
+
+    /// Keyed with no recent write to VFO B (Hamlib's cache would miss and
+    /// its read of VFO B fail), `I` is refused without I/O.
+    @Test func splitFrequencyWhileKeyedWithoutAKnownTXFrequencyIsRefused() async throws {
+        let (handler, mock, _) = try await make(.Yaesu.ft817)
+        await acked(mock, [[0, 0, 0, 0, 0x08]])
+        #expect(await handler.handle(.setPTT(enabled: true)).returnCode == .ok)
+        let before = await mock.recordedWrites.count
+        #expect(await handler.handle(.setSplitFrequency(hz: 14_075_000)).returnCode == .rejected)
+        #expect(await mock.recordedWrites.count == before)
+    }
+
     /// In receive the split bit comes from EEPROM: 0x7A on the FT-817/818,
     /// 0x8D (read as the word at 0x8C) on the FT-857/897.
     @Test(arguments: [
