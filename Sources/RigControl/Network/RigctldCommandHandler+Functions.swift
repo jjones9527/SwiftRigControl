@@ -53,6 +53,10 @@ extension RigctldCommandHandler {
             guard let radio = await rigController.rawProtocol as? IcomCIVProtocol else { throw RigError.unsupportedOperation("DSQL is not supported") }
             try await radio.setDigitalSquelchMode(enabled ? 1 : 0)
             return .ok(command: command)
+        case "SQL":
+            guard let radio = await rigController.rawProtocol as? KenwoodProtocol else { throw RigError.unsupportedOperation("SQL is not supported") }
+            try await radio.setPowerSDRSquelch(enabled)
+            return .ok(command: command)
         case "SBKIN":
             try await rigController.setBreakIn(enabled ? .semi : .off)
             return .ok(command: command)
@@ -185,6 +189,9 @@ extension RigctldCommandHandler {
         case "DSQL":
             guard let radio = await rigController.rawProtocol as? IcomCIVProtocol else { throw RigError.unsupportedOperation("DSQL is not supported") }
             return RigctldResponse(value: String(try await radio.digitalSquelchMode()), command: command)
+        case "SQL":
+            guard let radio = await rigController.rawProtocol as? KenwoodProtocol else { throw RigError.unsupportedOperation("SQL is not supported") }
+            return RigctldResponse(value: try await radio.powerSDRSquelch() ? "1" : "0", command: command)
         case "SBKIN":
             let mode = try await rigController.breakIn()
             return RigctldResponse(value: mode == .semi ? "1" : "0", command: command)

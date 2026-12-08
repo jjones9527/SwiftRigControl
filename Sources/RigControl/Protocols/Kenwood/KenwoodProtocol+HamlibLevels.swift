@@ -27,7 +27,9 @@ extension KenwoodProtocol: SupportsHamlibLevels {
         let voxDelayModels = ["Kenwood TS-2000", "Kenwood TS-480SAT", "Kenwood TS-480HX", "Kenwood TS-590S",
                               "Kenwood TS-590SG", "Kenwood TS-990S", "FlexRadio SDR-Console", "Lab599 TX-500"]
         if voxDelayModels.contains(model) { levels.insert(.voxDelay) }
-        if ["Kenwood TS-2000", "Kenwood TS-480SAT", "Kenwood TS-480HX", "Kenwood TS-590S", "Kenwood TS-590SG"].contains(model) {
+        // SDR-Console shares TS2000_LEVEL_SET, BKIN_DLYMS included (ts2000.c:45).
+        if ["Kenwood TS-2000", "Kenwood TS-480SAT", "Kenwood TS-480HX", "Kenwood TS-590S", "Kenwood TS-590SG",
+            "FlexRadio SDR-Console"].contains(model) {
             levels.insert(.breakInDelayMilliseconds)
         }
         if ["Kenwood TS-2000", "Kenwood TS-480SAT", "Kenwood TS-480HX", "FlexRadio SDR-Console"].contains(model) {

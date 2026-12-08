@@ -30,6 +30,9 @@ extension RigctldCommandHandler {
         if let radio = proto as? TenTecLegacyProtocol, radio.supportsLocalTuningStep { bits.append(9) }
         if proto is TenTecLegacyProtocol, await rigController.radioName == "Ten-Tec Jupiter (TT-538)" { bits += [1, 9] }
         if caps.supportsCWKeyer, proto is any SupportsCWKeyer { bits += [6, 7] } // SBKIN, FBKIN
+        if let kenwood = proto as? KenwoodProtocol, kenwood.levelProfile.tunerForm == .powerSDR {
+            bits.append(20)                                          // SQL (ZZSO)
+        }
         if caps.supportsRIT { bits.append(24) }                      // RIT
         if caps.supportsXIT { bits.append(31) }                      // XIT
         if let kenwood = proto as? KenwoodProtocol, case .switchOnly = kenwood.clarifierStyle {
