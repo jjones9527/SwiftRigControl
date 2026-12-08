@@ -35,7 +35,10 @@ import Testing
 /// - Radio state is saved and restored after tests
 /// - Conservative power levels used (10W default)
 ///
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["IC7600_SERIAL_PORT"] != nil,
+// Serialized: every test opens the same port (exclusive, TIOCEXCL), and
+// the PTT tests prompt on stdin, so they cannot run in parallel.
+@Suite(.serialized,
+       .enabled(if: ProcessInfo.processInfo.environment["IC7600_SERIAL_PORT"] != nil,
                 "Set IC7600_SERIAL_PORT environment variable"))
 struct IC7600HardwareTests {
     var rig: RigController
