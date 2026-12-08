@@ -305,6 +305,12 @@ extension RigctldCommandHandler {
 
         case "RF":
             // RF gain: return 0.0-1.0 float
+            // Eagle: tt599 caps omit RF, but rigctl reads it through the
+            // shared tt565_get_level `?RMG` (orion.c:1632).
+            if let orion = await rigController.rawProtocol as? TenTecOrionProtocol, orion.radioModel == .eagle {
+                let value = try await orion.hamlibLevel(.rfGain, model: await rigController.radioName)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             if await rigController.readableHamlibLevels.contains(.rfGain) {
                 let value = try await rigController.level(.rfGain)
                 return RigctldResponse(value: String(format: "%.6f", value), command: command)

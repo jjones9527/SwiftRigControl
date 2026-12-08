@@ -145,6 +145,10 @@ extension YaesuCATProtocol {
     }
 
     func setSplitModeInTransaction(_ mode: Mode) async throws {
+        if receiverSettingsModel == .ft891 {
+            try await setFT891SplitModeInTransaction(mode)
+            return
+        }
         if quirks.hasTargetableMode {
             try await setModeInTransaction(mode, vfo: .b)
             return
@@ -167,6 +171,17 @@ extension YaesuCATProtocol {
             throw error
         }
         try await selectReceiveVFO(original)
+    }
+
+    /// FT-891 split mode, Hamlib `ft891_set_split_mode` (ft891.c): the radio
+    /// cannot set VFO B's mode, so remember B's frequency, set the mode on A,
+    /// copy A to B (`AB;`, unverified as in Hamlib) and restore B's
+    /// frequency. VFO A's (receive) mode changes too, as in Hamlib.
+    private func setFT891SplitModeInTransaction(_ mode: Mode) async throws {
+        let bFrequency = try await getFrequencyInTransaction(vfo: .b)
+        try await setModeInTransaction(mode, vfo: .a)
+        try await sendCommand("AB")
+        try await setFrequencyInTransaction(bFrequency, vfo: .b)
     }
 
     /// Reads the split transmit mode while preserving the selected receive VFO.

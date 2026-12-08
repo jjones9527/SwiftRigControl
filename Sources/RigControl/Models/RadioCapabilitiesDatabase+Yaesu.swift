@@ -62,7 +62,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCWKeyer: true,
         supportsSendCW: true,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.dcsSquelch, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .vox],
+        supportedFunctions: [.dcsSquelch, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .dualWatch, .ctcssTone, .lock, .manualNotch, .monitor, .vox],
         preampLevels: [10, 20]
     )
 

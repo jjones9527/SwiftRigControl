@@ -17,7 +17,9 @@ import Foundation
 //   "NB0" + 0/2     noise blanker 2
 //   "CO" frame     audio peak filter (model-specific framing)
 //
-// Yaesu does NOT expose AFC, SATMODE, MUTE, REV, BC, DUAL_WATCH,
+//   "FR0" + 0/1     FTX-1 dual watch (0 = dual receive, i.e. on)
+//
+// Yaesu does NOT expose AFC, SATMODE, MUTE, REV, BC, DUAL_WATCH (except FTX-1),
 // SCOPE, RESUME, DIVERSITY via newcat — those throw .
 // unsupportedOperation here.
 
@@ -61,6 +63,10 @@ extension YaesuCATProtocol {
         let prefix = try yaesuCommand(for: function, set: false, enabled: false)
         try await sendCommand(prefix)
         let response = try await receiveResponse()
+        if function == .dualWatch {
+            guard response == "FR00" || response == "FR01" else { throw RigError.invalidResponse }
+            return response == "FR00"
+        }
         if function == .noiseBlanker2 {
             guard response == prefix + "0" || response == prefix + "1" || response == prefix + "2" else {
                 throw RigError.invalidResponse
@@ -184,6 +190,10 @@ extension YaesuCATProtocol {
                 throw RigError.unsupportedOperation("SYNC is not supported by this radio")
             }
             return set ? "SY\(digit)" : "SY"
+        case .dualWatch where receiverSettingsModel == .ftx1:
+            // FTX-1 `FR00;` dual receive (on), `FR01;` single (off), read
+            // `FR;` (ftx1_vfo.c:386-440, ftx1_func.c:295).
+            return set ? "FR0\(enabled ? "0" : "1")" : "FR"
         case .advancedInterceptionPoint, .automaticRepeaterOffset, .satelliteMode, .autoFrequencyControl, .beatCancel, .beatCancel2,
              .dualWatch, .voiceSquelch,
              .reverseSplit, .mute, .diversity, .scope, .scanResume, .rttyFilter, .civTransceive:

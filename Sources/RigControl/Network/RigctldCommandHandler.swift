@@ -87,6 +87,7 @@ public actor RigctldCommandHandler {
         let proto = await rigController.rawProtocol
         if let yaesu = proto as? YaesuCATProtocol {
             return yaesu.quirks.hasTargetableMode || yaesu.quirks.supportsReceiveVFOSelection
+                || yaesu.receiverSettingsModel == .ft891
         }
         if proto is KenwoodProtocol {
             return true

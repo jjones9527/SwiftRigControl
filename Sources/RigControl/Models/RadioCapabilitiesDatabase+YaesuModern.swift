@@ -406,7 +406,8 @@ extension RadioCapabilitiesDatabase.Yaesu {
         hasATU: true,
         supportsSignalStrength: false,
         requiresVFOSelection: false,
-        requiresModeFilter: true
+        requiresModeFilter: true,
+        supportedFunctions: [.tuner]  // ft920_set_func / get_func (ft920.c:2397, 2478)
     )
 
 
