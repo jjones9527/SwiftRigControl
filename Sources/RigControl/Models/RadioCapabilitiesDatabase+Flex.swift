@@ -179,7 +179,8 @@ extension RadioCapabilitiesDatabase.Flex {
         // Hamlib `POWERSDR_FUNC_ALL`: VOX, SQL, NB, ANF, MUTE,
         // RIT, XIT, TUNER. Only the pure on/off bits are listed here.
         // RIT and XIT are off above: Hamlib's PowerSDR and Thetis
-        // backends have no `set_rit` / `get_rit`.
+        // backends have no `set_rit` / `get_rit`. Their RT/XT switches
+        // are reached through `KenwoodClarifierStyle.switchOnly`.
         supportedFunctions: [.vox, .autoNotch, .mute, .tuner]
     )
 
@@ -226,7 +227,7 @@ extension RadioCapabilitiesDatabase.Flex {
     public static let sdrConsole = RigCapabilities(
         hasVFOB: true,
         hasSplit: false,
-        powerControl: false,
+        powerControl: true,  // TS2000_LEVEL_SET includes RFPOWER (ts2000.c:45)
         maxPower: 100,
         supportedModes: [.lsb, .usb, .cw, .am, .fm],
         frequencyRange: FrequencyRange(min: 30_000, max: 165_000_000),

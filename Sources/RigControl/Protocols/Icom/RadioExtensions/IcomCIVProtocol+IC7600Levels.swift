@@ -149,7 +149,7 @@ extension IcomCIVProtocol {
     }
 
     /// Set balance (0-255) (IC-7600)
-    /// Command: 0x14 0x11 [value BCD]
+    /// Command: 0x14 0x10 [value BCD] (Hamlib S_LVL_BALANCE)
     public func setBalanceIC7600(_ value: Int) async throws {
         try await withCATTransaction {
             try await setBalanceIC7600InTransaction(value)
@@ -178,7 +178,7 @@ extension IcomCIVProtocol {
     }
 
     /// Set drive gain (0-255) (IC-7600)
-    /// Command: 0x14 0x13 [value BCD]
+    /// Command: 0x14 0x14 [value BCD] (Hamlib S_LVL_DRIVE)
     public func setDriveGainIC7600(_ value: Int) async throws {
         try await withCATTransaction {
             try await setDriveGainIC7600InTransaction(value)
@@ -207,7 +207,7 @@ extension IcomCIVProtocol {
     }
 
     /// Set brightness level (0-255) (IC-7600)
-    /// Command: 0x14 0x18 [value BCD]
+    /// Command: 0x14 0x19 [value BCD] (Hamlib S_LVL_BRIGHT)
     public func setBrightLevelIC7600(_ value: Int) async throws {
         try await withCATTransaction {
             try await setBrightLevelIC7600InTransaction(value)

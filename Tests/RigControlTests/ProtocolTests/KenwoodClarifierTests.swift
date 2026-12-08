@@ -92,4 +92,50 @@ import Testing
         await #expect(throws: RigError.self) { try await proto.getXIT() }
         #expect(await mock.recordedWrites.isEmpty)
     }
+
+    // PowerSDR and Thetis keep the RT/XT switches: Hamlib's powersdr_set_func
+    // falls through to kenwood_set_func (flex6xxx.c:1174). `rigctl` sends
+    // `RT1;` / `XT1;` for `U RIT 1` / `U XIT 1` on both (refused-row probe,
+    // Hamlib 8fbfedd). The offset commands stay refused.
+    @Test(arguments: [RadioDefinition.Flex.powerSDR, .Flex.thetis])
+    func powerSDRSwitchesWithoutOffset(radio: RadioDefinition) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
+        await mock.setResponse(for: Data("RT;".utf8), response: Data("RT1;".utf8))
+        await mock.setResponse(for: Data("XT;".utf8), response: Data("XT0;".utf8))
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID019;".utf8))
+        let handler = RigctldCommandHandler(rigController: rig)
+
+        #expect(await handler.handle(.setFunc(name: "RIT", enabled: true)).returnCode == .ok)
+        #expect(await handler.handle(.setFunc(name: "XIT", enabled: false)).returnCode == .ok)
+        #expect(await handler.handle(.getFunc(name: "RIT")).data == ["1"])
+        #expect(await handler.handle(.getFunc(name: "XIT")).data == ["0"])
+        let writes = await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }.filter { $0 != "ID;" }
+        #expect(writes == ["RT1;", "XT0;", "RT;", "XT;"])
+
+        await mock.reset()
+        #expect(await handler.handle(.setRIT(hz: 500)).returnCode != .ok)
+        #expect(await handler.handle(.getRIT).returnCode != .ok)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func powerSDRSwitchReadRejectsOtherReplies() async throws {
+        let mock = MockTransport()
+        let proto = try #require(RadioDefinition.Flex.powerSDR.createProtocol(transport: mock) as? KenwoodProtocol)
+        try await proto.connect()
+        await mock.reset()
+        await mock.setResponse(for: Data("RT;".utf8), response: Data("RT2;".utf8))
+        await #expect(throws: RigError.self) { try await proto.clarifierSwitch(xit: false) }
+    }
+
+    @Test func sdrConsoleRefusesTheSwitch() async throws {
+        let mock = MockTransport()
+        let proto = try #require(RadioDefinition.Flex.sdrConsole.createProtocol(transport: mock) as? KenwoodProtocol)
+        try await proto.connect()
+        await mock.reset()
+        await #expect(throws: RigError.self) { try await proto.setClarifierSwitch(xit: false, enabled: true) }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
 }

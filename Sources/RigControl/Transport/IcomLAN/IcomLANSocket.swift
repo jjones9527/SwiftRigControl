@@ -72,30 +72,50 @@ struct IcomLANSocket: Sendable {
             localIPv4: (octets[0], octets[1], octets[2], octets[3]), connection: connection)
     }
 
+    /// Waits for `.ready`, or throws `handshakeTimeout(step: "socket")` after
+    /// `timeout`.
+    ///
+    /// An unresolvable host name or a missing network leaves the connection
+    /// in `.waiting`, which never resumes the state continuation by itself. A
+    /// task group waits for every child, so the timeout alone could not end
+    /// the wait (pre-v1.5.0 review I2): cancelling the waiting child now
+    /// cancels the connection, whose `.cancelled` state resumes it.
     private static func waitUntilReady(_ connection: NWConnection, host: String, timeout: Duration) async throws {
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            group.addTask {
-                try await withCheckedThrowingContinuation { (resume: CheckedContinuation<Void, Error>) in
-                    let once = OnceFlag()
-                    connection.stateUpdateHandler = { state in
-                        switch state {
-                        case .ready:
-                            if once.take() { resume.resume() }
-                        case .failed, .cancelled:
-                            if once.take() { resume.resume(throwing: IcomLANError.invalidHost(host)) }
-                        default:
-                            break
+        do {
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    try await withTaskCancellationHandler {
+                        try await withCheckedThrowingContinuation { (resume: CheckedContinuation<Void, Error>) in
+                            let once = OnceFlag()
+                            connection.stateUpdateHandler = { state in
+                                switch state {
+                                case .ready:
+                                    if once.take() { resume.resume() }
+                                case .failed, .cancelled:
+                                    if once.take() { resume.resume(throwing: IcomLANError.invalidHost(host)) }
+                                default:
+                                    break
+                                }
+                            }
+                            connection.start(queue: DispatchQueue(label: "IcomLANSocket"))
+                            // Cancelled before start: the handler may never
+                            // see a state change.
+                            if Task.isCancelled, once.take() { resume.resume(throwing: CancellationError()) }
                         }
+                    } onCancel: {
+                        connection.cancel()
                     }
-                    connection.start(queue: DispatchQueue(label: "IcomLANSocket"))
                 }
+                group.addTask {
+                    try await Task.sleep(for: timeout)
+                    throw IcomLANError.handshakeTimeout(step: "socket")
+                }
+                defer { group.cancelAll() }
+                try await group.next()
             }
-            group.addTask {
-                try await Task.sleep(for: timeout)
-                throw IcomLANError.handshakeTimeout(step: "socket")
-            }
-            defer { group.cancelAll() }
-            try await group.next()
+        } catch {
+            connection.cancel()
+            throw error
         }
     }
 

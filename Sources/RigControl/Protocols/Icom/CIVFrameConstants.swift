@@ -139,8 +139,20 @@ extension CIVFrame {
         public static let psk: UInt8 = 0x12
         /// PSK-R — PSK reverse sideband (0x13)
         public static let pskR: UInt8 = 0x13
+        /// AMS — synchronous AM (0x11), IC-R75 / IC-R9500
+        public static let amSync: UInt8 = 0x11
         /// D-STAR digital voice (0x17)
         public static let dstar: UInt8 = 0x17
+        /// P25 digital voice (0x16), IC-R30 / IC-R8600
+        public static let p25: UInt8 = 0x16
+        /// dPMR digital voice (0x18), IC-R30 / IC-R8600
+        public static let dpmr: UInt8 = 0x18
+        /// NXDN-VN digital voice (0x19), IC-R30 / IC-R8600
+        public static let nxdnVN: UInt8 = 0x19
+        /// NXDN-N digital voice (0x20), IC-R30 / IC-R8600
+        public static let nxdnN: UInt8 = 0x20
+        /// DCR digital voice (0x21), IC-R30 / IC-R8600
+        public static let dcr: UInt8 = 0x21
     }
 
     /// Filter byte values (second data byte in set-mode 0x06 frames).

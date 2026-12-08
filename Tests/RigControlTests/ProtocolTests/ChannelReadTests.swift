@@ -150,6 +150,42 @@ import Testing
         #expect(writes.last == frame(address, [0x07, 0x00]))
     }
 
+    // MARK: - Guards (pre-v1.5.0 review I4, owner decision; Hamlib has neither)
+
+    @Test func emulatedChannelAccessIsRefusedWhileKeyed() async throws {
+        let rig = try RigController(radio: .Icom.ic735(), connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await rig.stateCache.store(true, forKey: "ptt")   // as setPTT(true) leaves it
+        await mock.reset()
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.getChannel(target: "5", readOnly: 0)).returnCode == .rejected)
+        #expect(await handler.handle(.setChannel(target: "5", body: ["14074000", "USB", "2400"])).returnCode == .rejected)
+        #expect(await mock.recordedWrites.isEmpty)
+        // A read-only request touches nothing and still answers.
+        #expect(await handler.handle(.getChannel(target: "5", readOnly: 1)).returnCode == .ok)
+
+        await rig.stateCache.store(false, forKey: "ptt")
+        let address: UInt8 = 0x04
+        await mock.setResponse(for: frame(address, [0x08, 0x05]), response: reply(address, [0xFB]))
+        await mock.setResponse(for: frame(address, [0x07, 0x00]), response: reply(address, [0xFB]))
+        #expect(await handler.handle(.setChannel(target: "5", body: ["14074000", "USB", "2400"])).returnCode == .ok)
+    }
+
+    @Test func aFailedFrequencyWriteFailsTheChannelWrite() async throws {
+        let (handler, mock, address) = try await make(.Icom.ic735())
+        await mock.setResponse(for: frame(address, [0x08, 0x05]), response: reply(address, [0xFB]))
+        await mock.setResponse(for: frame(address, [0x07, 0x00]), response: reply(address, [0xFB]))
+        let setFrequency = frame(address, [0x05, 0x00, 0x40, 0x07, 0x14, 0x00])
+        await mock.setResponse(for: setFrequency, response: reply(address, [0xFA]))   // NAK
+        let response = await handler.handle(.setChannel(target: "5", body: ["14074000", "USB", "2400"]))
+        #expect(response.returnCode != .ok)
+        let writes = await mock.recordedWrites
+        #expect(writes.contains(setFrequency))
+        #expect(!writes.contains { $0.count > 4 && $0[4] == 0x06 })   // no mode write after it
+        #expect(writes.last == frame(address, [0x07, 0x00]))         // the VFO is still put back
+    }
+
     // MARK: - Native reads (newcat_get_channel)
 
     private func makeYaesu(_ radio: RadioDefinition) async throws -> (RigctldCommandHandler, MockSerialTransport) {

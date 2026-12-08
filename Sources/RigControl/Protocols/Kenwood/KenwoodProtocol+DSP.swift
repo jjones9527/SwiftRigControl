@@ -290,3 +290,15 @@ extension KenwoodProtocol {
         return .enabled(level: (wire * 255 + maximum / 2) / maximum)
     }
 }
+
+// MARK: - NR switch (Hamlib RIG_FUNC_NR)
+
+extension KenwoodProtocol: NoiseReductionSwitch {
+    /// `NR0` / `NR1` only; the `RL` level is left alone (`kenwood.c:5035-5048`).
+    /// Like Hamlib, "on" selects NR1 even if the radio was using NR2.
+    func setNoiseReductionSwitch(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            try await sendSetCommand(enabled ? "NR1" : "NR0")
+        }
+    }
+}

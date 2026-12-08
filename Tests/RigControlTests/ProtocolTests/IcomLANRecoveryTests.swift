@@ -109,6 +109,29 @@ import Testing
         await lan.close()
     }
 
+    /// Pre-v1.5.0 review I3: one request naming huge ranges is answered with
+    /// at most one replay window of packets, not one per sequence named.
+    @Test func aHugeRetransmitRequestIsCapped() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+        _ = try await readReply(lan)
+
+        let latest = try #require(radio.log.civPackets.last).le16(0x06)
+        let before = radio.log.civPackets.count
+        // Four copies of a range ending ~30,000 sequences back: uncapped,
+        // about 120,000 idles.
+        radio.requestClientRetransmit(ranges: Array(repeating: (latest &- 30_000, latest &- 1), count: 4))
+        try await Task.sleep(for: .milliseconds(400))
+        let answered = radio.log.civPackets.count - before
+        // 256 idles plus the session's own idles and pings in 400 ms.
+        #expect(answered >= IcomLAN.sequenceWindow)
+        #expect(answered < IcomLAN.sequenceWindow + 100)
+        _ = try await readReply(lan)
+        await lan.close()
+    }
+
     @Test func aRestartedSequenceIsResynchronised() async throws {
         let radio = try makeRadio()
         defer { radio.stop() }
@@ -200,6 +223,64 @@ import Testing
         radio.silent = false
         #expect(await eventually(5) { await lan.lossReason == nil })
         _ = try await readReply(lan)
+        await lan.close()
+    }
+
+    private static let key: [UInt8] = [0xfe, 0xfe, 0xa2, 0xe0, 0x1c, 0x00, 0x01, 0xfd]
+    private static let unkey: [UInt8] = [0xfe, 0xfe, 0xa2, 0xe0, 0x1c, 0x00, 0x00, 0xfd]
+
+    private func unkeysSent(_ radio: FakeIcomRadio) -> Int {
+        radio.log.civPackets.filter { $0.count == 0x15 + Self.unkey.count && Array($0.suffix(8)) == Self.unkey }.count
+    }
+
+    /// Pre-v1.5.0 review I5: a link lost while keyed is unkeyed once, first
+    /// thing after the reconnect, whether or not the application's own unkey
+    /// was refused meanwhile; the reply does not shift later replies.
+    @Test(arguments: [false, true])
+    func aReconnectUnkeysARadioLeftKeyed(appTriedToUnkey: Bool) async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        try await lan.open()
+        try await lan.write(Data(Self.key))
+        _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+        let unkeysBefore = unkeysSent(radio)
+
+        radio.silent = true
+        #expect(await eventually { await lan.lossReason == .linkTimeout })
+        if appTriedToUnkey {
+            await #expect(throws: IcomLANError.self) { try await lan.write(Data(Self.unkey)) }
+        }
+        radio.silent = false
+        #expect(await eventually(5) { await lan.lossReason == nil })
+
+        #expect(await eventually { self.unkeysSent(radio) - unkeysBefore == 1 })
+        #expect(await lan.session.unkeysAfterReconnect == 1)
+        let reply = try await readReply(lan)
+        #expect(reply[4] == 0x03)
+        await lan.close()
+    }
+
+    /// Unkeyed and acknowledged before the loss, with nothing refused while it
+    /// was down: the reconnect sends nothing.
+    @Test func aReconnectLeavesAnUnkeyedRadioAlone() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        try await lan.open()
+        try await lan.write(Data(Self.key))
+        _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+        try await lan.write(Data(Self.unkey))
+        _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+        let unkeysBefore = unkeysSent(radio)
+
+        radio.silent = true
+        #expect(await eventually { await lan.lossReason == .linkTimeout })
+        radio.silent = false
+        #expect(await eventually(5) { await lan.lossReason == nil })
+        _ = try await readReply(lan)
+        #expect(unkeysSent(radio) == unkeysBefore)
+        #expect(await lan.session.unkeysAfterReconnect == 0)
         await lan.close()
     }
 

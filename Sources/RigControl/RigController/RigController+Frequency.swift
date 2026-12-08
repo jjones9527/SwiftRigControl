@@ -35,6 +35,9 @@ extension RigController {
     ///   (VFO B first, then split), as `rig_has_fixed_k3_split` selects
     ///   regardless of the current split state.
     /// - K4 and a transmitting K3: verified split on, then VFO B.
+    /// - FT-817/818/857/897 family: split on, toggle, write, toggle back.
+    ///   While keyed, OK without I/O if VFO B was set to `hz` within 1 s
+    ///   (Hamlib's early return); otherwise refused.
     /// - Other radios: turn split on if it is off, then write the transmit
     ///   VFO. A radio that cannot report split state is enabled
     ///   unconditionally, as Hamlib does when its cached routing is unknown.
@@ -48,6 +51,29 @@ extension RigController {
                 try await elecraft.setFrequency(hz, vfo: .b)
             }
             await stateCache.invalidate("freq_\(VFO.b)")
+            emit(.frequencyChanged(vfo: .b, hz: hz))
+            return
+        }
+        if let portable = proto as? YaesuPortableCAT {
+            // While keyed, rig.c:4933-4943 (8fbfedd) answers OK without I/O
+            // when the TX VFO already holds the frequency. These radios
+            // cannot read VFO B, so Hamlib's rig_get_freq only succeeds from
+            // its frequency cache (1 s, cache.c:120), filled by the previous
+            // `I` (rig.c:5034); `freq_B` plays that part here. Otherwise
+            // Hamlib toggles VFOs while transmitting. We refuse instead
+            // (review N1, 2026-12-07): the toggle would move the transmitter
+            // to VFO B and back mid-transmission. The split write Hamlib sends
+            // first when its cached split state is off is skipped too.
+            if await lastKnownPTT {
+                if let current: UInt64 = await stateCache.getIfValid("freq_\(VFO.b)", maxAge: 1.0), current == hz {
+                    return
+                }
+                throw RigError.commandFailed("Cannot set the split TX frequency while transmitting")
+            }
+            try await portable.setSplitFrequencyByToggling(hz)
+            // rig_set_cache_freq(rig, tx_vfo, tx_freq), rig.c:5034.
+            await stateCache.store(hz, forKey: "freq_\(VFO.b)")
+            emit(.splitChanged(enabled: true))
             emit(.frequencyChanged(vfo: .b, hz: hz))
             return
         }

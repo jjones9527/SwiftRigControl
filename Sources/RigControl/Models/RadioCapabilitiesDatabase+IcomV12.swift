@@ -132,7 +132,7 @@ extension RadioCapabilitiesDatabase.Icom {
         maxPower: 100,
         // DATA-LSB / DATA-USB map to the LSB-D1 / USB-D1 mode codes
         // (Hamlib ICF8101_MODES, icf8101.c:180-182), added in v1.2.19.
-        supportedModes: [.lsb, .usb, .cw, .am, .rtty, .dataLSB, .dataUSB],
+        supportedModes: [.lsb, .usb, .cw, .am, .rtty, .dataLSB, .dataUSB, .dataUSB2, .dataUSB3, .dataLSB2, .dataLSB3],
         frequencyRange: FrequencyRange(min: 500_000, max: 29_999_900),
         detailedFrequencyRanges: [
             // RX only below 1.6 MHz; TX allowed 1.6–30 MHz.

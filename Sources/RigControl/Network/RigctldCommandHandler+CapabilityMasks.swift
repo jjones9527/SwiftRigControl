@@ -30,8 +30,14 @@ extension RigctldCommandHandler {
         if let radio = proto as? TenTecLegacyProtocol, radio.supportsLocalTuningStep { bits.append(9) }
         if proto is TenTecLegacyProtocol, await rigController.radioName == "Ten-Tec Jupiter (TT-538)" { bits += [1, 9] }
         if caps.supportsCWKeyer, proto is any SupportsCWKeyer { bits += [6, 7] } // SBKIN, FBKIN
+        if let kenwood = proto as? KenwoodProtocol, kenwood.levelProfile.tunerForm == .powerSDR {
+            bits.append(20)                                          // SQL (ZZSO)
+        }
         if caps.supportsRIT { bits.append(24) }                      // RIT
         if caps.supportsXIT { bits.append(31) }                      // XIT
+        if let kenwood = proto as? KenwoodProtocol, case .switchOnly = kenwood.clarifierStyle {
+            bits += [24, 31]                                         // RT/XT switches only
+        }
         let writeOnly = Set(((proto as? any WriteOnlyFunctions)?.writeOnlyFunctions ?? []).compactMap(Self.hamlibFunctionBit))
         let mask = { (bits: [Int]) in bits.reduce(UInt64(0)) { $0 | (UInt64(1) << UInt64($1)) } }
         var readOnly: [Int] = []
@@ -116,6 +122,7 @@ extension RigctldCommandHandler {
         case .dualWatch: return 37
         case .diversity: return 38
         case .vfoSync: return 48
+        case .civTransceive: return 42
         }
     }
 }

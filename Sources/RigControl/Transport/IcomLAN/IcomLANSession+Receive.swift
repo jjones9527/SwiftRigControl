@@ -147,6 +147,13 @@ extension IcomLANSession {
     /// Replays packets the radio asked for; sequences no longer held are
     /// answered with an idle of that sequence, as wfview does, because the
     /// radio holds back what follows a missing sequence until it has it.
+    ///
+    /// At most ``IcomLAN/sequenceWindow`` distinct sequences are answered per
+    /// request, and a sequence asked for twice is sent once. Hamlib answers
+    /// every range in full (`network_session.c:841-905`, `8fbfedd`), so one
+    /// malformed or spoofed request could make it send millions of packets on
+    /// this actor (pre-v1.5.0 review I3). A radio's own requests fall well
+    /// inside the window: only the last 256 packets are held to replay.
     private func answerRetransmit(_ packet: [UInt8], on role: IcomLAN.SocketRole) {
         guard let channel = channels[role] else { return }
         statistics[role, default: Statistics()].retransmitsAnswered += 1
@@ -161,17 +168,27 @@ extension IcomLANSession {
                 ranges.append((packet.le16(offset), packet.le16(offset + 2)))
             }
         }
-        for (first, last) in ranges {
+        var budget = IcomLAN.sequenceWindow
+        var answered = Set<UInt16>()
+        requests: for (first, last) in ranges {
             let held = channel.replay.packets(from: first, through: last)
             let end = held.first.map { $0.le16(0x06) } ?? last &+ 1
             var sequence = first
             // Stop at the next sequence to send: nothing from there on was sent.
             while sequence != end, Int16(bitPattern: channel.sendSequence &- sequence) > 0 {
-                channel.socket.send(IcomLANPacket.control(
-                    .idle, sequence: sequence, localID: channel.localID, remoteID: channel.remoteID))
+                if answered.insert(sequence).inserted {
+                    guard budget > 0 else { break requests }
+                    budget -= 1
+                    channel.socket.send(IcomLANPacket.control(
+                        .idle, sequence: sequence, localID: channel.localID, remoteID: channel.remoteID))
+                }
                 sequence &+= 1
             }
-            for replay in held { channel.socket.send(replay) }
+            for replay in held where answered.insert(replay.le16(0x06)).inserted {
+                guard budget > 0 else { break requests }
+                budget -= 1
+                channel.socket.send(replay)
+            }
         }
     }
 

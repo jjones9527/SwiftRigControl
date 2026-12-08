@@ -1630,13 +1630,13 @@ for fn in availableToggles {
 
 ### The full set of function bits
 
-`RigFunction.allCases` contains 21 toggles. Common ones include
+`RigFunction.allCases` contains 28 toggles. Common ones include
 `.compressor`, `.vox`, `.ctcssTone`, `.ctcssSquelch`, `.lock`,
 `.tuner`, `.autoNotch`, `.manualNotch`, `.satelliteMode`,
 `.monitor`, `.autoFrequencyControl`, `.beatCancel`,
 `.noiseBlanker2`, `.audioPeakFilter`, `.reverseSplit`,
 `.dualWatch`, `.diversity`, `.mute`, `.scope`, `.scanResume`,
-`.voiceSquelch`.
+`.voiceSquelch`, `.vfoSync` and `.civTransceive`.
 
 ---
 

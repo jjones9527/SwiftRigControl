@@ -14,7 +14,10 @@ import Testing
 /// swift test --filter K2HardwareTests
 /// ```
 ///
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["K2_SERIAL_PORT"] != nil,
+// Serialized: every test opens the same port (exclusive, TIOCEXCL), and
+// the PTT tests prompt on stdin, so they cannot run in parallel.
+@Suite(.serialized,
+       .enabled(if: ProcessInfo.processInfo.environment["K2_SERIAL_PORT"] != nil,
                 "Set K2_SERIAL_PORT environment variable"))
 struct K2HardwareTests {
     var rig: RigController

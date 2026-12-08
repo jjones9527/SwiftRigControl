@@ -62,7 +62,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
         supportsCWKeyer: true,
         supportsSendCW: true,
         supportedVFOOperations: [.bandDown, .bandUp, .copyVFO, .exchange, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.dcsSquelch, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .vox],
+        supportedFunctions: [.dcsSquelch, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .dualWatch, .ctcssTone, .lock, .manualNotch, .monitor, .vox],
         preampLevels: [10, 20]
     )
 
@@ -323,7 +323,7 @@ extension RadioCapabilitiesDatabase.Yaesu {
     /// Yaesu FT-817 - Portable QRP HF/VHF/UHF transceiver
     public static let ft817 = RigCapabilities(
         hasVFOB: true,
-        hasSplit: false,  // No split on FT-817
+        hasSplit: true,  // ft817_set_split_vfo / get_split_vfo (ft817.c:1997, 1001)
         powerControl: true,
         maxPower: 5,  // QRP - 5 watts max
         supportedModes: [.lsb, .usb, .cw, .am, .fm, .fmN, .dataUSB, .dataLSB],

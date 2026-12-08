@@ -104,6 +104,9 @@ public actor YaesuPortableCAT:
     let transactionGate = CATTransactionGate()
     let dcsCodeEnablesEncoder: Bool
     let antennaModel: YaesuPortableAntennaModel?
+    /// Whether CAT can switch the clarifier (`05`/`85`); false on the FT-897D,
+    /// whose Hamlib caps omit RIG_FUNC_RIT (ft897.c:420).
+    let hasClarifierSwitch: Bool
     /// Which Hamlib TX-meter routine the model uses; nil for models without one.
     let txMeterStyle: TXMeterStyle?
     /// FT-817/818 only: Hamlib keeps one cached value (`p->swr`) that every TX
@@ -129,8 +132,10 @@ public actor YaesuPortableCAT:
     /// - Parameter dcsCodeEnablesEncoder: True for FT-857/897 variants; FT-817/818 store the code without enabling an encoder.
     /// - Parameter antennaModel: Explicit read-only FT-817/818 EEPROM antenna map; absent for other models.
     /// - Parameter txMeterStyle: The model's TX-meter routine (`YaesuPortableCAT+TXMeters.swift`); nil when none is ported.
-    public init(transport: any SerialTransport, capabilities: RigCapabilities, dcsCodeEnablesEncoder: Bool = false, antennaModel: YaesuPortableAntennaModel? = nil, txMeterStyle: TXMeterStyle? = nil) {
+    /// - Parameter hasClarifierSwitch: Whether CAT can switch the clarifier on and off; false for the FT-897D.
+    public init(transport: any SerialTransport, capabilities: RigCapabilities, dcsCodeEnablesEncoder: Bool = false, antennaModel: YaesuPortableAntennaModel? = nil, txMeterStyle: TXMeterStyle? = nil, hasClarifierSwitch: Bool = true) {
         self.txMeterStyle = txMeterStyle
+        self.hasClarifierSwitch = hasClarifierSwitch
         self.transport = transport
         self.capabilities = capabilities
         self.dcsCodeEnablesEncoder = dcsCodeEnablesEncoder

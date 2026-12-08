@@ -71,11 +71,67 @@ extension KenwoodProtocol {
         try await getClarifier(switch: "XT")
     }
 
+    // MARK: - Switch only
+
+    /// Turns the RIT (`RT`) or XIT (`XT`) switch on or off, leaving the offset alone.
+    ///
+    /// This is Hamlib's `RIG_FUNC_RIT` / `RIG_FUNC_XIT` on radios whose offset
+    /// commands are not available (``KenwoodClarifierStyle/switchOnly``).
+    ///
+    /// ```swift
+    /// if let kenwood = await rig.rawProtocol as? KenwoodProtocol {
+    ///     try await kenwood.setClarifierSwitch(xit: false, enabled: true)  // RT1;
+    /// }
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - xit: `true` for XIT (`XT`), `false` for RIT (`RT`).
+    ///   - enabled: The switch state.
+    /// - Throws: `RigError.unsupportedOperation` if the radio has no RIT/XIT,
+    ///   or a transport error.
+    public func setClarifierSwitch(xit: Bool, enabled: Bool) async throws {
+        if case .unsupported = clarifierStyle {
+            throw RigError.unsupportedOperation("RIT/XIT is not supported on this radio")
+        }
+        try await withCATTransaction {
+            try await sendSetCommand((xit ? "XT" : "RT") + (enabled ? "1" : "0"))
+        }
+    }
+
+    /// Reads the RIT (`RT`) or XIT (`XT`) switch without reading the offset.
+    ///
+    /// - Parameter xit: `true` for XIT (`XT`), `false` for RIT (`RT`).
+    /// - Returns: `true` if the switch is on.
+    /// - Throws: `RigError.unsupportedOperation` if the radio has no RIT/XIT,
+    ///   `RigError.invalidResponse` for a reply other than `RT0`/`RT1`.
+    public func clarifierSwitch(xit: Bool) async throws -> Bool {
+        if case .unsupported = clarifierStyle {
+            throw RigError.unsupportedOperation("RIT/XIT is not supported on this radio")
+        }
+        return try await withCATTransaction {
+            try await readClarifierSwitch(xit ? "XT" : "RT")
+        }
+    }
+
+    private func readClarifierSwitch(_ command: String) async throws -> Bool {
+        try await sendCommand(command)
+        let reply = try await receiveResponse()
+        guard reply == command + "0" || reply == command + "1" else {
+            throw RigError.invalidResponse
+        }
+        return reply == command + "1"
+    }
+
     // MARK: - Shared clarifier
 
     private func requireClarifier() throws {
-        if clarifierStyle == .unsupported {
+        switch clarifierStyle {
+        case .unsupported:
             throw RigError.unsupportedOperation("RIT/XIT is not supported on this radio")
+        case .switchOnly:
+            throw RigError.unsupportedOperation("This radio has no RIT/XIT offset commands; use setClarifierSwitch")
+        default:
+            return
         }
     }
 
@@ -116,12 +172,8 @@ extension KenwoodProtocol {
 
     private func getClarifier(switch command: String) async throws -> RITXITState {
         try requireClarifier()
-        try await sendCommand(command)
-        let reply = try await receiveResponse()
-        guard reply == command + "0" || reply == command + "1" else {
-            throw RigError.invalidResponse
-        }
-        return RITXITState(enabled: reply == command + "1", offset: try await clarifierOffset())
+        let enabled = try await readClarifierSwitch(command)
+        return RITXITState(enabled: enabled, offset: try await clarifierOffset())
     }
 
     /// The shared RIT/XIT offset in Hz.

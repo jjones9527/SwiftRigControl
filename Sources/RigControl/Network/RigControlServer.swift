@@ -76,6 +76,13 @@ public actor RigControlServer {
     /// connection with `\set_vfo_opt`.
     public nonisolated let vfoMode: Bool
 
+    /// Local address the listener binds to, like `rigctld -T`
+    /// (`--listen-addr`). `nil`, the default, listens on every interface,
+    /// as Hamlib `rigctld` does without `-T`. Use
+    /// ``RigControlServer/loopbackAddress`` to accept clients on this Mac
+    /// only.
+    public nonisolated let listenAddress: String?
+
     /// Server state
     private var state: State = .stopped
 
@@ -89,29 +96,42 @@ public actor RigControlServer {
     /// let server = RigControlServer(rigController: rig, maxClients: 4)
     /// // Behave like `rigctld -o`: clients send a VFO on every command.
     /// let vfoServer = RigControlServer(rigController: rig, vfoMode: true)
+    /// // Behave like `rigctld -T 127.0.0.1`: only apps on this Mac connect.
+    /// let localServer = RigControlServer(rigController: rig,
+    ///                                    listenAddress: RigControlServer.loopbackAddress)
     /// ```
     ///
     /// - Parameters:
     ///   - rigController: The rig controller to serve
-    ///   - vfoMode: Start each connection in VFO-argument mode, as
-    ///     `rigctld -o` does (default off, as Hamlib).
     ///   - maxClients: Most clients served at once (default 32, as
     ///     Hamlib `rigctld`). Must be at least 1.
+    ///   - vfoMode: Start each connection in VFO-argument mode, as
+    ///     `rigctld -o` does (default off, as Hamlib).
+    ///   - listenAddress: A numeric IPv4 or IPv6 address of this Mac to
+    ///     listen on, as `rigctld -T` does. `nil` (the default) listens on
+    ///     every interface, as before. An address that is not numeric, or
+    ///     not on this Mac, makes ``start(port:)`` throw
+    ///     ``RigControlServerError/cannotBind(port:)``.
     public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients,
-                vfoMode: Bool = false) {
+                vfoMode: Bool = false, listenAddress: String? = nil) {
         precondition(maxClients > 0, "maxClients must be at least 1")
         self.commandHandler = RigctldCommandHandler(rigController: rigController)
         self.maxClients = maxClients
         self.vfoMode = vfoMode
+        self.listenAddress = listenAddress
     }
 
     /// Start the server
     ///
     /// Returns once the port is bound, so a client can connect straight away.
     ///
+    /// Listens on ``listenAddress`` if one was given, otherwise on every
+    /// interface.
+    ///
     /// - Parameter port: TCP port to listen on (default: 4532)
     /// - Throws: ``RigControlServerError/alreadyRunning``, or
-    ///   ``RigControlServerError/cannotBind(port:)`` if the port is unavailable
+    ///   ``RigControlServerError/cannotBind(port:)`` if the port is
+    ///   unavailable or ``listenAddress`` cannot be bound
     public func start(port: UInt16 = RigctldProtocol.defaultPort) async throws {
         guard state == .stopped else {
             throw RigControlServerError.alreadyRunning
@@ -123,7 +143,8 @@ public actor RigControlServer {
         let parameters = NWParameters.tcp
         parameters.allowLocalEndpointReuse = true
 
-        guard let listener = try? NWListener(using: parameters, on: NWEndpoint.Port(integerLiteral: port)) else {
+        guard let listener = Self.makeListener(parameters: parameters, port: port,
+                                               listenAddress: listenAddress) else {
             state = .stopped
             throw RigControlServerError.cannotBind(port: port)
         }

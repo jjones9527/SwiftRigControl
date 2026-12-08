@@ -17,6 +17,13 @@ import Foundation
 // - `set_split_vfo` is only sent when the row declares SPLIT.
 // - Hamlib's `tx_vfo` and `bank_num` caps do not appear in any backend's
 //   chan_list, so they are not read.
+// - The emulation is refused with RPRT -9 while the transmitter is keyed
+//   (``RigController/lastKnownPTT``): it retunes the radio part-way through a
+//   transmission. If the frequency write fails, the channel is not stored
+//   (no `VFO_TO_MEM`) and that failure is answered; Hamlib ignores every
+//   step's result and answers RPRT 0 (`generic_restore_channel`, mem.c:525),
+//   which would store whatever the VFO held. Pre-v1.5.0 review I4, owner
+//   decision 2026-12-07.
 // - Backends with their own `set_channel` (`Can set Channel: Y`) go through `SupportsNativeChannelWrite`
 //   (every ported backend) and answer RPRT -11 where that is not ported yet.
 
@@ -124,22 +131,26 @@ extension RigctldCommandHandler {
             return .error(.invalidParam, command: command)
         }
 
+        guard await !rigController.lastKnownPTT else { return .error(.rejected, command: command) }
+
         let previousVFO = try? await rigController.currentVFO()
         var previousChannel: Int?
         let canRead = await rigController.canReadSelectedMemoryChannel
         if canRead { previousChannel = try? await rigController.selectedMemoryChannel() }
 
         var failure: Error?
+        var frequencyFailure: RigctldResponse?
         do {
             try await rigController.selectMemoryChannel(number)
-            await restoreChannel(values)
-            if !byVFOSwitch { try await rigController.performVFOOperation(.vfoToMemory) }
+            frequencyFailure = await restoreChannel(values)
+            if frequencyFailure == nil, !byVFOSwitch { try await rigController.performVFOOperation(.vfoToMemory) }
         } catch {
             failure = error
         }
         if let previousChannel { try? await rigController.selectMemoryChannel(previousChannel) }  // mem.c:775
         if byVFOSwitch, let previousVFO { try? await rigController.selectVFO(previousVFO) }
         if let failure { throw failure }
+        if let frequencyFailure { return .error(frequencyFailure.returnCode, command: command) }
         return .ok(command: command)
     }
 
@@ -214,9 +225,16 @@ extension RigctldCommandHandler {
     }
 
     /// `generic_restore_channel` (mem.c:525) over the fields the body carried.
-    /// Each call's failure is ignored, as Hamlib ignores them.
-    func restoreChannel(_ values: ChannelValues) async {
-        if let hz = values.frequency { _ = await handleNested(.setFrequency(hz: hz)) }
+    /// Every other step's failure is ignored, as Hamlib ignores them; a failed
+    /// frequency write stops the restore and is returned, so the channel is
+    /// not stored with the wrong frequency.
+    ///
+    /// - Returns: The failed frequency write's response, or `nil`.
+    func restoreChannel(_ values: ChannelValues) async -> RigctldResponse? {
+        if let hz = values.frequency {
+            let response = await handleNested(.setFrequency(hz: hz))
+            if response.returnCode != .ok { return response }
+        }
         if let mode = values.mode { _ = await handleNested(.setMode(mode: mode, passband: values.width)) }
         if let split = values.split { _ = await handleNested(.setSplitVFO(enabled: split, txVFO: nil)) }
         if values.split == true {
@@ -232,5 +250,6 @@ extension RigctldCommandHandler {
                 _ = await handleNested(.setFunc(name: name, enabled: mask & (1 << UInt64(bit)) != 0))
             }
         }
+        return nil
     }
 }

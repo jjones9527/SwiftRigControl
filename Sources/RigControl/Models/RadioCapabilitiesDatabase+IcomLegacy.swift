@@ -177,7 +177,7 @@ extension RadioCapabilitiesDatabase.Icom {
         hasSplit: true,
         powerControl: true,
         maxPower: 200,
-        supportedModes: [.lsb, .usb, .cw, .cwR, .rtty, .rttyR, .am, .dataAM, .fm, .dataUSB, .dataLSB],
+        supportedModes: [.lsb, .usb, .cw, .cwR, .rtty, .rttyR, .am, .dataAM, .fm, .dataUSB, .dataLSB, .psk, .pskR],
         frequencyRange: FrequencyRange(min: 30_000, max: 60_000_000),
         detailedFrequencyRanges: [
             // General coverage receive
@@ -215,7 +215,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox, .civTransceive],
         preampLevels: [12, 20]
     )
 
@@ -225,7 +225,7 @@ extension RadioCapabilitiesDatabase.Icom {
         hasSplit: true,
         powerControl: true,
         maxPower: 200,  // 200W SSB/CW/RTTY/PSK/FM, 50W AM
-        supportedModes: [.lsb, .usb, .cw, .cwR, .rtty, .rttyR, .am, .dataAM, .fm, .dataUSB, .dataLSB],
+        supportedModes: [.lsb, .usb, .cw, .cwR, .rtty, .rttyR, .am, .dataAM, .fm, .dataUSB, .dataLSB, .psk, .pskR],
         frequencyRange: FrequencyRange(min: 30_000, max: 60_000_000),
         detailedFrequencyRanges: [
             // General coverage receive
@@ -263,7 +263,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox, .civTransceive],
         preampLevels: [12, 20]
     )
 
@@ -298,7 +298,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsCWKeyer: true,
         supportsMemoryScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.autoFrequencyControl, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .satelliteMode, .scanResume, .vox],
+        supportedFunctions: [.autoFrequencyControl, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .satelliteMode, .scanResume, .scope, .vox],
         preampLevels: [20]
     )
 
@@ -466,7 +466,7 @@ extension RadioCapabilitiesDatabase.Icom {
         hasSplit: false,  // Receiver only
         powerControl: false,  // No transmit power
         maxPower: 0,
-        supportedModes: [.lsb, .usb, .cw, .am, .fm, .fmN, .wfm, .dstar],
+        supportedModes: [.lsb, .usb, .cw, .am, .fm, .fmN, .wfm, .dstar, .p25, .dpmr, .nxdnVN, .nxdnN, .dcr],
         frequencyRange: FrequencyRange(min: 10_000, max: 3_000_000_000),
         detailedFrequencyRanges: [
             // Wideband coverage
@@ -487,7 +487,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDeltaFScan: true,
         antennaCount: 3,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.advancedInterceptionPoint, .dcsSquelch, .autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch],
+        supportedFunctions: [.advancedInterceptionPoint, .dcsSquelch, .autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch, .civTransceive],
         preampLevels: [20]
     )
 
@@ -497,7 +497,7 @@ extension RadioCapabilitiesDatabase.Icom {
         hasSplit: false,  // Receiver only
         powerControl: false,  // No transmit power
         maxPower: 0,
-        supportedModes: [.lsb, .usb, .cw, .rtty, .am, .fm],
+        supportedModes: [.lsb, .usb, .cw, .rtty, .am, .fm, .amSync],
         frequencyRange: FrequencyRange(min: 30_000, max: 60_000_000),
         detailedFrequencyRanges: [
             // HF general coverage
@@ -525,7 +525,7 @@ extension RadioCapabilitiesDatabase.Icom {
         hasSplit: false,  // Receiver only
         powerControl: false,  // No transmit power
         maxPower: 0,
-        supportedModes: [.lsb, .usb, .cw, .rtty, .rttyR, .am, .fm, .fmN, .wfm],
+        supportedModes: [.lsb, .usb, .cw, .rtty, .rttyR, .am, .fm, .fmN, .wfm, .amSync],
         frequencyRange: FrequencyRange(min: 5_000, max: 3_335_000_000),
         detailedFrequencyRanges: [
             // Wideband coverage

@@ -15,8 +15,9 @@ import Foundation
 /// | PTT             | `1A 37 [00, 00/01]`           | `icf8101_set_ptt`, `:327-372` |
 ///
 /// Mode bytes: LSB `00`, USB `01`, AM `02`, CW `03`, RTTY `04`, and the
-/// first DATA profile LSB-D1 `18` / USB-D1 `19` (D2 `20`/`21`, D3
-/// `22`/`23` read back as DATA too). Before v1.2.19 the IC-F8101 used the
+/// DATA profiles LSB-D1 `18` / USB-D1 `19` (``Mode/dataLSB`` / ``Mode/dataUSB``),
+/// D2 `20`/`21` and D3 `22`/`23` (``Mode/dataLSB2`` ... ``Mode/dataUSB3``,
+/// since v1.5.0). Before v1.2.19 the IC-F8101 used the
 /// standard command set, so frequency, mode and PTT all sent commands the
 /// radio doesn't implement.
 ///
@@ -41,6 +42,22 @@ public struct ICF8101CommandSet: IcomRadioCommandSet {
     /// DATA mode bytes, D1 / D2 / D3 profiles (`icf8101.c:86-97`).
     static let dataLSBCodes: Set<UInt8> = [0x18, 0x20, 0x22]
     static let dataUSBCodes: Set<UInt8> = [0x19, 0x21, 0x23]
+
+    /// The second and third DATA profiles (`icf8101.c:86-97`), which have
+    /// their own ``Mode`` cases; the first is ``Mode/dataUSB`` / ``Mode/dataLSB``.
+    static let profiles: [(mode: Mode, code: UInt8)] = [
+        (.dataLSB2, 0x20), (.dataUSB2, 0x21), (.dataLSB3, 0x22), (.dataUSB3, 0x23),
+    ]
+
+    /// The `1A 36` mode byte for a second or third DATA profile.
+    static func profileCode(for mode: Mode) -> UInt8? {
+        profiles.first { $0.mode == mode }?.code
+    }
+
+    /// The second or third DATA profile a `1A 34` mode byte names.
+    static func profileMode(_ code: UInt8) -> Mode? {
+        profiles.first { $0.code == code }?.mode
+    }
 
     /// Creates an IC-F8101 command set.
     /// - Parameter civAddress: CI-V address (default `0x8A`, Hamlib `icf8101_priv_caps`).
@@ -112,7 +129,7 @@ public struct ICF8101CommandSet: IcomRadioCommandSet {
     }
 
     /// The mode byte from a `1A 34` reply: `[34, 00, mode]`.
-    private static func modeByte(_ response: CIVFrame) throws -> UInt8 {
+    static func modeByte(_ response: CIVFrame) throws -> UInt8 {
         guard response.command == [CIVFrame.Command.advancedSettings],
               response.data.count >= 3,
               response.data[0] == SubCommand.readMode else {

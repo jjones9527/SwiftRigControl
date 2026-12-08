@@ -56,29 +56,18 @@ extension IcomCIVProtocol {
         try await sendFrame(frame)
         let response = try await receiveFrame()
 
-        // IC-7100 format: command=[15], data=[11, bcd_lo, bcd_hi]
-        if response.command.count == 1 && response.data.count >= 3 {
-            guard response.command[0] == 0x15, response.data[0] == 0x11 else {
-                throw RigError.invalidResponse
-            }
-            let lo = response.data[1] & 0x0F
-            let hi = (response.data[1] >> 4) * 10
-            let hund = response.data[2] * 100
-            return hund + hi + lo
-        }
-        // Fallback to standard format
-        else if response.command.count >= 2 && response.data.count >= 2 {
-            guard response.command[0] == 0x15, response.command[1] == 0x11 else {
-                throw RigError.invalidResponse
-            }
-            let lo = response.data[0] & 0x0F
-            let hi = (response.data[0] >> 4) * 10
-            let hund = response.data[1] * 100
-            return hund + hi + lo
-        }
-        else {
+        // CIVFrame.parse splits 0x15 into [15, 11]; the level is two BCD
+        // bytes, most significant first (0213 = 02 13), as for every Icom
+        // meter (Hamlib from_bcd_be). This used to read them least
+        // significant first in UInt8 arithmetic, so `data[1] * 100`
+        // overflowed and trapped for any reading from 0003 up
+        // (review 2026-12-08, T1).
+        guard response.command.count >= 2,
+              response.command[0] == 0x15, response.command[1] == 0x11,
+              response.data.count >= 2 else {
             throw RigError.invalidResponse
         }
+        return BCDEncoding.decodeLevel(Array(response.data.prefix(2)))
     }
 
 

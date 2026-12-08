@@ -53,6 +53,10 @@ extension RigctldCommandHandler {
             guard let radio = await rigController.rawProtocol as? IcomCIVProtocol else { throw RigError.unsupportedOperation("DSQL is not supported") }
             try await radio.setDigitalSquelchMode(enabled ? 1 : 0)
             return .ok(command: command)
+        case "SQL":
+            guard let radio = await rigController.rawProtocol as? KenwoodProtocol else { throw RigError.unsupportedOperation("SQL is not supported") }
+            try await radio.setPowerSDRSquelch(enabled)
+            return .ok(command: command)
         case "SBKIN":
             try await rigController.setBreakIn(enabled ? .semi : .off)
             return .ok(command: command)
@@ -106,6 +110,12 @@ extension RigctldCommandHandler {
                 try await radio.setPegasusNoiseReduction(enabled)
                 return .ok(command: command)
             }
+            // Hamlib RIG_FUNC_NR only switches NR; the stored level stays
+            // (owner decision 2026-12-07). Radios without a separate switch
+            // (the Dummy) still get a mid level when switched on from off.
+            if try await rigController.switchNoiseReduction(enabled) {
+                return .ok(command: command)
+            }
             if !enabled {
                 try await rigController.setNoiseReduction(.off)
             } else if case .off = try await rigController.noiseReduction() {
@@ -116,6 +126,14 @@ extension RigctldCommandHandler {
         // Hamlib RIG_FUNC_RIT / RIG_FUNC_XIT switch the clarifier on or off
         // and keep its offset (icom.c `S_FUNC_RIT`, newcat `RT` / `XT`).
         // Through v1.3.1 these returned RPRT -4.
+        case "RIT" where await switchOnlyClarifier() != nil:
+            try await switchOnlyClarifier()?.setClarifierSwitch(xit: false, enabled: enabled)
+            return .ok(command: command)
+
+        case "XIT" where await switchOnlyClarifier() != nil:
+            try await switchOnlyClarifier()?.setClarifierSwitch(xit: true, enabled: enabled)
+            return .ok(command: command)
+
         case "RIT":
             let offset = try await currentOffset { try await self.rigController.getRIT(cached: false) }
             try await rigController.setRIT(RITXITState(enabled: enabled, offset: offset))
@@ -139,6 +157,17 @@ extension RigctldCommandHandler {
 
     /// The clarifier's current offset, or 0 on radios that can't read it
     /// back (the G90's RIT is set-only, Hamlib `aff6e940`).
+    /// The Kenwood protocol of a radio with RT/XT switches but no offset
+    /// commands (PowerSDR, Thetis), else `nil`.
+    func switchOnlyClarifier() async -> (any ClarifierSwitching)? {
+        let raw = await rigController.rawProtocol
+        // FT-817 family: RIG_FUNC_RIT is `05`/`85` alone (ft817.c:1767).
+        if let portable = raw as? YaesuPortableCAT { return portable }
+        guard let kenwood = raw as? KenwoodProtocol,
+              case .switchOnly = kenwood.clarifierStyle else { return nil }
+        return kenwood
+    }
+
     func currentOffset(_ read: () async throws -> RITXITState) async throws -> Int {
         do {
             return try await read().offset
@@ -160,6 +189,9 @@ extension RigctldCommandHandler {
         case "DSQL":
             guard let radio = await rigController.rawProtocol as? IcomCIVProtocol else { throw RigError.unsupportedOperation("DSQL is not supported") }
             return RigctldResponse(value: String(try await radio.digitalSquelchMode()), command: command)
+        case "SQL":
+            guard let radio = await rigController.rawProtocol as? KenwoodProtocol else { throw RigError.unsupportedOperation("SQL is not supported") }
+            return RigctldResponse(value: try await radio.powerSDRSquelch() ? "1" : "0", command: command)
         case "SBKIN":
             let mode = try await rigController.breakIn()
             return RigctldResponse(value: mode == .semi ? "1" : "0", command: command)
@@ -199,6 +231,14 @@ extension RigctldCommandHandler {
                 return RigctldResponse(value: try await radio.pegasusNoiseReduction() ? "1" : "0", command: command)
             }
             let on = try await rigController.noiseReduction() != .off
+            return RigctldResponse(value: on ? "1" : "0", command: command)
+
+        case "RIT" where await switchOnlyClarifier() != nil:
+            let on = try await switchOnlyClarifier()?.clarifierSwitch(xit: false) ?? false
+            return RigctldResponse(value: on ? "1" : "0", command: command)
+
+        case "XIT" where await switchOnlyClarifier() != nil:
+            let on = try await switchOnlyClarifier()?.clarifierSwitch(xit: true) ?? false
             return RigctldResponse(value: on ? "1" : "0", command: command)
 
         case "RIT":
@@ -250,6 +290,7 @@ extension RigctldCommandHandler {
         case "RF":          return .rttyFilter
         case "SCOPE":       return .scope
         case "SYNC":        return .vfoSync
+        case "TRANSCEIVE":  return .civTransceive
         case "RESUME":      return .scanResume
         case "VSC":         return .voiceSquelch
         default:            return nil

@@ -113,7 +113,7 @@ extension RadioDefinition.Flex {
                 capabilities: RadioCapabilitiesDatabase.Flex.powerSDR,
                 modeStyle: .powerSDR,
                 levelProfile: .powerSDR,
-                clarifierStyle: .unsupported
+                clarifierStyle: .switchOnly
             )
         },
         hostRequirement: .windowsCompanion(app: "PowerSDR")
@@ -152,7 +152,7 @@ extension RadioDefinition.Flex {
                 capabilities: RadioCapabilitiesDatabase.Flex.thetis,
                 modeStyle: .powerSDR,
                 levelProfile: .powerSDR,
-                clarifierStyle: .unsupported
+                clarifierStyle: .switchOnly
             )
         },
         hostRequirement: .windowsCompanion(app: "Thetis")

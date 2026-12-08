@@ -7,6 +7,11 @@ import RigControl
 /// Mac App Store applications. It communicates with the privileged helper which
 /// runs outside the sandbox and has access to serial ports.
 ///
+/// - Important: Experimental and unsupported. The helper accepts any local
+///   client (no code-signing check), installs with the deprecated
+///   `SMJobBless`, and does not unkey the radio when a client disconnects
+///   while transmitting. See `Documentation/XPC_HELPER_GUIDE.md`.
+///
 /// Example usage:
 /// ```swift
 /// let client = XPCClient.shared

@@ -48,6 +48,8 @@ final class FakeIcomRadio: @unchecked Sendable {
     var statusError: UInt32 = 0
     /// Report audio port 0, as a radio with no audio path would.
     var reportsAudioPort = true
+    /// Report CI-V port 0, as a malformed status reply would.
+    var reportsCIVPort = true
     /// Frames flushed when the CI-V stream opens (a previous client's leftovers).
     var staleFrames: [[UInt8]] = []
     /// Answers a CI-V command frame with response frames. The command is echoed first.
@@ -283,7 +285,7 @@ final class FakeIcomRadio: @unchecked Sendable {
         }
         let skipLogin = kind == .login && dropLoginRequests > 0
         if skipLogin { dropLoginRequests -= 1 }
-        let snapshot = (advertised, username, password, loginError, statusError, reportsAudioPort)
+        let snapshot = (advertised, username, password, loginError, statusError, reportsAudioPort, reportsCIVPort)
         lock.unlock()
 
         switch kind {
@@ -311,7 +313,7 @@ final class FakeIcomRadio: @unchecked Sendable {
             var status = IcomLANPacket.blank(
                 length: 0x50, type: 0, sequence: nextControlSequence(), localID: Self.serverID, remoteID: client)
             status.putLE32(snapshot.4, at: 0x30)
-            status.putBE16(civPort, at: 0x42)
+            status.putBE16(snapshot.6 ? civPort : 0, at: 0x42)
             status.putBE16(snapshot.5 ? audioPort : 0, at: 0x46)
             send(status, on: controlFD, to: from)
         default:
@@ -448,6 +450,22 @@ final class FakeIcomRadio: @unchecked Sendable {
         lock.lock(); let peer = civPeer; let client = civClientID; lock.unlock()
         guard let peer, let packet = try? IcomLANPacket.retransmitRequest(
             sequences: sequences, localID: Self.serverID, remoteID: client) else { return }
+        send(packet, on: civFD, to: peer)
+    }
+
+    /// Sends a range-form retransmit request with the given `[first, last]`
+    /// entries, as a malformed or spoofed packet might.
+    func requestClientRetransmit(ranges: [(UInt16, UInt16)]) {
+        lock.lock(); let peer = civPeer; let client = civClientID; lock.unlock()
+        guard let peer, var packet = try? IcomLANPacket.retransmitRequest(
+            sequences: ranges.map(\.0) + (ranges.count == 1 ? [0] : []),
+            localID: Self.serverID, remoteID: client) else { return }
+        packet = Array(packet.prefix(0x10 + ranges.count * 4))
+        packet.putLE16(UInt16(packet.count), at: 0)
+        for (index, range) in ranges.enumerated() {
+            packet.putLE16(range.0, at: 0x10 + index * 4)
+            packet.putLE16(range.1, at: 0x10 + index * 4 + 2)
+        }
         send(packet, on: civFD, to: peer)
     }
 

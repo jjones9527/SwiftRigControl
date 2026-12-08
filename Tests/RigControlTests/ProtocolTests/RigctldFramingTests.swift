@@ -125,4 +125,14 @@ import Testing
         #expect(masks.get != 0xffffffff)
         #expect(masks.set & ~masks.get == 0)                   // every settable level is readable
     }
+
+    /// `\get_vfo_list` as Hamlib 75706af prints it (`rigctl_parse.c:3388`,
+    /// after `67fb464`): each name followed by a space, then the separator
+    /// and `\n`. Bytes captured from `rigctld -m 1` at 75706af:
+    /// plain `… MEM \n\n`, `+` `VFOs: … MEM \n\nRPRT 0\n`, `;` `… MEM ;\nRPRT 0\n`.
+    @Test func vfoListEndsLikeHamlib() async throws {
+        #expect(try await reply("\\get_vfo_list") == "VFOA VFOB \n\n")
+        #expect(try await reply("+\\get_vfo_list") == "get_vfo_list:\nVFOs: VFOA VFOB \n\nRPRT 0\n")
+        #expect(try await reply(";\\get_vfo_list") == "get_vfo_list:;VFOs: VFOA VFOB ;\nRPRT 0\n")
+    }
 }

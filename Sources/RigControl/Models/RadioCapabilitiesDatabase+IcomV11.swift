@@ -22,7 +22,7 @@ extension RadioCapabilitiesDatabase.Icom {
         powerControl: true,
         maxPower: 200,
         supportedModes: [.lsb, .usb, .cw, .cwR, .rtty, .rttyR, .am, .dataAM, .fm, .fmN,
-                         .dataLSB, .dataUSB, .dataFM],
+                         .dataLSB, .dataUSB, .dataFM, .psk, .pskR],
         frequencyRange: FrequencyRange(min: 30_000, max: 54_000_000),
         detailedFrequencyRanges: [
             DetailedFrequencyRange(min: 30_000, max: 1_799_999, modes: [.lsb, .usb, .cw, .am], canTransmit: false),
@@ -70,7 +70,7 @@ extension RadioCapabilitiesDatabase.Icom {
         supportedVFOOperations: .icomStandard,
         // Hamlib 43107cd: the IC-7760 refuses 16 4C (voice squelch).
         // Hamlib 48c24e2: dual watch is 07 C1 / C0 / C2.
-        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync],
+        supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync, .civTransceive],
         // P.AMP 1 is 12 dB (Hamlib dae8f61); no priority scan
         // (Hamlib 4197119).
         preampLevels: [12, 20]
@@ -179,7 +179,7 @@ extension RadioCapabilitiesDatabase.Icom {
         // VFO ops — IC-7300MK2 inherits the IC-7300 family set
         // (Hamlib `IC7300_VFO_OPS` is shared between both models).
         supportedVFOOperations: .icomStandard,
-        supportedFunctions: .icomIC7300Funcs,
+        supportedFunctions: .icomIC7300Funcs.union([.civTransceive]),
         preampLevels: [1, 2]
     )
 
@@ -383,7 +383,7 @@ extension RadioCapabilitiesDatabase.Icom {
         powerControl: false,
         maxPower: 0,
         // No PKT modes in Hamlib ICR30_MODES; D-STAR is native DV.
-        supportedModes: [.fm, .fmN, .am, .wfm, .lsb, .usb, .cw, .cwR, .dstar],
+        supportedModes: [.fm, .fmN, .am, .wfm, .lsb, .usb, .cw, .cwR, .dstar, .p25, .dpmr, .nxdnVN, .nxdnN, .dcr],
         frequencyRange: FrequencyRange(min: 100_000, max: 3_304_999_900),
         detailedFrequencyRanges: [
             // One huge RX-only range, per Hamlib (Region-2 has

@@ -8,7 +8,7 @@ extension ElecraftProtocol {
     ) async throws -> T {
         await transactionGate.acquire()
         do {
-            try Task.checkCancellation()
+            try CATTransactionGate.checkCancellation()
             try await restoreCATBoundaryIfNeeded()
             let result = try await operation()
             await transactionGate.release()

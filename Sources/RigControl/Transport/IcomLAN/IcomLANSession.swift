@@ -111,6 +111,16 @@ actor IcomLANSession {
     var reconnectCount = 0
     /// True while stale CI-V frames are being drained after a (re)connect.
     var draining = false
+    /// Set by `disconnect()` during `connect()`: the handshake stops retrying
+    /// instead of running each remaining step to its timeout.
+    var connectAbandoned = false
+    /// The last PTT command (`1C 00 nn`) asked of this session, kept so a
+    /// reconnect can unkey a radio left keyed by the lost link.
+    var lastPTT: (keyed: Bool, unkeyFrame: [UInt8], at: ContinuousClock.Instant)?
+    /// When the radio was last heard on CI-V before the session was lost.
+    var lastHeardBeforeLoss: ContinuousClock.Instant?
+    /// Unkeys sent by a reconnect (see ``unkeyAfterReconnectIfNeeded()``).
+    var unkeysAfterReconnect = 0
     /// Per-socket receive statistics, for tests and diagnostics.
     var statistics: [IcomLAN.SocketRole: Statistics] = [:]
     private(set) var radio: IcomLANRadioInfo?
@@ -150,6 +160,7 @@ actor IcomLANSession {
     func connect() async throws {
         guard state == .idle || state == .closed else { return }
         state = .connecting
+        connectAbandoned = false
         do {
             try await handshake()
             state = .connected
@@ -166,6 +177,7 @@ actor IcomLANSession {
     /// then disconnect each socket. A session that is lost skips the wait.
     func disconnect() async {
         guard state != .idle, state != .closed else { return }
+        if state == .connecting { connectAbandoned = true }
         if let task = reconnectTask {
             // Let a background reconnect unwind first: it may be mid-handshake
             // and would otherwise add sockets after this teardown.
@@ -252,7 +264,22 @@ actor IcomLANSession {
 
     /// Sends one complete CI-V frame to the radio.
     func sendFrame(_ frame: [UInt8]) throws {
+        notePTT(frame)
         try requireConnected()
+        try sendFrameUnchecked(frame)
+    }
+
+    /// Records a PTT command (`FE FE <radio> <controller> 1C 00 nn FD`), sent
+    /// or refused, for ``unkeyAfterReconnectIfNeeded()``.
+    private func notePTT(_ frame: [UInt8]) {
+        guard frame.count == 8, frame[4] == 0x1c, frame[5] == 0x00 else { return }
+        var unkey = frame
+        unkey[6] = 0x00
+        lastPTT = (keyed: frame[6] != 0x00, unkeyFrame: unkey, at: .now)
+    }
+
+    /// Sends a CI-V frame without checking the session state.
+    func sendFrameUnchecked(_ frame: [UInt8]) throws {
         let sendSequence = civSendSequence
         civSendSequence &+= 1
         let packet = try IcomLANPacket.civ(

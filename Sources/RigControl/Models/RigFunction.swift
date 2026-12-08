@@ -121,4 +121,12 @@ public enum RigFunction: String, Sendable, Codable, CaseIterable {
     /// VFO tracking: the sub receiver follows the main receiver
     /// (IC-7610 / IC-7760 "Tracking", FTDX-101 `SY`). Hamlib: `RIG_FUNC_SYNC`.
     case vfoSync
+
+    /// CI-V transceive: the radio reports front-panel changes without being
+    /// asked. An Icom menu setting. Hamlib: `RIG_FUNC_TRANSCEIVE`.
+    ///
+    /// ```swift
+    /// try await rig.setFunction(.civTransceive, enabled: false)
+    /// ```
+    case civTransceive
 }

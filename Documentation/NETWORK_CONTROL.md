@@ -24,10 +24,22 @@ include the field label and RPRT status.
 
 The rigctld protocol is Hamlib's standard network protocol for remote rig control. It provides:
 
-- **TCP/IP Access**: Control radios over local network or internet
+- **TCP/IP Access**: Control radios over a trusted local network (see the security note below)
 - **Multi-Client Support**: Multiple simultaneous client connections
 - **Protocol Compatibility**: Compatible with Hamlib's rigctl and other clients
 - **Two Response Modes**: Default (minimal) and Extended (verbose with return codes)
+
+> **Security:** by default `RigControlServer` listens on every network
+> interface, and it has no authentication or allow-list. Anyone who can reach
+> the port can key the transmitter (`T 1`), change frequency and mode, write
+> memory channels (`H`), and change radio parameters, menu items and the
+> clock. Hamlib's `rigctld` also listens on every interface by default; its
+> `-T` option restricts the address, as `listenAddress:` does here (pass
+> `RigControlServer.loopbackAddress` when only apps on this Mac need it; see
+> [Server API](#server-api)). Otherwise run it only on a network you trust,
+> block the port at the firewall for other hosts, and do not forward it to the
+> internet. For remote operation, use a VPN or an SSH tunnel to a trusted host
+> instead.
 
 ### Architecture
 
@@ -361,8 +373,14 @@ The main server class for rigctld protocol.
 
 ```swift
 public actor RigControlServer {
-    /// Initialize with a rig controller
-    public init(rigController: RigController)
+    /// Initialize with a rig controller.
+    /// listenAddress: a numeric IPv4/IPv6 address to listen on, like
+    /// `rigctld -T`; nil (the default) listens on every interface.
+    public init(rigController: RigController, maxClients: Int = 32,
+                vfoMode: Bool = false, listenAddress: String? = nil)
+
+    /// "127.0.0.1": only apps on this Mac can connect
+    public static let loopbackAddress: String
 
     /// Start the server on specified port
     /// - Parameter port: TCP port (default: 4532)
@@ -379,6 +397,18 @@ public actor RigControlServer {
     public var port: UInt16? { get }
 }
 ```
+
+To accept clients on this Mac only, as `rigctld -T 127.0.0.1` does:
+
+```swift
+let server = RigControlServer(rigController: rig,
+                              listenAddress: RigControlServer.loopbackAddress)
+try await server.start(port: 4532)
+```
+
+The address must be numeric (`127.0.0.1`, `::1`, or one of this Mac's own
+addresses); host names are not resolved. An address the server cannot bind
+makes `start(port:)` throw `RigControlServerError.cannotBind`.
 
 ### Error Handling
 

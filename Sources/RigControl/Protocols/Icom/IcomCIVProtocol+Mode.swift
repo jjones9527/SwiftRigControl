@@ -40,6 +40,17 @@ extension IcomCIVProtocol {
             }
             return
         }
+        // IC-F8101 second and third DATA profiles: `1A 36 00 20`-`23`
+        // (icf8101_set_mode, icf8101.c:86-97).
+        if radioModel == .icf8101, let code = ICF8101CommandSet.profileCode(for: mode) {
+            try await sendFrame(CIVFrame(
+                to: civAddress, command: [CIVFrame.Command.advancedSettings, ICF8101CommandSet.SubCommand.setMode],
+                data: [0x00, code]))
+            guard try await receiveFrame().isAck else {
+                throw RigError.commandFailed("Radio rejected mode \(mode)")
+            }
+            return
+        }
         // Select the appropriate VFO first (if radio requires AND supports it)
         if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
             try await selectVFOInTransaction(vfo)
@@ -126,6 +137,10 @@ extension IcomCIVProtocol {
         let filter = response.data.count >= 2 ? response.data[1] : CIVFrame.FilterCode.fil1
 
         // Radios whose mode codes include the DATA variants (IC-F8101).
+        if radioModel == .icf8101, let raw = try? ICF8101CommandSet.modeByte(response),
+           let profile = ICF8101CommandSet.profileMode(raw) {
+            return profile
+        }
         if let isData = commandSet.parseDataModeFlag(response) {
             return try icomCodeToMode(modeCode, filter: filter, isData: isData)
         }
@@ -263,13 +278,27 @@ extension IcomCIVProtocol {
         case .fm:      return CIVFrame.ModeCode.fm
         case .fmN:     return CIVFrame.ModeCode.fm   // FM-Narrow uses same code; filter controls bandwidth
         case .wfm:     return CIVFrame.ModeCode.wfm
-        case .dataLSB: return CIVFrame.ModeCode.lsb  // DATA flag sent separately (0x26 or 0x1A 0x06)
-        case .dataUSB: return CIVFrame.ModeCode.usb  // DATA flag sent separately (0x26 or 0x1A 0x06)
+        // DATA flag sent separately (0x26 or 0x1A 0x06). The IC-7800 writes
+        // PKTUSB / PKTLSB with the PSK / PSK-R byte, as Hamlib does
+        // (frame.c:813-831, 8fbfedd; `rigctl M PKTUSB 0` sends
+        // `26 01 12 01 01`), so a PSK read (12 → DATA-USB) writes back as PSK.
+        case .dataLSB: return radioModel == .ic7800 ? CIVFrame.ModeCode.pskR : CIVFrame.ModeCode.lsb
+        case .dataUSB: return radioModel == .ic7800 ? CIVFrame.ModeCode.psk : CIVFrame.ModeCode.usb
         case .dataFM:  return CIVFrame.ModeCode.fm   // DATA flag sent separately (0x26 or 0x1A 0x06)
         case .dataAM:  return CIVFrame.ModeCode.am   // icom.c:2508-2511: AM + DATA flag
         case .dstar:   return CIVFrame.ModeCode.dstar
         case .amN:     return CIVFrame.ModeCode.am
-        case .dataFMN, .c4fm:
+        // frame.c:805-863 (`rig2icom`), icom_defs.h:126-136.
+        case .psk:     return CIVFrame.ModeCode.psk
+        case .pskR:    return CIVFrame.ModeCode.pskR
+        case .amSync:  return CIVFrame.ModeCode.amSync
+        case .p25:     return CIVFrame.ModeCode.p25
+        case .dpmr:    return CIVFrame.ModeCode.dpmr
+        case .nxdnVN:  return CIVFrame.ModeCode.nxdnVN
+        case .nxdnN:   return CIVFrame.ModeCode.nxdnN
+        case .dcr:     return CIVFrame.ModeCode.dcr
+        case .dataFMN, .c4fm, .dataUSB2, .dataUSB3, .dataLSB2, .dataLSB3:
+            // The IC-F8101's DATA profiles are sent by `setModeInTransaction`.
             throw RigError.unsupportedOperation("Mode \(mode) is not representable by Icom CI-V")
         }
     }
@@ -327,6 +356,24 @@ extension IcomCIVProtocol {
             return .wfm
         case CIVFrame.ModeCode.dstar:
             return .dstar
+        // frame.c:966-1028 (`icom2rig`). The IC-7800 reports its PSK modes
+        // as PKTUSB / PKTLSB in Hamlib (frame.c:999-1012); so do we.
+        case CIVFrame.ModeCode.psk:
+            return radioModel == .ic7800 ? .dataUSB : .psk
+        case CIVFrame.ModeCode.pskR:
+            return radioModel == .ic7800 ? .dataLSB : .pskR
+        case CIVFrame.ModeCode.amSync:
+            return .amSync
+        case CIVFrame.ModeCode.p25:
+            return .p25
+        case CIVFrame.ModeCode.dpmr:
+            return .dpmr
+        case CIVFrame.ModeCode.nxdnVN:
+            return .nxdnVN
+        case CIVFrame.ModeCode.nxdnN:
+            return .nxdnN
+        case CIVFrame.ModeCode.dcr:
+            return .dcr
         default:
             throw RigError.invalidResponse
         }

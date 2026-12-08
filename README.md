@@ -2,10 +2,12 @@
 
 [![CI](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml/badge.svg)](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-DocC-blue)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
+[![Release](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.5.0)
+[![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--05--29%2C%205%20radios-lightgrey)](#hardware-verification-status)
 
 A native Swift library for controlling amateur radio transceivers on macOS.
 
-**Current release:** v1.4.1
+**Current release:** v1.5.0
 
 Ongoing development targets parity across the full catalog and newly released
 CAT-capable radios. See the [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md)
@@ -13,12 +15,30 @@ for remaining work, verification requirements and new-radio intake. This is
 an implementation goal; individual model capabilities and hardware verification
 status still apply.
 
-### Unreleased (planned v1.5.0)
+## What's new in v1.5.0
 
 All of this is mock- and fixture-tested only; hardware verification is pending.
-v1.5.0 adds public enum cases (`AGCSpeed.superfast`, targeted
-`RigctldCommand` antenna cases and `Manufacturer.dl2man`), so exhaustive
-`switch` statements need updating.
+**Upgrading:** v1.5.0 adds public enum cases, so a `switch` with no `default`
+needs new arms. Most likely to affect you: 12 new `Mode` cases and 7 new
+`RigFunction` cases. The full list (also `RigctldCommand`, `AGCSpeed`,
+`Manufacturer`, `ReturnCode`) is in the `CHANGELOG.md` `[1.5.0]` enum note.
+Also check, if you use them: a `setPTT(true)` that throws now leaves the
+cached PTT state keyed, so call `setPTT(false)` after a failed key; Icom
+`setMemoryChannel`/`clearMemoryChannel` refuse channel numbers outside 0–9999;
+and `RigControlServer` still listens on every interface unless you pass the new
+`listenAddress:` (use `RigControlServer.loopbackAddress` for this Mac only).
+
+- **New modes:** PSK/PSK-R on the Icom HF flagships, synchronous AM on the
+  IC-R75/R9500, P25, dPMR, NXDN and DCR on the IC-R30/R8600, and the
+  IC-F8101's second and third DATA profiles.
+- **39 operations ported from Hamlib source:** FT-817/818/857/897 split and
+  clarifier, Ten-Tec Orion RIT/XIT, Jupiter PTT and split, FT-100 split,
+  FT-891 split mode, FT-920 tuner, FTX-1 dual watch, Eagle RF gain,
+  PowerSDR/Thetis mute and squelch, SDR-Console power and break-in delay.
+- **Memory channels and scan over rigctld:** `E`/`e` and `h`/`H` (refused
+  while keyed), plus VFO and memory scan on more radios.
+- **PTT safety:** an unkey now runs even from a cancelled task and goes ahead
+  of queued commands; Icom LAN unkeys a radio left keyed when it reconnects.
 
 - **New radio: DL2MAN (tr)uSDX** (definition-only), the 138th catalog entry.
 
@@ -52,7 +72,7 @@ v1.5.0 adds public enum cases (`AGCSpeed.superfast`, targeted
   replies can no longer be confused after a timeout, and the FTX-1 Sub
   IF filter can be set.
 
-See the [current parity status](Documentation/PARITY_STATUS_2026-12-07.md),
+See the [current parity status](Documentation/PARITY_STATUS_2026-12-08.md),
 the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-12-07.md)
 and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured
 against Hamlib upstream master.
@@ -155,7 +175,7 @@ against Hamlib upstream master.
   pass uncovered a half-dozen real protocol bugs that are
   fixed in this release.
 
-More than 900 automated tests pass; five radios have hardware-verified definitions (IC-7100,
+More than 2,000 automated tests pass; five radios have hardware-verified definitions (IC-7100,
 IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
 
 ## Features
@@ -169,10 +189,10 @@ IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
 - ✅ **Function toggles** *(v1.1)*: 21 on/off radio bits — compressor, VOX, CTCSS, lock, ATU enable, satellite mode, scope, … via `setFunction(.compressor, enabled: true)`
 - ✅ **Secondary level controls** *(v1.1)*: mic gain, compressor level, monitor gain, VOX gain/delay, IF shift — the second-tier knobs every SSB/CW operator touches
 - ✅ **rigctld TCP bridge**: drive a SwiftRigControl-backed app from WSJT-X, fldigi, JS8Call, or any Hamlib-compatible client via `RigControlServer`
-- ✅ **Mac App Store Compatible**: XPC helper pattern for sandboxed apps
+- ⚠️ **XPC helper for sandboxed apps (experimental, unsupported)**: `RigControlXPC` / `RigControlHelper` sketch the pattern; see [its status](#mac-app-store--sandboxed-apps) before shipping it
 - ✅ **Protocol-Based**: Clean abstraction supporting multiple radio protocols
 - ✅ **Type-Safe**: Full Swift type safety with enums and error handling
-- ✅ **Well-Tested**: More than 900 tests on Swift Testing framework with mock transport
+- ✅ **Well-Tested**: More than 2,000 tests on Swift Testing framework with mock transport
 - ✅ **Frequency Validation**: Safety-critical validation with amateur band support
 - ✅ **S-Meter Reading**: Real-time signal strength monitoring
 - ✅ **Performance Caching**: 10-20x faster queries with intelligent caching
@@ -410,7 +430,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.0.0")
+    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.5.0")
 ]
 ```
 
@@ -783,7 +803,19 @@ do {
 
 ### Mac App Store / Sandboxed Apps
 
-For Mac App Store applications, use the XPC helper:
+> **Status: experimental and unsupported.** `RigControlXPC` and
+> `RigControlHelper` are unchanged since v1.4.1 and have no automated tests.
+> Known gaps:
+> - The helper accepts a connection from any local process; it does not
+>   check the client's code signature.
+> - Its documented install path, `SMJobBless`, is deprecated since macOS 13
+>   in favour of `SMAppService`.
+> - If a client crashes or disconnects while transmitting, the helper does
+>   not unkey the radio.
+>
+> Treat it as sample code, and fix these before shipping it in a product.
+
+For Mac App Store applications, the XPC helper sketches the pattern:
 
 ```swift
 import RigControlXPC

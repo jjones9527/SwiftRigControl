@@ -274,3 +274,25 @@ extension ElecraftProtocol {
 
 
 }
+
+// MARK: - NR switch (Hamlib RIG_FUNC_NR)
+
+extension ElecraftProtocol: NoiseReductionSwitch {
+    /// `NR0` / `NR1` on the K3 family and KX-series (Hamlib falls through to
+    /// `kenwood_set_func`, `k3.c:3095`). Hamlib's K2 has no NR function
+    /// (`k2.c:36`); a K2 gets the same frame, as before this change.
+    ///
+    /// The K4's `NRmmn` carries the level and the switch together, so the K4
+    /// reads the stored level and writes it back unchanged with the new switch.
+    /// The level is kept, but the frames differ from Hamlib's bare `NR1`.
+    func setNoiseReductionSwitch(_ enabled: Bool) async throws {
+        try await withCATTransaction {
+            if isK4 {
+                let state = try await readK4NoiseReduction()
+                try await writeK4NoiseReduction(level: state.level, enabled: enabled)
+            } else {
+                try await sendSetCommand(enabled ? "NR1" : "NR0")
+            }
+        }
+    }
+}

@@ -33,6 +33,19 @@ public actor RigctldCommandHandler {
     /// - Parameter command: The command to execute
     /// - Returns: Response for the command
     public func handle(_ command: RigctldCommand) async -> RigctldResponse {
+        // `T 0` skips the rigctld command queue and runs even if this task
+        // was cancelled: an unkey must not wait behind another client's
+        // composite command (`h` can take many transactions) or be dropped.
+        // The CAT gate still keeps it from splitting another frame.
+        if case .setPTT(false) = command {
+            do {
+                return try await executeCommand(command)
+            } catch let error as RigError {
+                return mapRigError(error, command: command)
+            } catch {
+                return .error(.internalError, command: command)
+            }
+        }
         await rigController.acquireRigctldCommand()
         let response: RigctldResponse
         if Task.isCancelled {
@@ -74,6 +87,7 @@ public actor RigctldCommandHandler {
         let proto = await rigController.rawProtocol
         if let yaesu = proto as? YaesuCATProtocol {
             return yaesu.quirks.hasTargetableMode || yaesu.quirks.supportsReceiveVFOSelection
+                || yaesu.receiverSettingsModel == .ft891
         }
         if proto is KenwoodProtocol {
             return true
@@ -198,6 +212,12 @@ public actor RigctldCommandHandler {
         // it off. `j` / `z` report the offset, 0 when off.
         case .setRIT(let hz):
             try await requireCurrentVFOTarget()
+            // FT-817 family: set_rit writes the offset alone, 0 included
+            // (ft817.c:1916); `U RIT` is the switch.
+            if let portable = await rigController.rawProtocol as? YaesuPortableCAT {
+                try await portable.setClarifierOffset(hz)
+                return .ok(command: command)
+            }
             try await rigController.setRIT(hz == 0 ? .disabled : RITXITState(enabled: true, offset: hz))
             return .ok(command: command)
 
@@ -279,6 +299,11 @@ public actor RigctldCommandHandler {
 
         // Power conversion
         case .power2mW(let power, _, _):
+            // FTX-1: Hamlib ftx1_power2mW scales by the head and rounds to
+            // the nearest milliwatt (ftx1_audio.c:1020-1031, 75706af).
+            if let scale = try await rigController.dynamicPowerScaleWatts() {
+                return RigctldResponse(value: String(Int(power * scale * 1000 + 0.5)), command: command)
+            }
             // Convert normalized power (0.0-1.0) to milliwatts
             let caps = await rigController.capabilities
             let watts = Int(power * Double(caps.maxPower))
@@ -286,6 +311,12 @@ public actor RigctldCommandHandler {
             return RigctldResponse(value: String(milliwatts), command: command)
 
         case .mW2power(let powerMW, _, _):
+            // FTX-1: ftx1_mW2power divides by the head's maximum and caps at
+            // 1 (ftx1_audio.c:1034-1046, ftx1.h:93-101).
+            if let scale = try await rigController.dynamicPowerScaleWatts() {
+                let fraction = min(Double(powerMW) / 1000 / scale, 1)
+                return RigctldResponse(value: String(format: "%.6f", fraction), command: command)
+            }
             // Convert milliwatts to normalized power (0.0-1.0)
             let caps = await rigController.capabilities
             let watts = Double(powerMW) / 1000.0
@@ -460,6 +491,22 @@ public actor RigctldCommandHandler {
         case "PKTAM", "AM-D", "DATA-AM", "DATAAM": return .dataAM
         case "C4FM": return .c4fm
         case "D-STAR", "DSTAR", "DV": return .dstar
+        // misc.c:475-512 (rig_strrmode names).
+        case "PSK": return .psk
+        case "PSKR", "PSK-R": return .pskR
+        case "AMS", "AM-S": return .amSync
+        case "P25": return .p25
+        case "DPMR": return .dpmr
+        case "NXDN-VN", "NXDNVN": return .nxdnVN
+        case "NXDN-N", "NXDNN": return .nxdnN
+        case "DCR": return .dcr
+        // IC-F8101 DATA profiles; D1 is the ordinary DATA mode.
+        case "USBD1": return .dataUSB
+        case "LSBD1": return .dataLSB
+        case "USBD2": return .dataUSB2
+        case "USBD3": return .dataUSB3
+        case "LSBD2": return .dataLSB2
+        case "LSBD3": return .dataLSB3
         default:
             throw RigError.invalidParameter("Unknown mode: \(modeStr)")
         }
@@ -485,6 +532,18 @@ public actor RigctldCommandHandler {
         case .dataAM: return "PKTAM"
         case .c4fm: return "C4FM"
         case .dstar: return "D-STAR"
+        case .psk: return "PSK"
+        case .pskR: return "PSKR"
+        case .amSync: return "AMS"
+        case .p25: return "P25"
+        case .dpmr: return "DPMR"
+        case .nxdnVN: return "NXDN-VN"
+        case .nxdnN: return "NXDN-N"
+        case .dcr: return "DCR"
+        case .dataUSB2: return "USBD2"
+        case .dataUSB3: return "USBD3"
+        case .dataLSB2: return "LSBD2"
+        case .dataLSB3: return "LSBD3"
         }
     }
 
@@ -505,6 +564,11 @@ public actor RigctldCommandHandler {
         case .dataAM: return 6000
         case .c4fm: return 12500
         case .dstar: return 6000
+        case .psk, .pskR: return 500
+        case .amSync: return 6000
+        case .p25, .dpmr, .nxdnN, .dcr: return 12500
+        case .nxdnVN: return 6250
+        case .dataUSB2, .dataUSB3, .dataLSB2, .dataLSB3: return 2400
         }
     }
 

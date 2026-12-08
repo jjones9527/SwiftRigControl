@@ -192,6 +192,20 @@ extension RigController {
         emit(.noiseReductionChanged(config))
     }
 
+    /// Switches noise reduction on or off without writing a level, as Hamlib
+    /// `RIG_FUNC_NR` does. Used by the rigctld bridge's `U NR`.
+    ///
+    /// - Returns: `false` if this radio has no separate switch, so nothing was sent.
+    func switchNoiseReduction(_ enabled: Bool) async throws -> Bool {
+        guard connected else {
+            throw RigError.notConnected
+        }
+        guard let radio = proto as? any NoiseReductionSwitch else { return false }
+        try await radio.setNoiseReductionSwitch(enabled)
+        await stateCache.invalidate("noise_reduction")
+        return true
+    }
+
     /// Gets the current noise reduction configuration.
     ///
     /// Returns the current NR state including level.

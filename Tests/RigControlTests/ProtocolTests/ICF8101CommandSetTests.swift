@@ -53,10 +53,13 @@ import Testing
     @Test(arguments: [
         (UInt8(0x01), Mode.usb), (UInt8(0x03), Mode.cw),
         (UInt8(0x18), Mode.dataLSB), (UInt8(0x19), Mode.dataUSB),
-        (UInt8(0x21), Mode.dataUSB), (UInt8(0x22), Mode.dataLSB),
+        (UInt8(0x20), Mode.dataLSB2), (UInt8(0x21), Mode.dataUSB2),
+        (UInt8(0x22), Mode.dataLSB3), (UInt8(0x23), Mode.dataUSB3),
     ])
     func getModeReads1A34(code: UInt8, expected: Mode) async throws {
-        // icf8101_get_mode, icf8101.c:109-158: reply [34, 00, mode].
+        // icf8101_get_mode, icf8101.c:109-158: reply [34, 00, mode]. Each
+        // DATA profile reads back as its own mode (v1.5.0; D2/D3 used to
+        // collapse to DATA-USB/DATA-LSB).
         let (mock, proto) = try await make()
         await mock.setResponse(for: Self.cmd([0x1A, 0x34]), response: Self.reply([0x1A, 0x34, 0x00, code]))
         #expect(try await proto.getMode(vfo: .a) == expected)

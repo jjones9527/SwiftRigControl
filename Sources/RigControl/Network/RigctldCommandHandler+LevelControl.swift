@@ -268,7 +268,12 @@ extension RigctldCommandHandler {
             // Hamlib-unit levels (VOXDELAY tenths of a second, IF Hz, PBT,
             // BKINDL, ...), gated by the model's Hamlib declarations.
             if let level = HamlibLevel(rawValue: name.uppercased()) {
-                guard let number = RigctldDecimal.parseDouble(value) else {
+                // Integer levels are read with sscanf("%d") like rigctl
+                // (rigctl_parse.c:4324), so `L IF 0.5` is 0.
+                let parsed = level.unit == .integer
+                    ? RigctldDecimal.parseLevelInteger(value).map(Double.init)
+                    : RigctldDecimal.parseDouble(value)
+                guard let number = parsed else {
                     throw RigError.invalidParameter("Invalid \(level.rawValue) value: \(value)")
                 }
                 try await rigController.setLevel(level, value: number)
@@ -300,6 +305,12 @@ extension RigctldCommandHandler {
 
         case "RF":
             // RF gain: return 0.0-1.0 float
+            // Eagle: tt599 caps omit RF, but rigctl reads it through the
+            // shared tt565_get_level `?RMG` (orion.c:1632).
+            if let orion = await rigController.rawProtocol as? TenTecOrionProtocol, orion.radioModel == .eagle {
+                let value = try await orion.hamlibLevel(.rfGain, model: await rigController.radioName)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             if await rigController.readableHamlibLevels.contains(.rfGain) {
                 let value = try await rigController.level(.rfGain)
                 return RigctldResponse(value: String(format: "%.6f", value), command: command)

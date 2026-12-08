@@ -1,6 +1,13 @@
 # SwiftRigControl — Roadmap
 
-**Current version:** v1.4.1 (cut 2026-11-07 — CW input validation,
+**Current version:** v1.5.0 (prepared 2026-12-08, tag pending the owner's
+approval — the Hamlib parity release: Milestones 0–9, Icom LAN control, 39
+operations ported from Hamlib source, PTT safety fixes, `listenAddress:` for
+the rigctld server. Mock-, fixture- and simulator-tested only; 2228 tests.
+See [PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
+and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
+
+Previous release **v1.4.1** (cut 2026-11-07 — CW input validation,
 nonblocking Flex discovery, FTX-1 reply validation and head-specific
 rigctld power scaling. Xcode: 1,346 passed, 57 hardware tests skipped.
 Hardware verification and battery-specific scaling remain pending.)
@@ -1985,7 +1992,8 @@ TM-D710/V71, TH-D7x, TH-F6A/F7E, Orion and FTX-1; TH-D75 VOX; the `BAL`
 level name, unscaled Icom integer levels, IC-910H VOX delay and PiHPSDR
 level reads. Refused level/function rows fell by more than half; see
 [coverage 2026-12-03](Documentation/HAMLIB_COVERAGE_2026-12-03.md). Part 3
-(TH-D7x/TH-F/Orion/FTX-1 levels, CSQL, newcat APF) follows.
+(TH-D7x/TH-F/Orion/FTX-1 levels, CSQL, newcat APF and the model-by-direction
+audit) was done by 2026-12-07; see below.
 
 **Milestones 4–7 (2026-12-06 to 2026-12-07):** `P`/`p` parameters and
 `set_clock`/`get_clock`, VFO and scan operations (4); `E`/`e`/`h`/`H` memory
@@ -1994,14 +2002,44 @@ collision retry, TX meters, a SmartSDR TCP harness and serial and bridge
 audits (6); Icom LAN control with a differential against Hamlib's `rigctl`
 (7). Summary of what is differential-checked, mock-tested and still needs a
 radio: [PARITY_STATUS_2026-12-07](Documentation/PARITY_STATUS_2026-12-07.md).
-A live IC-9700 LAN check is open. Milestones 8 (new radios) and 9
-(catalog-wide differential) remain.
+A live IC-9700 LAN check is open. Milestone 8 (new radios) is started.
+
+**Milestones 3 part 3 and 9 (2026-12-07):** a model-by-direction audit of
+130 models ([refused rows](Documentation/HAMLIB_REFUSED_ROWS_2026-12-07.md))
+and a second simulator audit of 19 radios
+([simulator audit](Documentation/HAMLIB_SIM_AUDIT_2026-12-07.md)), both
+against Hamlib `8fbfedd`. Fixed: Icom stray replies, Icom function reads that
+accepted any reply, PowerSDR/Thetis RIT/XIT switches; added `TRANSCEIVE` on
+ten Icoms and the IC-910H band scope. Every remaining difference has a
+disposition. The 39 rows to port from Hamlib source, the `U NR 1` decision and the 30
+new-`Mode` rows are done (mock-tested only); what is left before v1.5.0 (release
+steps needing the owner's approval) is listed in
+[PARITY_STATUS_2026-12-07](Documentation/PARITY_STATUS_2026-12-07.md).
+
+**Project review 2026-12-08 follow-ups (open, found while adding mock tests):**
+
+- [ ] **Icom `getMemoryChannel` can never succeed.** `CIVFrame.parse` keeps
+      `1A` as a one-byte command, so the `[1A, 00]` guard rejects every reply.
+      The `1A 00` layout that `setMemoryChannel` writes and the read expects
+      is the library's own, not checked against a manual or Hamlib. Fixing
+      the parser alone would decode the wrong fields. Decide between
+      per-model layouts from the CI-V manuals and refusing the direct
+      `MemoryChannel` API on Icom. rigctld `h`/`H` use their own paths and
+      are not affected.
+- [ ] **Elecraft memory recall.** `setMemoryChannel` sends `MCnnn` and
+      refuses channel 0. Hamlib's Elecraft backends have no `set_mem`, the
+      KIO2 reference (K2) has no `MC` command, and `PS` is GET-only there.
+      Check the K3 programmer's reference for the channel range.
+- [ ] **K2 `setPower` is not clamped** on a direct protocol call (the
+      K3 family clamps to 0...maxPower), so `setPower(-5)` sends `PC-05;`.
+      `RigController.setPower` range-checks first. The K2 path is the
+      hardware-verified one, so this needs a bench check before it changes.
+- [ ] **Icom power reads round down:** a 50% write (`01 27`) reads back as 49%.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
 harnesses after pulling upstream when a backend we depend on changes.
-Current evidence was measured at `49d0aeb`, which was still upstream
-master on 2026-12-01.
+The latest evidence was measured at `8fbfedd` (2026-12-07).
 
 Scope now includes every catalog radio and new CAT-capable releases. The
 [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md) is the

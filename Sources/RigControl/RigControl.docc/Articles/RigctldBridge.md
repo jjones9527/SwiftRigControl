@@ -28,12 +28,18 @@ let rig = try RigController(
 )
 try await rig.connect()
 
-// Listen on localhost:4532 — the standard rigctld port.
-let server = RigControlServer(rigController: rig, port: 4532)
-try await server.start()
+// Listen on 127.0.0.1:4532, the standard rigctld port, so only apps on
+// this Mac can connect. Leave out `listenAddress` to listen on every
+// interface, as `rigctld` does without `-T`.
+let server = RigControlServer(rigController: rig,
+                              listenAddress: RigControlServer.loopbackAddress)
+try await server.start(port: 4532)
 
 print("rigctld bridge listening on 127.0.0.1:4532")
 ```
+
+The server has no authentication: anyone who can reach the port can key
+the transmitter. Bind it to loopback unless another host needs it.
 
 Multiple Hamlib clients can connect to the same `RigControlServer`
 simultaneously — complete rigctld requests are serialized across handlers

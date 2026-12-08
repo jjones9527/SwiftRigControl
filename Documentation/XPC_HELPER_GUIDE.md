@@ -2,6 +2,21 @@
 
 This guide explains how to use SwiftRigControl in Mac App Store (sandboxed) applications using the XPC helper.
 
+> **Status: experimental and unsupported.** `RigControlXPC` and
+> `RigControlHelper` are unchanged since v1.4.1 and have no automated tests.
+> Known gaps, all in code you would ship:
+> - `RigControlHelper/main.swift` accepts every connection. It sets no
+>   client code-signing requirement, so any local process can drive the
+>   radio, including keying it.
+> - The install path below uses `SMJobBless`, deprecated since macOS 13 in
+>   favour of `SMAppService`.
+> - The helper sets no invalidation handler on client connections, so a
+>   client that crashes or disconnects while transmitting leaves the radio
+>   keyed.
+>
+> Treat this guide and the two targets as sample code. Fix these gaps
+> before shipping the helper in a product.
+
 ## Why XPC Helper?
 
 Mac App Store applications run in a **sandbox** that prevents direct access to serial ports. SwiftRigControl uses an **XPC helper** to work around this limitation:
@@ -58,7 +73,7 @@ In your app's `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.0.0")
+    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.5.0")
 ],
 targets: [
     .target(

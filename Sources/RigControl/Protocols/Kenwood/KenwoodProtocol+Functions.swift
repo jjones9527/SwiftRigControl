@@ -18,6 +18,7 @@ import Foundation
 //   "BC"  + 0/1          beat canceller
 //   "NB2" + 0/1          noise blanker 2 (TS-890S only)
 //
+// PowerSDR / Thetis add MUTE (`ZZMA`) and SQL (`ZZSO`, bridge only).
 // Kenwood doesn't expose MN, SATMODE, MUTE, REV, MON, AFC,
 // DUAL_WATCH, SCOPE, RESUME via the text protocol — those throw
 // .unsupportedOperation here.
@@ -27,6 +28,26 @@ extension KenwoodProtocol {
     func setTS570FastAGC(_ enabled: Bool) async throws {
         try await withCATTransaction {
             try await sendSetCommand(enabled ? "GT002" : "GT004")
+        }
+    }
+
+    /// PowerSDR / Thetis squelch switch, Hamlib RIG_FUNC_SQL: `ZZSO0`/`ZZSO1`
+    /// (powersdr_set_func, flex6xxx.c:1165). Not a ``RigFunction``; the
+    /// rigctld bridge routes `U SQL` here.
+    func setPowerSDRSquelch(_ enabled: Bool) async throws {
+        guard levelProfile.tunerForm == .powerSDR else { throw RigError.unsupportedOperation("SQL is not supported") }
+        try await withCATTransaction { try await sendSetCommand(enabled ? "ZZSO1" : "ZZSO0") }
+    }
+
+    /// Reads the PowerSDR / Thetis squelch switch (`ZZSO` → `ZZSO0`/`ZZSO1`,
+    /// powersdr_get_func, flex6xxx.c:1208).
+    func powerSDRSquelch() async throws -> Bool {
+        guard levelProfile.tunerForm == .powerSDR else { throw RigError.unsupportedOperation("SQL is not supported") }
+        return try await withCATTransaction {
+            try await sendCommand("ZZSO")
+            let reply = try await receiveResponse()
+            guard reply == "ZZSO0" || reply == "ZZSO1" else { throw RigError.invalidResponse }
+            return reply == "ZZSO1"
         }
     }
 
@@ -135,6 +156,9 @@ extension KenwoodProtocol {
             guard capabilities.supportedFunctions.contains(function) else { throw RigError.unsupportedOperation("BC2 is not supported by this radio") }
             return ("BC", "BC")
         case .noiseBlanker2: return ("NB2", "NB2")
+        case .mute where levelProfile.tunerForm == .powerSDR:
+            // PowerSDR / Thetis RIG_FUNC_MUTE (flex6xxx.c:1157, 1196).
+            return ("ZZMA", "ZZMA")
         case .monitor:
             guard capabilities.supportedFunctions.contains(function) else { throw RigError.unsupportedOperation("MON is not supported by this radio") }
             return ("ML", "ML")
@@ -144,7 +168,7 @@ extension KenwoodProtocol {
         case .automaticRepeaterOffset, .dcsSquelch, .manualNotch, .satelliteMode, .rttyFilter,
              .autoFrequencyControl, .dualWatch, .audioPeakFilter,
              .voiceSquelch, .reverseSplit, .mute, .diversity,
-             .scope, .scanResume, .vfoSync:
+             .scope, .scanResume, .vfoSync, .civTransceive:
             throw RigError.unsupportedOperation(
                 "Function '\(function.rawValue)' has no Kenwood text-protocol equivalent"
             )

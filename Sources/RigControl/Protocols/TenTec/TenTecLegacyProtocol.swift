@@ -287,7 +287,12 @@ public actor TenTecLegacyProtocol:
     }
 
     func setPTTInTransaction(_ enabled: Bool) async throws {
-        // Legacy Ten-Tec radios use hardware PTT only — no CAT PTT command
+        // Jupiter: `Q1` / `Q0`, no reply (tt538_set_ptt, jupiter.c:746).
+        if isJupiter {
+            try await transport.write(Data([0x51, enabled ? 0x31 : 0x30, Self.cr]))
+            return
+        }
+        // The other legacy Ten-Tecs use hardware PTT only.
         throw RigError.unsupportedOperation("PTT via CAT not supported on Ten-Tec legacy radios")
     }
 
@@ -357,7 +362,7 @@ public actor TenTecLegacyProtocol:
         case .cw:   return 0x33  // '3'
         case .fm:   return 0x34  // '4'
         case .cwR, .rtty, .rttyR, .dataUSB, .dataLSB, .dataFM, .dataFMN, .dataAM,
-             .fmN, .wfm, .amN, .c4fm, .dstar:
+             .fmN, .wfm, .amN, .c4fm, .dstar, .psk, .pskR, .amSync, .p25, .dpmr, .nxdnVN, .nxdnN, .dcr, .dataUSB2, .dataUSB3, .dataLSB2, .dataLSB3:
             return nil
         }
     }
