@@ -95,8 +95,8 @@ older ranges were reviewed in the CHANGELOG's upstream-review entries):
 | `90ff190` `7f22515` `f4acdda` | FTX-1 RF power meter by head | Meter ported (`8047959`). Maximum power by head type not ported: needs an open-time head probe |
 | `49e08d4` | FTX-1 transmit range maximum | Not ported with the above |
 | `8091334` | `\get_modes` printed twice | Not applicable: we do not implement `get_modes` (`RPRT -11`, same on every call) |
-| `9798ce3` | Elecraft split-off keeps VFO B | Already matched |
-| `988b0ed` `3ac2ed3` | Icom C frame-buffer sizing | No wire change |
+| `9798ce3` | Elecraft split-off keeps VFO B | Already matched, rechecked 2026-12-08: our KX2/KX3 split-off sends `FR0` `FT0` only and never writes VFO B; K3/K3S/K4 use their own verified setters, as in Hamlib. Open difference, not from this commit: Hamlib's KX2/KX3 split-on also copies VFO A's cached frequency to VFO B and skips the write when split is already on (`kenwood.c:2244-2270`); we send `FR0` `FT1` only. Copying would overwrite a VFO B the application set first, so it is left for a decision |
+| `988b0ed` `3ac2ed3` | Icom C frame-buffer sizing | No wire change, rechecked 2026-12-08: `IcomCIVProtocol.receiveFrame` reads to `FD` with no length cap, so frames over 199 bytes already arrive whole (`3ac2ed3`); we have no runtime USB echo probe (echo is per command set), so `988b0ed` has no counterpart |
 | `f01f424` `934c4dd` | ACLog backend | Not in the catalog |
 | `c52906d` `1b47b60` `f62e2c0` `d04393e` `912717f` | CM108, rigctld UDP, C timing helper, tests | No library analogue |
 
