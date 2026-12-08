@@ -58,18 +58,32 @@ settings and antenna routing, so it overstates gaps such as `get_dcd` (85),
 
 ## Milestone 1 — Upstream catch-up (small–medium)
 
-**Reviewed-implementation watermark: `8fbfedd` (2026-12-07).** Previously
-`bdd8272` (2026-12-07), `3ac2ed3` (2026-12-03) and `49d0aeb` (2026-12-02). Every
-upstream commit up to `8fbfedd` has been ported, recorded as already matching,
-or deferred with a reason. The notification watermark (the digest issue marker)
-is separate.
+**Reviewed-implementation watermark: `75706af` (2026-12-08).** Previously
+`8fbfedd` and `bdd8272` (2026-12-07), `3ac2ed3` (2026-12-03) and `49d0aeb`
+(2026-12-02). Every upstream commit up to `75706af` has been ported, recorded as
+already matching, or deferred with a reason. The notification watermark (the
+digest issue marker) is separate.
+
+Review of digest #82 (`49d0aeb..75706af`), 2026-12-08. The reference build
+(`.build/HamlibParityReference`) was rebuilt at `75706af` for it. Commits
+already in the tables below are not repeated except where the outcome changed.
+
+| Commit(s) | Area | Outcome |
+| --- | --- | --- |
+| `7f22515` (with `f4acdda`, `49e08d4`) | FTX-1 `power2mW` / `mW2power` now scale by head (`ftx1_audio.c:1020-1046`): 10 W field, 100 W SPA-1 or unknown | Ported 2026-12-08: the bridge reads `PC;` for the head, falls back to 100 W when it can't, and rounds to the nearest mW. Battery field heads (6 W) are read as 12 V, as for `RFPOWER` |
+| `f4acdda` `49e08d4` | FTX-1 `tx_range_list` power by head; 70 cm maximum 20 → 50 W | No conversion depends on them (FTX-1 has its own `power2mW`). Only `dump_state`'s TX-range power columns would differ; we print one flat range for every radio (Milestone 2, P16) |
+| `24d4b23` `75706af` | IC-7760 network model: no `IQ_RX` stream; status now hardware tested | Not applicable: our Icom LAN transport carries CI-V only, no audio or I/Q |
+| `f5472f2` | Whole scope lines over the network (frame buffer was 256 bytes) | Already matched: each UDP datagram is received whole, with no frame-size cap |
+| `1e10be1` | No async reader thread on a network rig | Not applicable: no C reader thread; LAN frames arrive through the session |
+| `416e957` | RIT/XIT documentation | No code change |
+| `67fb464` `c679072` | `\get_vfo_list` separator | Compared at `75706af`: Hamlib now ends the list with a space, the separator and `\n`, so plain mode prints `VFOA … MEM \n\n` and `+` mode `VFOs: … MEM \n\nRPRT 0\n`. We print `VFOA VFOB\n` with no blank line. Left unchanged pending a decision: copying the blank line would put an empty line in front of the next reply for clients that read one line per command |
 
 Review of `bdd8272..8fbfedd` (6 commits):
 
 | Commit(s) | Area | Outcome |
 | --- | --- | --- |
 | `c24b6de` `8fbfedd` | FTX-1 head and power-scale recovery after a failed startup probe; strict `PC` reply parsing | Already matched: we read `PC;` before each power or meter operation, cache no head and reject malformed replies |
-| `67fb464` `c679072` | `\get_vfo_list`, `\get_modes`, `\get_mode_bandwidths` printed a stray byte | No change: we do not implement the mode commands; `\get_vfo_list` compared below |
+| `67fb464` `c679072` | `\get_vfo_list`, `\get_modes`, `\get_mode_bandwidths` printed a stray byte | No change: we do not implement the mode commands; `\get_vfo_list` compared in the digest #82 table above |
 
 Review of `49d0aeb..bdd8272` (the 19 commits after `49d0aeb`; commits in the
 older ranges were reviewed in the CHANGELOG's upstream-review entries):
