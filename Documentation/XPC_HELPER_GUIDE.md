@@ -73,7 +73,7 @@ In your app's `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.4.1")
+    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.5.0")
 ],
 targets: [
     .target(

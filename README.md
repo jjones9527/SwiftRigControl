@@ -2,10 +2,12 @@
 
 [![CI](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml/badge.svg)](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-DocC-blue)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
+[![Release](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.5.0)
+[![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--05--29%2C%205%20radios-lightgrey)](#hardware-verification-status)
 
 A native Swift library for controlling amateur radio transceivers on macOS.
 
-**Current release:** v1.4.1
+**Current release:** v1.5.0
 
 Ongoing development targets parity across the full catalog and newly released
 CAT-capable radios. See the [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md)
@@ -13,13 +15,18 @@ for remaining work, verification requirements and new-radio intake. This is
 an implementation goal; individual model capabilities and hardware verification
 status still apply.
 
-### Unreleased (planned v1.5.0)
+## What's new in v1.5.0
 
 All of this is mock- and fixture-tested only; hardware verification is pending.
 **Upgrading:** v1.5.0 adds public enum cases, so a `switch` with no `default`
 needs new arms. Most likely to affect you: 12 new `Mode` cases and 7 new
 `RigFunction` cases. The full list (also `RigctldCommand`, `AGCSpeed`,
-`Manufacturer`, `ReturnCode`) is in the `CHANGELOG.md` `[Unreleased]` enum note.
+`Manufacturer`, `ReturnCode`) is in the `CHANGELOG.md` `[1.5.0]` enum note.
+Also check, if you use them: a `setPTT(true)` that throws now leaves the
+cached PTT state keyed, so call `setPTT(false)` after a failed key; Icom
+`setMemoryChannel`/`clearMemoryChannel` refuse channel numbers outside 0–9999;
+and `RigControlServer` still listens on every interface unless you pass the new
+`listenAddress:` (use `RigControlServer.loopbackAddress` for this Mac only).
 
 - **New modes:** PSK/PSK-R on the Icom HF flagships, synchronous AM on the
   IC-R75/R9500, P25, dPMR, NXDN and DCR on the IC-R30/R8600, and the
@@ -65,7 +72,7 @@ needs new arms. Most likely to affect you: 12 new `Mode` cases and 7 new
   replies can no longer be confused after a timeout, and the FTX-1 Sub
   IF filter can be set.
 
-See the [current parity status](Documentation/PARITY_STATUS_2026-12-07.md),
+See the [current parity status](Documentation/PARITY_STATUS_2026-12-08.md),
 the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-12-07.md)
 and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured
 against Hamlib upstream master.
@@ -423,7 +430,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.4.1")
+    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.5.0")
 ]
 ```
 

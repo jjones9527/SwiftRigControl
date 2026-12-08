@@ -1,6 +1,13 @@
 # SwiftRigControl — Roadmap
 
-**Current version:** v1.4.1 (cut 2026-11-07 — CW input validation,
+**Current version:** v1.5.0 (prepared 2026-12-08, tag pending the owner's
+approval — the Hamlib parity release: Milestones 0–9, Icom LAN control, 39
+operations ported from Hamlib source, PTT safety fixes, `listenAddress:` for
+the rigctld server. Mock-, fixture- and simulator-tested only; 2228 tests.
+See [PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
+and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
+
+Previous release **v1.4.1** (cut 2026-11-07 — CW input validation,
 nonblocking Flex discovery, FTX-1 reply validation and head-specific
 rigctld power scaling. Xcode: 1,346 passed, 57 hardware tests skipped.
 Hardware verification and battery-specific scaling remain pending.)

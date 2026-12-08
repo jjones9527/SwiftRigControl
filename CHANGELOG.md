@@ -21,7 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> **Release target: v1.5.0 (minor), not a patch, shipped once the [parity completion plan](Documentation/PARITY_COMPLETION_PLAN.md) is done.**
+## [1.5.0] - 2026-12-08
+
+> Everything in this release is mock-, fixture- or simulator-tested; the hardware checks still to run are in
+> [BENCH_RUN_SHEET_v1.5.0](Documentation/BENCH_RUN_SHEET_v1.5.0.md), and the status in
+> [PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md).
+>
+> **v1.5.0 is a minor release, not a patch.**
 > These public enums that shipped in v1.4.1 gain cases, which break exhaustive `switch` statements in
 > client code (checked by diffing every public enum against the `v1.4.1` tag):
 > `AGCSpeed.superfast`; `RigFunction.advancedInterceptionPoint`, `.automaticRepeaterOffset`,
