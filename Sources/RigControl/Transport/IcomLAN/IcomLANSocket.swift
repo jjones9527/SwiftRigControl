@@ -80,6 +80,18 @@ struct IcomLANSocket: Sendable {
     /// task group waits for every child, so the timeout alone could not end
     /// the wait (pre-v1.5.0 review I2): cancelling the waiting child now
     /// cancels the connection, whose `.cancelled` state resumes it.
+    ///
+    /// A connection refused its local address with `EADDRINUSE` is restarted
+    /// until the timeout, after 20 ms and then at doubling intervals up to
+    /// 200 ms: Network.framework leaves `.waiting` only when the path changes,
+    /// never because the address came free. Network.framework sometimes gives
+    /// a new socket the local port the previous socket to the same radio
+    /// address had, and a reopen or reconnect straight after a close can find
+    /// that socket not yet gone. Seen on 2026-12-08 as about one LAN test run
+    /// in 60 failing with `handshakeTimeout(step: "socket")`; a socket that
+    /// timed out had been given the port of the control socket closed just
+    /// before it. Hamlib does not meet this: it `connect()`s a plain socket
+    /// and the kernel picks a free port (`network_session.c:309`).
     private static func waitUntilReady(_ connection: NWConnection, host: String, timeout: Duration) async throws {
         do {
             try await withThrowingTaskGroup(of: Void.self) { group in
@@ -87,17 +99,23 @@ struct IcomLANSocket: Sendable {
                     try await withTaskCancellationHandler {
                         try await withCheckedThrowingContinuation { (resume: CheckedContinuation<Void, Error>) in
                             let once = OnceFlag()
+                            let queue = DispatchQueue(label: "IcomLANSocket")
+                            let backoff = RestartBackoff()
                             connection.stateUpdateHandler = { state in
                                 switch state {
                                 case .ready:
                                     if once.take() { resume.resume() }
                                 case .failed, .cancelled:
                                     if once.take() { resume.resume(throwing: IcomLANError.invalidHost(host)) }
+                                case .waiting(.posix(.EADDRINUSE)):
+                                    queue.asyncAfter(deadline: .now() + backoff.next()) {
+                                        if case .waiting = connection.state { connection.restart() }
+                                    }
                                 default:
                                     break
                                 }
                             }
-                            connection.start(queue: DispatchQueue(label: "IcomLANSocket"))
+                            connection.start(queue: queue)
                             // Cancelled before start: the handler may never
                             // see a state change.
                             if Task.isCancelled, once.take() { resume.resume(throwing: CancellationError()) }
@@ -163,6 +181,17 @@ struct IcomLANSocket: Sendable {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &length) }
         }
         return named == 0 ? UInt16(bigEndian: address.sin_port) : nil
+    }
+}
+
+/// The delays between restarts of a connection refused its local address.
+/// Used only on the connection's own serial queue.
+private final class RestartBackoff: @unchecked Sendable {
+    private var milliseconds = 20
+
+    func next() -> DispatchTimeInterval {
+        defer { milliseconds = min(milliseconds * 2, 200) }
+        return .milliseconds(milliseconds)
     }
 }
 
