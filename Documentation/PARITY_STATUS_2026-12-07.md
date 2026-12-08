@@ -104,23 +104,36 @@ IC-7850/7851), IC-F8101 `USBD1-3`/`LSBD1-3`, `P25`, `DPMR`, `DCR`, `NXDN-N`, `NX
 IC-R8600) and `AMS` (IC-R75, IC-R9500), with wire fixtures (`IcomNewModeTests`). The F8101
 frames equal `rigctl`; the other differences are listed in `CHANGELOG.md`.
 
-**Ports from Hamlib source** (39 rows; each needs wire fixtures, and the owner may defer any):
+**Ports from Hamlib source** (39 rows, done 2026-12-07; each has wire fixtures, mock-tested only):
 
-1. FT-817/818/857/897: split on/off (`02`/`82`), clarifier on/off and offset (`05`/`85`, `F5`),
-   power on/off (`0F`/`8F`). Reading split needs the EEPROM (`0x7A` on the FT-817, `0x8D` on the
-   FT-857). 21 rows.
-2. Orion/Orion II RIT/XIT (`*RMR`/`*RMX`, `tt565.c`). 8 rows.
-3. Jupiter PTT, split and IF (`tt538.c`). 4 rows.
-4. PowerSDR/Thetis `MUTE`/`SQL` (`ZZMA`/`ZZSO`); SDR-Console `RFPOWER`/`BKIN_DLYMS`. 6 rows.
-5. FT-100 split, FT-891 split mode, FT-920 `TUNER`, FTX-1 `DUAL_WATCH`, Eagle RF meter. 5 rows.
+1. FT-817/818/857/857D/897/897D split on/off (`02`/`82`), clarifier switch and offset (`05`/`85`,
+   `F5`) and the FT-897 split-frequency toggle; split is read from TX status, or in receive from
+   EEPROM `0x7A` (FT-817/818) or `0x8D` (FT-857/897). 16 rows, `857a059`,
+   `YaesuPortableSplitClarifierTests`.
+2. Orion/Orion II RIT/XIT (`*RMR`/`*RMX`, `orion.c`). 8 rows, `450a08f`, `TenTecOrionRITXITTests`.
+3. Jupiter PTT, split and IF (`jupiter.c`). 4 rows, `450a08f`, `TenTecJupiterPortTests`.
+4. PowerSDR/Thetis `MUTE`/`SQL` (`ZZMA`/`ZZSO`); SDR-Console `RFPOWER`/`BKIN_DLYMS`. 6 rows,
+   `e3cfbd7`, `SDRClientPortTests`.
+5. FT-100 split, FT-891 split mode, FT-920 `TUNER`, FTX-1 `DUAL_WATCH`, Eagle RF read. 5 rows,
+   `db95146`, `SingleRowPortTests`.
+
+Where our frames differ from `rigctl`'s (all recorded in `CHANGELOG.md`): FT-857/857D/897/897D and
+FT-100 `S` and FT-891 `X` send only the backend's frames (`rigctl`'s frontend also toggled, selected
+or read the VFO first); SDR-Console `L RFPOWER 0.5` sends `PC050;` where `rigctl` sends `PC000;`
+(Hamlib scales by a power maximum it never read). The earlier list's "power on/off (`0F`/`8F`)" and
+"21 rows" for the FT-817 group were wrong: no power row was refused.
 
 **Pre-v1.5.0 review** (independent review of v1.2.17 → `4ff195a`, 2026-12-07): fixed on
 `parity/m9-close`, each with a regression test that fails on the old code: C1 (a cancelled task
 could not unkey), I1 (unkey queued behind every CAT transaction; now goes first, and Icom collision
 resends give way to it), I2 (Icom LAN open hung on an unresolvable host), I3 (unbounded retransmit
 answers), I5 (unkey after a LAN reconnect), P1–P3 (password in descriptions, non-ASCII credentials,
-LAN close-during-open and CI-V port 0) and the changelog's enum-case note. P4 (cached PTT) is
-documented. I4 (rigctld `h`/`H`): the owner chose to differ from Hamlib; emulated `h`/`H` are
+LAN close-during-open, which also covers disconnect-during-connect, and CI-V port 0) and the
+changelog's enum-case note. Documented, not changed, and without a test: P4 (cached PTT) and the P3
+one-reader limit. P5 is fixed for `T 0` only; other cancelled rigctld commands still answer an
+internal error. Not addressed: I4's "not atomic" point (a direct `setPTT(true)` during an `h`/`H`)
+and the rigctld server's open, unauthenticated listener.
+I4 (rigctld `h`/`H`): the owner chose to differ from Hamlib; emulated `h`/`H` are
 refused while keyed and `H` fails when its frequency write fails.
 
 **Release steps** (need the owner's approval): `CHANGELOG.md` heading `[1.5.0]`, README badges,
