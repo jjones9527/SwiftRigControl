@@ -27,7 +27,7 @@ struct IcomLANSocket: Sendable {
     ///   assigned ports, because the connection-info request has to say where
     ///   the radio should send. Hamlib gets this by creating the socket first
     ///   and `connect()`-ing it later; `NWConnection` cannot be re-pointed, so
-    ///   a free port is reserved with ``reserveLocalPort()`` instead.
+    ///   a free port is reserved with ``reserveLocalPorts(_:)`` instead.
     /// - Parameter localAddress: Interface address to bind when `localPort` is given.
     static func open(
         role: IcomLAN.SocketRole, host: String, port: UInt16,
@@ -158,29 +158,47 @@ struct IcomLANSocket: Sendable {
         connection.cancel()
     }
 
-    /// Asks the system for a free UDP port and releases it.
+    /// Asks the system for `count` free UDP ports, all different, and
+    /// releases them.
     ///
-    /// There is a small window before the port is bound again; if another
-    /// process takes it, `open` fails and the connect is reported as failed.
-    static func reserveLocalPort() -> UInt16? {
-        let descriptor = socket(AF_INET, SOCK_DGRAM, 0)
-        guard descriptor >= 0 else { return nil }
-        defer { Darwin.close(descriptor) }
-        var address = sockaddr_in()
-        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        address.sin_family = sa_family_t(AF_INET)
-        address.sin_addr.s_addr = INADDR_ANY.bigEndian
-        let bound = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+    /// Every probe socket stays bound until the last one has its port: a
+    /// probe closed at once can be given straight back to the next probe,
+    /// and the CI-V and audio ports came out equal about once in 20,000
+    /// tries (measured 2026-12-08), which failed the connect with
+    /// `invalidHost`. The ports are released before the session's sockets
+    /// bind them: an `NWConnection` bound to a real interface address
+    /// beside a still-held probe is refused with `EADDRINUSE`, and only
+    /// loopback allows it.
+    ///
+    /// There is a small window before the ports are bound again; if another
+    /// socket takes one, `open` restarts until its timeout and the connect
+    /// is reported as failed.
+    static func reserveLocalPorts(_ count: Int) -> [UInt16]? {
+        var descriptors: [Int32] = []
+        defer { descriptors.forEach { Darwin.close($0) } }
+        var ports: [UInt16] = []
+        for _ in 0..<count {
+            let descriptor = socket(AF_INET, SOCK_DGRAM, 0)
+            guard descriptor >= 0 else { return nil }
+            descriptors.append(descriptor)
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = INADDR_ANY.bigEndian
+            let bound = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
             }
+            guard bound == 0 else { return nil }
+            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+            let named = withUnsafeMutablePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &length) }
+            }
+            guard named == 0 else { return nil }
+            ports.append(UInt16(bigEndian: address.sin_port))
         }
-        guard bound == 0 else { return nil }
-        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let named = withUnsafeMutablePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &length) }
-        }
-        return named == 0 ? UInt16(bigEndian: address.sin_port) : nil
+        return ports
     }
 }
 
