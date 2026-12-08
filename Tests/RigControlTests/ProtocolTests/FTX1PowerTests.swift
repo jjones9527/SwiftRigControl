@@ -83,6 +83,23 @@ import Testing
         #expect(await mock.recordedWrites.contains(Self.ascii(expected)))
     }
 
+    /// Hamlib 7f22515 gave the FTX-1 its own power2mW / mW2power, scaled by
+    /// the head (ftx1_audio.c:1020-1046): 10 W on a field head, 100 W on the
+    /// SPA-1 or when the head can't be read. Frequency doesn't matter.
+    @Test(arguments: [("PC1005;", 5000, 10_000), ("PC2050;", 50_000, 100_000), ("?;", 50_000, 100_000)])
+    func rigctldPowerConversionUsesTheHeadScale(reply: String, halfMW: Int, fullMW: Int) async throws {
+        let rig = try RigController(radio: .Yaesu.ftx1, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.setResponse(for: Self.ascii("PC;"), response: Self.ascii(reply))
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.power2mW(power: 0.5, frequency: 432_100_000, mode: "USB")).data == ["\(halfMW)"])
+        #expect(await handler.handle(.power2mW(power: 0.0555, frequency: 14_074_000, mode: "USB")).data
+                == ["\(Int(0.0555 * Double(fullMW) + 0.5))"])
+        #expect(await handler.handle(.mW2power(powerMW: halfMW, frequency: 14_074_000, mode: "USB")).data == ["0.500000"])
+        #expect(await handler.handle(.mW2power(powerMW: fullMW * 2, frequency: 14_074_000, mode: "USB")).data == ["1.000000"])
+    }
+
     @Test func otherNewcatRadiosKeepPlainPC() async throws {
         let mock = MockTransport()
         let proto = RadioDefinition.Yaesu.ft991A.createProtocol(transport: mock)

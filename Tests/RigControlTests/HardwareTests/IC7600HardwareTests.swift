@@ -35,7 +35,10 @@ import Testing
 /// - Radio state is saved and restored after tests
 /// - Conservative power levels used (10W default)
 ///
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["IC7600_SERIAL_PORT"] != nil,
+// Serialized: every test opens the same port (exclusive, TIOCEXCL), and
+// the PTT tests prompt on stdin, so they cannot run in parallel.
+@Suite(.serialized,
+       .enabled(if: ProcessInfo.processInfo.environment["IC7600_SERIAL_PORT"] != nil,
                 "Set IC7600_SERIAL_PORT environment variable"))
 struct IC7600HardwareTests {
     var rig: RigController
@@ -321,6 +324,18 @@ struct IC7600HardwareTests {
 
         print("   ✓ PTT control verified\n")
 
+        try await savedState.restore(to: rig)
+    }
+
+    // MARK: - Unkey Safety (review C1/I1, project review 2026-12-08 T7)
+
+    @Test func unkeyFromACancelledTask() async throws {
+        try await UnkeyHardwareChecks.unkeyFromACancelledTask(rig, radioName: radioName)
+        try await savedState.restore(to: rig)
+    }
+
+    @Test func unkeyBehindQueuedPolls() async throws {
+        try await UnkeyHardwareChecks.unkeyBehindQueuedPolls(rig, radioName: radioName)
         try await savedState.restore(to: rig)
     }
 

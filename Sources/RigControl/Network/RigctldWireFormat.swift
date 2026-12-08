@@ -70,6 +70,12 @@ struct RigctldWireFormat {
         "get_lock_mode": ["Locked"],
     ]
 
+    /// Commands that print a `\n` after the separator ending their value.
+    /// `get_vfo_list` writes `"%s%c\n"` with the separator since Hamlib
+    /// `67fb464` (`rigctl_parse.c:3388`, `75706af`), so plain mode ends in a
+    /// blank line (`VFOA VFOB \n\n`) and `;` mode in `VFOB ;\n` before RPRT.
+    static let newlineAfterSeparator: Set<String> = ["get_vfo_list"]
+
     /// Formats a reply the way Hamlib rigctld does.
     /// - Parameters:
     ///   - response: Handler result.
@@ -90,6 +96,7 @@ struct RigctldWireFormat {
             var output = ""
             if response.returnCode == .ok {
                 output += response.data.map { $0 + "\n" }.joined()
+                if newlineAfterSeparator.contains(name) { output += "\n" }
                 if !hasOutput(name) && !response.suppressRPRTTrailer {
                     output += "RPRT 0\n"
                 }
@@ -115,6 +122,7 @@ struct RigctldWireFormat {
                     output += value + sep
                 }
             }
+            if newlineAfterSeparator.contains(name) { output += "\n" }
         }
         output += response.returnCode.description + "\n"
         return output

@@ -58,18 +58,32 @@ settings and antenna routing, so it overstates gaps such as `get_dcd` (85),
 
 ## Milestone 1 — Upstream catch-up (small–medium)
 
-**Reviewed-implementation watermark: `8fbfedd` (2026-12-07).** Previously
-`bdd8272` (2026-12-07), `3ac2ed3` (2026-12-03) and `49d0aeb` (2026-12-02). Every
-upstream commit up to `8fbfedd` has been ported, recorded as already matching,
-or deferred with a reason. The notification watermark (the digest issue marker)
-is separate.
+**Reviewed-implementation watermark: `75706af` (2026-12-08).** Previously
+`8fbfedd` and `bdd8272` (2026-12-07), `3ac2ed3` (2026-12-03) and `49d0aeb`
+(2026-12-02). Every upstream commit up to `75706af` has been ported, recorded as
+already matching, or deferred with a reason. The notification watermark (the
+digest issue marker) is separate.
+
+Review of digest #82 (`49d0aeb..75706af`), 2026-12-08. The reference build
+(`.build/HamlibParityReference`) was rebuilt at `75706af` for it. Commits
+already in the tables below are not repeated except where the outcome changed.
+
+| Commit(s) | Area | Outcome |
+| --- | --- | --- |
+| `7f22515` (with `f4acdda`, `49e08d4`) | FTX-1 `power2mW` / `mW2power` now scale by head (`ftx1_audio.c:1020-1046`): 10 W field, 100 W SPA-1 or unknown | Ported 2026-12-08: the bridge reads `PC;` for the head, falls back to 100 W when it can't, and rounds to the nearest mW. Battery field heads (6 W) are read as 12 V, as for `RFPOWER` |
+| `f4acdda` `49e08d4` | FTX-1 `tx_range_list` power by head; 70 cm maximum 20 → 50 W | No conversion depends on them (FTX-1 has its own `power2mW`). Only `dump_state`'s TX-range power columns would differ; we print one flat range for every radio (Milestone 2, P16) |
+| `24d4b23` `75706af` | IC-7760 network model: no `IQ_RX` stream; status now hardware tested | Not applicable: our Icom LAN transport carries CI-V only, no audio or I/Q |
+| `f5472f2` | Whole scope lines over the network (frame buffer was 256 bytes) | Already matched: each UDP datagram is received whole, with no frame-size cap |
+| `1e10be1` | No async reader thread on a network rig | Not applicable: no C reader thread; LAN frames arrive through the session |
+| `416e957` | RIT/XIT documentation | No code change |
+| `67fb464` `c679072` | `\get_vfo_list` separator | Matched 2026-12-08 (owner decision): Hamlib now ends the list with a space, the separator and `\n`, so plain mode prints `VFOA … MEM \n\n`, `+` mode `VFOs: … MEM \n\nRPRT 0\n` and `;` mode `VFOs: … MEM ;\nRPRT 0\n` (captured from `rigctld -m 1` at `75706af`). We print the same framing; the VFO names themselves still come from our capabilities |
 
 Review of `bdd8272..8fbfedd` (6 commits):
 
 | Commit(s) | Area | Outcome |
 | --- | --- | --- |
 | `c24b6de` `8fbfedd` | FTX-1 head and power-scale recovery after a failed startup probe; strict `PC` reply parsing | Already matched: we read `PC;` before each power or meter operation, cache no head and reject malformed replies |
-| `67fb464` `c679072` | `\get_vfo_list`, `\get_modes`, `\get_mode_bandwidths` printed a stray byte | No change: we do not implement the mode commands; `\get_vfo_list` compared below |
+| `67fb464` `c679072` | `\get_vfo_list`, `\get_modes`, `\get_mode_bandwidths` printed a stray byte | No change: we do not implement the mode commands; `\get_vfo_list` compared in the digest #82 table above |
 
 Review of `49d0aeb..bdd8272` (the 19 commits after `49d0aeb`; commits in the
 older ranges were reviewed in the CHANGELOG's upstream-review entries):
@@ -81,8 +95,8 @@ older ranges were reviewed in the CHANGELOG's upstream-review entries):
 | `90ff190` `7f22515` `f4acdda` | FTX-1 RF power meter by head | Meter ported (`8047959`). Maximum power by head type not ported: needs an open-time head probe |
 | `49e08d4` | FTX-1 transmit range maximum | Not ported with the above |
 | `8091334` | `\get_modes` printed twice | Not applicable: we do not implement `get_modes` (`RPRT -11`, same on every call) |
-| `9798ce3` | Elecraft split-off keeps VFO B | Already matched |
-| `988b0ed` `3ac2ed3` | Icom C frame-buffer sizing | No wire change |
+| `9798ce3` | Elecraft split-off keeps VFO B | Already matched, rechecked 2026-12-08: our KX2/KX3 split-off sends `FR0` `FT0` only and never writes VFO B; K3/K3S/K4 use their own verified setters, as in Hamlib. Open difference, not from this commit: Hamlib's KX2/KX3 split-on also copies VFO A's cached frequency to VFO B and skips the write when split is already on (`kenwood.c:2244-2270`); we send `FR0` `FT1` only. Copying would overwrite a VFO B the application set first, so it is left for a decision |
+| `988b0ed` `3ac2ed3` | Icom C frame-buffer sizing | No wire change, rechecked 2026-12-08: `IcomCIVProtocol.receiveFrame` reads to `FD` with no length cap, so frames over 199 bytes already arrive whole (`3ac2ed3`); we have no runtime USB echo probe (echo is per command set), so `988b0ed` has no counterpart |
 | `f01f424` `934c4dd` | ACLog backend | Not in the catalog |
 | `c52906d` `1b47b60` `f62e2c0` `d04393e` `912717f` | CM108, rigctld UDP, C timing helper, tests | No library analogue |
 

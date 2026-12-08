@@ -7,6 +7,11 @@ import RigControl
 /// radios using the RigControl library. This runs in the privileged helper
 /// which has access to serial ports.
 ///
+/// - Important: Experimental and unsupported. The helper accepts any local
+///   client (no code-signing check), installs with the deprecated
+///   `SMJobBless`, and does not unkey the radio when a client disconnects
+///   while transmitting. See `Documentation/XPC_HELPER_GUIDE.md`.
+///
 /// Isolated to `@MainActor` to satisfy Swift 6 strict concurrency, since XPC
 /// callbacks dispatch on the main queue when the helper's run loop runs there.
 @MainActor

@@ -22,7 +22,10 @@ import Testing
 /// swift test --filter IC9700HardwareTests
 /// ```
 ///
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["IC9700_SERIAL_PORT"] != nil,
+// Serialized: every test opens the same port (exclusive, TIOCEXCL), and
+// the PTT tests prompt on stdin, so they cannot run in parallel.
+@Suite(.serialized,
+       .enabled(if: ProcessInfo.processInfo.environment["IC9700_SERIAL_PORT"] != nil,
                 "Set IC9700_SERIAL_PORT environment variable"))
 struct IC9700HardwareTests {
     var rig: RigController

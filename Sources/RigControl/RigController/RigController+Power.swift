@@ -75,6 +75,14 @@ extension RigController {
         return try await yaesu.dynamicPowerFraction()
     }
 
+    /// Full-scale watts for rigctld `power2mW` / `mW2power` when the attached
+    /// hardware sets it (the FTX-1 head); nil means the catalog `maxPower`.
+    func dynamicPowerScaleWatts() async throws -> Double? {
+        guard connected else { throw RigError.notConnected }
+        guard let yaesu = proto as? YaesuCATProtocol else { return nil }
+        return await yaesu.dynamicPowerScaleWatts()
+    }
+
     /// Deprecated. Use ``setPower(_:)`` with the new `level`
     /// argument label.
     ///

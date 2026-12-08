@@ -22,6 +22,7 @@ struct RigctldTest {
         var radioModel: String = "IC-7600"
         var vfoMode = false
         var icomLANHost: String?
+        var autoReconnect = false
 
         var i = 1
         while i < arguments.count {
@@ -51,6 +52,10 @@ struct RigctldTest {
                     icomLANHost = arguments[i + 1]
                     i += 1
                 }
+            case "--auto-reconnect":
+                // IcomLANConfiguration.autoReconnect: re-establish a lost
+                // LAN session in the background (bench check for review I5).
+                autoReconnect = true
             case "-o", "--vfo":
                 // Like rigctld -o: clients send a VFO with each command.
                 vfoMode = true
@@ -90,6 +95,10 @@ struct RigctldTest {
             radio = RadioDefinition.Icom.ic7760()
         case "IC-905", "IC905", "905":
             radio = RadioDefinition.Icom.ic905()
+        case "K2":
+            // Serial only (4800 baud by default on the K2): bench run sheet
+            // step 5, e.g. `G TUNE` (SWT19, keys the transmitter).
+            radio = RadioDefinition.Elecraft.k2
         default:
             print("Unknown radio model: \(radioModel)")
             print("Using IC-7600 as default")
@@ -120,7 +129,8 @@ struct RigctldTest {
                 let configuration = try IcomLANConfiguration(
                     host: parts[0], controlPort: parts.count == 2 ? (UInt16(parts[1]) ?? 50001) : 50001,
                     username: environment["ICOM_LAN_USER"] ?? "",
-                    password: environment["ICOM_LAN_PASSWORD"] ?? "")
+                    password: environment["ICOM_LAN_PASSWORD"] ?? "",
+                    autoReconnect: autoReconnect)
                 rig = try RigController(
                     radio: radio, transport: try IcomLANTransport(configuration: configuration, for: radio))
                 print("Connecting to radio over the LAN...")
@@ -212,9 +222,10 @@ struct RigctldTest {
                                    Connect over an Icom radio's network server instead of serial
                                    (IC-705, IC-7300MK2, IC-7610, IC-7760, IC-905, IC-9700).
                                    Credentials: ICOM_LAN_USER and ICOM_LAN_PASSWORD
+          --auto-reconnect         With --icom-lan: re-establish a lost session in the background
           -o, --vfo                VFO-argument mode, as rigctld -o
           -r, --radio <model>      Radio model (default: IC-7600)
-                                   Supported: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760, IC-905, DUMMY (in-memory)
+                                   Supported: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760, IC-905, K2, DUMMY (in-memory)
           -h, --help               Show this help message
 
         Examples:

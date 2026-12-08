@@ -81,6 +81,25 @@ extension YaesuCATProtocol {
         return reading.watts / (reading.head == .field ? 10 : 100)
     }
 
+    /// Full-scale watts for rigctld `power2mW` / `mW2power`; nil on radios
+    /// that use the catalog scale.
+    ///
+    /// Hamlib `ftx1_power2mW` / `ftx1_mW2power` (`ftx1_audio.c:1020-1046`,
+    /// added in `7f22515`) scale by the head: 10 W on a field head, 100 W on
+    /// the SPA-1 or when the head is unknown (`ftx1.h:76-91`). Hamlib keeps
+    /// the head from its open probe; we read `PC;` here instead, as for
+    /// every other power operation. A failed read falls back to 100 W,
+    /// Hamlib's scale for an unknown head. Hamlib's open probe can also
+    /// detect a field head on battery (6 W); we assume 12 V, as above.
+    func dynamicPowerScaleWatts() async -> Double? {
+        guard quirks.usesFTX1PowerCommands else { return nil }
+        let head = try? await withCATTransaction { () async throws -> FTX1PowerHead in
+            try await sendCommand("PC")
+            return try Self.parseFTX1PowerReading(try await receiveResponse()).head
+        }
+        return head == .field ? 10 : 100
+    }
+
     /// The `PC` set command for `watts` on `head` (`ftx1_audio.c:352-395`).
     static func ftx1PowerCommand(watts: Int, head: FTX1PowerHead) -> String {
         switch head {

@@ -1,6 +1,13 @@
 # SwiftRigControl — Roadmap
 
-**Current version:** v1.4.1 (cut 2026-11-07 — CW input validation,
+**Current version:** v1.5.0 (prepared 2026-12-08, tag pending the owner's
+approval — the Hamlib parity release: Milestones 0–9, Icom LAN control, 39
+operations ported from Hamlib source, PTT safety fixes, `listenAddress:` for
+the rigctld server. Mock-, fixture- and simulator-tested only; 2228 tests.
+See [PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
+and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
+
+Previous release **v1.4.1** (cut 2026-11-07 — CW input validation,
 nonblocking Flex discovery, FTX-1 reply validation and head-specific
 rigctld power scaling. Xcode: 1,346 passed, 57 hardware tests skipped.
 Hardware verification and battery-specific scaling remain pending.)
@@ -2008,6 +2015,26 @@ disposition. The 39 rows to port from Hamlib source, the `U NR 1` decision and t
 new-`Mode` rows are done (mock-tested only); what is left before v1.5.0 (release
 steps needing the owner's approval) is listed in
 [PARITY_STATUS_2026-12-07](Documentation/PARITY_STATUS_2026-12-07.md).
+
+**Project review 2026-12-08 follow-ups (open, found while adding mock tests):**
+
+- [ ] **Icom `getMemoryChannel` can never succeed.** `CIVFrame.parse` keeps
+      `1A` as a one-byte command, so the `[1A, 00]` guard rejects every reply.
+      The `1A 00` layout that `setMemoryChannel` writes and the read expects
+      is the library's own, not checked against a manual or Hamlib. Fixing
+      the parser alone would decode the wrong fields. Decide between
+      per-model layouts from the CI-V manuals and refusing the direct
+      `MemoryChannel` API on Icom. rigctld `h`/`H` use their own paths and
+      are not affected.
+- [ ] **Elecraft memory recall.** `setMemoryChannel` sends `MCnnn` and
+      refuses channel 0. Hamlib's Elecraft backends have no `set_mem`, the
+      KIO2 reference (K2) has no `MC` command, and `PS` is GET-only there.
+      Check the K3 programmer's reference for the channel range.
+- [ ] **K2 `setPower` is not clamped** on a direct protocol call (the
+      K3 family clamps to 0...maxPower), so `setPower(-5)` sends `PC-05;`.
+      `RigController.setPower` range-checks first. The K2 path is the
+      hardware-verified one, so this needs a bench check before it changes.
+- [ ] **Icom power reads round down:** a 50% write (`01 27`) reads back as 49%.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
