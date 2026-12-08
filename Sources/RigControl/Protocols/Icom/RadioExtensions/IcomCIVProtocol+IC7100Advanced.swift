@@ -461,25 +461,17 @@ extension IcomCIVProtocol {
         try await sendFrame(frame)
         let response = try await receiveFrame()
 
-        // IC-7100 format: command=[15], data=[subCommand, value_bcd...]
-        if response.command.count == 1 && response.data.count >= 3 {
-            guard response.command[0] == CIVFrame.Command.readLevel,
-                  response.data[0] == subCommand else {
-                throw RigError.invalidResponse
-            }
-            return response.data[1] != 0x00
-        }
-        // Fallback to standard format
-        else if response.command.count >= 2 && response.data.count >= 2 {
-            guard response.command[0] == CIVFrame.Command.readLevel,
-                  response.command[1] == subCommand else {
-                throw RigError.invalidResponse
-            }
-            return response.data[0] != 0x00
-        }
-        else {
+        // CIVFrame.parse splits 0x15 into [15, sub]. The status reads carry
+        // one data byte, 00 or 01 (Hamlib icom_get_dcd, icom.c:5594-5608,
+        // 75706af, refuses any other length). This used to demand two data
+        // bytes, so every real reply was refused (review 2026-12-08, T1).
+        guard response.command.count >= 2,
+              response.command[0] == CIVFrame.Command.readLevel,
+              response.command[1] == subCommand,
+              let value = response.data.first else {
             throw RigError.invalidResponse
         }
+        return value != 0x00
     }
 
 }
