@@ -16,9 +16,22 @@ status still apply.
 ### Unreleased (planned v1.5.0)
 
 All of this is mock- and fixture-tested only; hardware verification is pending.
-v1.5.0 adds public enum cases (`AGCSpeed.superfast`, targeted
-`RigctldCommand` antenna cases and `Manufacturer.dl2man`), so exhaustive
-`switch` statements need updating.
+**Upgrading:** v1.5.0 adds public enum cases, so a `switch` with no `default`
+needs new arms. Most likely to affect you: 12 new `Mode` cases and 7 new
+`RigFunction` cases. The full list (also `RigctldCommand`, `AGCSpeed`,
+`Manufacturer`, `ReturnCode`) is in the `CHANGELOG.md` `[Unreleased]` enum note.
+
+- **New modes:** PSK/PSK-R on the Icom HF flagships, synchronous AM on the
+  IC-R75/R9500, P25, dPMR, NXDN and DCR on the IC-R30/R8600, and the
+  IC-F8101's second and third DATA profiles.
+- **39 operations ported from Hamlib source:** FT-817/818/857/897 split and
+  clarifier, Ten-Tec Orion RIT/XIT, Jupiter PTT and split, FT-100 split,
+  FT-891 split mode, FT-920 tuner, FTX-1 dual watch, Eagle RF gain,
+  PowerSDR/Thetis mute and squelch, SDR-Console power and break-in delay.
+- **Memory channels and scan over rigctld:** `E`/`e` and `h`/`H` (refused
+  while keyed), plus VFO and memory scan on more radios.
+- **PTT safety:** an unkey now runs even from a cancelled task and goes ahead
+  of queued commands; Icom LAN unkeys a radio left keyed when it reconnects.
 
 - **New radio: DL2MAN (tr)uSDX** (definition-only), the 138th catalog entry.
 
@@ -155,7 +168,7 @@ against Hamlib upstream master.
   pass uncovered a half-dozen real protocol bugs that are
   fixed in this release.
 
-More than 900 automated tests pass; five radios have hardware-verified definitions (IC-7100,
+More than 2,000 automated tests pass; five radios have hardware-verified definitions (IC-7100,
 IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
 
 ## Features
@@ -172,7 +185,7 @@ IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
 - ✅ **Mac App Store Compatible**: XPC helper pattern for sandboxed apps
 - ✅ **Protocol-Based**: Clean abstraction supporting multiple radio protocols
 - ✅ **Type-Safe**: Full Swift type safety with enums and error handling
-- ✅ **Well-Tested**: More than 900 tests on Swift Testing framework with mock transport
+- ✅ **Well-Tested**: More than 2,000 tests on Swift Testing framework with mock transport
 - ✅ **Frequency Validation**: Safety-critical validation with amateur band support
 - ✅ **S-Meter Reading**: Real-time signal strength monitoring
 - ✅ **Performance Caching**: 10-20x faster queries with intelligent caching
@@ -410,7 +423,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.0.0")
+    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.4.1")
 ]
 ```
 

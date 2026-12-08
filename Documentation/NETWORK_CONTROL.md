@@ -24,10 +24,20 @@ include the field label and RPRT status.
 
 The rigctld protocol is Hamlib's standard network protocol for remote rig control. It provides:
 
-- **TCP/IP Access**: Control radios over local network or internet
+- **TCP/IP Access**: Control radios over a trusted local network (see the security note below)
 - **Multi-Client Support**: Multiple simultaneous client connections
 - **Protocol Compatibility**: Compatible with Hamlib's rigctl and other clients
 - **Two Response Modes**: Default (minimal) and Extended (verbose with return codes)
+
+> **Security:** `RigControlServer` listens on every network interface and has
+> no authentication or allow-list. Anyone who can reach the port can key the
+> transmitter (`T 1`), change frequency and mode, write memory channels (`H`),
+> and change radio parameters, menu items and the clock. Hamlib's `rigctld`
+> also listens on every interface by default (it offers `-T` to restrict the
+> address; this server has no equivalent yet). Run it only on a network you
+> trust, block the port at the firewall for other hosts, and do not forward it
+> to the internet. For remote operation, use a VPN or an SSH tunnel to a
+> trusted host instead.
 
 ### Architecture
 
