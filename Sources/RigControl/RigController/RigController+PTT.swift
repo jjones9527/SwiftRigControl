@@ -27,6 +27,12 @@ extension RigController {
     /// polling is on (``RigController/PollingConfiguration/ptt``); ``isPTTEnabled()`` reads the
     /// radio but does not update it.
     ///
+    /// If keying throws, the radio may still have keyed (the error can
+    /// arrive after the command was sent), so the cached state is set to
+    /// keyed and the error rethrown. Call `setPTT(false)` after a failed key.
+    /// The library has no transmit time-out timer, as Hamlib has none; an
+    /// application that needs one must run its own.
+    ///
     /// - Example:
     /// ```swift
     /// try await rig.setPTT(true)   // Start transmitting
@@ -38,7 +44,17 @@ extension RigController {
             throw RigError.notConnected
         }
         if enabled {
-            try await proto.setPTT(true)
+            do {
+                try await proto.setPTT(true)
+            } catch {
+                // The key bytes may have reached the radio before the error
+                // (a cancellation or timeout while awaiting the reply), so
+                // the state is unknown; record it as keyed so the keyed-state
+                // guards (rigctld h/H, FT-817 `I`, K3 split) stay closed
+                // until an unkey or PTT polling says otherwise. Review S1.
+                await stateCache.store(true, forKey: "ptt")
+                throw error
+            }
         } else {
             // An unstructured task does not inherit the caller's
             // cancellation, so the write and its verification complete;
@@ -57,6 +73,7 @@ extension RigController {
 
     /// The last PTT state commanded through ``setPTT(_:)``, seen by PTT
     /// polling or reported by an Icom transceive frame; `false` if none.
+    /// `true` after a key that threw, since the radio may have keyed.
     var lastKnownPTT: Bool {
         get async { await stateCache.getIfValid("ptt", maxAge: .greatestFiniteMagnitude) ?? false }
     }
