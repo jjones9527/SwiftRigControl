@@ -76,7 +76,7 @@ already in the tables below are not repeated except where the outcome changed.
 | `f5472f2` | Whole scope lines over the network (frame buffer was 256 bytes) | Already matched: each UDP datagram is received whole, with no frame-size cap |
 | `1e10be1` | No async reader thread on a network rig | Not applicable: no C reader thread; LAN frames arrive through the session |
 | `416e957` | RIT/XIT documentation | No code change |
-| `67fb464` `c679072` | `\get_vfo_list` separator | Compared at `75706af`: Hamlib now ends the list with a space, the separator and `\n`, so plain mode prints `VFOA … MEM \n\n` and `+` mode `VFOs: … MEM \n\nRPRT 0\n`. We print `VFOA VFOB\n` with no blank line. Left unchanged pending a decision: copying the blank line would put an empty line in front of the next reply for clients that read one line per command |
+| `67fb464` `c679072` | `\get_vfo_list` separator | Matched 2026-12-08 (owner decision): Hamlib now ends the list with a space, the separator and `\n`, so plain mode prints `VFOA … MEM \n\n`, `+` mode `VFOs: … MEM \n\nRPRT 0\n` and `;` mode `VFOs: … MEM ;\nRPRT 0\n` (captured from `rigctld -m 1` at `75706af`). We print the same framing; the VFO names themselves still come from our capabilities |
 
 Review of `bdd8272..8fbfedd` (6 commits):
 

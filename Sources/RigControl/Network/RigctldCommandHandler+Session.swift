@@ -25,7 +25,9 @@ extension RigctldCommandHandler {
         case .getVFOList:
             let caps = await rigController.capabilities
             let names = caps.hasDualReceiver ? ["Main", "Sub"] : (caps.hasVFOB ? ["VFOA", "VFOB"] : ["VFOA"])
-            return RigctldResponse(value: names.joined(separator: " "), command: command)
+            // rig_sprintf_vfo (sprintflst.c:73) writes "%s " for each name,
+            // so the list ends with a space.
+            return RigctldResponse(value: names.map { $0 + " " }.joined(), command: command)
 
         case .setSplitFreqMode(let hz, let modeText, _):
             // rig_set_split_freq_mode (rig.c:5700-5735): K3/K3S/K4 prepare VFO B
