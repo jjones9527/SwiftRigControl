@@ -278,8 +278,12 @@ extension IcomCIVProtocol {
         case .fm:      return CIVFrame.ModeCode.fm
         case .fmN:     return CIVFrame.ModeCode.fm   // FM-Narrow uses same code; filter controls bandwidth
         case .wfm:     return CIVFrame.ModeCode.wfm
-        case .dataLSB: return CIVFrame.ModeCode.lsb  // DATA flag sent separately (0x26 or 0x1A 0x06)
-        case .dataUSB: return CIVFrame.ModeCode.usb  // DATA flag sent separately (0x26 or 0x1A 0x06)
+        // DATA flag sent separately (0x26 or 0x1A 0x06). The IC-7800 writes
+        // PKTUSB / PKTLSB with the PSK / PSK-R byte, as Hamlib does
+        // (frame.c:813-831, 8fbfedd; `rigctl M PKTUSB 0` sends
+        // `26 01 12 01 01`), so a PSK read (12 → DATA-USB) writes back as PSK.
+        case .dataLSB: return radioModel == .ic7800 ? CIVFrame.ModeCode.pskR : CIVFrame.ModeCode.lsb
+        case .dataUSB: return radioModel == .ic7800 ? CIVFrame.ModeCode.psk : CIVFrame.ModeCode.usb
         case .dataFM:  return CIVFrame.ModeCode.fm   // DATA flag sent separately (0x26 or 0x1A 0x06)
         case .dataAM:  return CIVFrame.ModeCode.am   // icom.c:2508-2511: AM + DATA flag
         case .dstar:   return CIVFrame.ModeCode.dstar

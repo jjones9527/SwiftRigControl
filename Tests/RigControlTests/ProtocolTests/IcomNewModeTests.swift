@@ -101,6 +101,32 @@ import Testing
         #expect(try await proto7600.icomCodeToMode(0x13) == .pskR)
     }
 
+    /// Review N2 (2026-12-07): the IC-7800 writes PKTUSB / PKTLSB with the
+    /// PSK / PSK-R byte and the DATA flag, as `rigctl M PKTUSB 0` does
+    /// (`26 01 12 01 01`, frame.c:813-831), so reading PSK (12 → PKTUSB) and
+    /// writing it back leaves the radio in PSK. Other radios keep USB / LSB.
+    @Test(arguments: [(RadioDefinition.Icom.ic7800(), UInt8(0x12), UInt8(0x13)), (.Icom.ic7600(), 0x01, 0x00)])
+    func packetModeRoundTripKeepsPSKOnTheIC7800(radio: RadioDefinition, usbCode: UInt8, lsbCode: UInt8) async throws {
+        let (handler, mock, address) = try await make(radio)
+        for body: [UInt8] in [[0x06, usbCode, 0x01], [0x06, lsbCode, 0x01], [0x1A, 0x06, 0x01, 0x01], [0x07, 0x00]] {
+            await mock.setResponse(for: frame(address, body), response: reply(address, [0xFB]))
+        }
+        // Read: the radio is in PSK (or USB) with FIL1 and the DATA flag set.
+        await mock.setResponse(for: frame(address, [0x04]), response: reply(address, [0x04, usbCode, 0x01]))
+        await mock.setResponse(for: frame(address, [0x1A, 0x06]), response: reply(address, [0x1A, 0x06, 0x01, 0x01]))
+        let read = await handler.handle(.getMode)
+        #expect(read.data.first == "PKTUSB")
+
+        await mock.reset()
+        #expect(await handler.handle(.setMode(mode: "PKTUSB", passband: nil)).returnCode == .ok)
+        #expect(await handler.handle(.setMode(mode: "PKTLSB", passband: nil)).returnCode == .ok)
+        let writes = await mock.recordedWrites
+        let hex = writes.map { $0.map { String(format: "%02X", $0) }.joined(separator: " ") }
+        #expect(writes.contains(frame(address, [0x06, usbCode, 0x01])), "\(hex)")
+        #expect(writes.contains(frame(address, [0x06, lsbCode, 0x01])), "\(hex)")
+        #expect(writes.contains(frame(address, [0x1A, 0x06, 0x01, 0x01])), "\(hex)")
+    }
+
     /// The F8101's second and third profiles exist only there.
     @Test func profilesAreRefusedElsewhere() async throws {
         let (handler, mock, _) = try await make(.Icom.ic7300())

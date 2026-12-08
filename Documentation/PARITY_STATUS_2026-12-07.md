@@ -136,6 +136,12 @@ and the rigctld server's open, unauthenticated listener.
 I4 (rigctld `h`/`H`): the owner chose to differ from Hamlib; emulated `h`/`H` are
 refused while keyed and `H` fails when its frequency write fails.
 
+**Re-check of `parity/m9-close`** (2026-12-07): N1 (FT-817 family `I` toggled VFOs while keyed;
+now Hamlib's keyed early return plus a refusal, `YaesuPortableSplitClarifierTests`) and N2 (IC-7800
+PKTUSB/PKTLSB written as USB/LSB, so a PSK round trip left PSK; now the PSK byte as Hamlib writes it,
+`IcomNewModeTests`) are fixed. N3 (MacWinlink `switch` arms for the 12 new `Mode` cases) is
+MacWinlink work.
+
 **Release steps** (need the owner's approval): `CHANGELOG.md` heading `[1.5.0]`, README badges,
 tag `v1.5.0`.
 
