@@ -27,7 +27,7 @@ struct IcomLANSocket: Sendable {
     ///   assigned ports, because the connection-info request has to say where
     ///   the radio should send. Hamlib gets this by creating the socket first
     ///   and `connect()`-ing it later; `NWConnection` cannot be re-pointed, so
-    ///   a free port is held with ``reserveLocalPort()`` instead.
+    ///   a free port is reserved with ``reserveLocalPort()`` instead.
     /// - Parameter localAddress: Interface address to bind when `localPort` is given.
     static func open(
         role: IcomLAN.SocketRole, host: String, port: UInt16,
@@ -140,23 +140,14 @@ struct IcomLANSocket: Sendable {
         connection.cancel()
     }
 
-    /// Asks the system for a free UDP port and keeps it bound until the
-    /// reservation is released.
+    /// Asks the system for a free UDP port and releases it.
     ///
-    /// The reservation socket sets `SO_REUSEADDR` and `SO_REUSEPORT`, as
-    /// `allowLocalEndpointReuse` does on the connection, so ``open(role:host:port:localPort:localAddress:timeout:)``
-    /// can bind the same port beside it while any other plain `bind` is
-    /// refused. Release it once the socket that uses the port is open.
-    static func reserveLocalPort() -> IcomLANPortReservation? {
+    /// There is a small window before the port is bound again; if another
+    /// process takes it, `open` fails and the connect is reported as failed.
+    static func reserveLocalPort() -> UInt16? {
         let descriptor = socket(AF_INET, SOCK_DGRAM, 0)
         guard descriptor >= 0 else { return nil }
-        var on: Int32 = 1
-        let size = socklen_t(MemoryLayout<Int32>.size)
-        guard setsockopt(descriptor, SOL_SOCKET, SO_REUSEADDR, &on, size) == 0,
-              setsockopt(descriptor, SOL_SOCKET, SO_REUSEPORT, &on, size) == 0 else {
-            Darwin.close(descriptor)
-            return nil
-        }
+        defer { Darwin.close(descriptor) }
         var address = sockaddr_in()
         address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         address.sin_family = sa_family_t(AF_INET)
@@ -166,48 +157,13 @@ struct IcomLANSocket: Sendable {
                 bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
             }
         }
+        guard bound == 0 else { return nil }
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let named = bound == 0 ? withUnsafeMutablePointer(to: &address) {
+        let named = withUnsafeMutablePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &length) }
-        } : -1
-        guard named == 0 else {
-            Darwin.close(descriptor)
-            return nil
         }
-        return IcomLANPortReservation(descriptor: descriptor, port: UInt16(bigEndian: address.sin_port))
+        return named == 0 ? UInt16(bigEndian: address.sin_port) : nil
     }
-}
-
-/// A free local UDP port, held bound until the session's own socket has it.
-///
-/// The connection-info request tells the radio the CI-V and audio ports
-/// before the `NWConnection`s that use them exist. The port used to be found
-/// with a probe socket that was closed at once, which left a window in which
-/// any other socket bound to port 0 could be given the same port. The
-/// connection then waited in `.waiting(EADDRINUSE)` until the three-second
-/// socket timeout and the connect failed with `handshakeTimeout(step:
-/// "socket")` (reproduced in isolation on 2026-12-08 by binding the port in
-/// the gap). Holding the port closes the window.
-final class IcomLANPortReservation: @unchecked Sendable {
-    let port: UInt16
-    private let lock = NSLock()
-    private var descriptor: Int32
-
-    init(descriptor: Int32, port: UInt16) {
-        self.descriptor = descriptor
-        self.port = port
-    }
-
-    /// Closes the reservation socket. Safe to call more than once.
-    func release() {
-        lock.lock()
-        defer { lock.unlock() }
-        guard descriptor >= 0 else { return }
-        Darwin.close(descriptor)
-        descriptor = -1
-    }
-
-    deinit { release() }
 }
 
 /// Lets exactly one of several racing completions resume a continuation.

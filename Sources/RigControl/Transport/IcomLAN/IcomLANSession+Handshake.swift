@@ -16,12 +16,7 @@ extension IcomLANSession {
         try await stageLogin()
         try await stageCapabilities()
         let ports = try reserveDataPorts()
-        // Normally released as soon as each socket is open; this covers a throw.
-        defer {
-            ports.civ.release()
-            ports.audio.release()
-        }
-        try await stageConnectionInfo(civReservation: ports.civ, audioReservation: ports.audio)
+        try await stageConnectionInfo(localCIVPort: ports.civ, localAudioPort: ports.audio)
     }
 
     // MARK: Stages
@@ -117,13 +112,11 @@ extension IcomLANSession {
     static let codec = IcomLAN.Codec.lpcm16.rawValue
     static let transmitBufferMilliseconds: UInt32 = 150
 
-    /// The CI-V and audio ports are chosen before connection info, because
-    /// the request has to tell the radio which local ports to send to. They
-    /// stay bound until the sockets that use them are open (see
-    /// ``IcomLANPortReservation``).
-    private func reserveDataPorts() throws -> (civ: IcomLANPortReservation, audio: IcomLANPortReservation) {
+    /// The CI-V and audio sockets are created before connection info, because
+    /// the request has to tell the radio which local ports to send to.
+    private func reserveDataPorts() throws -> (civ: UInt16, audio: UInt16) {
         guard let civ = IcomLANSocket.reserveLocalPort(), let audio = IcomLANSocket.reserveLocalPort(),
-              civ.port != audio.port else {
+              civ != audio else {
             throw IcomLANError.invalidHost(configuration.host)
         }
         return (civ, audio)
@@ -131,10 +124,7 @@ extension IcomLANSession {
 
     /// Asks for the streams this session wants, reads back the ports the radio
     /// assigned, then brings the CI-V stream up.
-    private func stageConnectionInfo(
-        civReservation: IcomLANPortReservation, audioReservation: IcomLANPortReservation
-    ) async throws {
-        let localCIVPort = civReservation.port, localAudioPort = audioReservation.port
+    private func stageConnectionInfo(localCIVPort: UInt16, localAudioPort: UInt16) async throws {
         let info = IcomLAN.ConnectionInfoRequest(
             innerSequence: authInnerSequence, tokenRequest: tokenRequest, token: token,
             identity: radioIdentity, radioName: radioName, username: configuration.username,
@@ -157,8 +147,6 @@ extension IcomLANSession {
         let civSocket = try await IcomLANSocket.open(
             role: .civ, host: configuration.host, port: status.civPort,
             localPort: localCIVPort, localAddress: localAddress)
-        // The connection holds the port now; replies must reach it alone.
-        civReservation.release()
         addChannel(.civ, makeChannel(civSocket))
         startReader(.civ)
 
@@ -170,7 +158,6 @@ extension IcomLANSession {
             addChannel(.audio, makeChannel(audioSocket))
             startReader(.audio)
         }
-        audioReservation.release()
 
         try await exchange(.civ, send: .probe, expect: .present, step: "CI-V probe")
         try await exchange(.civ, send: .ready, expect: .ready, step: "CI-V ready")
