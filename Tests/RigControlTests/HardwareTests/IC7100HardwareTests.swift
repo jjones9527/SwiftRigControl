@@ -43,6 +43,18 @@ struct IC7100HardwareTests {
         print("✓ Saved current radio state\n")
     }
 
+    // MARK: - Unkey Safety (review C1/I1, project review 2026-12-08 T7)
+
+    @Test func unkeyFromACancelledTask() async throws {
+        try await UnkeyHardwareChecks.unkeyFromACancelledTask(rig, radioName: radioName)
+        try await savedState.restore(to: rig)
+    }
+
+    @Test func unkeyBehindQueuedPolls() async throws {
+        try await UnkeyHardwareChecks.unkeyBehindQueuedPolls(rig, radioName: radioName)
+        try await savedState.restore(to: rig)
+    }
+
     // MARK: - Basic Tests
 
     @Test func connection() async throws {
