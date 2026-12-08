@@ -18,6 +18,7 @@ extension IcomCIVProtocol {
     }
 
     func setMemoryChannelInTransaction(_ channel: MemoryChannel) async throws {
+        try Self.requireEncodableChannel(channel.number)
         // Validate channel configuration
         try channel.validate(for: capabilities)
 
@@ -79,6 +80,7 @@ extension IcomCIVProtocol {
     }
 
     func getMemoryChannelInTransaction(_ number: Int) async throws -> MemoryChannel {
+        try Self.requireEncodableChannel(number)
         // Build query command with channel number
         let channelBCD = encodeChannelNumber(number)
 
@@ -239,6 +241,7 @@ extension IcomCIVProtocol {
     }
 
     func clearMemoryChannelInTransaction(_ number: Int) async throws {
+        try Self.requireEncodableChannel(number)
         // Build clear command with channel number
         let channelBCD = encodeChannelNumber(number)
 
@@ -258,6 +261,19 @@ extension IcomCIVProtocol {
 
     // MARK: - Memory Channel Encoding/Decoding Helpers
 
+    /// Refuses a channel number the 4-digit BCD field cannot carry.
+    ///
+    /// The field holds 0...9999. Through v1.4.1 the number was reduced
+    /// modulo 10 000, so a write or clear of channel 10050 reached
+    /// channel 50, and a negative number trapped in the BCD encoder. The
+    /// native channel paths (`+ChannelRead`, `+ChannelWrite`, `+R75Channel`)
+    /// already refuse the same range.
+    static func requireEncodableChannel(_ number: Int) throws {
+        guard (0...9999).contains(number) else {
+            throw RigError.invalidParameter("Channel must be 0...9999")
+        }
+    }
+
     /// Encodes a channel number to 2-byte big-endian BCD (`[high, low]`).
     ///
     /// Hamlib sends every Icom channel number with `to_bcd_be(buf, ch, 4)`
@@ -268,7 +284,7 @@ extension IcomCIVProtocol {
     /// - Parameter number: Channel number (0-9999)
     /// - Returns: 2-byte BCD representation [high, low]
     internal func encodeChannelNumber(_ number: Int) -> [UInt8] {
-        Self.encodeBCD(number % 10_000, digits: 4)
+        Self.encodeBCD(number, digits: 4)
     }
 
     /// Encodes a duplex offset to 3-byte signed BCD format.
