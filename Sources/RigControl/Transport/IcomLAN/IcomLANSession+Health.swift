@@ -139,7 +139,9 @@ extension IcomLANSession {
             do {
                 try await handshake()
                 draining = true
-                try unkeyAfterReconnectIfNeeded()
+                if let unkey = try unkeyAfterReconnectIfNeeded() {
+                    await awaitAnswer(to: unkey)
+                }
                 await discardStaleFrames()
                 draining = false
                 if Task.isCancelled { await abortConnect(); return }
@@ -163,17 +165,43 @@ extension IcomLANSession {
     /// application's own retry would fail or time out while the link was
     /// down, and nothing else re-sends it. Key again to resume transmitting.
     ///
-    /// The reply is consumed by the stale-frame drain that follows, so it
-    /// cannot be taken as the answer to the application's next command.
-    /// Whether the radio unkeys by itself when its control link is lost is
-    /// not verified; this does not rely on it.
-    func unkeyAfterReconnectIfNeeded() throws {
-        guard let ptt = lastPTT else { return }
+    /// The reconnect then waits for the radio's answer (``awaitAnswer(to:)``)
+    /// before the stale-frame drain, so the answer cannot be taken as the
+    /// reply to the application's next command. Whether the radio unkeys by
+    /// itself when its control link is lost is not verified; this does not
+    /// rely on it.
+    ///
+    /// - Returns: The unkey frame sent, or nil if none was needed.
+    @discardableResult
+    func unkeyAfterReconnectIfNeeded() throws -> [UInt8]? {
+        guard let ptt = lastPTT else { return nil }
         let unheard = lastHeardBeforeLoss.map { ptt.at >= $0 } ?? true
-        guard ptt.keyed || unheard else { return }
+        guard ptt.keyed || unheard else { return nil }
         try sendFrameUnchecked(ptt.unkeyFrame)
         lastPTT = (keyed: false, unkeyFrame: ptt.unkeyFrame, at: .now)
         unkeysAfterReconnect += 1
+        return ptt.unkeyFrame
+    }
+
+    /// Discards frames until the radio's ACK or NAK to `command` arrives, or
+    /// one handshake timeout passes.
+    ///
+    /// The stale-frame drain alone stops after `civDrainQuiet` without a
+    /// frame (50 ms), and a radio may take longer to answer the unkey. The
+    /// late answer was then read as the reply to the application's next
+    /// command: an `FB` where a frequency was expected.
+    func awaitAnswer(to command: [UInt8]) async {
+        guard command.count >= 4 else { return }
+        let radioAddress = command[2], controller = command[3]
+        let deadline = ContinuousClock.now.advanced(by: timing.handshakeTimeout)
+        while true {
+            let remaining = deadline - ContinuousClock.now
+            guard remaining > .zero, let frame = await nextFrame(timeout: remaining) else { return }
+            if frame.count == 6, frame[2] == controller, frame[3] == radioAddress,
+               frame[4] == CIVFrame.ack || frame[4] == CIVFrame.nak {
+                return
+            }
+        }
     }
 
     /// Discards CI-V frames the radio flushes when the stream opens: left over

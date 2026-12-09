@@ -52,6 +52,16 @@ always includes them in the diff scope.
 | `rigs/tentec/tentec.c` | Shared Ten-Tec framing |
 | `rigs/tentec/tentec.h` | Shared Ten-Tec types |
 | `include/hamlib/rig.h` | Top-level `rig_caps` API — semantic changes affect our `CATProtocol` design |
+| `rigs/icom/icom_network.c` | Icom LAN backend glue shared by the six LAN variants (`IcomLANTransport`) |
+| `rigs/icom/icom_network.h` | Icom LAN backend types |
+| `rigs/icom/network_session.c` | Icom LAN session: handshake, keepalive, retransmit, reconnect (`IcomLANSession*`) |
+| `rigs/icom/network_session.h` | Icom LAN session types and timing constants (`IcomLANTiming`) |
+| `rigs/icom/network_proto.c` | Icom LAN packet layouts (`IcomLANPacket*`) |
+| `rigs/icom/network_proto.h` | Icom LAN packet constants |
+| `rigs/icom/network_seqbuf.c` | Icom LAN sequence and replay buffers (`IcomLANSequencing`) |
+| `rigs/icom/network_seqbuf.h` | Icom LAN sequence-buffer types |
+| `rigs/icom/network_conf.c` | Icom LAN connection options (`IcomLANConfiguration`) |
+| `rigs/icom/network_utils.c` | Icom LAN socket helpers (`IcomLANSocket`) |
 
 ## Per-radio mapping
 
@@ -60,7 +70,7 @@ always includes them in the diff scope.
 | SwiftRigControl radio | Hamlib source |
 | --- | --- |
 | IC-703 | `rigs/icom/ic703.c` |
-| IC-705 | `rigs/icom/icom.c` (defined inline; no dedicated file as of Hamlib 4.7.x) |
+| IC-705 | `rigs/icom/ic705.c`; LAN variant `rigs/icom/ic705net.c` |
 | IC-706 | `rigs/icom/ic706.c` |
 | IC-706MKII | `rigs/icom/ic706.c` |
 | IC-706MKIIG | `rigs/icom/ic706.c` |
@@ -69,7 +79,7 @@ always includes them in the diff scope.
 | IC-718 | `rigs/icom/ic718.c` |
 | IC-7200 | `rigs/icom/ic7200.c` |
 | IC-7300 | `rigs/icom/ic7300.c` |
-| IC-7300MK2 | `rigs/icom/ic7300.c` (Hamlib treats MK2 as an IC-7300 variant) |
+| IC-7300MK2 | `rigs/icom/ic7300.c` (Hamlib treats MK2 as an IC-7300 variant); LAN variant `rigs/icom/ic7300mk2net.c` |
 | IC-735 | `rigs/icom/ic735.c` |
 | IC-7400 (IC-746PRO EU) | `rigs/icom/ic7300.c` (referenced in ic7300.c comments); primary is `rigs/icom/ic746.c` |
 | IC-7410 | `rigs/icom/ic7410.c` |
@@ -81,19 +91,19 @@ always includes them in the diff scope.
 | IC-756PROII | `rigs/icom/ic756.c` |
 | IC-756PROIII | `rigs/icom/ic756.c` |
 | IC-7600 | `rigs/icom/ic7600.c` |
-| IC-7610 | `rigs/icom/ic7610.c` |
+| IC-7610 | `rigs/icom/ic7610.c`; LAN variant `rigs/icom/ic7610net.c` |
 | IC-7700 | `rigs/icom/ic7700.c` |
-| IC-7760 | `rigs/icom/ic7760.c` |
+| IC-7760 | `rigs/icom/ic7760.c`; LAN variant `rigs/icom/ic7760net.c` |
 | IC-7800 | `rigs/icom/ic7800.c` |
 | IC-7850 | `rigs/icom/ic785x.c` |
 | IC-7851 | `rigs/icom/ic785x.c` |
 | IC-820H | `rigs/icom/ic820h.c` |
-| IC-905 | `rigs/icom/ic7300.c` (Hamlib references IC-905 alongside IC-7300 family) |
+| IC-905 | `rigs/icom/ic905.c`; LAN variant `rigs/icom/ic905net.c` |
 | IC-9100 | `rigs/icom/ic9100.c` |
 | IC-910H | `rigs/icom/ic910.c` |
 | IC-92D | `rigs/icom/ic92d.c` |
 | IC-970 | `rigs/icom/ic970.c` |
-| IC-9700 | `rigs/icom/ic9100.c` (shared CI-V family; also cross-referenced in ic7300.c) |
+| IC-9700 | `rigs/icom/ic9700.c`; LAN variant `rigs/icom/ic9700net.c` |
 | IC-R30 | `rigs/icom/icr30.c` |
 | IC-R75 | `rigs/icom/icr75.c` |
 | IC-R8600 | `rigs/icom/icr8600.c` |

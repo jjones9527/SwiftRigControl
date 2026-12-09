@@ -27,7 +27,7 @@ struct IcomLANSocket: Sendable {
     ///   assigned ports, because the connection-info request has to say where
     ///   the radio should send. Hamlib gets this by creating the socket first
     ///   and `connect()`-ing it later; `NWConnection` cannot be re-pointed, so
-    ///   a free port is reserved with ``reserveLocalPort()`` instead.
+    ///   a free port is reserved with ``reserveLocalPorts(_:)`` instead.
     /// - Parameter localAddress: Interface address to bind when `localPort` is given.
     static func open(
         role: IcomLAN.SocketRole, host: String, port: UInt16,
@@ -80,6 +80,18 @@ struct IcomLANSocket: Sendable {
     /// task group waits for every child, so the timeout alone could not end
     /// the wait (pre-v1.5.0 review I2): cancelling the waiting child now
     /// cancels the connection, whose `.cancelled` state resumes it.
+    ///
+    /// A connection refused its local address with `EADDRINUSE` is restarted
+    /// until the timeout, after 20 ms and then at doubling intervals up to
+    /// 200 ms: Network.framework leaves `.waiting` only when the path changes,
+    /// never because the address came free. Network.framework sometimes gives
+    /// a new socket the local port the previous socket to the same radio
+    /// address had, and a reopen or reconnect straight after a close can find
+    /// that socket not yet gone. Seen on 2026-12-08 as about one LAN test run
+    /// in 60 failing with `handshakeTimeout(step: "socket")`; a socket that
+    /// timed out had been given the port of the control socket closed just
+    /// before it. Hamlib does not meet this: it `connect()`s a plain socket
+    /// and the kernel picks a free port (`network_session.c:309`).
     private static func waitUntilReady(_ connection: NWConnection, host: String, timeout: Duration) async throws {
         do {
             try await withThrowingTaskGroup(of: Void.self) { group in
@@ -87,17 +99,23 @@ struct IcomLANSocket: Sendable {
                     try await withTaskCancellationHandler {
                         try await withCheckedThrowingContinuation { (resume: CheckedContinuation<Void, Error>) in
                             let once = OnceFlag()
+                            let queue = DispatchQueue(label: "IcomLANSocket")
+                            let backoff = RestartBackoff()
                             connection.stateUpdateHandler = { state in
                                 switch state {
                                 case .ready:
                                     if once.take() { resume.resume() }
                                 case .failed, .cancelled:
                                     if once.take() { resume.resume(throwing: IcomLANError.invalidHost(host)) }
+                                case .waiting(.posix(.EADDRINUSE)):
+                                    queue.asyncAfter(deadline: .now() + backoff.next()) {
+                                        if case .waiting = connection.state { connection.restart() }
+                                    }
                                 default:
                                     break
                                 }
                             }
-                            connection.start(queue: DispatchQueue(label: "IcomLANSocket"))
+                            connection.start(queue: queue)
                             // Cancelled before start: the handler may never
                             // see a state change.
                             if Task.isCancelled, once.take() { resume.resume(throwing: CancellationError()) }
@@ -140,29 +158,58 @@ struct IcomLANSocket: Sendable {
         connection.cancel()
     }
 
-    /// Asks the system for a free UDP port and releases it.
+    /// Asks the system for `count` free UDP ports, all different, and
+    /// releases them.
     ///
-    /// There is a small window before the port is bound again; if another
-    /// process takes it, `open` fails and the connect is reported as failed.
-    static func reserveLocalPort() -> UInt16? {
-        let descriptor = socket(AF_INET, SOCK_DGRAM, 0)
-        guard descriptor >= 0 else { return nil }
-        defer { Darwin.close(descriptor) }
-        var address = sockaddr_in()
-        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        address.sin_family = sa_family_t(AF_INET)
-        address.sin_addr.s_addr = INADDR_ANY.bigEndian
-        let bound = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+    /// Every probe socket stays bound until the last one has its port: a
+    /// probe closed at once can be given straight back to the next probe,
+    /// and the CI-V and audio ports came out equal about once in 20,000
+    /// tries (measured 2026-12-08), which failed the connect with
+    /// `invalidHost`. The ports are released before the session's sockets
+    /// bind them: an `NWConnection` bound to a real interface address
+    /// beside a still-held probe is refused with `EADDRINUSE`, and only
+    /// loopback allows it.
+    ///
+    /// There is a small window before the ports are bound again; if another
+    /// socket takes one, `open` restarts until its timeout and the connect
+    /// is reported as failed.
+    static func reserveLocalPorts(_ count: Int) -> [UInt16]? {
+        var descriptors: [Int32] = []
+        defer { descriptors.forEach { Darwin.close($0) } }
+        var ports: [UInt16] = []
+        for _ in 0..<count {
+            let descriptor = socket(AF_INET, SOCK_DGRAM, 0)
+            guard descriptor >= 0 else { return nil }
+            descriptors.append(descriptor)
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = INADDR_ANY.bigEndian
+            let bound = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
             }
+            guard bound == 0 else { return nil }
+            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+            let named = withUnsafeMutablePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &length) }
+            }
+            guard named == 0 else { return nil }
+            ports.append(UInt16(bigEndian: address.sin_port))
         }
-        guard bound == 0 else { return nil }
-        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let named = withUnsafeMutablePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &length) }
-        }
-        return named == 0 ? UInt16(bigEndian: address.sin_port) : nil
+        return ports
+    }
+}
+
+/// The delays between restarts of a connection refused its local address.
+/// Used only on the connection's own serial queue.
+private final class RestartBackoff: @unchecked Sendable {
+    private var milliseconds = 20
+
+    func next() -> DispatchTimeInterval {
+        defer { milliseconds = min(milliseconds * 2, 200) }
+        return .milliseconds(milliseconds)
     }
 }
 

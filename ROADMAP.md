@@ -2035,6 +2035,26 @@ steps needing the owner's approval) is listed in
       `RigController.setPower` range-checks first. The K2 path is the
       hardware-verified one, so this needs a bench check before it changes.
 - [ ] **Icom power reads round down:** a 50% write (`01 27`) reads back as 49%.
+- [ ] **rigctld `power2mW` / `mW2power` differ from Hamlib outside the FTX-1.**
+      We ignore frequency and mode, use one catalog wattage and truncate to
+      whole watts. Hamlib picks a backend routine (`icom_power2mW` on the
+      IC-705/905/9700/7300 family: `tx_range_list1` high power for the band
+      and mode, 100 W when none, truncated; `newcat_*`, `k3_*`, `ft817_*`
+      per model) or else the generic `rig_power2mW` (`rig.c:6964`: TX-range
+      lookup, `%.0f` rounding, `-RIG_EINVAL` off-band). `rig_mW2power`
+      rejects 0 mW and returns `-RIG_ETRUNC` above the range. Review
+      2026-12-08 measured IC-7300 at 7.074 MHz: 50% AM is 12 500 mW in
+      Hamlib, 50 000 mW here. Needs a per-radio TX power table generated
+      from `rigctl -m N -u` and a value-and-return-code differential (the
+      bridge diff masks values).
+- [ ] **Track Hamlib release branches in the upstream watch.** The digest
+      refreshes `master` only, so a fix landed only on `Hamlib-4.7` is missed.
+      Give each tracked branch its own reviewed-commit marker. First
+      differential cases from `Hamlib-4.7` (`e2a5e9c`): K4 TX-VFO preservation
+      on receive-side queries, K3/K3S targeted tuning steps and applied
+      passband readback, extended K3 AGC and NB replies, G90 invalid SWR reply.
+      The watch-list mappings (IC-705/905/9700 own files, six LAN variants,
+      shared LAN session and sequence-buffer sources) were fixed 2026-12-08.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential

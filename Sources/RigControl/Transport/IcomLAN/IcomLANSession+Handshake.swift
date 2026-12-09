@@ -115,11 +115,11 @@ extension IcomLANSession {
     /// The CI-V and audio sockets are created before connection info, because
     /// the request has to tell the radio which local ports to send to.
     private func reserveDataPorts() throws -> (civ: UInt16, audio: UInt16) {
-        guard let civ = IcomLANSocket.reserveLocalPort(), let audio = IcomLANSocket.reserveLocalPort(),
-              civ != audio else {
+        // Fails only if the system has no socket or port to give.
+        guard let ports = IcomLANSocket.reserveLocalPorts(2) else {
             throw IcomLANError.invalidHost(configuration.host)
         }
-        return (civ, audio)
+        return (ports[0], ports[1])
     }
 
     /// Asks for the streams this session wants, reads back the ports the radio

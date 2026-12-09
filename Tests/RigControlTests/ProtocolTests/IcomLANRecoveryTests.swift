@@ -261,6 +261,36 @@ import Testing
         await lan.close()
     }
 
+    /// The radio's answer to the reconnect unkey can take longer than the
+    /// drain's quiet period. It used to outlast the drain and be read as the
+    /// reply to the application's next command (seen as a one-in-60 flake of
+    /// the test above). The reconnect now waits for that answer first.
+    @Test func aSlowAnswerToTheReconnectUnkeyIsNotTakenAsTheNextReply() async throws {
+        let unkey = Self.unkey
+        let radio = try makeRadio {
+            $0.responder = { frame, radio in
+                // Longer than `civDrainQuiet` (30 ms), well inside `handshakeTimeout` (150 ms).
+                if frame == unkey { Thread.sleep(forTimeInterval: 0.08) }
+                return radio.defaultResponse(to: frame)
+            }
+        }
+        defer { radio.stop() }
+        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        try await lan.open()
+        try await lan.write(Data(Self.key))
+        _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+
+        radio.silent = true
+        #expect(await eventually { await lan.lossReason == .linkTimeout })
+        radio.silent = false
+        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await lan.session.unkeysAfterReconnect == 1)
+
+        let reply = try await readReply(lan)
+        #expect(reply[4] == 0x03, "read \(reply.map { String(format: "%02X", $0) })")
+        await lan.close()
+    }
+
     /// Unkeyed and acknowledged before the loss, with nothing refused while it
     /// was down: the reconnect sends nothing.
     @Test func aReconnectLeavesAnUnkeyedRadioAlone() async throws {
