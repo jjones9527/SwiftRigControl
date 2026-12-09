@@ -8,11 +8,19 @@ console output.
 
 ## Setup (once)
 
+On a fresh Mac, clone the repository and build once. Run the bench from `main`, or from the
+release-candidate commit if one is named.
+
 ```bash
-cd ~/Developer/XCode/SwiftRigControl
+git clone https://github.com/jjones9527/SwiftRigControl.git ~/Developer/SwiftRigControl
+cd ~/Developer/SwiftRigControl
+brew install hamlib               # Hamlib's rigctl, used as terminal B's client
+swift build && (cd Tools/SwiftRigControlTools && swift build)
 ls /dev/cu.usbserial*            # find each radio's port
-export IC7100_SERIAL_PORT=/dev/cu.usbserial-XXXX   # and IC7600_, IC9700_, K2_SERIAL_PORT
+export IC7100_SERIAL_PORT=/dev/cu.usbserial-XXXX   # and IC7600_, IC9700_, K2_, THD72_SERIAL_PORT
 ```
+
+Each new terminal needs the `export` lines again.
 
 - **Hardware suites.** `swift test --filter <Suite>/<test>`. The suites run their tests one at a time,
   and PTT tests ask `y/N` first.
@@ -75,6 +83,12 @@ Do this on the IC-7100, IC-7600 and IC-9700.
 | 5.2 🔴 **(tool keys without asking)** | `cd Tools/SwiftRigControlTools && swift run K2Validator` | 13/13 |
 | 5.3 | A: `swift run RigctldEmulator -r K2 -s $K2_SERIAL_PORT -b 4800`. B: `rigctl -m 2 -r localhost:4532 f m G XCHG f G XCHG S 1 VFOB s S 0 VFOA s` | VFOs swap and swap back; split reads `1 VFOB`, then `0 VFOA` |
 | 5.4 🔴 | B: `rigctl -m 2 -r localhost:4532 G TUNE` (sends `SWT19`) | The K2 transmits a tune carrier, then returns to receive (press TUNE to stop if it does not) |
+
+## 6. Kenwood TH-D72A (regression pass: the Kenwood engines now run through the CAT queue)
+
+| # | Command | Pass looks like |
+| --- | --- | --- |
+| 6.1 🔴 **(tool keys without asking)** | `cd Tools/SwiftRigControlTools && swift run THD72Validator` | All pass. The TH-D72 cannot report PTT, so watch the radio key and unkey |
 
 ## After the bench
 
