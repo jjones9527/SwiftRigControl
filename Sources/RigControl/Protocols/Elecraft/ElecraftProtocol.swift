@@ -59,6 +59,20 @@ public actor ElecraftProtocol:
     /// run comfortably at the 1s default.
     let responseTimeout: TimeInterval
 
+    /// Test-only replacement for the K4 confirmation window, which is
+    /// otherwise `responseTimeout` (Hamlib `k4_confirm_value`). Unit tests
+    /// widen it so a stalled CI runner cannot expire a real one-second
+    /// deadline while scripted replies are still being read.
+    var k4ConfirmWindowOverride: TimeInterval?
+
+    /// Sets `k4ConfirmWindowOverride`.
+    ///
+    /// - Parameter seconds: The confirmation window to use, or `nil` for
+    ///   the radio's `responseTimeout`.
+    func overrideK4ConfirmWindow(_ seconds: TimeInterval?) {
+        k4ConfirmWindowOverride = seconds
+    }
+
     /// Inter-command delay for K2 (nanoseconds).
     ///
     /// The K2's slower processor requires time between commands to

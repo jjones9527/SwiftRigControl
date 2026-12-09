@@ -236,6 +236,9 @@ import Testing
             "MD$;": [["MD$2;"], ["MD$6;"]],
             "DT$;": [["DT$0;"]], "FT;": [["FT0;"], [splitReply]]
         ])
+        // Wider than the K4's 1 s so a stalled runner cannot expire the FB
+        // confirmation; FT0 (retained) runs the whole window before failing.
+        await radio.overrideK4ConfirmWindow(3)
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.setK4SplitFrequencyMode(14_075_000, mode: .dataUSB) },
             second: { try await radio.getFrequency(vfo: .a) })
