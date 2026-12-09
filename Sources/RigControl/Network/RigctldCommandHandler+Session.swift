@@ -19,7 +19,7 @@ extension RigctldCommandHandler {
             let mode = try await rigController.mode(vfo: vfo, cached: false)
             let split = await rigController.capabilities.hasSplit
                 ? ((try? await rigController.isSplitEnabled()) ?? false) : false
-            return RigctldResponse(data: [String(hz), formatMode(mode), String(defaultPassband(for: mode)),
+            return RigctldResponse(data: [String(hz), formatMode(mode), String(await passband(for: mode, vfo: vfo)),
                                           split ? "1" : "0", "0"], command: command)
 
         case .getVFOList:

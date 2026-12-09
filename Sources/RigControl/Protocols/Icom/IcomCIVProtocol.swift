@@ -77,6 +77,11 @@ public actor IcomCIVProtocol:
     /// (`x26cmdfails`, `icom.c:2268-2271`, `2604-2609`).
     internal var selectedVFOModeCommandRejected = false
 
+    /// Set when the radio NAKs the `0x1A 0x03` filter-width read. The
+    /// passband then falls back to the nominal width until the next
+    /// `connect()`, as Hamlib's `no_1a_03_cmd` does (`icom.c:1997-2003`).
+    internal var dspFilterWidthCommandRejected = false
+
     /// Receives unsolicited CI-V state changes observed while a CAT
     /// transaction is reading the bus. The controller installs this when it
     /// connects so async transceive frames update its cache and event stream.
@@ -129,6 +134,7 @@ public actor IcomCIVProtocol:
 
     func connectInTransaction() async throws {
         selectedVFOModeCommandRejected = false
+        dspFilterWidthCommandRejected = false
         try await transport.open()
         // Flush any pending data
         try await transport.flush()
