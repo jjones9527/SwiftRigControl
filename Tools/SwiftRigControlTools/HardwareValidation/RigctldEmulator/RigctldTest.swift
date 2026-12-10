@@ -224,14 +224,39 @@ struct RigctldTest {
             print("Press Ctrl+C to stop server")
             print("")
 
-            // Keep running indefinitely
-            while true {
-                try await Task.sleep(for: .seconds(3600))
-            }
+            // Run until Ctrl-C or SIGTERM, then close the radio as rigctld
+            // does. An Icom LAN session killed without its teardown keeps the
+            // radio's session slot and token, and the radio refuses the next
+            // connect (status error 0xFFFFFFFF) for tens of seconds (Hamlib
+            // `network_session.c:2343-2347`); found on the 2026-12-09 bench.
+            let signal = await shutdownSignal()
+            print("\nReceived \(signal), closing the radio...")
+            await server.stop()
+            await rig.disconnect()
+            print("✓ Disconnected")
+            Foundation.exit(0)
         } catch {
             print("✗ Failed to start server: \(error)")
             Foundation.exit(1)
         }
+    }
+
+    /// Waits for SIGINT or SIGTERM and returns its name. The default actions
+    /// are ignored so the process can close the radio before exiting.
+    static func shutdownSignal() async -> String {
+        let (names, continuation) = AsyncStream<String>.makeStream()
+        var sources: [DispatchSourceSignal] = []
+        for (number, name) in [(SIGINT, "SIGINT"), (SIGTERM, "SIGTERM")] {
+            Foundation.signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number)
+            source.setEventHandler { continuation.yield(name) }
+            source.resume()
+            sources.append(source)
+        }
+        var iterator = names.makeAsyncIterator()
+        let name = await iterator.next() ?? "SIGTERM"
+        sources.forEach { $0.cancel() }
+        return name
     }
 
     static func printUsage() {
