@@ -147,9 +147,9 @@ public actor TMFamilyCAT:
 
     func setPTTInTransaction(_ enabled: Bool) async throws {
         try await sendCommand(enabled ? "TX" : "RX")
-        // TX/RX do not echo on TM-family per Hamlib
-        // tmd710_set_ptt (line ~2367).
-        try await Task.sleep(nanoseconds: 50_000_000)
+        // Hamlib tmd710_set_ptt reads the ack into `ackbuf` (tmd710.c:2385-2391,
+        // 8e7062d); this said the opposite through v1.5.0. See KenwoodHandheldPTTAck.
+        try await readKenwoodPTTAck(enabled: enabled) { try await receiveResponse() }
     }
 
     public func getPTT() async throws -> Bool {

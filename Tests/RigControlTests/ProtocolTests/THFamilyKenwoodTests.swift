@@ -184,6 +184,9 @@ import Testing
         let proto = TMFamilyCAT(transport: transport, capabilities: .full)
         try await proto.connect()
         await transport.reset()
+        // The radio acknowledges both (Hamlib tmd710.c:2385-2391 reads it).
+        await transport.setResponse(for: Data("TX\r".utf8), response: Data("TX\r".utf8))
+        await transport.setResponse(for: Data("RX\r".utf8), response: Data("RX\r".utf8))
 
         try await proto.setPTT(true)
         try await proto.setPTT(false)

@@ -84,6 +84,20 @@ import Testing
         #expect(await transport.writes == ["BC 0\r", "TX\r", "BC 1\r"])
     }
 
+    /// TH-D72 bench 2026-12-10: TX and RX are acknowledged (`TX 0`, `RX`).
+    /// Through v1.5.0 neither ack was read and the unkey sent `BC 0` while
+    /// transmitting (answered `N`), so the next command read a stale reply:
+    /// `BY 0` after an unkey failed with "Radio rejected BY 0".
+    @Test func commandAfterAPTTCycleReadsItsOwnReply() async throws {
+        let (radio, transport, _) = try await makeRadio(.thd72)
+        let thd72 = try #require(radio as? THD72Protocol)
+        try await radio.setPTT(true)
+        try await radio.setPTT(false)
+        #expect(try await thd72.getBusy(vfo: .a) == false)
+        #expect(await transport.writes == ["BC 0\r", "TX\r", "RX\r", "BY 0\r"])
+        #expect(await transport.pendingReplyCount == 0)
+    }
+
     @Test func splitBandSetupStaysTogether() async throws {
         let (radio, transport, gate) = try await makeRadio(.thd72, pauseCommand: "VMC 0,0\r")
         let thd72 = try #require(radio as? THD72Protocol)
@@ -265,11 +279,15 @@ private actor PausedHandheldTransport: SerialTransport {
             reply = "MD 0"
         } else if body == "MD 1" {
             reply = "MD 1,0"
+        } else if body == "BY 0" {
+            reply = "BY 0,0"
         } else if body == "BY 1" {
             replies.append((command, "$GPGGA,unsolicited\r"))
             reply = "BY 1,1"
-        } else if body == "TX" || body == "RX" {
-            return
+        } else if body == "TX" {
+            reply = "TX 0"   // TH-D72 bench 2026-12-10
+        } else if body == "RX" {
+            reply = "RX"
         } else {
             reply = body
         }

@@ -249,12 +249,18 @@ public actor THD72Protocol:
     }
 
     func setPTTInTransaction(_ enabled: Bool) async throws {
-        // Pre-select the correct VFO bank for transmit
-        try await sendCommand("BC 0")
-        _ = try await receiveResponse()
+        if enabled {
+            // Transmit on band A, as Hamlib's thd72_set_ptt selects the band
+            // first (thd72.c:193-216, 8e7062d).
+            try await sendCommand("BC 0")
+            _ = try await receiveResponse()
+        }
+        // Divergence: no `BC` before `RX`. Hamlib sends it on unkey too, but
+        // the radio refuses a band change while it transmits (`N`, seen on
+        // the bench 2026-12-10), and the unkey does not need one.
         try await sendCommand(enabled ? "TX" : "RX")
-        // TX/RX do not echo a response on the TH-D72
-        try await Task.sleep(nanoseconds: 50_000_000)
+        // The radio answers `TX 0` / `RX`; read it so it is not left behind.
+        try await readKenwoodPTTAck(enabled: enabled) { try await receiveResponse() }
     }
 
     public func getPTT() async throws -> Bool {
