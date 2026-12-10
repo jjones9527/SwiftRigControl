@@ -42,22 +42,17 @@ check `f78a899fe` and the `\get_modes` output fix `8091334`). Nothing new to por
 | Review 2026-12-08 | Done (hardware-free items) | IC-7100 PO meter crash and squelch reads fixed; mock tests for 118 Icom model methods and the shared level, power and memory paths; Icom channel-range guard; `listenAddress:`; XPC helper marked experimental |
 | Release preparation | Done locally | `[1.5.0]` CHANGELOG heading, README version and upgrade note, ROADMAP, this page, the [bench run sheet](BENCH_RUN_SHEET_v1.5.0.md) |
 
-## Blocks v1.5.0
+## Release (2026-12-10)
 
-1. **Tag-day edits (owner).**
-   - Set the `[1.5.0]` date in `CHANGELOG.md` to the tag day; it still reads 2026-12-08.
-   - Update `CLAUDE.md`'s "Current release" line to v1.5.0. Owner-only file; not edited here.
-2. **PTT re-check (owner, recommended).** Steps 2.1 and 2.2 ran before the cancellation fix,
-   which changed one transmit path: a key cancelled after its write now finishes instead of
-   throwing. Unkeying did not change. These steps key the radio, so they need the operator and a
-   dummy load. The owner can waive this; mock tests cover it (`UnkeyPriorityTests`).
-3. **Tag `v1.5.0`** on the merge commit once CI is green.
+Nothing blocks v1.5.0. The release edits are done: the `[1.5.0]` date in `CHANGELOG.md`, `README.md`,
+`ROADMAP.md`, `CLAUDE.md` and the release history notes. What remains is the tag on the merge commit
+once CI is green.
 
-Done: CI on `main` green (#86-#88); the PTT bench on the IC-7100 and IC-7600 (steps 1.1-2.2,
-unkey in 90 ms and 82 ms); and step 2.6, the IC-7600 tuned under a concurrent status poll (180
-tunes, no failure; through v1.4.1 about one gateway-browser tune in four failed); and step 2.7, a
-cancelled command no longer breaks the next one (found and fixed 2026-12-10: 30 of 30 failed
-before, 0 of 30 after, on the IC-7600 and IC-7100).
+Bench (2026-12-09/10, [results](RADIO_VERIFICATION_STATUS.md)): CI on `main` green (#86-#89); PTT
+on the IC-7100 and IC-7600 (steps 1.1-2.2, unkey in 90 ms and 82 ms); step 2.6, the IC-7600 tuned
+under a concurrent status poll (180 tunes, no failure; through v1.4.1 about one gateway-browser
+tune in four failed); and step 2.7, a cancelled command no longer breaks the next one (found and
+fixed 2026-12-10: 30 of 30 failed before, 0 of 30 after, on the IC-7600, IC-7100 and IC-9700).
 
 Everything else is labelled honestly in the README and CHANGELOG, and can ship as "not hardware-verified".
 
@@ -81,6 +76,6 @@ Everything else is labelled honestly in the README and CHANGELOG, and can ship a
 
 Sections 1-6 of the [bench run sheet](BENCH_RUN_SHEET_v1.5.0.md) ran on 2026-12-09/10
 ([results](RADIO_VERIFICATION_STATUS.md)), and step 2.6 on 2026-12-10; 3.7 was skipped by
-decision. Step 2.7 was not run on the IC-9700 (the radio did not answer, 2026-12-10).
+decision.
 
 Every other radio in the catalog stays definition-only until someone with one runs its validator.

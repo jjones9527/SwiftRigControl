@@ -2,7 +2,31 @@
 
 Per-release narrative that used to sit in CLAUDE.md, moved here on 2026-11-27 so it is no longer loaded into every Claude Code session. `CHANGELOG.md` remains the release record; this file keeps the extra context. Search it (or ask the `scout` agent) rather than reading it whole.
 
-The shipped version is **v1.4.1** (git tag, 2026-11-07): CW input
+The shipped version is **v1.5.0** (git tag, 2026-12-10), the Hamlib
+parity release (Milestones 0-9 of `PARITY_COMPLETION_PLAN.md`, PRs #73-#89):
+Icom LAN control, 39 operations ported from Hamlib source, new `Mode`
+cases, memory channels and scan over rigctld, PTT safety and
+`listenAddress:`. It is the first release since v1.2.17 benched on
+hardware (2026-12-09/10, six radios), and the bench changed it:
+
+- **MacWinlink IC-7600 tune failures** (about one gateway tune in four on
+  v1.4.x) had two causes. A tune and MacWinlink's 2 s status poll
+  interleaved on the wire (fixed by `CATTransactionGate`, already on
+  `main`). Writing the bench check for that found the second: a task
+  cancelled while its command waited for the reply left the reply for the
+  next command (30 of 30 failed; MacWinlink's tune debouncer cancels a
+  tune in progress). Transactions now run to completion once started
+  (`CATTransactionGate.pause`, PR #89). Lesson: validators run commands
+  one at a time, so neither fault could show there; the bench needs
+  concurrent and cancelled-command checks.
+- **Other bench fixes** (PRs #86-#88): Icom AM/FM read as AM-N/FM-N,
+  rigctld `m` passband, IC-9700 VFO A/B on the selected band, the Icom
+  memory-channel layout (never matched a radio), K2 power and TUNE,
+  TH-D72 PTT acknowledgement, serial port release on drop.
+- **Known limits:** the IC-9700 does not unkey when its LAN link drops;
+  FM passband 15000 vs Hamlib's 12000.
+
+The previously-shipped version was **v1.4.1** (git tag, 2026-11-07): CW input
 validation, nonblocking Flex discovery, validated FTX-1 power replies
 and head-specific rigctld power scaling. Xcode: 1,346 passed, 57 hardware
 tests skipped. No public API changes. Hardware verification and

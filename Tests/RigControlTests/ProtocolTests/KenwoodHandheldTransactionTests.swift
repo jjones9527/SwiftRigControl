@@ -85,7 +85,7 @@ import Testing
     }
 
     /// TH-D72 bench 2026-12-10: TX and RX are acknowledged (`TX 0`, `RX`).
-    /// Through v1.5.0 neither ack was read and the unkey sent `BC 0` while
+    /// Through v1.4.1 neither ack was read and the unkey sent `BC 0` while
     /// transmitting (answered `N`), so the next command read a stale reply:
     /// `BY 0` after an unkey failed with "Radio rejected BY 0".
     @Test func commandAfterAPTTCycleReadsItsOwnReply() async throws {
