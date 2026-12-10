@@ -136,6 +136,8 @@ extension IcomLANSession {
             // A dead link gets no grace period; give the radio back what we can.
             await closeStreams(graceful: false)
             teardown()
+            let started = Date()
+            let clock = ContinuousClock.now
             do {
                 try await handshake()
                 draining = true
@@ -146,12 +148,15 @@ extension IcomLANSession {
                 draining = false
                 if Task.isCancelled { await abortConnect(); return }
                 lastTokenRenewal = .now
+                recordReconnectAttempt(started: started, duration: .now - clock, failure: nil)
                 reconnectCount += 1
                 reconnectTask = nil
                 state = .connected
                 return
             } catch {
                 draining = false
+                recordReconnectAttempt(started: started, duration: .now - clock,
+                                       failure: String(describing: error))
                 await abortConnect()
                 delay = min(delay * 2, timing.reconnectMaximum)
             }

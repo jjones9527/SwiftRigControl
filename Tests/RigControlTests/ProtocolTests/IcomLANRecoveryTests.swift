@@ -204,6 +204,9 @@ import Testing
         #expect(await eventually(5) { await lan.lossReason == nil })
         #expect(await lan.session.reconnectCount == 1)
         #expect(radio.log.logins == 2)
+        let attempts = await lan.reconnectAttempts
+        #expect(attempts.last?.failure == nil)
+        #expect(attempts.count >= 1)
         let reply = try await readReply(lan)
         #expect(Array(reply[5..<10]) == [0x00, 0x00, 0x25, 0x44, 0x01])
         await lan.close()

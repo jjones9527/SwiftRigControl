@@ -11,6 +11,8 @@ import RigControl
 @main
 struct RigctldTest {
     static func main() async {
+        // Line-buffered, so a log redirected to a file shows each line at once.
+        setvbuf(stdout, nil, _IOLBF, 0)
         print("SwiftRigControl rigctld Server Test")
         print("=====================================\n")
 
@@ -155,8 +157,9 @@ struct RigctldTest {
                     username: environment["ICOM_LAN_USER"] ?? "",
                     password: environment["ICOM_LAN_PASSWORD"] ?? "",
                     autoReconnect: autoReconnect)
-                rig = try RigController(
-                    radio: radio, transport: try IcomLANTransport(configuration: configuration, for: radio))
+                let lanTransport = try IcomLANTransport(configuration: configuration, for: radio)
+                rig = try RigController(radio: radio, transport: lanTransport)
+                watchLink(lanTransport)
                 print("Connecting to radio over the LAN...")
                 try await rig.connect()
                 print("✓ Connected to radio")
@@ -238,6 +241,31 @@ struct RigctldTest {
         } catch {
             print("✗ Failed to start server: \(error)")
             Foundation.exit(1)
+        }
+    }
+
+    /// Prints each loss, recovery and background reconnect attempt of an Icom
+    /// LAN session as it happens, with the local time.
+    static func watchLink(_ transport: IcomLANTransport) {
+        Task {
+            let stamp = DateFormatter()
+            stamp.dateFormat = "HH:mm:ss"
+            var lastLoss: IcomLANError.LossReason?
+            var printed = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                let loss = await transport.lossReason
+                if loss != lastLoss {
+                    print("[\(stamp.string(from: Date()))] link: \(loss.map { "lost (\($0))" } ?? "healthy")")
+                    lastLoss = loss
+                }
+                let attempts = await transport.reconnectAttempts
+                if attempts.count < printed { printed = 0 }
+                for attempt in attempts.dropFirst(printed) {
+                    print("[\(stamp.string(from: attempt.started))] reconnect attempt (\(attempt.duration)): \(attempt.failure ?? "succeeded")")
+                }
+                printed = attempts.count
+            }
         }
     }
 
