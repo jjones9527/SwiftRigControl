@@ -233,7 +233,7 @@ public actor KenwoodProtocol:
         try await sendCommand(command)
 
         // Kenwood radios do not echo TX/RX.
-        try await Task.sleep(nanoseconds: 50_000_000)
+        try await CATTransactionGate.pause(nanoseconds: 50_000_000)
     }
 
     public func getPTT() async throws -> Bool {

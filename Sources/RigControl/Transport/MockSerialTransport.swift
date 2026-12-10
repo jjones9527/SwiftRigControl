@@ -126,7 +126,7 @@ public actor MockSerialTransport: SerialTransport {
         }
         if !chunkedResponse.isEmpty {
             if chunkDelay > 0 {
-                try await Task.sleep(nanoseconds: UInt64(chunkDelay * 1_000_000_000))
+                try await CATTransactionGate.pause(nanoseconds: UInt64(chunkDelay * 1_000_000_000))
             }
             return chunkedResponse.removeFirst()
         }

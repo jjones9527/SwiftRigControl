@@ -277,7 +277,7 @@ extension ElecraftProtocol {
         // The K2's slower processor needs time to process the command and clear its buffer
         // before accepting the next command
         if isK2 {
-            try await Task.sleep(nanoseconds: k2CommandDelay)
+            try await CATTransactionGate.pause(nanoseconds: k2CommandDelay)
         }
 
         return response

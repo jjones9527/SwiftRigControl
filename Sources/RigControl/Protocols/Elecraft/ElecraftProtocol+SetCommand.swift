@@ -40,7 +40,7 @@ extension ElecraftProtocol {
         try await sendCommand(command)
 
         if isK2 {
-            try await Task.sleep(nanoseconds: k2CommandDelay)
+            try await CATTransactionGate.pause(nanoseconds: k2CommandDelay)
             return
         }
         if Self.unverifiedSetPrefixes.contains(where: { command.hasPrefix($0) }) {

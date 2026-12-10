@@ -65,7 +65,7 @@ extension ElecraftProtocol {
         var retained = false
 
         while deadline - clock.now > (settleNeeded ? settle : .zero) {
-            if settleNeeded { try await Task.sleep(for: settle) }
+            if settleNeeded { try await CATTransactionGate.pause(for: settle) }
             if clock.now >= deadline { break }
             let remaining = deadline - clock.now
             let sample: UInt64

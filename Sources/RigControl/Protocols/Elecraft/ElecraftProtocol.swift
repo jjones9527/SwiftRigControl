@@ -318,10 +318,10 @@ public actor ElecraftProtocol:
         if isK2 {
             // K2 needs time to switch TX/RX state
             // TX transition may take longer than standard command delay
-            try await Task.sleep(nanoseconds: 100_000_000) // 100ms for TX/RX state change
+            try await CATTransactionGate.pause(nanoseconds: 100_000_000) // 100ms for TX/RX state change
         } else {
             // K3/K4: May not echo either, just delay
-            try await Task.sleep(nanoseconds: 50_000_000) // 50ms
+            try await CATTransactionGate.pause(nanoseconds: 50_000_000) // 50ms
         }
     }
 
@@ -339,7 +339,7 @@ public actor ElecraftProtocol:
         if isK2 {
             // Use TQ command for K2 (most efficient)
             // Add small delay before query to ensure TX state has stabilized
-            try await Task.sleep(nanoseconds: 20_000_000) // 20ms
+            try await CATTransactionGate.pause(nanoseconds: 20_000_000) // 20ms
             return try await getTXStatusInTransaction()
         } else {
             // For K3/K4, use IF command which includes TX status

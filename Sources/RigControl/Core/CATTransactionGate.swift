@@ -49,11 +49,59 @@ internal actor CATTransactionGate {
     }
 
     /// `Task.checkCancellation()`, except while unkeying: an unkey must reach
-    /// the radio even from a cancelled task. Reads inside the transaction
-    /// still honour cancellation.
+    /// the radio even from a cancelled task. It runs once, before a
+    /// transaction writes; after that the transaction runs to completion
+    /// (see ``inTransaction``).
     static func checkCancellation() throws {
         if !unkeying {
             try Task.checkCancellation()
         }
+    }
+
+    /// Set while a transaction's operation runs. ``pause(for:)`` then ignores
+    /// cancellation.
+    ///
+    /// A command once written is finished: its reply is read, or it times
+    /// out. If cancellation stopped the read, the reply would stay on the port
+    /// and the next command would take it as its own; on an IC-7600 the next
+    /// one or two commands failed with `invalidResponse` (30 of 30 trials,
+    /// bench 2026-12-10), and a MacWinlink gateway tune cancelled by a second
+    /// click failed the tune after it. Hamlib's transactions cannot be
+    /// cancelled either (`icom_one_transaction`, `frame.c`).
+    @TaskLocal static var inTransaction = false
+
+    /// Runs `operation` as a transaction body: cancellation from here on does
+    /// not cut short a pause between bytes or commands.
+    static func runToCompletion<T>(
+        _ operation: () async throws -> T,
+        isolation: isolated (any Actor)? = #isolation
+    ) async throws -> T {
+        try await $inTransaction.withValue(true) {
+            try await operation()
+        }
+    }
+
+    /// `Task.sleep(for:)`, except inside a transaction, where a cancelled
+    /// task still waits the full duration instead of throwing.
+    static func pause(for duration: Duration) async throws {
+        guard inTransaction else {
+            try await Task.sleep(for: duration)
+            return
+        }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: duration)
+        if !Task.isCancelled, (try? await Task.sleep(until: deadline, clock: clock)) != nil {
+            return
+        }
+        // A detached task does not inherit the caller's cancellation.
+        await Task.detached {
+            try? await Task.sleep(until: deadline, clock: clock)
+        }.value
+    }
+
+    /// ``pause(for:)`` in nanoseconds, for call sites written against
+    /// `Task.sleep(nanoseconds:)`.
+    static func pause(nanoseconds: UInt64) async throws {
+        try await pause(for: .nanoseconds(Int64(clamping: nanoseconds)))
     }
 }

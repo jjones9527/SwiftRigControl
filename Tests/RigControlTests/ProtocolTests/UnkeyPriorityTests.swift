@@ -57,13 +57,14 @@ import Testing
     /// Review 2026-12-08 S1: a key cancelled after `TX;` was written (here
     /// during the Kenwood 50 ms settle) leaves the radio keyed. The cache
     /// must then read as keyed, so the keyed-state guards stay closed, until
-    /// an unkey.
+    /// an unkey. Since bench 2026-12-10 the written key runs to completion
+    /// (settle and verification) instead of throwing `CancellationError`.
     @Test func aKeyCancelledAfterItsWriteIsCachedAsKeyed() async throws {
         let (rig, mock) = try await controller(.Kenwood.ts590SG, replies: [Self.ascii("ID;"): Self.ascii("ID021;")])
         let key = Task { try await rig.setPTT(true) }
         while await !mock.recordedWrites.contains(Self.ascii("TX;")) { await Task.yield() }
         key.cancel()
-        await #expect(throws: CancellationError.self) { try await key.value }
+        await #expect(throws: Never.self) { try await key.value }
         #expect(await rig.lastKnownPTT)
 
         let handler = RigctldCommandHandler(rigController: rig)

@@ -55,7 +55,7 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
             try requireVFOA(vfo)
             guard try await readFrequency() != hz else { return }
             try await set(String(format: "FA%011llu", hz))
-            try await Task.sleep(for: Self.frequencySettle)
+            try await CATTransactionGate.pause(for: Self.frequencySettle)
         }
     }
 
@@ -92,7 +92,7 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
                 try await set("TX")
             } else {
                 try await send("RX")
-                try await Task.sleep(for: Self.unverifiedSettle)
+                try await CATTransactionGate.pause(for: Self.unverifiedSettle)
             }
         }
     }
@@ -112,7 +112,7 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
         guard on else { throw RigError.unsupportedOperation("(tr)uSDX has no documented power-off command") }
         try await withCATTransaction {
             try await send("PS1")
-            try await Task.sleep(for: Self.unverifiedSettle)
+            try await CATTransactionGate.pause(for: Self.unverifiedSettle)
         }
     }
 
@@ -184,7 +184,7 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
         await transactionGate.acquire()
         do {
             try CATTransactionGate.checkCancellation()
-            let result = try await operation()
+            let result = try await CATTransactionGate.runToCompletion(operation)
             await transactionGate.release()
             return result
         } catch {

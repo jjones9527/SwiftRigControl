@@ -48,7 +48,7 @@ extension IcomCIVProtocol {
 
         try await transport.write(Data(preambles))
         // Wait for response
-        try await Task.sleep(nanoseconds: 500_000_000) // 500ms
+        try await CATTransactionGate.pause(nanoseconds: 500_000_000) // 500ms
     }
 
     // MARK: - RIT Control (0x21)

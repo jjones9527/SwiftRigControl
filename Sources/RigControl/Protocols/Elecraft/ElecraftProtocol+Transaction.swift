@@ -9,8 +9,10 @@ extension ElecraftProtocol {
         await transactionGate.acquire()
         do {
             try CATTransactionGate.checkCancellation()
-            try await restoreCATBoundaryIfNeeded()
-            let result = try await operation()
+            let result = try await CATTransactionGate.runToCompletion {
+                try await restoreCATBoundaryIfNeeded()
+                return try await operation()
+            }
             await transactionGate.release()
             return result
         } catch {
