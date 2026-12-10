@@ -112,7 +112,7 @@ struct RigctldTest {
             radio = RadioDefinition.Icom.ic905()
         case "K2":
             // Serial only (4800 baud by default on the K2): bench run sheet
-            // step 5, e.g. `G TUNE` (SWH20, k2.c:816; keys the transmitter).
+            // step 5, e.g. `G TUNE` (SW20, KIO2 rev E; keys the transmitter).
             radio = RadioDefinition.Elecraft.k2
         default:
             print("Unknown radio model: \(radioModel)")

@@ -84,7 +84,7 @@ If the K2's USB-serial adapter garbles replies at the K2's 8-N-2 (Hamlib `rigctl
 | 5.1 🔴 | `swift test --filter K2HardwareTests` (the whole suite, about 2 minutes; PTT asks first) | All pass |
 | 5.2 🔴 **(tool keys without asking)** | `cd Tools/SwiftRigControlTools && swift run K2Validator` | 13/13 |
 | 5.3 | A: `swift run RigctldEmulator -r K2 -s $K2_SERIAL_PORT -b 4800`. B: `rigctl -m 2 -r localhost:4532 f m G XCHG f G XCHG S 1 VFOB s S 0 VFOA s` | VFOs swap and swap back; split reads `1 VFOB`, then `0 VFOA` |
-| 5.4 🔴 | B: `rigctl -m 2 -r localhost:4532 G TUNE` (sends `SWT19`) | The K2 transmits a tune carrier, then returns to receive (press TUNE to stop if it does not) |
+| 5.4 🔴 | B: `rigctl -m 2 -r localhost:4532 G TUNE` (sends `SW20;`, HOLD TUNE) | The K2 transmits a tune carrier and, with a KAT2, runs an ATU tune (relays click on a mismatched antenna; into a matched dummy load it may end in about 1 s with no clicks), then returns to receive by itself |
 
 ## 6. Kenwood TH-D72A (regression pass: the Kenwood engines now run through the CAT queue)
 
