@@ -109,10 +109,12 @@ import Testing
     }
 
     private func waitForQueue(_ radio: FlexSmartSDRProtocol) async -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        // Sleeps rather than yields, with a wide window: dozens of yield-spinning
+        // waits in parallel starved CI's small runner past 2 s (2026-12-10).
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         while ContinuousClock.now < deadline {
             if await radio.transactionGate.waitingCount > 0 { return true }
-            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(1))
         }
         return false
     }
@@ -171,10 +173,12 @@ private actor PausedSmartSDRTransport: SerialTransport {
         return Data(replies.removeFirst().line.utf8)
     }
     func waitForPause() async -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        // Sleeps rather than yields, with a wide window: dozens of yield-spinning
+        // waits in parallel starved CI's small runner past 2 s (2026-12-10).
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         while ContinuousClock.now < deadline {
             if paused != nil { return true }
-            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(1))
         }
         return false
     }
