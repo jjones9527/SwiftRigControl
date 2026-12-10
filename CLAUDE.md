@@ -73,8 +73,9 @@ may drift; cite the revision alongside them. The weekly
 
 ## Current release
 
-The shipped version is **v1.4.1** (git tag, 2026-11-07). Releases since v1.2.17 are
-**mock-tested only**; hardware verification is pending. For what shipped when, see
+The shipped version is **v1.5.0** (git tag, 2026-12-10), benched on 2026-12-09/10 on the
+IC-7100, IC-7600, IC-9700 (USB and LAN), K2, TH-D72A and ID-51A Plus. Everything else since
+v1.2.17 is mock-, fixture- or simulator-tested only. For what shipped when, see
 `CHANGELOG.md` (the release record) and `Documentation/Development/RELEASE_HISTORY_NOTES.md`
 (per-release narrative and lessons). Don't read either whole: grep, or ask the `scout` agent.
 

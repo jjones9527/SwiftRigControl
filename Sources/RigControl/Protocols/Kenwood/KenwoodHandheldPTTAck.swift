@@ -4,7 +4,7 @@ import Foundation
 //
 // The TH and TM families answer `TX` and `RX` (the TH-D72 with `TX 0` and
 // `RX`; Hamlib reads that ack in th.c:1809 `th_set_ptt` and tmd710.c:2391).
-// Through v1.5.0 the library sent them without reading the reply, and these
+// Through v1.4.1 the library sent them without reading the reply, and these
 // protocols do not flush input before a command as Hamlib's Kenwood layer
 // does, so each PTT cycle left a reply behind for the next command to take as
 // its own. Found on the TH-D72 on 2026-12-10: after an unkey the next `BY 0`

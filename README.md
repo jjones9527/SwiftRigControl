@@ -3,7 +3,7 @@
 [![CI](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml/badge.svg)](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-DocC-blue)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
 [![Release](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.5.0)
-[![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--05--29%2C%205%20radios-lightgrey)](#hardware-verification-status)
+[![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--12--10%2C%206%20radios-lightgrey)](#hardware-verification-status)
 
 A native Swift library for controlling amateur radio transceivers on macOS.
 
@@ -17,7 +17,9 @@ status still apply.
 
 ## What's new in v1.5.0
 
-All of this is mock- and fixture-tested only; hardware verification is pending.
+Benched on 2026-12-09/10 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2,
+TH-D72A and ID-51A Plus ([results](Documentation/RADIO_VERIFICATION_STATUS.md));
+everything else is mock-, fixture- or simulator-tested.
 **Upgrading:** v1.5.0 adds public enum cases, so a `switch` with no `default`
 needs new arms. Most likely to affect you: 12 new `Mode` cases and 7 new
 `RigFunction` cases. The full list (also `RigctldCommand`, `AGCSpeed`,
@@ -28,6 +30,18 @@ cached PTT state keyed, so call `setPTT(false)` after a failed key; Icom
 and `RigControlServer` still listens on every interface unless you pass the new
 `listenAddress:` (use `RigControlServer.loopbackAddress` for this Mac only).
 
+- **Reliable CAT under load:** two faults that failed about one MacWinlink
+  gateway tune in four on an IC-7600 are fixed. A tune and a status poll could
+  interleave on the wire and take each other's replies; each operation now
+  holds the radio until its last reply. And a task cancelled while its
+  command waited for the reply left that reply for the next command; a
+  command now runs to completion once sent, as in Hamlib. Checked on the
+  IC-7600, IC-7100 and IC-9700.
+- **Bench fixes:** Icom AM/FM no longer read back as AM-N/FM-N, rigctld `m`
+  reports the selected filter's width, IC-9700 VFO A/B use the selected band,
+  the Icom memory-channel API works on real radios, K2 power reads and TUNE
+  are correct, TH-D72 PTT reads its acknowledgement, and a dropped controller
+  releases its serial port.
 - **New modes:** PSK/PSK-R on the Icom HF flagships, synchronous AM on the
   IC-R75/R9500, P25, dPMR, NXDN and DCR on the IC-R30/R8600, and the
   IC-F8101's second and third DATA profiles.
@@ -64,8 +78,10 @@ and `RigControlServer` still listens on every interface unless you pass the new
   built-in network server of the IC-705, IC-7300MK2, IC-7610, IC-7760, IC-905
   and IC-9700, using the new `RigController(radio:transport:)` initialiser. CAT
   only (no audio). Sequence recovery, liveness and optional auto-reconnect follow
-  Hamlib's network backend. **Not hardware-verified:** tested against a simulator
-  and byte-compared with Hamlib's `rigctl` ([evidence](Documentation/HAMLIB_ICOM_LAN_2026-12-07.md)).
+  Hamlib's network backend. **Hardware-verified on the IC-9700** (connect,
+  reads, writes, link loss); the other five are tested against a simulator and
+  byte-compared with Hamlib's `rigctl` ([evidence](Documentation/HAMLIB_ICOM_LAN_2026-12-07.md)).
+  Known limit: the IC-9700 does not unkey itself when its LAN link drops.
 
 - **Upstream catch-up:** caught up with Hamlib upstream master `bdd8272`.
   K3/K3S/K4 frequency and split writes are now verified by readback, K4
@@ -216,19 +232,20 @@ has been validated against real hardware. Status categories:
   manual and Hamlib source), but **no real-radio verification has been
   performed**. These may work; they have not been proven.
 
-| Radio             | Status     | Validator                                                          | v1.1.0 result |
+| Radio             | Status     | Validator                                                          | v1.5.0 bench (2026-12-09/10) |
 | ----------------- | ---------- | ------------------------------------------------------------------ | ------------- |
-| Icom IC-7100      | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/IC7100Validator`    | 14/14 (100%) |
-| Icom IC-7600      | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/IC7600Validator`    | 14/14 (100%) |
-| Icom IC-9700      | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/IC9700Validator`    | 15/15 (100%) |
-| Elecraft K2       | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/K2Validator`        | 13/13 (100%) |
-| Kenwood TH-D72(A) | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/THD72Validator`     | 6/6 (100%)   |
-| Icom ID-51(A Plus) | Hardware  | `Tools/SwiftRigControlTools/HardwareValidation/ID51Validator`      | 4/4 (2026-12-10) |
+| Icom IC-7100      | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/IC7100Validator`    | 14/14; PTT and CAT checks pass |
+| Icom IC-7600      | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/IC7600Validator`    | Feature groups, PTT and CAT checks pass |
+| Icom IC-9700      | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/IC9700Validator`    | USB and LAN pass (known limits in the results) |
+| Elecraft K2       | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/K2Validator`        | 13/13 |
+| Kenwood TH-D72(A) | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/THD72Validator`     | 6/6 |
+| Icom ID-51(A Plus) | Hardware  | `Tools/SwiftRigControlTools/HardwareValidation/ID51Validator`      | 4/4 |
 | *all others*      | Definition | —                                                                  | —            |
 
-All five hardware-verified radios were re-validated on real
-hardware on 2026-05-29 with PTT keyed into a dummy load. Discovery
-(`RadioDiscovery.detect(...)`) succeeded for every radio.
+All six hardware-verified radios were checked on real hardware on
+2026-12-09/10 against the v1.5.0 candidate, with PTT keyed into a dummy
+load; step-by-step results are in
+[`RADIO_VERIFICATION_STATUS.md`](Documentation/RADIO_VERIFICATION_STATUS.md).
 
 Validators live in a separate SwiftPM project so library consumers
 don't transitively compile them. To run one:

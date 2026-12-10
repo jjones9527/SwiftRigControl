@@ -148,7 +148,7 @@ public actor TMFamilyCAT:
     func setPTTInTransaction(_ enabled: Bool) async throws {
         try await sendCommand(enabled ? "TX" : "RX")
         // Hamlib tmd710_set_ptt reads the ack into `ackbuf` (tmd710.c:2385-2391,
-        // 8e7062d); this said the opposite through v1.5.0. See KenwoodHandheldPTTAck.
+        // 8e7062d); this said the opposite through v1.4.1. See KenwoodHandheldPTTAck.
         try await readKenwoodPTTAck(enabled: enabled) { try await receiveResponse() }
     }
 

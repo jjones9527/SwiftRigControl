@@ -1,7 +1,6 @@
 # SwiftRigControl — Roadmap
 
-**Current version:** v1.5.0 (prepared 2026-12-08, tag pending the owner's
-approval — the Hamlib parity release: Milestones 0–9, Icom LAN control, 39
+**Current version:** v1.5.0 (cut 2026-12-10 — the Hamlib parity release: Milestones 0–9, Icom LAN control, 39
 operations ported from Hamlib source, PTT safety fixes, `listenAddress:` for
 the rigctld server, and CAT transactions that no longer interleave. Benched
 2026-12-09/10 on the IC-7100, IC-7600, IC-9700, K2, TH-D72A and ID-51A Plus
