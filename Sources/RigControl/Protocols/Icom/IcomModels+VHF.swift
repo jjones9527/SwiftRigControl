@@ -315,6 +315,9 @@ extension RadioDefinition.Icom {
             defaultBaudRate: 9600,
             capabilities: RadioCapabilitiesDatabase.Icom.id51,
             civAddress: civAddress ?? IcomRadioModel.id51.defaultCIVAddress,
+            // ID-51A Plus checked on hardware 2026-12-10 (ID51Validator):
+            // frequency, mode, S-meter and PTT through the DATA jack.
+            verificationStatus: .hardware,
             protocolFactory: { transport in
                 IcomCIVProtocol(
                     transport: transport,

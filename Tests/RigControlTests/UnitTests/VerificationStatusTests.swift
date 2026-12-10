@@ -53,11 +53,12 @@ import Testing
             "Elecraft K2",
             "Kenwood TH-D72",
             "Kenwood TH-D72A",
+            "Icom ID-51",
         ]
 
         #expect(hardware == expectedHardware)
         #expect(radios.count == 138)
-        #expect(radios.filter { $0.verificationStatus == .definition }.count == 132)
+        #expect(radios.filter { $0.verificationStatus == .definition }.count == 131)
     }
 
     @Test func defaultVerificationStatusIsDefinition() {

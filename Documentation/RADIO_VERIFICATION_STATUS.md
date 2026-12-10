@@ -4,13 +4,14 @@ Every catalog entry exposes `RadioDefinition.verificationStatus`. A radio is
 marked `.hardware` only after frequency, mode, PTT (where applicable), and at
 least one read operation have been exercised against the physical radio.
 
-The following six catalog definitions represent the five hardware-validated
+The following seven catalog definitions represent the six hardware-validated
 radios:
 
 - Elecraft K2
 - Icom IC-7100
 - Icom IC-7600
 - Icom IC-9700
+- Icom ID-51 (verified on an ID-51A Plus, 2026-12-10)
 - Kenwood TH-D72
 - Kenwood TH-D72A (the North American variant of the same validated radio)
 
@@ -18,7 +19,7 @@ All other catalog entries are explicitly classified as `.definition`: their
 protocols and capabilities are mock-tested and generally cross-referenced with
 Hamlib or manufacturer documentation, but have not been validated by this
 project on real hardware. This includes popular models such as the IC-7300,
-FTX-1, Flex 6000 series, TS-890S, TH-D75, ID-52 PLUS, QMX, Hamgeek uSDX and DL2MAN (tr)uSDX.
+FTX-1, Flex 6000 series, TS-890S, TH-D75, ID-52 PLUS, ID-5100, QMX, Hamgeek uSDX and DL2MAN (tr)uSDX.
 
 `VerificationStatusTests.everyCatalogRadioHasTheExpectedVerificationClassification`
 locks this boundary in CI. Adding a radio increases the definition-only count
@@ -58,3 +59,10 @@ their commit; each has mock tests and was re-checked on the radio.
 
 The bench K2 sits behind a USB-serial adapter that garbles the K2's 8-N-2; it
 was run at 8-N-1 through `RadioDefinition.withSerialDefaults(_:)` (`75c76a4`).
+
+### Additional radios, 2026-12-10
+
+| Radio | Result |
+| --- | --- |
+| ID-51A Plus | Pass: `ID51Validator` (frequency set/read/restore, FM and D-STAR set/read, S-meter, PTT keyed 3 s and seen by the operator) through the DATA jack with the OPC-2350LU at 9600 baud, address 86h, no echo. Hamlib `rigctl -m 3084` read the same frequency and mode. Promoted to `.hardware` |
+| ID-5100 | Untested. Its [DATA] jack carries cloning, low-speed DV data and GPS only; CI-V control is on the [SP2] (REMOTE) jack through a CT-17-type CI-V cable (ID-5100A/E full manual, rear panel and Function > CI-V). No such cable reached the radio on the bench, so it stays `.definition` |

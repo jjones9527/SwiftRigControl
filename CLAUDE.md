@@ -222,8 +222,9 @@ been exercised against the real hardware** and the result captured
 in `Tools/SwiftRigControlTools/HardwareValidation/<Radio>Validator/`.
 
 Currently verified on real hardware:
-- Icom IC-7100, IC-7600, IC-9700
+- Icom IC-7100, IC-7600, IC-9700, ID-51 (ID-51A Plus)
 - Elecraft K2
+- Kenwood TH-D72(A)
 
 All other radios are **definition-only** — code paths exist and
 should follow the manufacturer's manual + Hamlib precedent, but
