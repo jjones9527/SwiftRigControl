@@ -29,20 +29,44 @@ import Darwin
 
     /// Reads and discards whatever the port writes to the pty master.
     /// `IOKitSerialPort.write` calls `tcdrain`, which on a pty blocks until
-    /// the master side has read the bytes. The task owns the master from
+    /// the master side has read the bytes. The drainer owns the master from
     /// here on and closes it once cancelled, so it never reads a reused
     /// descriptor number.
-    private static func drainMaster(_ masterFD: Int32) -> Task<Void, Never> {
-        _ = fcntl(masterFD, F_SETFL, fcntl(masterFD, F_GETFL) | O_NONBLOCK)
-        return Task.detached {
-            var buffer = [UInt8](repeating: 0, count: 256)
-            while !Task.isCancelled {
-                if Darwin.read(masterFD, &buffer, buffer.count) <= 0 {
-                    try? await Task.sleep(nanoseconds: 1_000_000)
+    ///
+    /// It runs on its own thread, not in a Task: `tcdrain` blocks a
+    /// cooperative-pool thread, and a drainer that also needed one
+    /// deadlocked a one-thread pool and, on CI's small runner, stalled
+    /// every suite running alongside for seconds (run 48562419809, 2026-12-10).
+    private final class PtyDrainer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cancelled = false
+
+        init(masterFD: Int32) {
+            _ = fcntl(masterFD, F_SETFL, fcntl(masterFD, F_GETFL) | O_NONBLOCK)
+            let thread = Thread { [self] in
+                var buffer = [UInt8](repeating: 0, count: 256)
+                while !isCancelled {
+                    if Darwin.read(masterFD, &buffer, buffer.count) <= 0 {
+                        usleep(1_000)
+                    }
                 }
+                Darwin.close(masterFD)
             }
-            Darwin.close(masterFD)
+            thread.start()
         }
+
+        private var isCancelled: Bool {
+            lock.lock(); defer { lock.unlock() }
+            return cancelled
+        }
+
+        func cancel() {
+            lock.lock(); cancelled = true; lock.unlock()
+        }
+    }
+
+    private static func drainMaster(_ masterFD: Int32) -> PtyDrainer {
+        PtyDrainer(masterFD: masterFD)
     }
 
     private static func makePty() throws -> Pty {
