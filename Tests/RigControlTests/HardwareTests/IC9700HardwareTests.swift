@@ -1236,7 +1236,7 @@ struct IC9700HardwareTests {
     // MARK: - Memory Channels (bench 2026-12-10)
 
     @Test func memoryWriteReadClear() async throws {
-        try await MemoryHardwareChecks.writeReadClear(rig, frequency: 145_500_000, mode: .fm)
+        try await MemoryHardwareChecks.writeReadClear(rig, frequency: 446_000_000, mode: .fm)
         try await savedState.restore(to: rig)
     }
 
