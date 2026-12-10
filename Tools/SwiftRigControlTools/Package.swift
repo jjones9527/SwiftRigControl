@@ -46,6 +46,7 @@ let package = Package(
         .executable(name: "RigctldEmulator", targets: ["RigctldEmulator"]),
         .executable(name: "RadioDiscoveryValidator", targets: ["RadioDiscoveryValidator"]),
         .executable(name: "THD72Validator", targets: ["THD72Validator"]),
+        .executable(name: "ID51Validator", targets: ["ID51Validator"]),
         .executable(name: "IcomReleaseValidator", targets: ["IcomReleaseValidator"]),
 
         // MARK: - Interactive Validators (require stdin)
@@ -128,6 +129,11 @@ let package = Package(
             name: "THD72Validator",
             dependencies: [.product(name: "RigControl", package: "SwiftRigControl")],
             path: "HardwareValidation/THD72Validator"
+        ),
+        .executableTarget(
+            name: "ID51Validator",
+            dependencies: [.product(name: "RigControl", package: "SwiftRigControl")],
+            path: "HardwareValidation/ID51Validator"
         ),
         .executableTarget(
             name: "IcomReleaseValidator",

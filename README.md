@@ -175,8 +175,8 @@ against Hamlib upstream master.
   pass uncovered a half-dozen real protocol bugs that are
   fixed in this release.
 
-More than 2,000 automated tests pass; five radios have hardware-verified definitions (IC-7100,
-IC-7600, IC-9700, K2, TH-D72A); zero runtime dependencies.
+More than 2,000 automated tests pass; six radios have hardware-verified definitions (IC-7100,
+IC-7600, IC-9700, K2, TH-D72A, ID-51); zero runtime dependencies.
 
 ## Features
 
@@ -223,6 +223,7 @@ has been validated against real hardware. Status categories:
 | Icom IC-9700      | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/IC9700Validator`    | 15/15 (100%) |
 | Elecraft K2       | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/K2Validator`        | 13/13 (100%) |
 | Kenwood TH-D72(A) | Hardware   | `Tools/SwiftRigControlTools/HardwareValidation/THD72Validator`     | 6/6 (100%)   |
+| Icom ID-51(A Plus) | Hardware  | `Tools/SwiftRigControlTools/HardwareValidation/ID51Validator`      | 4/4 (2026-12-10) |
 | *all others*      | Definition | —                                                                  | —            |
 
 All five hardware-verified radios were re-validated on real
@@ -298,7 +299,7 @@ table above — are field-tested; all others are definition-only.
 
 **D-STAR Handhelds:**
 - **ID-31A/E** - Single-band UHF D-STAR HT (5W, CI-V: 0xA0)
-- **ID-51A/E / ID-51A Plus2** - Dual-band V/U D-STAR HT (5W, CI-V: 0x86)
+- **ID-51A/E / ID-51A Plus2** **[Hardware]** - Dual-band V/U D-STAR HT (5W, CI-V: 0x86; ID-51A Plus verified)
 - **ID-52A/E / ID-52A Plus2** - Dual-band V/U D-STAR HT (5W, CI-V: 0xB4)
 - **IC-92AD / IC-E92D** - Dual-band D-STAR HT (5W, CI-V: 0x01)
 
