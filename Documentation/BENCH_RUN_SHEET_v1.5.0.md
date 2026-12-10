@@ -77,6 +77,8 @@ Do this on the IC-7100, IC-7600 and IC-9700.
 
 ## 5. Elecraft K2 (the only Elecraft on the bench)
 
+If the K2's USB-serial adapter garbles replies at the K2's 8-N-2 (Hamlib `rigctl -m 2021` also fails, but works with `-C stop_bits=1`), add `K2_STOP_BITS=1` to the suite and validator runs, and `-C stop_bits=1` to the bridge in 5.3.
+
 | # | Command | Pass looks like |
 | --- | --- | --- |
 | 5.1 🔴 | `swift test --filter K2HardwareTests` (the whole suite, about 2 minutes; PTT asks first) | All pass |

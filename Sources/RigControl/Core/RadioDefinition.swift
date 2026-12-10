@@ -56,7 +56,7 @@ public struct RadioDefinition: Sendable {
     public let preferredDataMode: Mode?
 
     /// Protocol factory closure
-    private let protocolFactory: @Sendable (any SerialTransport) -> any CATProtocol
+    let protocolFactory: @Sendable (any SerialTransport) -> any CATProtocol
 
     /// Optional closure that rebuilds this definition with a different
     /// CI-V address, invoking the same vendor-namespace factory used to
@@ -69,7 +69,7 @@ public struct RadioDefinition: Sendable {
     /// copy whose protocol will actually talk on the new bus address.
     ///
     /// See `withCivAddress(_:)`.
-    private let civAddressRebuilder: (@Sendable (UInt8?) -> RadioDefinition)?
+    let civAddressRebuilder: (@Sendable (UInt8?) -> RadioDefinition)?
 
     /// The manufacturer of a radio. The raw value is a
     /// human-readable name suitable for display in UI.
