@@ -102,13 +102,16 @@ extension IcomCIVProtocol {
         }
         let nameBytes = Array(name.utf8) + [UInt8](repeating: 0x20, count: 10 - name.utf8.count)
 
-        return encodeChannelNumber(channel.number)
-            + [0x00]
-            + BCDEncoding.encodeFrequency(channel.frequency)
-            + [modeCode, filter, dataDigit | toneDigit]
-            + Self.ic7600Tone(channel.toneFrequency)
-            + Self.ic7600Tone(channel.toneSqelchFrequency)
-            + nameBytes
+        // Appended piece by piece: one seven-term `+` chain exceeded the
+        // type-checker's time limit on CI's Swift (Xcode 26.3).
+        var record: [UInt8] = encodeChannelNumber(channel.number)
+        record.append(0x00)
+        record.append(contentsOf: BCDEncoding.encodeFrequency(channel.frequency))
+        record.append(contentsOf: [modeCode, filter, dataDigit | toneDigit])
+        record.append(contentsOf: Self.ic7600Tone(channel.toneFrequency))
+        record.append(contentsOf: Self.ic7600Tone(channel.toneSqelchFrequency))
+        record.append(contentsOf: nameBytes)
+        return record
     }
 
     /// Decodes a 27-byte record (channel number first).
