@@ -339,6 +339,13 @@ struct IC7600HardwareTests {
         try await savedState.restore(to: rig)
     }
 
+    // MARK: - Memory Channels (bench 2026-12-10)
+
+    @Test func memoryWriteReadClear() async throws {
+        try await MemoryHardwareChecks.writeReadClear(rig, frequency: 14_074_000, mode: .usb)
+        try await savedState.restore(to: rig)
+    }
+
     // MARK: - Signal Strength Tests
 
     @Test func signalStrength() async throws {

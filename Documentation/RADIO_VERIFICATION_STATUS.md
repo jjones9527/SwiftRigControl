@@ -44,9 +44,11 @@ their commit; each has mock tests and was re-checked on the radio.
 | IC-9700 | 3.4 LAN reads, restart within 5 s | Pass after `e8b0ec5` (the bridge now disconnects on Ctrl-C; a killed session made the radio refuse the next connect) |
 | IC-9700 | 3.5 LAN set and restore | Pass after `6457bfb` and `9ccb592`: VFO A frequency and mode were read and written on the CI-V operating band, not the selected band (Hamlib uses `25`/`26`). PKTUSB from D-STAR is refused by the radio, as it is for Hamlib |
 | IC-9700 | 3.6 LAN link loss | Pass. 20 s outage: recovers without reconnect. 90 s: stays down without `--auto-reconnect`; with it, recovers by itself 2-4 minutes after the pull, once the radio's own session timeout expires (`d6d7327` logs each attempt) |
-| IC-9700 | 3.7 Hamlib network client | Not run yet (needs an upstream Hamlib build) |
+| IC-9700 | 3.7 Hamlib network client | Skipped (owner decision 2026-12-10). Upstream Hamlib (`8e7062d`) has `net_auto_reconnect` with the same 1-30 s backoff and documents the same radio session hold (`network_session.c:128-132`); it does not unkey after a reconnect |
 | IC-9700 | 3.8 keyed during link loss | The radio does **not** unkey when its link drops; unkeyed by hand after about 24 s. The library's unkey after reconnect reaches it only once the reconnect succeeds (not observed on a still-keyed radio). Known limit: use the radio's TX time-out timer |
-| IC-7100 / 7600 / 9700 | 4 memory `H`/`h` | Not run yet |
+| IC-7100 / 7600 / 9700 | 4 memory `H`/`h` | Not applicable as written: Hamlib declares no memory fields for these radios (ic7100.c:290, ic7600.c:249, ic9700.c:285), so the bridge refuses `H` (RPRT -11) rather than write zeros to every setting. The library's memory API was checked instead (`memoryWriteReadClear`): **fails** on the IC-7600, whose `1A 00` write is rejected; the library's `1A 00` layout was never a real radio's. Fix in progress |
+| IC-7600 | Feature groups (frequency, mode, signal strength) | Pass (2026-12-10) |
+| IC-9700 | Signal strength, rapid frequency changes | Pass (2026-12-10) |
 | K2 | 5.1 K2HardwareTests | Pass with `K2_STOP_BITS=1` after `afe0a9d` (power read 5 W as 1 W since v1.4.0), `2b27625` (port held after a test until the process exited, since v1.2.18) and `5aeb77a` (test expectations). PTT confirmed by the operator: TX and RF on the W2 in USB |
 | K2 | 5.2 K2Validator | Pass 13/13 |
 | K2 | 5.3 bridge split | Pass; `G XCHG` is not a K2 operation (Hamlib `k2.c:42`) |
