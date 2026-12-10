@@ -58,6 +58,12 @@ struct IC7100HardwareTests {
         try await savedState.restore(to: rig)
     }
 
+    /// A cancelled command left its reply for the next one (2026-12-10).
+    @Test func commandAfterACancelledCommand() async throws {
+        try await CancelledCommandHardwareChecks.commandAfterACancelledCommand(rig)
+        try await savedState.restore(to: rig)
+    }
+
     // MARK: - Memory Channels (bench 2026-12-10)
 
     @Test func memoryWriteReadClear() async throws {

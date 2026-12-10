@@ -49,6 +49,8 @@ Each new terminal needs the `export` lines again.
 | 2.3 | A: `swift run RigctldEmulator -r IC-7600 -s $IC7600_SERIAL_PORT -b 19200` | Listening |
 | 2.4 | B: `rigctl -m 2 -r localhost:4532 F 14070000 M PSK 0 m M PSKR 0 m M PKTUSB 0 m` | The radio shows PSK, then PSK-R, then USB-D; each `m` prints `PSK`, `PSKR`, `PKTUSB` |
 | 2.5 | B: `rigctl -m 2 -r localhost:4532 l NR U NR 1 l NR u NR U NR 0` | Both `l NR` values are the same, and `u NR` prints `1`. `U NR 1` switches NR on and leaves its level alone |
+| 2.6 | Stop A first. `swift test --filter IC7600HardwareTests/frequencyUnderPolling` | 60 tunes on 14.070-14.109 MHz while frequency, mode and PTT are polled every 20 ms; no tune error, every readback matches, no poll error. Receive only. Through v1.4.1 about one in four failed (MacWinlink gateway browser) |
+| 2.7 | `swift test --filter IC7600HardwareTests/commandAfterACancelledCommand` (also `IC7100HardwareTests/…`, and `IC9700HardwareTests/…` at 145 MHz) | 15 reads and 15 tunes, each straight after one cancelled 1-15 ms in; none fails. Receive only |
 
 ## 3. IC-9700: USB, then LAN (the biggest untested feature)
 
