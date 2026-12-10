@@ -136,6 +136,20 @@ Sub receiver frequency is accessed via:
 - Command 0x03 (read operating frequency) after selecting Sub (0x07 0xD1)
 - Command 0x05 (set operating frequency) after selecting Sub (0x07 0xD1)
 
+**Update (v1.5.0, hardware 2026-12-09):** `0x03` / `0x05` act on the CI-V
+operating band, which need not be the band the operator has selected. With
+UHF 444.100 MHz selected and Sub on 145.030 MHz, the radio answered `0x03`
+with 145.030 MHz and `0x25 0x00` with 444.100 MHz. VFO A / B frequency
+reads and writes therefore use `0x25 0x00` / `0x01`, as Hamlib does
+(`icom.c` `icom_get_freq` / `icom_set_freq`, upstream `8e7062d`); `.main` /
+`.sub` keep `0x07 0xD0` / `0xD1` + `0x03` / `0x05`. See
+`IcomCIVProtocol+SelectedVFOFrequency.swift`.
+
+Mode is the same (bench, LAN, 2026-12-09: `M FM 0` changed the Sub band):
+VFO A / B mode uses `0x26 0x00` / `0x01` `[mode, data, filter]`, and
+`.main` / `.sub` keep `0x07` + `0x04` / `0x06`. See
+`IcomCIVProtocol+SelectedVFOMode.swift`.
+
 ---
 
 ## Correct Architecture Model

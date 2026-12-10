@@ -9,6 +9,12 @@ extension RigController {
     /// Writes the specified memory channel configuration to the radio's non-volatile memory.
     /// The channel can be recalled later for quick frequency/mode changes.
     ///
+    /// On Icom radios other than the IC-7600 only the frequency and mode are
+    /// stored (written through the VFO with CI-V `09`); a channel that sets a
+    /// name, tone, offset or other field throws `RigError.unsupportedOperation`.
+    /// The VFO's frequency and mode are put back, and the radio is left in VFO
+    /// mode with the channel selected.
+    ///
     /// - Parameter channel: Memory channel configuration to store
     /// - Throws:
     ///   - `RigError.notConnected` if not connected
@@ -40,6 +46,10 @@ extension RigController {
     /// Reads a memory channel configuration from the radio.
     ///
     /// Retrieves the stored configuration for the specified memory channel number.
+    ///
+    /// On Icom radios other than the IC-7600 the channel is selected in memory
+    /// mode to read it, and the radio is returned to VFO mode with the channel
+    /// selected.
     ///
     /// - Parameter number: Memory channel number to read
     /// - Returns: Memory channel configuration

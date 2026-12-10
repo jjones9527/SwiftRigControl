@@ -12,11 +12,20 @@ IC-7600, IC-9700, K2 and TH-D72A have run on real hardware, last on 2026-05-29, 
 No radio was promoted by it. The test suite has 2228 tests; `swift build -Xswiftc
 -warnings-as-errors` is clean.
 
-**Where the code is.**
-- PR #83 (`parity/m9-close`) carries Milestones 3 and 9 and the review fixes.
-- PR #84 (`parity/hamlib-digest-2026-12-08`) is stacked on #83. It adds the `75706af` digest, the
-  2026-12-08 review follow-ups and this release preparation.
-- Neither PR is merged into `main`.
+**Where the code is.** Everything is on `main` (updated 2026-12-09):
+- PR #83 (`parity/m9-close`, Milestones 3 and 9 and the review fixes) and PR #84
+  (`parity/hamlib-digest-2026-12-08`, the `75706af` digest, the 2026-12-08 review follow-ups and
+  this release preparation) are merged.
+- PR #85 added four Icom LAN fixes (socket restart on `EADDRINUSE`, distinct CI-V and audio ports,
+  waiting for the reconnect unkey's answer); they are in the `[1.5.0]` LAN entry.
+- CI on `main` failed after #85 (run 48194928974): three K4 split tests ran out of the K4's real
+  1 s readback window on a loaded runner. Those tests now use a wider test-only window, and the
+  library's behaviour is unchanged. The PR that fixes this also brings this page up to date.
+
+**Upstream recheck 2026-12-09.** Master is still `75706af`, and the reference build reports
+`SHA=75706af31`. The `Hamlib-4.7` release branch has newer commits (to 2026-12-06), but each
+substantive one is a cherry-pick of a master commit already reviewed (for example the G90 SWR
+check `f78a899fe` and the `\get_modes` output fix `8091334`). Nothing new to port.
 
 ## Done
 
@@ -33,10 +42,10 @@ No radio was promoted by it. The test suite has 2228 tests; `swift build -Xswift
 ## Blocks v1.5.0
 
 1. **Approvals (owner).**
-   - Merge #84 into #83, then #83 into `main` once CI on `main` is green.
-   - Tag `v1.5.0` on the merge commit.
+   - CI on `main` green again (the K4 test-window PR).
+   - Tag `v1.5.0` on that commit after the bench.
 2. **Tag-day edits (owner).**
-   - Set the `[1.5.0]` date in `CHANGELOG.md` to the tag day; it reads 2026-12-08 now.
+   - Set the `[1.5.0]` date in `CHANGELOG.md` to the tag day; it still reads 2026-12-08.
    - Update `CLAUDE.md`'s "Current release" line to v1.5.0. Owner-only file; not edited here.
 3. **PTT bench on the IC-7100 and IC-7600** (run sheet sections 1 and 2).
    - Recommended as blocking. The unkey path was rewritten: it now runs from a cancelled task and
@@ -72,5 +81,6 @@ In priority order, with exact commands, in the [bench run sheet](BENCH_RUN_SHEET
 3. IC-9700: USB, then LAN, including cable pulls with a keyed radio.
 4. Memory `H`/`h` on a scratch channel.
 5. K2: VFO operations, split and `tune`.
+6. TH-D72A: a regression pass with its validator.
 
 Every other radio in the catalog stays definition-only until someone with one runs its validator.

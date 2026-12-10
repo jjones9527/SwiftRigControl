@@ -40,8 +40,9 @@ import Testing
     }
 
     @Test func elecraftTuneUsesTheModelSwitchCode() async throws {
-        // k2.c:812 SWH20, k3.c:3169 SWT19 (K3/K3S), SWT20 (KX2), SWT44 (KX3), SW40 (K4).
-        #expect(try await tuneCommand(.Elecraft.k2).first == "SWH20;")
+        // K2 SW20 (KIO2 rev E Table 3; Hamlib k2.c:816 sends SWH20, which the
+        // K2 ignores: found on hardware 2026-12-09), k3.c:3169 SWT19 (K3/K3S), SWT20 (KX2), SWT44 (KX3), SW40 (K4).
+        #expect(try await tuneCommand(.Elecraft.k2).first == "SW20;")
         #expect(try await tuneCommand(.Elecraft.k3).first == "SWT19;")
         #expect(try await tuneCommand(.Elecraft.k3S).first == "SWT19;")
         #expect(try await tuneCommand(.Elecraft.kx2).first == "SWT20;")

@@ -4,6 +4,12 @@
 **Solution:** Test PTT control in CW mode instead of SSB mode
 **Reason:** SSB requires audio input for RF output; CW produces carrier immediately
 
+> **Superseded (2026-12-09 bench):** this approach does not work. The K2 ignores `TX;` in CW: KIO2
+> Pgmrs Ref rev E says TX works "in SSB and RTTY modes only", and on the bench `TX;` in CW left `TQ0;`
+> for 5 s with no RF. In USB, `TX;` gave `TQ1;` and RF on the W2 wattmeter while the operator whistled
+> into the mic. `K2HardwareTests/pttControl` now keys USB at 5 W for 5 s and asks the operator to
+> confirm the RF.
+
 ---
 
 ## Problem Summary

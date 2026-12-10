@@ -9,9 +9,16 @@ import Testing
     private static func ascii(_ s: String) -> Data { Data(s.utf8) }
     private static let id = ascii("ID017;")
 
-    private func make(_ radio: RadioDefinition = .Elecraft.k4) async throws -> (MockTransport, ElecraftProtocol) {
+    /// - Parameter confirmWindow: Replaces the K4's one-second confirmation
+    ///   window, so a stalled CI runner cannot expire it while the scripted
+    ///   replies are read; `nil` keeps the radio's own timeout.
+    private func make(
+        _ radio: RadioDefinition = .Elecraft.k4,
+        confirmWindow: TimeInterval? = 10
+    ) async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? ElecraftProtocol)
+        await proto.overrideK4ConfirmWindow(confirmWindow)
         try await proto.connect()
         await mock.reset()
         return (mock, proto)
@@ -39,7 +46,8 @@ import Testing
     }
 
     @Test func retainedOldFrequencyIsReportedAsRefusal() async throws {
-        let (mock, k4) = try await make()
+        // Retention is judged when the real window ends, so keep it.
+        let (mock, k4) = try await make(confirmWindow: nil)
         await mock.setChunkedResponse([Self.ascii("FA00007000000;"), Self.id] +
             Array(repeating: Self.ascii("FA00007000000;"), count: 40))
         await #expect(throws: RigError.self) { try await k4.setFrequency(14_074_000, vfo: .a) }
@@ -104,6 +112,8 @@ import Testing
     @Test func promptConfirmationStillSucceeds() async throws {
         let transport = ScriptedDelayTransport()
         let k4 = try #require(RadioDefinition.Elecraft.k4.createProtocol(transport: transport) as? ElecraftProtocol)
+        // 0.2 s of scripted delay must not race a stalled runner against 1 s.
+        await k4.overrideK4ConfirmWindow(5)
         try await k4.connect()
         await transport.script([
             (0, Self.ascii("FA00007000000;")), (0, Self.id),

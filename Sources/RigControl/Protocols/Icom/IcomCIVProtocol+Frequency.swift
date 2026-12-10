@@ -10,6 +10,12 @@ extension IcomCIVProtocol {
     }
 
     func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
+        // IC-9700 VFO A / B: 0x25, see IcomCIVProtocol+SelectedVFOFrequency.
+        if let number = selectedVFOFrequencyNumber(for: vfo) {
+            try await writeSelectedVFOFrequency(hz, number: number)
+            return
+        }
+
         // Select the appropriate VFO first (if radio requires AND supports it)
         // Some radios (IC-7600, IC-7100, IC-705) operate on current VFO/band only
         if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
@@ -40,6 +46,13 @@ extension IcomCIVProtocol {
     }
 
     func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
+        // IC-9700 VFO A / B: 0x25, see IcomCIVProtocol+SelectedVFOFrequency.
+        // A NAK (satellite mode) falls through to the select-and-0x03 path.
+        if let number = selectedVFOFrequencyNumber(for: vfo),
+           let hz = try await readSelectedVFOFrequency(number: number) {
+            return hz
+        }
+
         // Select the appropriate VFO first (if radio requires AND supports it)
         // Some radios (IC-7600, IC-7100, IC-705) operate on current VFO/band only
         if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {

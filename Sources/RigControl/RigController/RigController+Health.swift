@@ -120,9 +120,7 @@ extension RigController {
     /// ```
     public func startHealthMonitor(_ config: HealthMonitorConfiguration = .init()) {
         stopHealthMonitorInternal()
-        healthMonitorTask = Task { [config] in
-            await self.runHealthMonitor(config: config)
-        }
+        healthMonitorTask = Self.makeHealthMonitorTask(for: self, config: config)
     }
 
     /// Stops the connection-health monitor. Idempotent.
@@ -142,87 +140,118 @@ extension RigController {
         healthMonitorTask = nil
     }
 
-    /// The monitor's main loop. Lives on the actor.
-    private func runHealthMonitor(config: HealthMonitorConfiguration) async {
-        var consecutiveFailures = 0
-        let nanos = UInt64(config.heartbeatInterval * 1_000_000_000)
+    /// What the monitor does after its next sleep.
+    internal enum HealthMonitorStep: Sendable, Equatable {
+        case heartbeat(consecutiveFailures: Int)
+        case reconnect(attempt: Int)
+        case stop
+    }
 
-        while !Task.isCancelled {
-            do {
-                try await Task.sleep(nanoseconds: nanos)
-            } catch {
-                return  // Cancelled.
-            }
+    /// The monitor's loop. It holds the controller only weakly, and
+    /// never across a sleep, so a controller dropped without
+    /// `disconnect()` is still deallocated (its `deinit` cancels this
+    /// task). Each step runs on the actor.
+    private nonisolated static func makeHealthMonitorTask(
+        for controller: RigController,
+        config: HealthMonitorConfiguration
+    ) -> Task<Void, Never> {
+        Task { [weak controller] in
+            let heartbeatNanos = UInt64(config.heartbeatInterval * 1_000_000_000)
+            var step = HealthMonitorStep.heartbeat(consecutiveFailures: 0)
+            while !Task.isCancelled {
+                switch step {
+                case .stop:
+                    return
 
-            // If we're already disconnected (e.g. the user called
-            // disconnect()), exit cleanly — no point heartbeating a
-            // closed transport.
-            guard connected else { return }
+                case .heartbeat(let failures):
+                    do {
+                        try await Task.sleep(nanoseconds: heartbeatNanos)
+                    } catch {
+                        return  // Cancelled.
+                    }
+                    guard let controller else { return }
+                    step = await controller.healthHeartbeat(config: config, consecutiveFailures: failures)
 
-            do {
-                _ = try await proto.getFrequency(vfo: .a)
-                if consecutiveFailures > 0 {
-                    // Recovered from degraded state.
-                    consecutiveFailures = 0
-                    transition(to: .connected)
-                }
-            } catch {
-                consecutiveFailures += 1
-                if consecutiveFailures >= config.degradeAfter,
-                   case .connected = connectionState {
-                    transition(to: .degraded(reason: "heartbeat: \(error)"))
-                }
-
-                // Auto-reconnect path. Tear down and re-establish.
-                if let policy = config.retryPolicy,
-                   case .degraded = connectionState {
-                    await attemptReconnect(policy: policy)
-                    // On success the monitor loops; on terminal
-                    // failure attemptReconnect transitions to
-                    // .disconnected and we exit on the next guard.
-                    consecutiveFailures = 0
+                case .reconnect(let attempt):
+                    guard let policy = config.retryPolicy,
+                          await controller?.beginReconnectAttempt(attempt, policy: policy) == true else {
+                        return
+                    }
+                    let delay = policy.delay(forAttempt: attempt)
+                    do {
+                        try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    } catch {
+                        return  // Cancelled.
+                    }
+                    guard let controller else { return }
+                    step = await controller.finishReconnectAttempt(attempt)
                 }
             }
         }
     }
 
-    /// Reconnect loop driven by the supplied retry policy. Returns
-    /// when reconnection succeeds, or when the policy's
-    /// `maxAttempts` is exhausted. Updates `connectionState` as it
-    /// goes — every transition emits the corresponding event.
-    private func attemptReconnect(policy: RetryPolicy) async {
-        var attempt = 1
-        while !Task.isCancelled {
-            if let max = policy.maxAttempts, attempt > max {
-                // Give up. Close out and report disconnected.
-                await proto.disconnect()
-                connected = false
-                transition(to: .disconnected)
-                return
-            }
+    /// One heartbeat probe. Returns the monitor's next step.
+    private func healthHeartbeat(
+        config: HealthMonitorConfiguration,
+        consecutiveFailures: Int
+    ) async -> HealthMonitorStep {
+        // If we're already disconnected (e.g. the user called
+        // disconnect()), exit cleanly — no point heartbeating a
+        // closed transport.
+        guard connected else { return .stop }
 
-            transition(to: .reconnecting(attempt: attempt))
-
-            let delay = policy.delay(forAttempt: attempt)
-            do {
-                try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
-            } catch {
-                return  // Cancelled.
-            }
-
-            // Tear down the previous transport state first — some
-            // failures leave the port half-open. Ignore errors here;
-            // we're about to try a fresh connect anyway.
-            await proto.disconnect()
-
-            do {
-                try await proto.connect()
+        do {
+            _ = try await proto.getFrequency(vfo: .a)
+            if consecutiveFailures > 0 {
+                // Recovered from degraded state.
                 transition(to: .connected)
-                return  // Reconnect succeeded — back to the heartbeat loop.
-            } catch {
-                attempt += 1
-                // Loop continues; next iteration sleeps the backoff.
             }
+            return .heartbeat(consecutiveFailures: 0)
+        } catch {
+            let failures = consecutiveFailures + 1
+            if failures >= config.degradeAfter,
+               case .connected = connectionState {
+                transition(to: .degraded(reason: "heartbeat: \(error)"))
+            }
+
+            // Auto-reconnect path. Tear down and re-establish.
+            if config.retryPolicy != nil, case .degraded = connectionState {
+                return .reconnect(attempt: 1)
+            }
+            return .heartbeat(consecutiveFailures: failures)
+        }
+    }
+
+    /// Starts reconnect attempt `attempt` (1-based), or gives up when
+    /// the policy's `maxAttempts` is exhausted. Returns `false` when
+    /// the monitor should stop. Every transition emits the
+    /// corresponding event.
+    private func beginReconnectAttempt(_ attempt: Int, policy: RetryPolicy) async -> Bool {
+        if let max = policy.maxAttempts, attempt > max {
+            // Give up. Close out and report disconnected.
+            await proto.disconnect()
+            connected = false
+            transition(to: .disconnected)
+            return false
+        }
+        transition(to: .reconnecting(attempt: attempt))
+        return true
+    }
+
+    /// Runs reconnect attempt `attempt` once its backoff delay has
+    /// passed. Returns the monitor's next step.
+    private func finishReconnectAttempt(_ attempt: Int) async -> HealthMonitorStep {
+        // Tear down the previous transport state first — some
+        // failures leave the port half-open. Ignore errors here;
+        // we're about to try a fresh connect anyway.
+        await proto.disconnect()
+
+        do {
+            try await proto.connect()
+            transition(to: .connected)
+            return .heartbeat(consecutiveFailures: 0)  // Back to the heartbeat loop.
+        } catch {
+            return .reconnect(attempt: attempt + 1)
         }
     }
 }

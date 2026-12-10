@@ -1233,6 +1233,13 @@ struct IC9700HardwareTests {
         print("   ✓ Squelch status read successfully\n")
     }
 
+    // MARK: - Memory Channels (bench 2026-12-10)
+
+    @Test func memoryWriteReadClear() async throws {
+        try await MemoryHardwareChecks.writeReadClear(rig, frequency: 446_000_000, mode: .fm)
+        try await savedState.restore(to: rig)
+    }
+
     // MARK: - PTT Test
 
     @Test func pttControl() async throws {

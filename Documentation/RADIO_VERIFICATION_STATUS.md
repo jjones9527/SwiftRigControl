@@ -23,3 +23,38 @@ FTX-1, Flex 6000 series, TS-890S, TH-D75, ID-52 PLUS, QMX, Hamgeek uSDX and DL2M
 `VerificationStatusTests.everyCatalogRadioHasTheExpectedVerificationClassification`
 locks this boundary in CI. Adding a radio increases the definition-only count
 unless the change also supplies documented hardware-validation evidence.
+
+## Bench run 2026-12-09/10 (v1.5.0 candidate)
+
+**Result: the IC-7100, IC-7600, IC-9700 and Elecraft K2 are hardware-verified on this candidate** (frequency, mode, PTT and signal strength each exercised; known limits below). Run on branch `bench/v1.5.0-2026-12-09` against
+[BENCH_RUN_SHEET_v1.5.0](BENCH_RUN_SHEET_v1.5.0.md), on a MacBook Air, with
+Hamlib 4.7.2 (Homebrew) for comparison. Fixes found on the bench are noted with
+their commit; each has mock tests and was re-checked on the radio.
+
+| Radio | Step | Result |
+| --- | --- | --- |
+| IC-7100 | 1.1, 1.2 unkey from a cancelled task / behind 20 queued polls | Pass (unkey 90 ms) |
+| IC-7100 | 1.3, 1.4 bridge, key under poll load | Pass (`T 0` 0.74 s, no poll errors) |
+| IC-7100 | 1.5 IC7100Validator | Pass 14/14 after `c04d640` (AM read back as AM-N since v1.3.0); XIT skipped (not supported) |
+| IC-7600 | 2.1, 2.2 PTT | Pass (unkey 82 ms) |
+| IC-7600 | 2.4 PSK / PSK-R / PKTUSB, 2.5 NR | Pass. `m` passband matches Hamlib for USB, PKTUSB, CW, RTTY, AM after `779ba7a` (was a fixed per-mode value); FM reports 15000 where Hamlib reports 12000 (open) |
+| IC-9700 | 3.1 connection, modes | Pass |
+| IC-9700 | 3.2 PTT | Keys and unkeys. The radio reports TX for up to about 0.5 s after it ACKs an unkey (frame log in `e749b17`), so a single read straight after `setPTT(false)` can say TX; the test should poll |
+| IC-9700 | 3.3 LAN connect | Pass; empty credentials refused with `authenticationFailed` |
+| IC-9700 | 3.4 LAN reads, restart within 5 s | Pass after `e8b0ec5` (the bridge now disconnects on Ctrl-C; a killed session made the radio refuse the next connect) |
+| IC-9700 | 3.5 LAN set and restore | Pass after `6457bfb` and `9ccb592`: VFO A frequency and mode were read and written on the CI-V operating band, not the selected band (Hamlib uses `25`/`26`). PKTUSB from D-STAR is refused by the radio, as it is for Hamlib |
+| IC-9700 | 3.6 LAN link loss | Pass. 20 s outage: recovers without reconnect. 90 s: stays down without `--auto-reconnect`; with it, recovers by itself 2-4 minutes after the pull, once the radio's own session timeout expires (`d6d7327` logs each attempt) |
+| IC-9700 | 3.7 Hamlib network client | Skipped (owner decision 2026-12-10). Upstream Hamlib (`8e7062d`) has `net_auto_reconnect` with the same 1-30 s backoff and documents the same radio session hold (`network_session.c:128-132`); it does not unkey after a reconnect |
+| IC-9700 | 3.8 keyed during link loss | The radio does **not** unkey when its link drops; unkeyed by hand after about 24 s. The library's unkey after reconnect reaches it only once the reconnect succeeds (not observed on a still-keyed radio). Known limit: use the radio's TX time-out timer |
+| IC-7100 / 7600 / 9700 | 4 memory `H`/`h` | Not applicable as written: Hamlib declares no memory fields for these radios (ic7100.c:290, ic7600.c:249, ic9700.c:285), so the bridge refuses `H` (RPRT -11) rather than write zeros to every setting. The library's memory API was checked instead |
+| IC-7100 / 7600 / 9700 | `memoryWriteReadClear` (channel 99 write, read back, clear) | Pass on all three after `c8b9f06` (the `1A 00` layout had never been a real radio's: the IC-7600 now uses its manual's record, the others Hamlib's select-and-copy-from-VFO route). IC-7100 14.074 USB and IC-7600 14.074 USB, IC-9700 446.000 FM; each radio's VFO left as it was |
+| IC-7600 | Feature groups (frequency, mode, signal strength) | Pass (2026-12-10) |
+| IC-9700 | Signal strength, rapid frequency changes | Pass (2026-12-10) |
+| K2 | 5.1 K2HardwareTests | Pass with `K2_STOP_BITS=1` after `afe0a9d` (power read 5 W as 1 W since v1.4.0), `2b27625` (port held after a test until the process exited, since v1.2.18) and `5aeb77a` (test expectations). PTT confirmed by the operator: TX and RF on the W2 in USB |
+| K2 | 5.2 K2Validator | Pass 13/13 |
+| K2 | 5.3 bridge split | Pass; `G XCHG` is not a K2 operation (Hamlib `k2.c:42`) |
+| K2 | 5.4 `G TUNE` | Pass after `f78eeaa` (sent Hamlib's `SWH20`, which the K2 ignores; now `SW20`, KIO2 rev E): tune carrier and KAT2 tune on an antenna |
+| TH-D72 | 6.1 | Not run yet (not connected) |
+
+The bench K2 sits behind a USB-serial adapter that garbles the K2's 8-N-2; it
+was run at 8-N-1 through `RadioDefinition.withSerialDefaults(_:)` (`75c76a4`).

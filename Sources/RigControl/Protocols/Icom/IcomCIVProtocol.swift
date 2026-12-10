@@ -77,6 +77,20 @@ public actor IcomCIVProtocol:
     /// (`x26cmdfails`, `icom.c:2268-2271`, `2604-2609`).
     internal var selectedVFOModeCommandRejected = false
 
+    /// Set when the radio NAKs the `0x1A 0x03` filter-width read. The
+    /// passband then falls back to the nominal width until the next
+    /// `connect()`, as Hamlib's `no_1a_03_cmd` does (`icom.c:1997-2003`).
+    internal var dspFilterWidthCommandRejected = false
+
+    /// The VFO last chosen with the public `selectVFO`, which Hamlib calls
+    /// the current VFO. On radios whose frequency goes through `0x25` it
+    /// decides whether `.a` / `.b` is the selected (`0x00`) or unselected
+    /// (`0x01`) VFO, as `icom_get_vfo_number_x25x26` does
+    /// (`icom.c:10457-10516`, Hamlib `8e7062d`). Selections made inside a
+    /// read or write (e.g. `getFrequency(vfo: .sub)`) do not change it,
+    /// as Hamlib restores its current VFO after them.
+    internal var currentVFO: VFO = .a
+
     /// Receives unsolicited CI-V state changes observed while a CAT
     /// transaction is reading the bus. The controller installs this when it
     /// connects so async transceive frames update its cache and event stream.
@@ -129,6 +143,8 @@ public actor IcomCIVProtocol:
 
     func connectInTransaction() async throws {
         selectedVFOModeCommandRejected = false
+        dspFilterWidthCommandRejected = false
+        currentVFO = .a
         try await transport.open()
         // Flush any pending data
         try await transport.flush()
@@ -231,6 +247,7 @@ public actor IcomCIVProtocol:
     public func selectVFO(_ vfo: VFO) async throws {
         try await withCATTransaction {
             try await selectVFOInTransaction(vfo)
+            currentVFO = vfo
         }
     }
 

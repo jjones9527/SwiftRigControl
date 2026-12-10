@@ -30,8 +30,14 @@ struct K2Validator {
 
         do {
             // Create controller
+            // K2_STOP_BITS=1 for USB-serial adapters that garble the K2's
+            // 8-N-2 (Hamlib `-C stop_bits=1`); found on the 2026-12-09 bench.
+            var k2Radio = RadioDefinition.Elecraft.k2
+            if let bits = ProcessInfo.processInfo.environment["K2_STOP_BITS"].flatMap({ Int($0) }) {
+                k2Radio = k2Radio.withSerialDefaults(.init(stopBits: bits))
+            }
             let rig = try RigController(
-                radio: .Elecraft.k2,
+                radio: k2Radio,
                 connection: .serial(path: port, baudRate: nil)
             )
 

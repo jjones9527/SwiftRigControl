@@ -125,8 +125,9 @@ public actor RigctldCommandHandler {
             return .ok(command: command)
 
         case .getMode:
-            let mode = try await rigController.mode(vfo: await targetVFO(), cached: false)
-            let passband = defaultPassband(for: mode)
+            let vfo = await targetVFO()
+            let mode = try await rigController.mode(vfo: vfo, cached: false)
+            let passband = await passband(for: mode, vfo: vfo)
             return .mode(formatMode(mode), passband: passband, command: command)
 
         // VFO control
@@ -545,6 +546,21 @@ public actor RigctldCommandHandler {
         case .dataLSB2: return "LSBD2"
         case .dataLSB3: return "LSBD3"
         }
+    }
+
+    /// The passband `m` reports: the radio's actual filter width where the
+    /// backend can read it (Icom `0x1A 0x03`, as Hamlib `icom_get_mode`
+    /// does for the current VFO, `icom.c:2804-2823`), else the nominal
+    /// width for the mode.
+    func passband(for mode: Mode, vfo: VFO) async -> Int {
+        // The radio reports the width of the selected receiver only;
+        // Hamlib uses its cache for any other VFO (`icom.c:2812-2821`).
+        if vfo.isSameReceiver(as: await rigController.lastSelectedVFO()),
+           let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+           let width = try? await icom.getPassband(for: mode) {
+            return width
+        }
+        return defaultPassband(for: mode)
     }
 
     func defaultPassband(for mode: Mode) -> Int {

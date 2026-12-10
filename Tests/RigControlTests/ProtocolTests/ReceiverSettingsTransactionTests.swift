@@ -9,11 +9,13 @@ import Testing
         let radio = THD72Protocol(transport: transport, capabilities: .full, family: .thd74)
         try await radio.connect()
         let setter = Task { try await radio.setReceiverSetting(.repeaterOffset, value: 5000000, vfo: .a) }
-        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
-        while await !transport.isPaused && ContinuousClock.now < deadline { await Task.yield() }
+        // Sleeps rather than yields, with a wide window: yield-spinning waits in
+        // parallel starved CI's small runner past 2 s (2026-12-10).
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while await !transport.isPaused && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(1)) }
         let paused = await transport.isPaused
         let status = Task { try await radio.getDCD(vfo: .a) }
-        while await radio.transactionGate.waitingCount == 0 && ContinuousClock.now < deadline { await Task.yield() }
+        while await radio.transactionGate.waitingCount == 0 && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(1)) }
         let queued = await radio.transactionGate.waitingCount > 0
         let pendingWrites = await transport.writes
         await transport.resume()

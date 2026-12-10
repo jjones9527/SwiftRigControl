@@ -14,6 +14,15 @@ import Foundation
 /// `RigError.notConnected`.  When you are finished, call `disconnect()` to
 /// cleanly close the serial port and release resources.
 ///
+/// `disconnect()` remains the right way to finish: it waits for any
+/// command in flight, lets the protocol and transport do their shutdown
+/// work (an Icom LAN session, for example, closes its streams with the
+/// radio), and emits
+/// `.connectionStateChanged(.disconnected)`. A controller that is simply
+/// dropped still frees its serial port when it is deallocated, so a new
+/// controller can open the same port, but it sends nothing to the radio
+/// first and the release happens whenever the last reference goes away.
+///
 /// ```swift
 /// let rig = try RigController(
 ///     radio: .Icom.ic9700(),
@@ -129,6 +138,22 @@ public actor RigController {
     /// Active connection-health monitor task (Phase 2.3). `nil`
     /// when the monitor is stopped.
     internal var healthMonitorTask: Task<Void, Never>?
+
+    /// Releases what a controller dropped without ``disconnect()`` still
+    /// holds: background tasks are cancelled and ``events`` streams
+    /// finish. The transport is released with the protocol, and
+    /// ``IOKitSerialPort`` closes its descriptor (and so its exclusive
+    /// claim on the port) in its own `deinit`. Nothing is sent to the
+    /// radio from here.
+    deinit {
+        for task in pollingTasks.values {
+            task.cancel()
+        }
+        healthMonitorTask?.cancel()
+        for continuation in eventSubscribers.values {
+            continuation.finish()
+        }
+    }
 
     /// Initializes a new rig controller.
     ///

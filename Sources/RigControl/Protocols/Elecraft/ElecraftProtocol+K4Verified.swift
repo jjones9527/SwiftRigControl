@@ -56,7 +56,7 @@ extension ElecraftProtocol {
     ///   `RigError.timeout` when readback never settled.
     func k4ConfirmValue(_ command: String, requested: UInt64, alreadyMatched: Bool) async throws {
         let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(responseTimeout)
+        let deadline = clock.now + .seconds(k4ConfirmWindowOverride ?? responseTimeout)
         let settle = Duration.nanoseconds(Int64(Self.k4ConfirmInterval))
         var settleNeeded = alreadyMatched
         var matches = alreadyMatched ? 1 : 0

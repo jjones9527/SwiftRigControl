@@ -4,9 +4,10 @@ import Foundation
 //
 // Hamlib `icom.c:8608-8633`: `08 <channel>` with the channel as big-endian
 // BCD, one byte below 100 and two bytes from 100 up. No Icom backend has a
-// `get_mem`, so the cursor cannot be read back. The two-byte BCD used by the
-// channel-content commands in `+MemoryChannels` is little-endian and always
-// two bytes; selection must not reuse it.
+// `get_mem`, so the cursor cannot be read back. The memory-channel paths in
+// `+MemoryChannels` send `08` with the channel always as two bytes (the
+// IC-7600 manual's `0001`-`0099`, Hamlib `ic746.c:1108`); this rigctld `E`
+// path keeps Hamlib's `icom_set_mem` form.
 
 extension IcomCIVProtocol: SupportsMemorySelection {
 

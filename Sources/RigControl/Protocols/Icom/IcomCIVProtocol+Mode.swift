@@ -16,6 +16,10 @@ import Foundation
 //   DATA support (`requiresDataModeSubCommand`), matching Hamlib
 //   `icom_set_mode` / `icom_get_mode` (`icom.c:2416-2660`, `2843-2990`).
 //
+// The IC-9700 sends VFO A / B mode as `0x26 [0x00 | 0x01, mode, data,
+// filter]` on the selected band, never selecting the VFO first; see
+// `IcomCIVProtocol+SelectedVFOMode.swift`.
+//
 // Before v1.2.19, `getMode` never sent `0x1A 0x06` and treated a `0x04`
 // filter byte of `0x00` as DATA. Modern Icoms report FIL1-3 there, so
 // DATA modes always read back as voice modes. And the `0x26` frame
@@ -29,7 +33,10 @@ extension IcomCIVProtocol {
         }
     }
 
-    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
+    /// - Parameter selectingVFO: `false` acts on whatever the radio is
+    ///   displaying, without selecting `vfo` first (the memory-channel
+    ///   path, `IcomCIVProtocol+MemoryChannels.swift`).
+    func setModeInTransaction(_ mode: Mode, vfo: VFO, selectingVFO: Bool = true) async throws {
         if radioModel == .ic7610 {
             let side: UInt8 = (vfo == .b || vfo == .sub) ? 1 : 0
             let frame = CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode],
@@ -51,8 +58,14 @@ extension IcomCIVProtocol {
             }
             return
         }
+        // IC-9700 VFO A / B: 0x26 on the selected band, see
+        // IcomCIVProtocol+SelectedVFOMode.
+        if let number = selectedBandModeNumber(for: vfo) {
+            try await setSelectedBandMode(mode, number: number)
+            return
+        }
         // Select the appropriate VFO first (if radio requires AND supports it)
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
+        if selectingVFO, capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
             try await selectVFOInTransaction(vfo)
         }
 
@@ -89,7 +102,8 @@ extension IcomCIVProtocol {
         }
     }
 
-    func getModeInTransaction(vfo: VFO) async throws -> Mode {
+    /// - Parameter selectingVFO: see ``setModeInTransaction(_:vfo:selectingVFO:)``.
+    func getModeInTransaction(vfo: VFO, selectingVFO: Bool = true) async throws -> Mode {
         if radioModel == .ic7610 {
             let side: UInt8 = (vfo == .b || vfo == .sub) ? 1 : 0
             try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode], data: [side]))
@@ -99,8 +113,14 @@ extension IcomCIVProtocol {
                   (1...3).contains(response.data[3]) else { throw RigError.invalidResponse }
             return try icomCodeToMode(response.data[1], filter: response.data[3], isData: response.data[2] != 0)
         }
+        // IC-9700 VFO A / B: 0x26 on the selected band. A NAK (satellite
+        // mode) falls through to the select-and-0x04 path.
+        if let number = selectedBandModeNumber(for: vfo),
+           let mode = try await getSelectedBandMode(number: number) {
+            return mode
+        }
         // Select the appropriate VFO first (if radio requires AND supports it)
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
+        if selectingVFO, capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
             try await selectVFOInTransaction(vfo)
         }
 
@@ -311,9 +331,36 @@ extension IcomCIVProtocol {
         }
     }
 
-    /// CI-V represents narrow AM/FM with the ordinary mode byte and
-    /// FIL2. Hamlib's ID-52 Plus backend documents these as `02 02`
-    /// and `05 02`, respectively.
+    /// Radios whose `0x04` / `0x06` filter byte selects AM-N / FM-N
+    /// (`02 02`, `05 02`) rather than a FIL1-3 IF passband.
+    ///
+    /// Hamlib (upstream master `8e7062d`) reports AMN / FMN from filter
+    /// `0x02` only on the IC-R30 (`frame.c:955-985`, `icom2rig`) and the
+    /// ID-5100 (`id5100.c:198-240`, its own set/get mode). Every other
+    /// Icom reports plain AM / FM whatever FIL1-3 is selected, so an
+    /// IC-7100 on FIL2 is AM, not AM-N.
+    ///
+    /// Divergence: the ID-52 PLUS is also listed. Hamlib uses the generic
+    /// `icom_get_mode` for it (`id52plus.c:206`) and would report FM with
+    /// a narrow passband, but its own header (`id52plus.c:36`, from
+    /// Icom's ID-52A/E PLUS CI-V guide) names `05 02` FM-N and `02 02`
+    /// AM-N. The handheld has no selectable IF filters, so the byte is a
+    /// mode selector, as on the ID-5100.
+    ///
+    /// v1.3.0 through v1.4.1 applied the narrow reading to every Icom, so
+    /// an IC-7100 / IC-7600 / IC-9700 on FIL2 read AM-N / FM-N.
+    static let filterSelectsNarrowModeModels: Set<IcomRadioModel> = [.icr30, .id5100, .id52Plus]
+
+    /// Whether this radio's filter byte `0x02` means AM-N / FM-N.
+    internal var filterSelectsNarrowMode: Bool {
+        Self.filterSelectsNarrowModeModels.contains(radioModel)
+    }
+
+    /// The `0x06` / `0x26` filter byte for `mode`: FIL2 for the narrow
+    /// modes, FIL1 otherwise. On the radios in
+    /// ``filterSelectsNarrowModeModels`` FIL2 is the narrow mode itself;
+    /// elsewhere it is the narrower IF filter, the nearest thing to a
+    /// narrow mode, and reads back as plain AM / FM (as in Hamlib).
     internal func modeFilter(for mode: Mode) -> UInt8 {
         switch mode {
         case .amN, .fmN, .dataFMN: return CIVFrame.FilterCode.fil2
@@ -340,7 +387,7 @@ extension IcomCIVProtocol {
             // AM with the DATA flag is Hamlib PKTAM (icom.c:2976). Through
             // v1.3.1 we dropped the flag and reported plain AM.
             if isData { return .dataAM }
-            return filter == CIVFrame.FilterCode.fil2 ? .amN : .am
+            return filterSelectsNarrowMode && filter == CIVFrame.FilterCode.fil2 ? .amN : .am
         case CIVFrame.ModeCode.cw:
             return .cw
         case CIVFrame.ModeCode.cwR:
@@ -350,8 +397,11 @@ extension IcomCIVProtocol {
         case CIVFrame.ModeCode.rttyR:
             return .rttyR
         case CIVFrame.ModeCode.fm:
-            if isData { return filter == CIVFrame.FilterCode.fil2 ? .dataFMN : .dataFM }
-            return filter == CIVFrame.FilterCode.fil2 ? .fmN : .fm
+            // FIL1-3 is passband, not mode, except on the narrow-mode
+            // radios (see `filterSelectsNarrowModeModels`).
+            let narrow = filterSelectsNarrowMode && filter == CIVFrame.FilterCode.fil2
+            if isData { return narrow ? .dataFMN : .dataFM }
+            return narrow ? .fmN : .fm
         case CIVFrame.ModeCode.wfm:
             return .wfm
         case CIVFrame.ModeCode.dstar:

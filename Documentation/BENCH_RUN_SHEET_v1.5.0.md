@@ -8,11 +8,19 @@ console output.
 
 ## Setup (once)
 
+On a fresh Mac, clone the repository and build once. Run the bench from `main`, or from the
+release-candidate commit if one is named.
+
 ```bash
-cd ~/Developer/XCode/SwiftRigControl
+git clone https://github.com/jjones9527/SwiftRigControl.git ~/Developer/SwiftRigControl
+cd ~/Developer/SwiftRigControl
+brew install hamlib               # Hamlib's rigctl, used as terminal B's client
+swift build && (cd Tools/SwiftRigControlTools && swift build)
 ls /dev/cu.usbserial*            # find each radio's port
-export IC7100_SERIAL_PORT=/dev/cu.usbserial-XXXX   # and IC7600_, IC9700_, K2_SERIAL_PORT
+export IC7100_SERIAL_PORT=/dev/cu.usbserial-XXXX   # and IC7600_, IC9700_, K2_, THD72_SERIAL_PORT
 ```
+
+Each new terminal needs the `export` lines again.
 
 - **Hardware suites.** `swift test --filter <Suite>/<test>`. The suites run their tests one at a time,
   and PTT tests ask `y/N` first.
@@ -51,9 +59,9 @@ export IC7100_SERIAL_PORT=/dev/cu.usbserial-XXXX   # and IC7600_, IC9700_, K2_SE
 | 3.3 | Set the radio's network user and password in its menu, then A: `ICOM_LAN_USER=… ICOM_LAN_PASSWORD=… swift run RigctldEmulator -r IC-9700 -l <radio-ip>` | Connects; no login error |
 | 3.4 | B: `rigctl -m 2 -r localhost:4532 f m`. Then Ctrl-C A, and start it again within 5 s | Values match the front panel, and the restart connects with no 20 s wait |
 | 3.5 | B: `rigctl -m 2 -r localhost:4532 f m F 145500000 M FM 0 f m`, then set back the original values with `F`/`M` | The radio follows each step, and the original values are restored |
-| 3.6 | Pull the radio's network cable for 10 s, then plug it back in. Then do it again with `--auto-reconnect` added to A | Without the flag: B's commands time out and keep failing until A is restarted. With it: commands work again within about 30 s, with no restart |
+| 3.6 | Pull the radio's network cable, then plug it back in: first for about 20 s, then for 90 s. Then do the 90 s pull again with `--auto-reconnect` added to A | 20 s: commands time out (about 1 s each) and work again as soon as the link returns, with or without the flag (the radio keeps the session). 90 s without the flag: commands keep failing until A is restarted. 90 s with it: A prints the loss and each reconnect attempt, and commands work again by themselves once the radio's own session timeout has expired, about 2-4 minutes after the pull (measured 2026-12-10); until then the radio ignores every attempt |
 | 3.7 | Stop A. Run `rigctl -m 3096 -r <radio-ip> -C net_username=…,net_password=… f m` | Same values as 3.4. This is Hamlib's own network client, for comparison |
-| 3.8 🔴 | With A running (and `--auto-reconnect`): `rigctl -m 2 -r localhost:4532 T 1`, then pull the cable for 10 s and plug it back in | After the link returns, the radio is unkeyed within a few seconds (the library unkeys after a reconnect). **Watch the radio, and be ready to unkey it by hand** |
+| 3.8 🔴 | With A running (and `--auto-reconnect`): `rigctl -m 2 -r localhost:4532 T 1`, then pull the cable. Monitor TX on the USB CI-V port if you can | The IC-9700 does **not** unkey when the link drops (2026-12-10). Unkey it by hand after about 15 s unless you are deliberately waiting for the reconnect, which takes 2-4 minutes; the library unkeys after it. **Watch the radio, and be ready to unkey it by hand** |
 
 ## 4. Memory `H` then `h` (a persistent write: use an empty scratch channel)
 
@@ -69,12 +77,20 @@ Do this on the IC-7100, IC-7600 and IC-9700.
 
 ## 5. Elecraft K2 (the only Elecraft on the bench)
 
+If the K2's USB-serial adapter garbles replies at the K2's 8-N-2 (Hamlib `rigctl -m 2021` also fails, but works with `-C stop_bits=1`), add `K2_STOP_BITS=1` to the suite and validator runs, and `-C stop_bits=1` to the bridge in 5.3.
+
 | # | Command | Pass looks like |
 | --- | --- | --- |
 | 5.1 🔴 | `swift test --filter K2HardwareTests` (the whole suite, about 2 minutes; PTT asks first) | All pass |
 | 5.2 🔴 **(tool keys without asking)** | `cd Tools/SwiftRigControlTools && swift run K2Validator` | 13/13 |
 | 5.3 | A: `swift run RigctldEmulator -r K2 -s $K2_SERIAL_PORT -b 4800`. B: `rigctl -m 2 -r localhost:4532 f m G XCHG f G XCHG S 1 VFOB s S 0 VFOA s` | VFOs swap and swap back; split reads `1 VFOB`, then `0 VFOA` |
-| 5.4 🔴 | B: `rigctl -m 2 -r localhost:4532 G TUNE` (sends `SWT19`) | The K2 transmits a tune carrier, then returns to receive (press TUNE to stop if it does not) |
+| 5.4 🔴 | B: `rigctl -m 2 -r localhost:4532 G TUNE` (sends `SW20;`, HOLD TUNE) | The K2 transmits a tune carrier and, with a KAT2, runs an ATU tune (relays click on a mismatched antenna; into a matched dummy load it may end in about 1 s with no clicks), then returns to receive by itself |
+
+## 6. Kenwood TH-D72A (regression pass: the Kenwood engines now run through the CAT queue)
+
+| # | Command | Pass looks like |
+| --- | --- | --- |
+| 6.1 🔴 **(tool keys without asking)** | `cd Tools/SwiftRigControlTools && swift run THD72Validator` | All pass. The TH-D72 cannot report PTT, so watch the radio key and unkey |
 
 ## After the bench
 

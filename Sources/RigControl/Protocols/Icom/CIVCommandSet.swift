@@ -168,6 +168,28 @@ public protocol CIVCommandSet: Sendable {
     /// - Returns: Frequency in Hz
     /// - Throws: `RigError.invalidResponse` if response is malformed
     func parseFrequencyResponse(_ response: CIVFrame) throws -> UInt64
+
+    /// Whether VFO A / B frequency reads and writes use `0x25`
+    /// (`C_SEND_SEL_FREQ`, selected / unselected VFO) instead of
+    /// selecting the VFO with `0x07` and then sending `0x03` / `0x05`.
+    ///
+    /// `true` only for the IC-9700, where `0x03` / `0x05` act on the
+    /// CI-V operating band, which need not be the band the operator has
+    /// selected, while `0x25 0x00` answers for the selected one (bench,
+    /// 2026-12-09). See `IcomCIVProtocol+SelectedVFOFrequency.swift`.
+    var usesSelectedVFOFrequencyCommand: Bool { get }
+
+    /// Whether VFO A / B mode reads and writes use `0x26 [vfo, mode, data,
+    /// filter]` addressed by the same selected / unselected VFO byte as
+    /// ``usesSelectedVFOFrequencyCommand``, instead of `0x07` then `0x04` /
+    /// `0x06` + `0x1A 0x06`.
+    ///
+    /// `true` only for the IC-9700, for the same reason: `0x04` / `0x06`
+    /// act on the CI-V operating band (bench, 2026-12-09). Separate from
+    /// ``usesSelectedVFOModeCommand``, the IC-7300 path that always sends
+    /// VFO byte `0x00` after selecting the VFO. See
+    /// `IcomCIVProtocol+SelectedVFOMode.swift`.
+    var usesSelectedBandModeCommand: Bool { get }
 }
 
 extension CIVCommandSet {
@@ -180,6 +202,14 @@ extension CIVCommandSet {
     /// Default: no `0x26`. Real Icom command sets override this — see
     /// ``IcomRadioCommandSet/usesSelectedVFOModeCommand``.
     public var usesSelectedVFOModeCommand: Bool { false }
+
+    /// Default: frequency goes through `0x07` + `0x03` / `0x05`. See
+    /// ``CIVCommandSet/usesSelectedVFOFrequencyCommand``.
+    public var usesSelectedVFOFrequencyCommand: Bool { false }
+
+    /// Default: mode goes through `0x07` + `0x04` / `0x06`. See
+    /// ``CIVCommandSet/usesSelectedBandModeCommand``.
+    public var usesSelectedBandModeCommand: Bool { false }
 
     /// Default: the mode reply carries no DATA flag.
     public func parseDataModeFlag(_ response: CIVFrame) -> Bool? { nil }

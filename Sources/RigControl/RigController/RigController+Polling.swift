@@ -114,25 +114,25 @@ extension RigController {
         if let interval = config.signalStrength {
             pollingTasks["signalStrength"] = makePollTask(
                 interval: interval,
-                tick: { try await self.pollSignalStrength() }
+                tick: { [weak self] in try await self?.pollSignalStrength() }
             )
         }
         if let interval = config.frequency {
             pollingTasks["frequency"] = makePollTask(
                 interval: interval,
-                tick: { try await self.pollFrequency() }
+                tick: { [weak self] in try await self?.pollFrequency() }
             )
         }
         if let interval = config.mode {
             pollingTasks["mode"] = makePollTask(
                 interval: interval,
-                tick: { try await self.pollMode() }
+                tick: { [weak self] in try await self?.pollMode() }
             )
         }
         if let interval = config.ptt {
             pollingTasks["ptt"] = makePollTask(
                 interval: interval,
-                tick: { try await self.pollPTT() }
+                tick: { [weak self] in try await self?.pollPTT() }
             )
         }
     }
@@ -158,7 +158,11 @@ extension RigController {
     /// kill the poller. Phase 2.3 layers a connection-health
     /// monitor on top that escalates persistent failure into a
     /// `.degraded` connection-state transition.
-    internal func makePollTask(
+    ///
+    /// `nonisolated`, and every `tick` captures the controller weakly,
+    /// so a running poller does not keep a dropped controller alive;
+    /// the controller's `deinit` cancels the task.
+    internal nonisolated func makePollTask(
         interval: TimeInterval,
         tick: @Sendable @escaping () async throws -> Void
     ) -> Task<Void, Never> {

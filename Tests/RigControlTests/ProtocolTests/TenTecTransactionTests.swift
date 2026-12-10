@@ -133,10 +133,12 @@ import Testing
     }
 
     private func waitForQueue(_ gate: CATTransactionGate) async -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        // Sleeps rather than yields, with a wide window: dozens of yield-spinning
+        // waits in parallel starved CI's small runner past 2 s (2026-12-10).
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         while ContinuousClock.now < deadline {
             if await gate.waitingCount > 0 { return true }
-            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(1))
         }
         return false
     }
@@ -187,10 +189,12 @@ private actor PausedTenTecTransport: SerialTransport {
         return reply
     }
     func waitForPause() async -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        // Sleeps rather than yields, with a wide window: dozens of yield-spinning
+        // waits in parallel starved CI's small runner past 2 s (2026-12-10).
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         while ContinuousClock.now < deadline {
             if paused != nil { return true }
-            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(1))
         }
         return false
     }

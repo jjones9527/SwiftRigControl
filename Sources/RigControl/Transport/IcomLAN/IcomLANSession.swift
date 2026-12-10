@@ -109,6 +109,9 @@ actor IcomLANSession {
     var reconnectTask: Task<Void, Never>?
     /// Sessions re-established since `connect()`.
     var reconnectCount = 0
+    /// The most recent background reconnect attempts, oldest first (see
+    /// ``IcomLANTransport/reconnectAttempts``).
+    var reconnectAttempts: [IcomLANReconnectAttempt] = []
     /// True while stale CI-V frames are being drained after a (re)connect.
     var draining = false
     /// Set by `disconnect()` during `connect()`: the handshake stops retrying

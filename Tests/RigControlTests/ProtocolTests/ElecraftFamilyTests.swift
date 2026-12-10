@@ -134,12 +134,18 @@ import Testing
         return [fb(old), idReply, fb(new), fb(new), ascii("FT0;"), idReply, ascii("FT1;"), ascii("FT1;")]
     }
 
+    /// Replaces the K4's one-second confirmation window in tests that expect
+    /// success. Under a loaded CI runner the real deadline expired before the
+    /// scripted readbacks were read (run 48194928974).
+    private static let k4TestConfirmWindow: TimeInterval = 10
+
     private static func k4SplitFrequencyWrites(_ hz: UInt64) -> [String] {
         ["FB;", String(format: "FB%011llu;", hz), "ID;", "FB;", "FB;", "FT;", "FT1;", "ID;", "FT;", "FT;"]
     }
 
     @Test func k4CombinedSplitFrequencyPreservesExistingTransmitMode() async throws {
         let (mock, k4) = try await connect(.Elecraft.k4)
+        await k4.overrideK4ConfirmWindow(Self.k4TestConfirmWindow)
         await mock.setChunkedResponse(Self.k4SplitFrequencyScript(from: 7_000_000, to: 7_075_000))
 
         try await k4.setK4SplitFrequencyMode(7_075_000, mode: nil)
@@ -154,6 +160,8 @@ import Testing
     @Test func rigctldK4SplitFrequencyEnablesSplitThenTunesB() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
         try await rig.connect()
+        let k4 = try #require(await rig.rawProtocol as? ElecraftProtocol)
+        await k4.overrideK4ConfirmWindow(Self.k4TestConfirmWindow)
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setChunkedResponse([
@@ -187,6 +195,7 @@ import Testing
 
     @Test func k4CombinedSplitFrequencySetsOnlyTransmitMode() async throws {
         let (mock, k4) = try await connect(.Elecraft.k4)
+        await k4.overrideK4ConfirmWindow(Self.k4TestConfirmWindow)
         let fb = { (hz: UInt64) in Self.ascii(String(format: "FB%011llu;", hz)) }
         await mock.setChunkedResponse([
             fb(14_000_000), Self.idReply, fb(14_100_000), fb(14_100_000),
@@ -273,6 +282,17 @@ import Testing
         #expect(try await kx3.getPower() == 100)
         await mock.setResponse(for: Self.ascii("PC;"), response: Self.ascii("PC0502;"))
         await #expect(throws: RigError.self) { _ = try await kx3.getPower() }
+    }
+
+    /// The K2 always replies `PCnnnx` with x the power range, not K22
+    /// tenths. Replies captured from a K2 on 2026-12-09 after `PC005;`
+    /// and `PC015;`; through v1.4.1 `PC0050;` read as 1 W.
+    @Test(arguments: [("PC0000;", 0), ("PC0010;", 1), ("PC0050;", 5),
+                      ("PC0150;", 15), ("PC1001;", 100)])
+    func k2PowerReplyIsWattsAndRange(reply: String, watts: Int) async throws {
+        let (mock, k2) = try await connect(.Elecraft.k2)
+        await mock.setResponse(for: Self.ascii("PC;"), response: Self.ascii(reply))
+        #expect(try await k2.getPower() == watts)
     }
 
     // MARK: - S-meter
