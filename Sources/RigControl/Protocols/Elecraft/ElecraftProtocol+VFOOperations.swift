@@ -7,11 +7,16 @@ import Foundation
 // the only ops exposed. UP and DOWN go through `kenwood_vfo_op` ("UP"/"DN");
 // TUNE is model specific (k3.c:3169 `k3_vfo_op`, k2.c:812 `k2_vfo_op`):
 //
-//   K2     "SW20"   (see below; Hamlib sends "SWH20")
-//   K3/K3S "SWT19"
-//   KX2    "SWT20"
-//   KX3    "SWT44"
-//   K4     "SW40"   (the K4 has no T in its switch name)
+//   K2     "SW20"   HOLD TUNE, runs the KAT2 (see below; Hamlib sends "SWH20")
+//   K3/K3S "SWT19"  tap ATU TUNE
+//   KX2    "SWT20"  tap ATU
+//   KX3    "SWT44"  tap ATU TUNE
+//   K4     "SW40"   ATU TUNE (the K4 has no T in its switch name)
+//
+// Each code is the manufacturer's: KIO2 Pgmrs Ref rev E Table 3 (K2);
+// K3S/K3/KX3/KX2 Pgmrs Ref G4 Tables 7, 8A and 8; K4 Pgmrs Ref D4 SW.
+// TUNE means "run the antenna tuner" on every model. The K3-family hold
+// of XMIT (`SWH16`) would only key a tune carrier.
 //
 // K2 divergence from Hamlib: the K2 has one switch command, `SWnn;`, with
 // tap and hold as separate numbers, and HOLD TUNE is 20 (KIO2 Pgmrs Ref

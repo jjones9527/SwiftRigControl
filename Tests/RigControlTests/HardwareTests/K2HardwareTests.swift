@@ -126,7 +126,9 @@ struct K2HardwareTests {
 
         try await rig.setFrequency(14_200_000, vfo: .a)
 
-        let modes: [Mode] = [.lsb, .usb, .cw, .cwR, .am, .fm]
+        // The K2 has no AM or FM (Hamlib K2_MODES, k2.c). DATA-LSB/USB need
+        // the RTTY option, so they are left out of the bench list.
+        let modes: [Mode] = [.lsb, .usb, .cw, .cwR]
 
         for mode in modes {
             print("   Testing mode: \(mode.rawValue)")
@@ -223,20 +225,16 @@ struct K2HardwareTests {
     @Test func ritControl() async throws {
         print("🎚️  Test: RIT (Receiver Incremental Tuning)")
 
-        print("   Setting RIT: +500 Hz")
-        try await rig.setRIT(RITXITState(enabled: true, offset: 500))
+        // The K2 switches RIT over CAT but takes no offset: KIO2 rev E has
+        // only RU/RD (10 Hz steps) and RC, and the offset otherwise follows
+        // the RIT knob. setRIT ignores the offset on the K2, as Hamlib does
+        // (`rigctl -m 2021 J 500` reads back the knob's value).
+        print("   Enabling RIT")
+        try await rig.setRIT(RITXITState(enabled: true, offset: 0))
 
         var ritState = try await rig.getRIT()
         #expect(ritState.enabled)
-        #expect(ritState.offset == 500)
-        print("   ✓ RIT enabled at +\(ritState.offset) Hz")
-
-        print("   Setting RIT: -300 Hz")
-        try await rig.setRIT(RITXITState(enabled: true, offset: -300))
-
-        ritState = try await rig.getRIT()
-        #expect(ritState.offset == -300)
-        print("   ✓ RIT set to \(ritState.offset) Hz")
+        print("   ✓ RIT enabled (offset \(ritState.offset) Hz from the knob)")
 
         print("   Disabling RIT")
         try await rig.setRIT(RITXITState(enabled: false, offset: 0))
@@ -251,13 +249,13 @@ struct K2HardwareTests {
     @Test func xitControl() async throws {
         print("🎚️  Test: XIT (Transmitter Incremental Tuning)")
 
-        print("   Setting XIT: +750 Hz")
-        try await rig.setXIT(RITXITState(enabled: true, offset: 750))
+        // As for RIT, the K2 takes no XIT offset over CAT.
+        print("   Enabling XIT")
+        try await rig.setXIT(RITXITState(enabled: true, offset: 0))
 
         var xitState = try await rig.getXIT()
         #expect(xitState.enabled)
-        #expect(xitState.offset == 750)
-        print("   ✓ XIT enabled at +\(xitState.offset) Hz")
+        print("   ✓ XIT enabled (offset \(xitState.offset) Hz from the knob)")
 
         print("   Disabling XIT")
         try await rig.setXIT(RITXITState(enabled: false, offset: 0))
@@ -279,15 +277,18 @@ struct K2HardwareTests {
 
         print("\n📡 Test: PTT Control")
 
-        print("   Setting power to 1W (QRP)")
-        try await rig.setPower(1)
-
-        print("   Setting frequency to 14.200 MHz USB")
+        // TX works in SSB and RTTY only (KIO2 rev E, TX command); in CW the
+        // K2 ignores it. SSB puts out RF only with mic audio, so the test
+        // holds TX long enough for the operator to whistle and read the
+        // wattmeter. Through 2026-12-09 it keyed silently for 0.5 s at 1 W
+        // and nobody on the bench could see it.
+        print("   Setting power to 5W, 14.200 MHz USB")
+        try await rig.setPower(5)
         try await rig.setFrequency(14_200_000, vfo: .a)
         try await rig.setMode(.usb, vfo: .a)
 
-        print("   ⚠️  Keying in 2 seconds...")
-        try await Task.sleep(nanoseconds: 2_000_000_000)
+        print("   ⚠️  Keying for 5 s in 2 seconds: whistle into the mic and watch the wattmeter")
+        try await Task.sleep(for: .seconds(2))
 
         print("   🔴 PTT ON")
         try await rig.setPTT(true)
@@ -295,13 +296,16 @@ struct K2HardwareTests {
         let pttOn = try await rig.isPTTEnabled()
         #expect(pttOn)
 
-        try await Task.sleep(nanoseconds: 500_000_000)
+        try await Task.sleep(for: .seconds(5))
 
         print("   ⚪ PTT OFF")
         try await rig.setPTT(false)
 
         let pttOff = try await rig.isPTTEnabled()
         #expect(!pttOff)
+
+        #expect(HardwareTestHelpers.confirmObservation(
+            "Did the K2 show TX, and the wattmeter show power while you whistled?"))
 
         print("   ✓ PTT control verified\n")
 

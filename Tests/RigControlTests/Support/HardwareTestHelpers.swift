@@ -73,6 +73,17 @@ enum HardwareTestHelpers {
     }
 
     /// Confirms PTT test with user (for safety)
+    /// Asks the operator whether they saw something on the radio, for checks
+    /// CAT readback cannot make (RF on a wattmeter, relays clicking).
+    ///
+    /// - Parameter question: What the operator should have seen.
+    /// - Returns: `true` only for an explicit "y" or "yes".
+    static func confirmObservation(_ question: String) -> Bool {
+        print("\n👀 \(question) (y/N):")
+        guard let input = readLine()?.lowercased() else { return false }
+        return input == "y" || input == "yes"
+    }
+
     static func confirmPTTTest(radioName: String) -> Bool {
         print("\n⚠️  PTT TEST WARNING")
         print("==========================================")
