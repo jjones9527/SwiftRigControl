@@ -284,6 +284,17 @@ import Testing
         await #expect(throws: RigError.self) { _ = try await kx3.getPower() }
     }
 
+    /// The K2 always replies `PCnnnx` with x the power range, not K22
+    /// tenths. Replies captured from a K2 on 2026-12-09 after `PC005;`
+    /// and `PC015;`; through v1.4.1 `PC0050;` read as 1 W.
+    @Test(arguments: [("PC0000;", 0), ("PC0010;", 1), ("PC0050;", 5),
+                      ("PC0150;", 15), ("PC1001;", 100)])
+    func k2PowerReplyIsWattsAndRange(reply: String, watts: Int) async throws {
+        let (mock, k2) = try await connect(.Elecraft.k2)
+        await mock.setResponse(for: Self.ascii("PC;"), response: Self.ascii(reply))
+        #expect(try await k2.getPower() == watts)
+    }
+
     // MARK: - S-meter
 
     @Test(arguments: ["K3", "K3S", "K4", "KX2", "KX3"])

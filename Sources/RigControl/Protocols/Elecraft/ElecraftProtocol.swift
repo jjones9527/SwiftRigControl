@@ -444,9 +444,20 @@ public actor ElecraftProtocol:
         }
 
         // Watts on every Elecraft (k3.c:2325-2345 for the K3 family).
-        // A radio left in K22 extended mode replies `PCnnnx`, where x = 0
-        // means tenths of a watt (k3.c:2345-2348): `PC0500` is 5.0 W.
-        // We don't send K22, but another program may have.
+        //
+        // The K2 always replies `PCnnnx`, where nnn is watts and x is the
+        // power range (0 = 0-15 W, 1 = 0-110 W with the KPA100; KIO2 Pgmrs
+        // Ref rev E): `PC0050` is 5 W. Hamlib's K2 reads the same reply as
+        // 5 W (`rigctl -m 2021 l RFPOWER` gives 5/15). Through v1.4.1 the
+        // K22 reading below was applied to the K2 too and `PC0050` read as
+        // 1 W; found on hardware 2026-12-09.
+        if isK2 {
+            return value
+        }
+
+        // A K3-family radio left in K22 extended mode replies `PCnnnx`,
+        // where x = 0 means tenths of a watt (k3.c:2345-2348): `PC0500`
+        // is 5.0 W. We don't send K22, but another program may have.
         if response.count == 6 {
             switch response.last {
             case "0": return (value + 5) / 10
