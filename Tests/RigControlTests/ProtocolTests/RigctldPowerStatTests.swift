@@ -45,16 +45,17 @@ import Testing
     @Test func getPowerStatReturnsOneWhenRadioResponds() async throws {
         let (_, handler, mock) = try await makeIC9700Handler()
 
-        // IC-9700 (CI-V 0xA2, controller 0xE0) reply to 0x03
-        // (read frequency) at 145.500 MHz.  BCD little-endian:
-        //   145,500,000 Hz → 0x00 0x00 0x50 0x45 0x01
+        // IC-9700 (CI-V 0xA2, controller 0xE0) reply to 0x25 0x00
+        // (selected-VFO frequency, the VFO A read Hamlib's
+        // icom_get_powerstat also makes) at 145.500 MHz.  BCD
+        // little-endian: 145,500,000 Hz → 0x00 0x00 0x50 0x45 0x01
         let freqReply = Data([
-            0xFE, 0xFE, 0xE0, 0xA2, 0x03,
+            0xFE, 0xFE, 0xE0, 0xA2, 0x25, 0x00,
             0x00, 0x00, 0x50, 0x45, 0x01,
             0xFD,
         ])
         await mock.setResponse(
-            for: Data([0xFE, 0xFE, 0xA2, 0xE0, 0x03, 0xFD]),
+            for: Data([0xFE, 0xFE, 0xA2, 0xE0, 0x25, 0x00, 0xFD]),
             response: freqReply
         )
 

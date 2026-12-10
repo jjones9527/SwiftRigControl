@@ -33,6 +33,15 @@ public struct IC9700CommandSet: IcomRadioCommandSet {
     public let echoesCommands = true  // IC-9700 echoes commands over USB
     public let powerUnits: PowerUnits = .percentage
 
+    /// VFO A / B frequency goes through `0x25` (selected / unselected VFO),
+    /// as Hamlib does for the IC-9700 (`x25x26_always = 1`, `ic9700.c:205`;
+    /// `icom_get_freq`, `icom.c:1734-1752`, Hamlib `8e7062d`).
+    ///
+    /// On the bench (2026-12-09) the radio answered `0x03` with the Sub
+    /// band (145.030 MHz) while the selected band was UHF (444.100 MHz),
+    /// which `0x25 0x00` reported. See ``CIVCommandSet/usesSelectedVFOFrequencyCommand``.
+    public let usesSelectedVFOFrequencyCommand = true
+
     /// Creates the IC-9700 command set. Stateless — one shared
     /// instance is fine.
     public init() {}

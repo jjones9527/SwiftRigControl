@@ -27,7 +27,15 @@ actor EchoingCIVRadio: SerialTransport {
     /// the next one (e.g. transceive broadcasts).
     var unsolicitedAfter: ([UInt8], EchoingCIVRadio) -> [[UInt8]] = { _, _ in [] }
 
+    /// Answers a command body (bytes between the addresses and `FD`) in place
+    /// of the default responder; `nil` falls through to it.
+    var responder: ([UInt8], EchoingCIVRadio) -> [[UInt8]]? = { _, _ in nil }
+
     init(address: UInt8 = 0xA2) { self.address = address }
+
+    func setResponder(_ body: @escaping @Sendable ([UInt8], EchoingCIVRadio) -> [[UInt8]]?) {
+        responder = body
+    }
 
     func setUnsolicitedAfter(_ body: @escaping @Sendable ([UInt8], EchoingCIVRadio) -> [[UInt8]]) {
         unsolicitedAfter = body
@@ -64,13 +72,14 @@ actor EchoingCIVRadio: SerialTransport {
     /// Bytes still queued for the controller.
     var pending: [UInt8] { buffer }
 
-    private func reply(_ body: [UInt8]) -> [UInt8] { [0xFE, 0xFE, 0xE0, address] + body + [0xFD] }
-    private var ack: [UInt8] { reply([0xFB]) }
-    private var nak: [UInt8] { reply([0xFA]) }
+    nonisolated func reply(_ body: [UInt8]) -> [UInt8] { [0xFE, 0xFE, 0xE0, address] + body + [0xFD] }
+    nonisolated var ack: [UInt8] { reply([0xFB]) }
+    nonisolated var nak: [UInt8] { reply([0xFA]) }
 
     private func answer(_ frame: [UInt8]) -> [[UInt8]] {
         guard frame.count >= 6, frame[2] == address else { return [] }
         let body = Array(frame[4..<(frame.count - 1)])
+        if let custom = responder(body, self) { return custom }
         switch (body.first, body.count) {
         case (0x03, 1):
             return [reply([0x03] + BCDEncoding.encodeFrequency(frequencyHz))]
