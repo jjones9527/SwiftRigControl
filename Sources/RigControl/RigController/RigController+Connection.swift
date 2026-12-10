@@ -38,6 +38,12 @@ extension RigController {
     /// transport, then emits
     /// `.connectionStateChanged(.disconnected)` after the underlying
     /// transport closes and the cache is cleared.
+    ///
+    /// Call this when you are done with the radio, including before you
+    /// replace the controller with a new one. It waits for any command in
+    /// flight, runs the protocol's own shutdown, and reports the change on
+    /// ``events``. A controller dropped without it still releases its
+    /// serial port when it is deallocated, but without any of that.
     public func disconnect() async {
         guard connected else { return }
         stopPollingInternal()

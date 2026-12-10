@@ -35,6 +35,27 @@ public actor IOKitSerialPort: SerialTransport {
         self.configuration = configuration
     }
 
+    /// Closes the descriptor if the port is dropped while still open.
+    ///
+    /// Without this, an owner released without ``close()`` (a
+    /// ``RigController`` dropped without ``RigController/disconnect()``)
+    /// kept the descriptor, and with it the `TIOCEXCL` claim, for the life
+    /// of the process: every later open of the same path failed with "in
+    /// use by another application" (found on hardware 2026-12-09).
+    ///
+    /// It does what ``close()`` does and nothing more: it writes nothing
+    /// to the radio. ``close()`` sets the descriptor to `-1`, so a port
+    /// that was closed is not closed again here. Call ``close()`` (or
+    /// ``RigController/disconnect()``) to release the port at a known
+    /// moment; this is the backstop.
+    deinit {
+        guard fileDescriptor >= 0 else { return }
+        if var original = originalTermios {
+            tcsetattr(fileDescriptor, TCSANOW, &original)
+        }
+        Darwin.close(fileDescriptor)
+    }
+
     /// Opens the serial port and configures it for use.
     ///
     /// This method:
