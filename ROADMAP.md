@@ -3,8 +3,12 @@
 **Current version:** v1.5.0 (prepared 2026-12-08, tag pending the owner's
 approval — the Hamlib parity release: Milestones 0–9, Icom LAN control, 39
 operations ported from Hamlib source, PTT safety fixes, `listenAddress:` for
-the rigctld server. Mock-, fixture- and simulator-tested only; 2228 tests.
-See [PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
+the rigctld server, and CAT transactions that no longer interleave. Benched
+2026-12-09/10 on the IC-7100, IC-7600, IC-9700, K2, TH-D72A and ID-51A Plus
+([results](Documentation/RADIO_VERIFICATION_STATUS.md)), including the IC-7600
+tuned under a concurrent poll and commands after a cancelled one (fixed on the
+bench). See
+[PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
 and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
 
 Previous release **v1.4.1** (cut 2026-11-07 — CW input validation,

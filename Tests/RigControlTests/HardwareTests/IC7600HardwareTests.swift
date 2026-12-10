@@ -395,6 +395,19 @@ struct IC7600HardwareTests {
         try await savedState.restore(to: rig)
     }
 
+    /// MacWinlink gateway-browser tunes failed about one in four through
+    /// v1.4.1 when they overlapped its status poll (2026-12-10).
+    @Test func frequencyUnderPolling() async throws {
+        try await TuneUnderPollHardwareChecks.tuneWhilePolling(rig)
+        try await savedState.restore(to: rig)
+    }
+
+    /// A cancelled command left its reply for the next one (2026-12-10).
+    @Test func commandAfterACancelledCommand() async throws {
+        try await CancelledCommandHardwareChecks.commandAfterACancelledCommand(rig)
+        try await savedState.restore(to: rig)
+    }
+
     // MARK: - Boundary Tests
 
     @Test func frequencyBoundaries() async throws {

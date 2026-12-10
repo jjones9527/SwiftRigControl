@@ -51,7 +51,7 @@ extension ElecraftProtocol {
         let query = (vfo == .b || vfo == .sub) ? "FB" : "FA"
         try await sendSetCommand(String(format: "\(query)%011llu", hz))
         if (current > hz ? current - hz : hz - current) > 1_000_000 {
-            try await Task.sleep(nanoseconds: Self.k3BandRecallDelay)
+            try await CATTransactionGate.pause(nanoseconds: Self.k3BandRecallDelay)
         }
         let applied = try await getFrequencyInTransaction(vfo: vfo)
         guard applied == hz || applied == hz / 10 * 10 else {

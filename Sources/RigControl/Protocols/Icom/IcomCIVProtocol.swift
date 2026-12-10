@@ -502,7 +502,7 @@ public actor IcomCIVProtocol:
                     throw RigError.busy
                 }
                 collisionRetries += 1
-                try await Task.sleep(for: collisionRetryDelay)
+                try await CATTransactionGate.pause(for: collisionRetryDelay)
                 try await sendFrame(resend)
                 continue
             }

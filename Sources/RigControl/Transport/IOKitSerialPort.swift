@@ -268,7 +268,7 @@ public actor IOKitSerialPort: SerialTransport {
             }
 
             // Brief sleep to avoid busy-waiting
-            try await Task.sleep(nanoseconds: 10_000_000) // 10ms
+            try await CATTransactionGate.pause(nanoseconds: 10_000_000) // 10ms
         }
 
         throw RigError.timeout
@@ -305,7 +305,7 @@ public actor IOKitSerialPort: SerialTransport {
             }
 
             // Brief sleep to avoid busy-waiting
-            try await Task.sleep(nanoseconds: 1_000_000) // 1ms
+            try await CATTransactionGate.pause(nanoseconds: 1_000_000) // 1ms
         }
 
         throw RigError.timeout
@@ -354,7 +354,7 @@ public actor IOKitSerialPort: SerialTransport {
                 throw RigError.serialPortError("Read failed: \(String(cString: strerror(errno)))")
             }
 
-            try await Task.sleep(nanoseconds: 1_000_000) // 1 ms
+            try await CATTransactionGate.pause(nanoseconds: 1_000_000) // 1 ms
         }
 
         return result

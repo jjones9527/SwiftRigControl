@@ -311,7 +311,7 @@ public actor YaesuCATProtocol:
         try await sendSetCommand(command)   // write-only, newcat.c:10966-10973
 
         // Yaesu may not echo PTT commands, so just wait briefly
-        try await Task.sleep(nanoseconds: 50_000_000) // 50ms
+        try await CATTransactionGate.pause(nanoseconds: 50_000_000) // 50ms
     }
 
     public func getPTT() async throws -> Bool {

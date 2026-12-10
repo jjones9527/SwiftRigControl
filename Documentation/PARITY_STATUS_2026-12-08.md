@@ -7,12 +7,13 @@ what is done, what is deferred and why, and what still needs a radio.
 **Hamlib reference.** Upstream master is `75706af` (pulled 2026-12-08; nothing newer). The digest
 from `49d0aeb` to `75706af` is triaged in [PARITY_COMPLETION_PLAN](PARITY_COMPLETION_PLAN.md).
 
-**Evidence.** Everything since v1.2.17 is mock-, fixture- or simulator-tested. Only the IC-7100,
-IC-7600, IC-9700, K2 and TH-D72A have run on real hardware, last on 2026-05-29, before this work.
-No radio was promoted by it. The test suite has 2228 tests; `swift build -Xswiftc
+**Evidence.** The 2026-12-09/10 bench ran this candidate on the IC-7100, IC-7600, IC-9700 (USB
+and LAN), K2, TH-D72A and ID-51A Plus; all are hardware-verified, with the fixes it found merged in
+PRs #86-#88 ([results](RADIO_VERIFICATION_STATUS.md)). Every other radio is mock-, fixture- or
+simulator-tested only. The test suite has 2228 tests; `swift build -Xswiftc
 -warnings-as-errors` is clean.
 
-**Where the code is.** Everything is on `main` (updated 2026-12-09):
+**Where the code is.** Everything is on `main` (updated 2026-12-10, `8aebd9a`; CI green):
 - PR #83 (`parity/m9-close`, Milestones 3 and 9 and the review fixes) and PR #84
   (`parity/hamlib-digest-2026-12-08`, the `75706af` digest, the 2026-12-08 review follow-ups and
   this release preparation) are merged.
@@ -20,7 +21,9 @@ No radio was promoted by it. The test suite has 2228 tests; `swift build -Xswift
   waiting for the reconnect unkey's answer); they are in the `[1.5.0]` LAN entry.
 - CI on `main` failed after #85 (run 48194928974): three K4 split tests ran out of the K4's real
   1 s readback window on a loaded runner. Those tests now use a wider test-only window, and the
-  library's behaviour is unchanged. The PR that fixes this also brings this page up to date.
+  library's behaviour is unchanged (PR #86).
+- PRs #86-#88 carry the bench fixes (Icom filter/passband, IC-9700 selected-band VFO access, Icom
+  memory channels, K2 power and TUNE, serial port release, Kenwood handheld PTT acknowledgement).
 
 **Upstream recheck 2026-12-09.** Master is still `75706af`, and the reference build reports
 `SHA=75706af31`. The `Hamlib-4.7` release branch has newer commits (to 2026-12-06), but each
@@ -41,17 +44,20 @@ check `f78a899fe` and the `\get_modes` output fix `8091334`). Nothing new to por
 
 ## Blocks v1.5.0
 
-1. **Approvals (owner).**
-   - CI on `main` green again (the K4 test-window PR).
-   - Tag `v1.5.0` on that commit after the bench.
-2. **Tag-day edits (owner).**
+1. **Tag-day edits (owner).**
    - Set the `[1.5.0]` date in `CHANGELOG.md` to the tag day; it still reads 2026-12-08.
    - Update `CLAUDE.md`'s "Current release" line to v1.5.0. Owner-only file; not edited here.
-3. **PTT bench on the IC-7100 and IC-7600** (run sheet sections 1 and 2).
-   - Recommended as blocking. The unkey path was rewritten: it now runs from a cancelled task and
-     goes ahead of queued commands. That is a transmit-safety path, and only a radio shows it works.
-   - The owner can waive this. If so, the release notes must say it is untested on hardware.
-   - A *failed* step blocks the release outright.
+2. **PTT re-check (owner, recommended).** Steps 2.1 and 2.2 ran before the cancellation fix,
+   which changed one transmit path: a key cancelled after its write now finishes instead of
+   throwing. Unkeying did not change. These steps key the radio, so they need the operator and a
+   dummy load. The owner can waive this; mock tests cover it (`UnkeyPriorityTests`).
+3. **Tag `v1.5.0`** on the merge commit once CI is green.
+
+Done: CI on `main` green (#86-#88); the PTT bench on the IC-7100 and IC-7600 (steps 1.1-2.2,
+unkey in 90 ms and 82 ms); and step 2.6, the IC-7600 tuned under a concurrent status poll (180
+tunes, no failure; through v1.4.1 about one gateway-browser tune in four failed); and step 2.7, a
+cancelled command no longer breaks the next one (found and fixed 2026-12-10: 30 of 30 failed
+before, 0 of 30 after, on the IC-7600 and IC-7100).
 
 Everything else is labelled honestly in the README and CHANGELOG, and can ship as "not hardware-verified".
 
@@ -61,7 +67,6 @@ Everything else is labelled honestly in the README and CHANGELOG, and can ship a
 | --- | --- | --- |
 | **FTX-1 head detection** for maximum power | rigctld `power2mW`/`mW2power` already scale by head (Hamlib `7f22515`). Only `setPower`'s upper bound still uses 100 W on every head, and the radio caps its own output. No FTX-1 to test with | Owner: probe the head at connect, or keep the radio-side limit |
 | **KX2/KX3 split-on** | Hamlib's split-on also copies VFO A's cached frequency to VFO B, and skips the write when split is already on (`kenwood.c:2244-2270`). We send `FR0` `FT1` only. Copying would overwrite a VFO B the application set first | Owner: match Hamlib, or keep ours and document it |
-| **IC-9700 LAN on hardware** (run sheet section 3) | The feature is new and labelled "not hardware-verified"; the code is complete | None |
 | **Icom `getMemoryChannel` never decodes a reply** | Pre-existing, not a v1.5.0 regression. rigctld `h`/`H` use other paths. The direct API's `1A 00` layout is unverified, so fixing only the parser would return wrong fields | Design: per-model layouts from the CI-V manuals, or refuse the direct API on Icom |
 | Elecraft `MC` recall: range and K2 support | No Hamlib or K2 manual source; channel 0 is refused | Check the K3 programmer's reference |
 | K2 direct `setPower` is not clamped | `RigController.setPower` checks the range first, and the K2 path is hardware-verified | Bench check before changing |
@@ -74,13 +79,8 @@ Everything else is labelled honestly in the README and CHANGELOG, and can ship a
 
 ## Needs a radio
 
-In priority order, with exact commands, in the [bench run sheet](BENCH_RUN_SHEET_v1.5.0.md):
-
-1. IC-7100: the PTT path.
-2. IC-7600: PTT, then PSK/PSK-R/USB-D and `U NR`.
-3. IC-9700: USB, then LAN, including cable pulls with a keyed radio.
-4. Memory `H`/`h` on a scratch channel.
-5. K2: VFO operations, split and `tune`.
-6. TH-D72A: a regression pass with its validator.
+Sections 1-6 of the [bench run sheet](BENCH_RUN_SHEET_v1.5.0.md) ran on 2026-12-09/10
+([results](RADIO_VERIFICATION_STATUS.md)), and step 2.6 on 2026-12-10; 3.7 was skipped by
+decision. Step 2.7 was not run on the IC-9700 (the radio did not answer, 2026-12-10).
 
 Every other radio in the catalog stays definition-only until someone with one runs its validator.

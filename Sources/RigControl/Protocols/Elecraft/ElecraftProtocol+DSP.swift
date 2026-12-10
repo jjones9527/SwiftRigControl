@@ -219,7 +219,7 @@ extension ElecraftProtocol {
             // K2 uses FW (filter width) command: FWnnnn in Hz
             let command = String(format: "FW%04d", bwHz)
             try await sendCommand(command)
-            try await Task.sleep(nanoseconds: k2CommandDelay)
+            try await CATTransactionGate.pause(nanoseconds: k2CommandDelay)
         } else {
             // K3/K4 use BW command: BWnnnn in 10 Hz units
             let units = bwHz / 10

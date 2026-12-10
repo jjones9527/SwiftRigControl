@@ -23,7 +23,7 @@ extension YaesuPortableCAT {
         await transactionGate.acquire()
         do {
             try CATTransactionGate.checkCancellation()
-            let result = try await operation()
+            let result = try await CATTransactionGate.runToCompletion(operation)
             await transactionGate.release()
             return result
         } catch {

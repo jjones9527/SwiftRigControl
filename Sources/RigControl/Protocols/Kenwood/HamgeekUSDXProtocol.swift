@@ -151,7 +151,7 @@ public actor HamgeekUSDXProtocol: CATProtocol {
 
     private func writeOnly(_ command: String) async throws {
         try await write(command)
-        try await Task.sleep(nanoseconds: Self.postWriteDelay)
+        try await CATTransactionGate.pause(nanoseconds: Self.postWriteDelay)
     }
 
     private func transact(_ command: String) async throws -> String {
