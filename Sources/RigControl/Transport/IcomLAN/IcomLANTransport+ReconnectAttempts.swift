@@ -20,9 +20,8 @@ public struct IcomLANReconnectAttempt: Sendable, Equatable {
 
 extension IcomLANTransport {
     /// The most recent background reconnect attempts, oldest first (at most
-    /// ``IcomLANSession/reconnectAttemptLimit``), including the one that
-    /// succeeded. Empty until a session has been lost with
-    /// ``IcomLANConfiguration/autoReconnect`` on.
+    /// 100), including the one that succeeded. Empty until a session has been
+    /// lost with ``IcomLANConfiguration/autoReconnect`` on.
     ///
     /// ```swift
     /// for attempt in await transport.reconnectAttempts {
