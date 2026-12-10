@@ -54,7 +54,7 @@ their commit; each has mock tests and was re-checked on the radio.
 | K2 | 5.2 K2Validator | Pass 13/13 |
 | K2 | 5.3 bridge split | Pass; `G XCHG` is not a K2 operation (Hamlib `k2.c:42`) |
 | K2 | 5.4 `G TUNE` | Pass after `f78eeaa` (sent Hamlib's `SWH20`, which the K2 ignores; now `SW20`, KIO2 rev E): tune carrier and KAT2 tune on an antenna |
-| TH-D72 | 6.1 | Not run yet (not connected) |
+| TH-D72 | 6.1 THD72Validator | Pass 6/6 (2026-12-10) after `readKenwoodPTTAck`: frequency, FM/FM-N, Band A/B, power, PTT, busy flag. Needs Menu 350 PC PORT ON and GPS PC Output OFF; the APRS TNC may stay on. Before the fix each PTT cycle left the radio's `TX 0`/`N` replies unread and the next command failed (`Radio rejected BY 0`). No numeric S-meter over CAT (busy flag only), as in Hamlib. PTT seen by the operator: a 3 s key through `RigController.setPTT` showed TX on the radio and returned to receive (09:53, dummy load) |
 
 The bench K2 sits behind a USB-serial adapter that garbles the K2's 8-N-2; it
 was run at 8-N-1 through `RadioDefinition.withSerialDefaults(_:)` (`75c76a4`).

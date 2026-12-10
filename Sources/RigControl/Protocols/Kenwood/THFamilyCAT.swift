@@ -226,7 +226,8 @@ public actor THFamilyCAT:
 
     func setPTTInTransaction(_ enabled: Bool) async throws {
         try await sendCommand(enabled ? "TX" : "RX")
-        try await Task.sleep(nanoseconds: 50_000_000)
+        // Hamlib th_set_ptt reads the ack (th.c:1809); see KenwoodHandheldPTTAck.
+        try await readKenwoodPTTAck(enabled: enabled) { try await receiveResponse() }
     }
 
     public func getPTT() async throws -> Bool {
