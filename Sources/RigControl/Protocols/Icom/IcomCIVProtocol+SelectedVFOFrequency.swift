@@ -39,7 +39,15 @@ extension IcomCIVProtocol {
     /// The `0x25` VFO byte for `vfo`, or `nil` when the frequency must go
     /// through the select-and-`0x03` / `0x05` path.
     func selectedVFOFrequencyNumber(for vfo: VFO) -> UInt8? {
-        guard commandSet.usesSelectedVFOFrequencyCommand, currentVFO != .sub else { return nil }
+        guard commandSet.usesSelectedVFOFrequencyCommand else { return nil }
+        return selectedVFONumber(for: vfo)
+    }
+
+    /// The `0x25` / `0x26` VFO byte for `vfo` relative to ``currentVFO``
+    /// (`icom_get_vfo_number_x25x26`, `icom.c:10484-10512`), or `nil` for
+    /// `.main`, `.sub`, and anything after an explicit `selectVFO(.sub)`.
+    func selectedVFONumber(for vfo: VFO) -> UInt8? {
+        guard currentVFO != .sub else { return nil }
         switch vfo {
         case .a: return currentVFO == .b ? 0x01 : 0x00
         case .b: return currentVFO == .b ? 0x00 : 0x01

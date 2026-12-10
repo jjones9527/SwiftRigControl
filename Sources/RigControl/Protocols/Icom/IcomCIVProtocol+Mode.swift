@@ -16,6 +16,10 @@ import Foundation
 //   DATA support (`requiresDataModeSubCommand`), matching Hamlib
 //   `icom_set_mode` / `icom_get_mode` (`icom.c:2416-2660`, `2843-2990`).
 //
+// The IC-9700 sends VFO A / B mode as `0x26 [0x00 | 0x01, mode, data,
+// filter]` on the selected band, never selecting the VFO first; see
+// `IcomCIVProtocol+SelectedVFOMode.swift`.
+//
 // Before v1.2.19, `getMode` never sent `0x1A 0x06` and treated a `0x04`
 // filter byte of `0x00` as DATA. Modern Icoms report FIL1-3 there, so
 // DATA modes always read back as voice modes. And the `0x26` frame
@@ -49,6 +53,12 @@ extension IcomCIVProtocol {
             guard try await receiveFrame().isAck else {
                 throw RigError.commandFailed("Radio rejected mode \(mode)")
             }
+            return
+        }
+        // IC-9700 VFO A / B: 0x26 on the selected band, see
+        // IcomCIVProtocol+SelectedVFOMode.
+        if let number = selectedBandModeNumber(for: vfo) {
+            try await setSelectedBandMode(mode, number: number)
             return
         }
         // Select the appropriate VFO first (if radio requires AND supports it)
@@ -98,6 +108,12 @@ extension IcomCIVProtocol {
                   response.data[0] == side, response.data[2] <= 3,
                   (1...3).contains(response.data[3]) else { throw RigError.invalidResponse }
             return try icomCodeToMode(response.data[1], filter: response.data[3], isData: response.data[2] != 0)
+        }
+        // IC-9700 VFO A / B: 0x26 on the selected band. A NAK (satellite
+        // mode) falls through to the select-and-0x04 path.
+        if let number = selectedBandModeNumber(for: vfo),
+           let mode = try await getSelectedBandMode(number: number) {
+            return mode
         }
         // Select the appropriate VFO first (if radio requires AND supports it)
         if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {

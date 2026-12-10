@@ -8,67 +8,17 @@ import Testing
 /// `frequency(vfo: .a)` and rigctld `f` sent `07 00` + `03` and reported the
 /// Sub band; Hamlib (`rigctl -m 3081 f`) sends `25 00` and reports UHF.
 ///
-/// `IC9700Bands` models that radio: `03` / `05` act on the CI-V operating
-/// band (moved by `07 D0` / `07 D1`, left on Sub here), `25 00` / `25 01` on
-/// the selected band's selected / unselected VFO.
+/// `IC9700BandsModel` (test support) models that radio.
 @Suite struct IC9700SelectedBandFrequencyTests {
-
-    final class IC9700Bands: @unchecked Sendable {
-        private let lock = NSLock()
-        private var main: [UInt64] = [444_100_000, 446_000_000]  // [A, B]
-        private var sub: [UInt64] = [145_030_000, 146_520_000]
-        private var mainVFO = 0, subVFO = 0
-        private var pointerOnSub = true   // as on the bench: 03 -> Sub band
-        var rejects25 = false             // satellite mode NAKs 0x25
-
-        var mainSelectedHz: UInt64 { lock.withLock { main[mainVFO] } }
-        var mainUnselectedHz: UInt64 { lock.withLock { main[1 - mainVFO] } }
-        var subSelectedHz: UInt64 { lock.withLock { sub[subVFO] } }
-
-        func answer(_ body: [UInt8], _ radio: EchoingCIVRadio) -> [[UInt8]]? {
-            lock.withLock {
-                switch (body.first, body.count) {
-                case (0x03, 1):
-                    let hz = pointerOnSub ? sub[subVFO] : main[mainVFO]
-                    return [radio.reply([0x03] + BCDEncoding.encodeFrequency(hz))]
-                case (0x05, 6):
-                    let hz = (try? BCDEncoding.decodeFrequency(Array(body.dropFirst()))) ?? 0
-                    if pointerOnSub { sub[subVFO] = hz } else { main[mainVFO] = hz }
-                    return [radio.ack]
-                case (0x07, 2):
-                    switch body[1] {
-                    case 0xD0: pointerOnSub = false
-                    case 0xD1: pointerOnSub = true
-                    case 0x00, 0x01:
-                        if pointerOnSub { subVFO = Int(body[1]) } else { mainVFO = Int(body[1]) }
-                    default: return [radio.nak]
-                    }
-                    return [radio.ack]
-                case (0x25, _) where rejects25:
-                    return [radio.nak]
-                case (0x25, 2) where body[1] <= 1:
-                    let index = body[1] == 0 ? mainVFO : 1 - mainVFO
-                    return [radio.reply([0x25, body[1]] + BCDEncoding.encodeFrequency(main[index]))]
-                case (0x25, 7) where body[1] <= 1:
-                    let index = body[1] == 0 ? mainVFO : 1 - mainVFO
-                    main[index] = (try? BCDEncoding.decodeFrequency(Array(body.dropFirst(2)))) ?? 0
-                    return [radio.ack]
-                default:
-                    return nil
-                }
-            }
-        }
-    }
 
     private static func hex(_ bytes: [UInt8]) -> String {
         bytes.map { String(format: "%02x", $0) }.joined(separator: " ")
     }
 
     private static func makeRig(rejects25: Bool = false) async throws
-        -> (RigController, EchoingCIVRadio, IC9700Bands) {
+        -> (RigController, EchoingCIVRadio, IC9700BandsModel) {
         let radio = EchoingCIVRadio()
-        let bands = IC9700Bands()
-        bands.rejects25 = rejects25
+        let bands = IC9700BandsModel(rejectsSelectedVFOCommands: rejects25)
         await radio.setResponder { body, radio in bands.answer(body, radio) }
         let rig = try RigController(radio: .Icom.ic9700(civAddress: nil), transport: radio)
         try await rig.connect()

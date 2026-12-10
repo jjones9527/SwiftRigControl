@@ -33,6 +33,9 @@ import Testing
         for (code, mode, name) in [(UInt8(0x02), Mode.am, "AM"), (0x05, .fm, "FM")] {
             for filter: UInt8 in [0x01, 0x02, 0x03] {
                 await mock.setResponse(for: frame(address, [0x04]), response: reply(address, [0x04, code, filter]))
+                // The IC-9700 reads VFO A with `26 00` (selected band).
+                await mock.setResponse(for: frame(address, [0x26, 0x00]),
+                                       response: reply(address, [0x26, 0x00, code, 0x00, filter]))
                 #expect(try await proto.getMode(vfo: .a) == mode, "\(radio.model) \(name) FIL\(filter)")
                 #expect(await handler.handle(.getMode).data.first == name, "\(radio.model) \(name) FIL\(filter)")
             }

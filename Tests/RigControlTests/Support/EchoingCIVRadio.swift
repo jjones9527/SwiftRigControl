@@ -91,6 +91,19 @@ actor EchoingCIVRadio: SerialTransport {
             return [ack]
         case (0x05, _), (0x07, _):
             return [ack]
+        // Selected-VFO frequency and mode (`25 00`, `26 00`), which the
+        // library uses for the IC-9700's VFO A. One band, one VFO.
+        case (0x25, 2) where body[1] == 0x00:
+            return [reply([0x25, 0x00] + BCDEncoding.encodeFrequency(frequencyHz))]
+        case (0x25, 7) where body[1] == 0x00:
+            frequencyHz = (try? BCDEncoding.decodeFrequency(Array(body.dropFirst(2)))) ?? frequencyHz
+            return [ack]
+        case (0x26, 2) where body[1] == 0x00:
+            return [reply([0x26, 0x00, modeCode, 0x00, filter])]
+        case (0x26, 5) where body[1] == 0x00:
+            modeCode = body[2]
+            filter = body[4]
+            return [ack]
         case (0x14, 2) where body[1] == 0x0A:
             return [reply([0x14, 0x0A] + BCDEncoding.encodePower(Int(powerRaw)))]
         case (0x14, 4) where body[1] == 0x0A:

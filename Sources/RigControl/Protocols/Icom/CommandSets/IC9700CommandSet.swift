@@ -42,6 +42,16 @@ public struct IC9700CommandSet: IcomRadioCommandSet {
     /// which `0x25 0x00` reported. See ``CIVCommandSet/usesSelectedVFOFrequencyCommand``.
     public let usesSelectedVFOFrequencyCommand = true
 
+    /// VFO A / B mode goes through `0x26 [vfo, mode, data, filter]`, as
+    /// Hamlib does for the IC-9700 (`icom_get_mode_x26` /
+    /// `icom_set_mode_x26`, `icom.c:2251-2409`; `RIG_TARGETABLE_MODE`,
+    /// `ic9700.c:277`; Hamlib `8e7062d`).
+    ///
+    /// On the bench (2026-12-09, LAN) rigctld `M FM 0` changed the Sub band
+    /// (VHF) while UHF was selected, and `m` then read the Sub band. See
+    /// ``CIVCommandSet/usesSelectedBandModeCommand``.
+    public let usesSelectedBandModeCommand = true
+
     /// Creates the IC-9700 command set. Stateless — one shared
     /// instance is fine.
     public init() {}

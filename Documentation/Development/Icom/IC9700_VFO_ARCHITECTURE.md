@@ -145,6 +145,11 @@ reads and writes therefore use `0x25 0x00` / `0x01`, as Hamlib does
 `.sub` keep `0x07 0xD0` / `0xD1` + `0x03` / `0x05`. See
 `IcomCIVProtocol+SelectedVFOFrequency.swift`.
 
+Mode is the same (bench, LAN, 2026-12-09: `M FM 0` changed the Sub band):
+VFO A / B mode uses `0x26 0x00` / `0x01` `[mode, data, filter]`, and
+`.main` / `.sub` keep `0x07` + `0x04` / `0x06`. See
+`IcomCIVProtocol+SelectedVFOMode.swift`.
+
 ---
 
 ## Correct Architecture Model
