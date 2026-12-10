@@ -33,7 +33,10 @@ extension IcomCIVProtocol {
         }
     }
 
-    func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
+    /// - Parameter selectingVFO: `false` acts on whatever the radio is
+    ///   displaying, without selecting `vfo` first (the memory-channel
+    ///   path, `IcomCIVProtocol+MemoryChannels.swift`).
+    func setModeInTransaction(_ mode: Mode, vfo: VFO, selectingVFO: Bool = true) async throws {
         if radioModel == .ic7610 {
             let side: UInt8 = (vfo == .b || vfo == .sub) ? 1 : 0
             let frame = CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode],
@@ -62,7 +65,7 @@ extension IcomCIVProtocol {
             return
         }
         // Select the appropriate VFO first (if radio requires AND supports it)
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
+        if selectingVFO, capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
             try await selectVFOInTransaction(vfo)
         }
 
@@ -99,7 +102,8 @@ extension IcomCIVProtocol {
         }
     }
 
-    func getModeInTransaction(vfo: VFO) async throws -> Mode {
+    /// - Parameter selectingVFO: see ``setModeInTransaction(_:vfo:selectingVFO:)``.
+    func getModeInTransaction(vfo: VFO, selectingVFO: Bool = true) async throws -> Mode {
         if radioModel == .ic7610 {
             let side: UInt8 = (vfo == .b || vfo == .sub) ? 1 : 0
             try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode], data: [side]))
@@ -116,7 +120,7 @@ extension IcomCIVProtocol {
             return mode
         }
         // Select the appropriate VFO first (if radio requires AND supports it)
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
+        if selectingVFO, capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
             try await selectVFOInTransaction(vfo)
         }
 

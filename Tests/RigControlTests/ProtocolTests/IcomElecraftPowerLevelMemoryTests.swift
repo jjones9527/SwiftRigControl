@@ -135,28 +135,12 @@ import Testing
         Self.expectInvalid(await #expect(throws: RigError.self) { _ = try await proto.getPower() })
     }
 
-    // MARK: - Icom memory channels (1A 00, 0B)
-
-    private static let ft8 = MemoryChannel(number: 5, frequency: 14_074_000, mode: .usb, name: "FT8")
-
-    /// A write is `1A 00` and the channel as big-endian BCD. The layout
-    /// after the channel number is this library's own, not checked against
-    /// a manual or Hamlib (Hamlib emulates channel writes on these radios),
-    /// so only the header is locked here. A read cannot decode that layout
-    /// either: see the 2026-12-08 review follow-up on `getMemoryChannel`.
-    @Test func memoryWriteStartsWithTheChannelHeader() async throws {
-        let (proto, mock, address) = try await icom()
-        await mock.setChunkedResponse([Self.reply(address, [0xFB])])
-        try await proto.setMemoryChannel(Self.ft8)
-        let written = try #require(await mock.recordedWrites.last)
-        #expect(Array(written.prefix(8)) == [0xFE, 0xFE, address, 0xE0, 0x1A, 0x00, 0x00, 0x05])
-    }
-
-    @Test func rejectedMemoryWriteThrows() async throws {
-        let (proto, mock, address) = try await icom()
-        await mock.setChunkedResponse([Self.reply(address, [0xFA])])
-        await #expect(throws: RigError.self) { try await proto.setMemoryChannel(Self.ft8) }
-    }
+    // MARK: - Icom memory channels
+    //
+    // The write, read and clear wire tests that lived here locked in the
+    // `1A 00` layout this library invented (and a `0B <channel>` clear), which
+    // no radio accepted (bench 2026-12-10). The real frames are tested in
+    // `IcomMemoryChannelTests`.
 
     /// The channel field is four BCD digits. Through v1.4.1 the number was
     /// reduced modulo 10 000, so writing or clearing channel 10050 reached
@@ -175,33 +159,6 @@ import Testing
             guard case .invalidParameter? = error else { Issue.record("\(String(describing: error))"); continue }
         }
         #expect(await mock.recordedWrites.isEmpty)
-    }
-
-    @Test func emptyChannelReadThrowsCommandFailed() async throws {
-        let (proto, mock, address) = try await icom()
-        await mock.setResponse(for: Self.frame(address, [0x1A, 0x00, 0x00, 0x07]),
-                               response: Self.reply(address, [0xFA]))
-        let error = await #expect(throws: RigError.self) { _ = try await proto.getMemoryChannel(7) }
-        guard case .commandFailed? = error else { Issue.record("\(String(describing: error))"); return }
-    }
-
-    @Test func truncatedChannelReadIsInvalid() async throws {
-        let (proto, mock, address) = try await icom()
-        await mock.setResponse(for: Self.frame(address, [0x1A, 0x00, 0x00, 0x07]),
-                               response: Self.reply(address, [0x1A, 0x00, 0x00, 0x07, 0x00, 0x40, 0x07, 0x14]))
-        Self.expectInvalid(await #expect(throws: RigError.self) { _ = try await proto.getMemoryChannel(7) })
-    }
-
-    /// Clear is `0B` and the channel as big-endian BCD (C_CLR_MEM).
-    @Test func clearSendsMemoryClearAndChecksTheAck() async throws {
-        let (proto, mock, address) = try await icom()
-        let sent = Self.frame(address, [0x0B, 0x00, 0x42])
-        await mock.setResponse(for: sent, response: Self.reply(address, [0xFB]))
-        try await proto.clearMemoryChannel(42)
-        #expect(await mock.recordedWrites.last == sent)
-
-        await mock.setResponse(for: sent, response: Self.reply(address, [0xFA]))
-        await #expect(throws: RigError.self) { try await proto.clearMemoryChannel(42) }
     }
 
     @Test(arguments: [

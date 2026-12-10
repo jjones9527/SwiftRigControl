@@ -752,6 +752,8 @@ Reads the current IF filter selection.
 
 Memory channels allow storing complete radio configurations (frequency, mode, name, and optional parameters) in non-volatile memory for quick recall. SwiftRigControl provides a universal memory channel model that works across all radio manufacturers.
 
+**Icom radios (v1.5.0):** the IC-7600 reads and writes the whole record with `1A 00` (manual p. 159). Other Icom radios store and read only frequency and mode, through the VFO (`08`, `07`, `09` / `08`, read, `07`), and refuse a channel that sets any other field with `RigError.unsupportedOperation`. Icom radios cannot report VFO/memory mode or the selected channel, so these calls leave the radio in VFO mode with the channel selected; a write puts the VFO's frequency and mode back.
+
 ##### setMemoryChannel(_:)
 
 ```swift

@@ -26,7 +26,8 @@ import Testing
         _ = try? await proto.getMemoryChannel(123)
         #expect(await mock.recordedWrites.first == Data([0xFE, 0xFE, address, 0xE0, 0x1A, 0x00, 0x01, 0x23, 0xFD]))
         await mock.reset()
+        // Clear selects the channel with `08` first (it used to send `0B <channel>`).
         try? await proto.clearMemoryChannel(123)
-        #expect(await mock.recordedWrites.first == Data([0xFE, 0xFE, address, 0xE0, 0x0B, 0x01, 0x23, 0xFD]))
+        #expect(await mock.recordedWrites.first == Data([0xFE, 0xFE, address, 0xE0, 0x08, 0x01, 0x23, 0xFD]))
     }
 }

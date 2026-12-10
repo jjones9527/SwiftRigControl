@@ -1,16 +1,70 @@
 import Foundation
 
-extension IcomCIVProtocol {
+// MARK: - Memory channels: write, read, clear
+//
+// Through v1.4.1 every Icom wrote and read `1A 00` with a layout this library
+// made up (channel, frequency, mode, filter, data, a 3-byte duplex, a 2-byte
+// tone, a 10-byte name). It never matched a real radio: on the bench
+// (2026-12-10) the IC-7600 refused the write, the IC-9700 NAKed the read and the
+// IC-7100 did not answer it. `1A 00` layouts are model specific.
+//
+// Hamlib has no `get_channel` / `set_channel` for the IC-7100, IC-7600 or
+// IC-9700 (8e7062d); `rig_get_channel` / `rig_set_channel` emulate them
+// (`src/mem.c:690-930`) by selecting the channel with `set_mem` (`08 <ch>`,
+// `icom.c:8608`) and reading or writing the frequency and mode, then putting
+// the VFO and channel back. The building blocks are Hamlib's VFO operations
+// (`icom_vfo_op`, `icom.c:8913-8925`): `09` VFO to memory (FROM_VFO), `0A`
+// memory to VFO (TO_VFO), `0B` memory clear (MCL).
+//
+// Which radio takes which path:
+//
+// - IC-7600: write and read with `1A 00` in the layout of the IC-7600
+//   Instruction Manual, "Memory content setting" (p. 159); see
+//   `IcomCIVProtocol+IC7600MemoryContent.swift`. The read does not disturb the
+//   radio and carries the name and tones.
+// - Every other Icom with Hamlib FROM_VFO (``RigCapabilities/supportedVFOOperations``
+//   contains `.vfoToMemory`) writes through the VFO:
+//     08 <ch>   select the channel (the cursor VFO-to-memory writes to)
+//     07        VFO mode
+//     read the displayed VFO's frequency and mode
+//     set the channel's frequency and mode on it (only what differs)
+//     09        VFO to memory
+//     put the frequency and mode back (only what changed)
+//   Only frequency and mode are stored; a channel asking for more (name,
+//   tones, offset, split, filter, ...) is refused before anything is sent.
+// - Reads (every Icom but the IC-7600, with memory channels):
+//     08 <ch>, 08 (memory mode), read frequency and mode, 07 (VFO mode).
+//   A blank channel answers the frequency read with `FF` (`icom.c:1809-1813`).
+// - Clear (every Icom with Hamlib MCL): 08 <ch>, 08, 0B, 07. The IC-7600
+//   manual clears in memory mode only ("Memory clearing", p. 103); Hamlib's
+//   IC-746PRO clear is `08 <ch>` then `0B` (`ic746.c:1241`, `1256`).
+//
+// The channel goes out as two bytes of big-endian BCD, the form of the
+// IC-7600 command table (`08 0001-0099`, p. 152) and of Hamlib's IC-746PRO
+// (`to_bcd_be(chanbuf, ch, 4)`, `ic746.c:1108`).
+//
+// No Icom reports whether it is in VFO or memory mode, or which channel is
+// selected, so neither can be put back: every write, read and clear ends in
+// VFO mode with the channel cursor on the channel used. The displayed VFO's
+// frequency and mode are restored after a write; when the mode had to change,
+// it is restored the way `setMode` sets it (FIL1, or the selected band's filter
+// on the IC-9700).
 
-    // MARK: - Memory Channel Operations
+extension IcomCIVProtocol {
 
     /// Stores a configuration to a memory channel.
     ///
-    /// Uses CI-V command 0x1A 0x00 (Advanced Settings - Memory Contents) to write a complete
-    /// memory channel configuration including frequency, mode, filter, name, and optional features.
+    /// The IC-7600 takes the whole record (`1A 00`). Other Icom radios store
+    /// the frequency and mode through the VFO (`08`, `07`, `09`) and refuse
+    /// channels that set any other field. The displayed VFO's frequency and mode
+    /// are restored afterwards; the radio is left in VFO mode with the channel
+    /// selected.
     ///
     /// - Parameter channel: Memory channel configuration to store
-    /// - Throws: `RigError` if operation fails or channel number is invalid
+    /// - Throws: `RigError.unsupportedOperation` if the radio cannot store the
+    ///   channel or one of its fields, `RigError.invalidParameter` for a
+    ///   channel number or field the radio cannot carry, `RigError.commandFailed`
+    ///   if the radio rejects a step.
     public func setMemoryChannel(_ channel: MemoryChannel) async throws {
         try await withCATTransaction {
             try await setMemoryChannelInTransaction(channel)
@@ -19,60 +73,26 @@ extension IcomCIVProtocol {
 
     func setMemoryChannelInTransaction(_ channel: MemoryChannel) async throws {
         try Self.requireEncodableChannel(channel.number)
-        // Validate channel configuration
         try channel.validate(for: capabilities)
-
-        // Encode channel data to CI-V format
-        var data = [UInt8]()
-
-        // Channel number (2 bytes BCD)
-        data.append(contentsOf: encodeChannelNumber(channel.number))
-
-        // Frequency (5 bytes BCD)
-        data.append(contentsOf: BCDEncoding.encodeFrequency(channel.frequency))
-
-        // Mode (1 byte)
-        let modeCode = try modeToIcomCode(channel.mode)
-        data.append(modeCode)
-
-        // Filter selection (1 byte)
-        data.append(UInt8(channel.filterSelection ?? 1))
-
-        // Data mode (1 byte) - 0x00 = off, 0x01 = on
-        data.append((channel.dataMode ?? false) ? 0x01 : 0x00)
-
-        // Duplex offset (3 bytes BCD, signed)
-        data.append(contentsOf: encodeDuplexOffset(channel.duplexOffset ?? 0))
-
-        // CTCSS/DCS tone (2 bytes) - simplified, 0x0000 = none
-        data.append(contentsOf: encodeToneFrequency(channel.toneFrequency))
-
-        // Channel name (10 bytes ASCII, space-padded)
-        data.append(contentsOf: encodeChannelName(channel.name))
-
-        // Build and send memory write command
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [CIVFrame.Command.advancedSettings, CIVFrame.AdvancedCode.memoryContents],
-            data: data
-        )
-
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-
-        guard response.isAck else {
-            throw RigError.commandFailed("Radio rejected memory channel \(channel.number) write")
+        if radioModel == .ic7600 {
+            try await writeIC7600MemoryContent(channel)
+        } else {
+            try await writeMemoryThroughVFO(channel)
         }
     }
 
     /// Reads a memory channel configuration from the radio.
     ///
-    /// Uses CI-V command 0x1A 0x00 (Advanced Settings - Memory Contents) to read a complete
-    /// memory channel configuration.
+    /// The IC-7600 reads the record with `1A 00` and leaves the radio as it
+    /// was. Other Icom radios select the channel in memory mode, read its
+    /// frequency and mode, and return to VFO mode with the channel selected.
     ///
     /// - Parameter number: Memory channel number to read
     /// - Returns: Memory channel configuration
-    /// - Throws: `RigError` if operation fails, channel is empty, or number is invalid
+    /// - Throws: `RigError.commandFailed` if the channel is empty or the radio
+    ///   rejects it, `RigError.unsupportedOperation` if the radio has no memory
+    ///   channels reachable over CI-V, `RigError.invalidParameter` for a number
+    ///   the channel field cannot carry.
     public func getMemoryChannel(_ number: Int) async throws -> MemoryChannel {
         try await withCATTransaction {
             try await getMemoryChannelInTransaction(number)
@@ -81,77 +101,212 @@ extension IcomCIVProtocol {
 
     func getMemoryChannelInTransaction(_ number: Int) async throws -> MemoryChannel {
         try Self.requireEncodableChannel(number)
-        // Build query command with channel number
-        let channelBCD = encodeChannelNumber(number)
-
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [CIVFrame.Command.advancedSettings, CIVFrame.AdvancedCode.memoryContents],
-            data: channelBCD
-        )
-
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-
-        // Check for NAK (channel empty or invalid)
-        if response.isNak {
-            throw RigError.commandFailed("Memory channel \(number) is empty or invalid")
+        if radioModel == .ic7600 {
+            return try await readIC7600MemoryContent(number)
         }
-
-        // Parse response data
-        // Expected: [channel 2] [freq 5] [mode 1] [filter 1] [data mode 1] [duplex 3] [tone 2] [name 10]
-        guard response.command.count >= 2,
-              response.command[0] == CIVFrame.Command.advancedSettings,
-              response.command[1] == CIVFrame.AdvancedCode.memoryContents,
-              response.data.count >= 25 else {
-            throw RigError.invalidResponse
-        }
-
-        let data = response.data
-
-        // Decode channel number (bytes 0-1, already validated)
-        // Skip decoding, we know it matches 'number'
-
-        // Decode frequency (bytes 2-6)
-        let frequency = try BCDEncoding.decodeFrequency(Array(data[2..<7]))
-
-        // Decode mode (byte 7)
-        let modeCode = data[7]
-        let mode = try icomCodeToMode(modeCode)
-
-        // Decode filter selection (byte 8)
-        let filterSelection = Int(data[8])
-
-        // Decode data mode (byte 9)
-        let dataMode = data[9] == 0x01
-
-        // Decode duplex offset (bytes 10-12)
-        let duplexOffset = decodeDuplexOffset(Array(data[10..<13]))
-
-        // Decode tone frequency (bytes 13-14)
-        let toneFrequency = decodeToneFrequency(Array(data[13..<15]))
-
-        // Decode channel name (bytes 15-24)
-        let name = decodeChannelName(Array(data[15..<25]))
-
-        return MemoryChannel(
-            number: number,
-            frequency: frequency,
-            mode: mode,
-            name: name,
-            splitEnabled: nil,  // Not stored in basic memory format
-            txFrequency: nil,   // Not stored in basic memory format
-            toneFrequency: toneFrequency,
-            toneSqelchFrequency: nil,  // Not differentiated in basic format
-            dcsCode: nil,       // Would require separate parsing
-            duplexOffset: duplexOffset != 0 ? duplexOffset : nil,
-            skipScan: nil,      // Not stored in basic memory format
-            lockout: nil,       // Not stored in basic memory format
-            filterSelection: filterSelection != 0 ? filterSelection : nil,
-            dataMode: dataMode ? true : nil,
-            powerLevel: nil     // Not stored in basic memory format
-        )
+        return try await readMemoryInMemoryMode(number)
     }
+
+    /// Clears (erases) a memory channel.
+    ///
+    /// Selects the channel, enters memory mode, sends `0B` (memory clear) and
+    /// returns to VFO mode, which it also does when the clear is refused.
+    ///
+    /// - Parameter number: Memory channel number to clear
+    /// - Throws: `RigError.unsupportedOperation` if the radio has no CI-V memory
+    ///   clear, `RigError.invalidParameter` for a number the channel field cannot
+    ///   carry, `RigError.commandFailed` if the radio rejects a step.
+    public func clearMemoryChannel(_ number: Int) async throws {
+        try await withCATTransaction {
+            try await clearMemoryChannelInTransaction(number)
+        }
+    }
+
+    func clearMemoryChannelInTransaction(_ number: Int) async throws {
+        try Self.requireEncodableChannel(number)
+        guard capabilities.supportedVFOOperations.contains(.memoryClear) else {
+            throw RigError.unsupportedOperation("\(radioModel.rawValue) has no CI-V memory clear")
+        }
+        try await memoryStep([CIVFrame.Command.selectMemory], encodeChannelNumber(number),
+                             "memory channel \(number)")
+        try await memoryStep([CIVFrame.Command.selectMemory], [], "memory mode")
+        do {
+            try await memoryStep([CIVFrame.Command.memoryClear], [], "memory channel \(number) clear")
+        } catch {
+            try? await memoryStep([CIVFrame.Command.selectVFO], [], "VFO mode")
+            throw error
+        }
+        try await memoryStep([CIVFrame.Command.selectVFO], [], "VFO mode")
+    }
+
+    // MARK: - Write through the VFO (09)
+
+    private func writeMemoryThroughVFO(_ channel: MemoryChannel) async throws {
+        guard capabilities.supportedVFOOperations.contains(.vfoToMemory) else {
+            throw RigError.unsupportedOperation("\(radioModel.rawValue) has no CI-V memory write")
+        }
+        let extras = Self.fieldsBeyondFrequencyAndMode(channel)
+        guard extras.isEmpty else {
+            throw RigError.unsupportedOperation(
+                "\(radioModel.rawValue) memory writes store only frequency and mode; "
+                + "cannot store \(extras.joined(separator: ", "))")
+        }
+        let mode = try Self.memoryMode(channel)
+        _ = try modeToIcomCode(mode)  // refuse an unrepresentable mode before any I/O
+
+        try await memoryStep([CIVFrame.Command.selectMemory], encodeChannelNumber(channel.number),
+                             "memory channel \(channel.number)")
+        try await memoryStep([CIVFrame.Command.selectVFO], [], "VFO mode")
+        let saved = try await readDisplayedVFO()
+        let target = DisplayedVFO(hz: channel.frequency, mode: mode, selectedVFOCommands: saved.selectedVFOCommands)
+        do {
+            try await tuneDisplayedVFO(to: target, from: saved)
+            try await memoryStep([CIVFrame.Command.memoryWrite], [], "memory channel \(channel.number) write")
+        } catch {
+            try? await tuneDisplayedVFO(to: saved, from: nil)
+            throw error
+        }
+        try await tuneDisplayedVFO(to: saved, from: target)
+    }
+
+    /// The fields set on `channel` that the VFO-to-memory path cannot store.
+    static func fieldsBeyondFrequencyAndMode(_ channel: MemoryChannel) -> [String] {
+        var fields: [String] = []
+        if let name = channel.name, !name.isEmpty { fields.append("name") }
+        if channel.splitEnabled == true || channel.txFrequency != nil { fields.append("split") }
+        if channel.toneFrequency != nil { fields.append("tone") }
+        if channel.toneSqelchFrequency != nil { fields.append("tone squelch") }
+        if channel.dcsCode != nil { fields.append("DCS code") }
+        if let offset = channel.duplexOffset, offset != 0 { fields.append("duplex offset") }
+        if channel.skipScan == true { fields.append("scan skip") }
+        if channel.lockout == true { fields.append("lockout") }
+        if channel.filterSelection != nil { fields.append("filter") }
+        if channel.powerLevel != nil { fields.append("power level") }
+        return fields
+    }
+
+    /// The channel's mode with its `dataMode` flag folded in.
+    static func memoryMode(_ channel: MemoryChannel) throws -> Mode {
+        switch (channel.dataMode, channel.mode) {
+        case (nil, let mode): return mode
+        case (true?, .usb): return .dataUSB
+        case (true?, .lsb): return .dataLSB
+        case (true?, .fm): return .dataFM
+        case (true?, .am): return .dataAM
+        case (true?, .dataUSB), (true?, .dataLSB), (true?, .dataFM), (true?, .dataAM): return channel.mode
+        case (false?, .dataUSB), (false?, .dataLSB), (false?, .dataFM), (false?, .dataAM):
+            throw RigError.invalidParameter("dataMode false contradicts mode \(channel.mode)")
+        case (false?, let mode): return mode
+        case (true?, let mode):
+            throw RigError.invalidParameter("Mode \(mode) has no DATA variant")
+        }
+    }
+
+    // MARK: - Read in memory mode
+
+    private func readMemoryInMemoryMode(_ number: Int) async throws -> MemoryChannel {
+        guard try await getMemoryChannelCountInTransaction() > 0 else {
+            throw RigError.unsupportedOperation("\(radioModel.rawValue) has no memory channels reachable over CI-V")
+        }
+        try await memoryStep([CIVFrame.Command.selectMemory], encodeChannelNumber(number), "memory channel \(number)")
+        try await memoryStep([CIVFrame.Command.selectMemory], [], "memory mode")
+        let channel: MemoryChannel
+        do {
+            let reading = try await readDisplayedFrequency()
+            guard let hz = reading.hz else {
+                throw RigError.commandFailed("Memory channel \(number) is empty")
+            }
+            let mode = try await readDisplayedMode(selectedVFOCommands: reading.selectedVFOCommands)
+            channel = MemoryChannel(number: number, frequency: hz, mode: mode)
+        } catch {
+            try? await memoryStep([CIVFrame.Command.selectVFO], [], "VFO mode")
+            throw error
+        }
+        try await memoryStep([CIVFrame.Command.selectVFO], [], "VFO mode")
+        return channel
+    }
+
+    // MARK: - The displayed VFO
+
+    /// Frequency and mode of whatever the radio is displaying, read and set
+    /// without selecting a VFO first: `09` writes from it.
+    struct DisplayedVFO: Equatable {
+        var hz: UInt64
+        var mode: Mode
+        /// The IC-9700 answered `25 00`: use `25 00` / `26 00` (the selected
+        /// band's selected VFO) rather than `03`-`06`, which act on the CI-V
+        /// operating band (bench 2026-12-09).
+        var selectedVFOCommands: Bool
+    }
+
+    private func readDisplayedVFO() async throws -> DisplayedVFO {
+        let reading = try await readDisplayedFrequency()
+        guard let hz = reading.hz else {
+            throw RigError.commandFailed("Radio did not report the VFO frequency")
+        }
+        let mode = try await readDisplayedMode(selectedVFOCommands: reading.selectedVFOCommands)
+        return DisplayedVFO(hz: hz, mode: mode, selectedVFOCommands: reading.selectedVFOCommands)
+    }
+
+    /// Sets `target` on the displayed VFO, skipping the parts equal to `current`.
+    private func tuneDisplayedVFO(to target: DisplayedVFO, from current: DisplayedVFO?) async throws {
+        if current?.mode != target.mode {
+            if target.selectedVFOCommands {
+                try await setSelectedBandMode(target.mode, number: 0x00)
+            } else {
+                try await setModeInTransaction(target.mode, vfo: .main, selectingVFO: false)
+            }
+        }
+        if current?.hz != target.hz {
+            if target.selectedVFOCommands {
+                try await writeSelectedVFOFrequency(target.hz, number: 0x00)
+            } else {
+                let (command, data) = commandSet.setFrequencyCommand(frequency: target.hz)
+                try await memoryStep(command, data, "frequency \(target.hz) Hz")
+            }
+        }
+    }
+
+    /// Reads the displayed frequency, or `nil` for a blank memory channel.
+    private func readDisplayedFrequency() async throws -> (hz: UInt64?, selectedVFOCommands: Bool) {
+        if commandSet.usesSelectedVFOFrequencyCommand {
+            try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableFrequency], data: [0x00]))
+            let response = try await receiveFrame()
+            if !response.isNak {
+                guard response.command == [CIVFrame.Command.targetableFrequency], response.data.first == 0x00 else {
+                    throw RigError.invalidResponse
+                }
+                if response.data == [0x00, 0xFF] { return (nil, true) }
+                guard response.data.count == 6 else { throw RigError.invalidResponse }
+                return (try BCDEncoding.decodeFrequency(Array(response.data.dropFirst())), true)
+            }
+        }
+        let command = commandSet.readFrequencyCommand()
+        try await sendFrame(CIVFrame(to: civAddress, command: command))
+        let response = try await receiveFrame()
+        // icom_get_freq (icom.c:1809-1813): `03 FF` is a blank memory channel.
+        if response.isNak || (response.command == command && response.data == [0xFF]) {
+            return (nil, false)
+        }
+        return (try commandSet.parseFrequencyResponse(response), false)
+    }
+
+    private func readDisplayedMode(selectedVFOCommands: Bool) async throws -> Mode {
+        if selectedVFOCommands, let mode = try await getSelectedBandMode(number: 0x00) {
+            return mode
+        }
+        return try await getModeInTransaction(vfo: .main, selectingVFO: false)
+    }
+
+    /// Sends one command and requires an ACK.
+    private func memoryStep(_ command: [UInt8], _ data: [UInt8], _ what: String) async throws {
+        try await sendFrame(CIVFrame(to: civAddress, command: command, data: data))
+        guard try await receiveFrame().isAck else {
+            throw RigError.commandFailed("Radio rejected \(what)")
+        }
+    }
+
+    // MARK: - Channel count
 
     /// Gets the total number of memory channels supported by the radio.
     ///
@@ -228,38 +383,7 @@ extension IcomCIVProtocol {
         }
     }
 
-    /// Clears (erases) a memory channel.
-    ///
-    /// Uses CI-V command 0x0B (Memory Clear) to erase the specified channel.
-    ///
-    /// - Parameter number: Memory channel number to clear
-    /// - Throws: `RigError` if operation fails or number is invalid
-    public func clearMemoryChannel(_ number: Int) async throws {
-        try await withCATTransaction {
-            try await clearMemoryChannelInTransaction(number)
-        }
-    }
-
-    func clearMemoryChannelInTransaction(_ number: Int) async throws {
-        try Self.requireEncodableChannel(number)
-        // Build clear command with channel number
-        let channelBCD = encodeChannelNumber(number)
-
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [CIVFrame.Command.memoryClear],
-            data: channelBCD
-        )
-
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-
-        guard response.isAck else {
-            throw RigError.commandFailed("Radio rejected memory channel \(number) clear")
-        }
-    }
-
-    // MARK: - Memory Channel Encoding/Decoding Helpers
+    // MARK: - Channel number
 
     /// Refuses a channel number the 4-digit BCD field cannot carry.
     ///
@@ -276,133 +400,15 @@ extension IcomCIVProtocol {
 
     /// Encodes a channel number to 2-byte big-endian BCD (`[high, low]`).
     ///
-    /// Hamlib sends every Icom channel number with `to_bcd_be(buf, ch, 4)`
-    /// (`ic746pro_get_channel` ic746.c:938, `icom_set_mem` icom.c:8608,
-    /// `icom_set_channel`); earlier versions of this library sent it little-endian,
-    /// so channel 123 went out as `23 01` instead of `01 23`.
+    /// The IC-7600 manual gives `08` and `1A 00` channels as four digits
+    /// (`0001`-`0099`, pp. 152 and 159); Hamlib sends the content commands with
+    /// `to_bcd_be(buf, ch, 4)` (`ic746pro_get_channel` ic746.c:938,
+    /// `ic746pro_set_channel` ic746.c:1108). Earlier versions of this library
+    /// sent it little-endian, so channel 123 went out as `23 01`.
     ///
     /// - Parameter number: Channel number (0-9999)
     /// - Returns: 2-byte BCD representation [high, low]
     internal func encodeChannelNumber(_ number: Int) -> [UInt8] {
         Self.encodeBCD(number, digits: 4)
-    }
-
-    /// Encodes a duplex offset to 3-byte signed BCD format.
-    ///
-    /// - Parameter offset: Offset in Hz (negative for -, positive for +, 0 for simplex)
-    /// - Returns: 3-byte BCD representation with sign bit
-    internal func encodeDuplexOffset(_ offset: Int) -> [UInt8] {
-        if offset == 0 {
-            return [0x00, 0x00, 0x00]
-        }
-
-        let absOffset = abs(offset)
-        let low = UInt8((absOffset % 10) | ((absOffset / 10 % 10) << 4))
-        let mid = UInt8((absOffset / 100 % 10) | ((absOffset / 1000 % 10) << 4))
-        let high = UInt8((absOffset / 10000 % 10) | ((absOffset / 100000 % 10) << 4))
-
-        // Sign bit in MSB of high byte
-        let signBit: UInt8 = offset < 0 ? 0x80 : 0x00
-
-        return [low, mid, high | signBit]
-    }
-
-    /// Decodes a 3-byte signed BCD duplex offset.
-    ///
-    /// - Parameter data: 3-byte BCD data
-    /// - Returns: Offset in Hz (negative for -, positive for +)
-    internal func decodeDuplexOffset(_ data: [UInt8]) -> Int {
-        guard data.count >= 3 else { return 0 }
-
-        let low = data[0]
-        let mid = data[1]
-        let high = data[2]
-
-        // Extract sign bit
-        let isNegative = (high & 0x80) != 0
-        let highCleaned = high & 0x7F
-
-        let offset = Int(low & 0x0F) +
-                     Int((low >> 4) & 0x0F) * 10 +
-                     Int(mid & 0x0F) * 100 +
-                     Int((mid >> 4) & 0x0F) * 1000 +
-                     Int(highCleaned & 0x0F) * 10000 +
-                     Int((highCleaned >> 4) & 0x0F) * 100000
-
-        return isNegative ? -offset : offset
-    }
-
-    /// Encodes a CTCSS tone frequency to 2-byte format.
-    ///
-    /// - Parameter frequency: Tone frequency in Hz (67.0-254.1), or nil for no tone
-    /// - Returns: 2-byte tone representation (0x0000 for none)
-    internal func encodeToneFrequency(_ frequency: Double?) -> [UInt8] {
-        guard let freq = frequency else {
-            return [0x00, 0x00]
-        }
-
-        // Convert frequency to BCD (multiply by 10 to preserve decimal)
-        let toneValue = Int(freq * 10)
-        let low = UInt8((toneValue % 10) | ((toneValue / 10 % 10) << 4))
-        let high = UInt8((toneValue / 100 % 10) | ((toneValue / 1000 % 10) << 4))
-
-        return [low, high]
-    }
-
-    /// Decodes a 2-byte CTCSS tone frequency.
-    ///
-    /// - Parameter data: 2-byte tone data
-    /// - Returns: Tone frequency in Hz, or nil if no tone set
-    internal func decodeToneFrequency(_ data: [UInt8]) -> Double? {
-        guard data.count >= 2 else { return nil }
-
-        let low = data[0]
-        let high = data[1]
-
-        // Check for no tone
-        if low == 0x00 && high == 0x00 {
-            return nil
-        }
-
-        let toneValue = Int(low & 0x0F) +
-                        Int((low >> 4) & 0x0F) * 10 +
-                        Int(high & 0x0F) * 100 +
-                        Int((high >> 4) & 0x0F) * 1000
-
-        return Double(toneValue) / 10.0
-    }
-
-    /// Encodes a channel name to 10-byte space-padded ASCII.
-    ///
-    /// - Parameter name: Channel name (max 10 characters), or nil for unnamed
-    /// - Returns: 10-byte ASCII representation
-    internal func encodeChannelName(_ name: String?) -> [UInt8] {
-        var nameBytes = [UInt8](repeating: 0x20, count: 10)  // Space-padded
-
-        if let name = name {
-            let truncated = String(name.prefix(10))
-            let ascii = truncated.data(using: .ascii) ?? Data()
-            for (i, byte) in ascii.enumerated() where i < 10 {
-                nameBytes[i] = byte
-            }
-        }
-
-        return nameBytes
-    }
-
-    /// Decodes a 10-byte space-padded ASCII channel name.
-    ///
-    /// - Parameter data: 10-byte name data
-    /// - Returns: Channel name string, or nil if all spaces
-    internal func decodeChannelName(_ data: [UInt8]) -> String? {
-        guard data.count >= 10 else { return nil }
-
-        let nameData = Data(data[0..<10])
-        guard let name = String(data: nameData, encoding: .ascii) else {
-            return nil
-        }
-
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        return trimmed.isEmpty ? nil : trimmed
     }
 }
