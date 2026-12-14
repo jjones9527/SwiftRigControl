@@ -63,6 +63,12 @@ extension RigController {
     // determines its power scale. The public integer-watt API is unchanged.
     func setDynamicPowerFraction(_ fraction: Double) async throws -> Bool {
         guard connected else { throw RigError.notConnected }
+        if let elecraft = proto as? ElecraftProtocol {
+            // K4 nominal 10 W / 110 W scale (Hamlib d5b95d29e).
+            guard let level = try await elecraft.setK4PowerFraction(fraction) else { return false }
+            emit(.powerChanged(level))
+            return true
+        }
         guard let yaesu = proto as? YaesuCATProtocol,
               let level = try await yaesu.setDynamicPowerFraction(fraction) else { return false }
         emit(.powerChanged(level))
@@ -71,14 +77,17 @@ extension RigController {
 
     func dynamicPowerFraction() async throws -> Double? {
         guard connected else { throw RigError.notConnected }
+        if let elecraft = proto as? ElecraftProtocol { return try await elecraft.k4PowerFraction() }
         guard let yaesu = proto as? YaesuCATProtocol else { return nil }
         return try await yaesu.dynamicPowerFraction()
     }
 
     /// Full-scale watts for rigctld `power2mW` / `mW2power` when the attached
-    /// hardware sets it (the FTX-1 head); nil means the catalog `maxPower`.
+    /// hardware sets it (the FTX-1 head, the K4 PA); nil means the catalog
+    /// `maxPower`.
     func dynamicPowerScaleWatts() async throws -> Double? {
         guard connected else { throw RigError.notConnected }
+        if let elecraft = proto as? ElecraftProtocol { return try await elecraft.k4PowerScaleWatts() }
         guard let yaesu = proto as? YaesuCATProtocol else { return nil }
         return await yaesu.dynamicPowerScaleWatts()
     }

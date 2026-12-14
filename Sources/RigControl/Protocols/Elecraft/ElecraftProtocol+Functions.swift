@@ -30,6 +30,12 @@ extension ElecraftProtocol {
             let muted = try await getAFGainInTransaction() == 0
             if enabled != muted {
                 try await sendSetCommand(enabled ? "AG0" : "AG/")
+                // Confirm the transition once, without repeating the toggle
+                // (Hamlib 5ea476381 k4_set_mute, k3.c:3195-3245@c615128f2).
+                let mutedNow = try await getAFGainInTransaction() == 0
+                guard mutedNow == enabled else {
+                    throw RigError.commandFailed("K4 did not \(enabled ? "mute" : "unmute") the receiver")
+                }
             }
             return
         }
@@ -61,7 +67,13 @@ extension ElecraftProtocol {
             return try await readK4AudioPeakFilter().enabled
         }
         if isK4, function == .vox {
-            return try await readK4VOX().enabled
+            // VX has no VFO selector and reports one mode group; the reply
+            // must be the group of the operating mode (Hamlib 5ea476381
+            // k4_get_vox / k4_vox_group, k3.c:3372-3442@c615128f2).
+            let group = try await readK4VOXGroup()
+            let state = try await readK4VOX()
+            guard state.mode == group else { throw RigError.invalidResponse }
+            return state.enabled
         }
         let query = try elecraftCommand(for: function, set: false, enabled: false)
         try await sendCommand(query)
@@ -84,6 +96,21 @@ extension ElecraftProtocol {
             throw RigError.invalidResponse
         }
         return (String(fields[0]), fields[1] == "1")
+    }
+
+    /// The K4 VOX group of the main receiver's mode: `C` for CW and direct
+    /// data (FSK D / PSK D), `V` for voice, `D` for AF data (`k4_vox_group`).
+    private func readK4VOXGroup() async throws -> String {
+        switch try await readSingleDigit(query: "MD") {
+        case 3, 7: return "C"
+        case 1, 2, 4, 5: return "V"
+        case 6, 9:
+            let subMode = try await readSingleDigit(query: "DT")
+            guard subMode <= 3 else { throw RigError.invalidResponse }
+            return subMode >= 2 ? "C" : "D"
+        default:
+            throw RigError.invalidResponse
+        }
     }
 
     private func readK4AudioPeakFilter() async throws -> (enabled: Bool, bandwidth: Int) {

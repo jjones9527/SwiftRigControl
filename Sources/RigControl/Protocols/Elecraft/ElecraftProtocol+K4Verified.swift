@@ -16,13 +16,20 @@ import Foundation
 // - If the old value is retained across the window, the K4 refused the change.
 // - K4 split uses `FT` alone. `FR` cancels K4 split, so the shared
 //   `FR0` + `FT1` sequence would briefly drop split.
-// - Replies are strict: `FA`/`FB` plus 11 digits within 100 kHz–54 MHz;
-//   `FT` plus one digit, 0 or 1.
+// - Replies are strict: `FA`/`FB` plus 11 digits, `FT` plus one digit, 0 or 1.
+// - Frequencies run from 100 kHz to the full 11-digit field, in both
+//   directions, because transverter bands read back above the native 54 MHz
+//   (Hamlib `c7f2f3f0a`, `k4_valid_frequency`, k3.c:1434-1437@c615128f2).
+//   Before that a 144 MHz readback was rejected as a protocol error.
 
 extension ElecraftProtocol {
 
     /// Pause between K4 confirmation reads (`k4_confirm_value`, 50 ms).
     static let k4ConfirmInterval: UInt64 = 50_000_000
+
+    /// Frequencies the K4 takes and reports over CAT: 100 kHz through the
+    /// largest 11-digit value (`k4_valid_frequency`, k3.c:1434-1437@c615128f2).
+    static let k4FrequencyRange: ClosedRange<UInt64> = 100_000...99_999_999_999
 
     /// Reads `FA`, `FB` or `FT` with the K4's strict reply contract.
     ///
@@ -38,7 +45,7 @@ extension ElecraftProtocol {
         guard digits.allSatisfy({ $0.isASCII && $0.isNumber }), let value = UInt64(digits) else {
             throw RigError.invalidResponse
         }
-        if isFT ? value > 1 : !(100_000...54_000_000).contains(value) {
+        if isFT ? value > 1 : !Self.k4FrequencyRange.contains(value) {
             throw RigError.invalidResponse
         }
         return value
@@ -91,6 +98,10 @@ extension ElecraftProtocol {
 
     /// Writes a K4 VFO frequency once and confirms the retained value.
     func setK4FrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
+        // Reject before any I/O, as `k4_set_freq` does (k3.c:1566-1569@c615128f2).
+        guard Self.k4FrequencyRange.contains(hz) else {
+            throw RigError.invalidParameter("K4 frequency must be 100 kHz to 99,999,999,999 Hz")
+        }
         let query = (vfo == .b || vfo == .sub) ? "FB" : "FA"
         let observed = try await k4ReadValue(query)
         if observed == hz {
