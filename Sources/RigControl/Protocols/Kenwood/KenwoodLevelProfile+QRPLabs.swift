@@ -9,6 +9,7 @@ extension KenwoodLevelProfile {
     /// `ts480_set_func`), so this starts from ``ts480``. The differences
     /// are the QRP Labs special cases in `kenwood.c`:
     ///
+    /// - `MD6` / `MD9` are DATA-LSB / DATA-USB (``usesQRPLabsModeTable``).
     /// - `KY` text is sent unpadded (`kenwood.c:6287-6289`).
     /// - An `IF` reply of any length is accepted (`kenwood.c:1330-1331`).
     ///   The QDX answers 36 characters instead of 37 (`ic10.c:558-563`):
@@ -18,7 +19,8 @@ extension KenwoodLevelProfile {
     ///   `get_powerstat` and `kenwood_init` clears `has_ps`
     ///   (`kenwood.c:1425-1433`).
     public static let qrpLabsQCXQDX = ts480.with {
-        $0.cwMessageForm = .unpadded
+        $0.padsCWText = false
+        $0.usesQRPLabsModeTable = true
         $0.acceptsAnyIFReplyLength = true
         $0.hasPowerState = false
     }

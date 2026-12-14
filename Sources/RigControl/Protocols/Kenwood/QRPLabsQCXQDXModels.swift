@@ -26,7 +26,8 @@ import Foundation
 //   (`ic10.c:558-563`). See `KenwoodLevelProfile.qrpLabsQCXQDX`.
 // - `qrplabs_open` (`qmx.c:49-72`) marks the radio as an emulation, so
 //   `MD6` / `MD9` read as DATA-LSB / DATA-USB (`kenwood.c:3108-3118`,
-//   `3523-3533`). See `KenwoodModeCommandStyle.qrpLabsEmulation`. It also
+//   `3523-3533`). See `KenwoodLevelProfile.usesQRPLabsModeTable`
+//   (a profile flag, so v1.5.1 adds no public enum case). It also
 //   reads `VN;` (firmware version) for a debug log only; not sent here.
 // - Busy status is `BY` plus one digit: the model is not in the 4-character
 //   list in `kenwood_get_dcd` (`kenwood.c:5878-5886`), hence `.single`.
@@ -67,7 +68,7 @@ extension RadioDefinition.QRPLabs {
             KenwoodProtocol(
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.QRPLabs.qcxQDX,
-                modeStyle: .qrpLabsEmulation,
+                modeStyle: .standard,
                 levelProfile: .qrpLabsQCXQDX,
                 dcdProfile: .single,
                 splitProfile: .frFT

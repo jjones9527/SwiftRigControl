@@ -19,6 +19,11 @@ extension KenwoodProtocol {
     }
 
     func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
+        if levelProfile.usesQRPLabsModeTable {
+            let code = try Self.modeCode(for: mode, in: Self.qrpLabsModeTable)
+            try await sendSetCommand("MD\(Self.modeCharacter(code))")
+            return
+        }
         switch modeStyle {
         case .standard, .flexDigital, .qmx:
             let code = try Self.modeCode(for: mode, style: modeStyle)
@@ -56,9 +61,6 @@ extension KenwoodProtocol {
             let code = try Self.modeCode(for: mode, style: modeStyle)
             try await sendSetCommand(String(format: "ZZMD%02d", code))
 
-        case .qrpLabsEmulation:
-            let code = try Self.modeCode(for: mode, style: modeStyle)
-            try await sendSetCommand("MD\(Self.modeCharacter(code))")
         }
     }
 
@@ -69,6 +71,13 @@ extension KenwoodProtocol {
     }
 
     func getModeInTransaction(vfo: VFO) async throws -> Mode {
+        if levelProfile.usesQRPLabsModeTable {
+            let code = try await readModeCode(query: "MD", offset: 2)
+            guard let mode = Self.qrpLabsModeTable.first(where: { $0.code == code })?.mode else {
+                throw RigError.invalidResponse
+            }
+            return mode
+        }
         switch modeStyle {
         case .standard, .flexDigital, .qmx:
             let code = try await readModeCode(query: "MD", offset: 2)
@@ -115,9 +124,6 @@ extension KenwoodProtocol {
             }
             return try Self.mode(forCode: code, style: modeStyle)
 
-        case .qrpLabsEmulation:
-            let code = try await readModeCode(query: "MD", offset: 2)
-            return try Self.mode(forCode: code, style: modeStyle)
         }
     }
 
@@ -200,7 +206,12 @@ extension KenwoodProtocol {
     /// Mode → code for a given style. DATA modes on ``KenwoodModeCommandStyle/standard``
     /// throw `RigError.unsupportedOperation`.
     static func modeCode(for mode: Mode, style: KenwoodModeCommandStyle) throws -> Int {
-        guard let code = modeTable(for: style).first(where: { $0.mode == mode })?.code else {
+        try modeCode(for: mode, in: modeTable(for: style))
+    }
+
+    /// Mode → code in an explicit table; the first entry for a mode wins.
+    static func modeCode(for mode: Mode, in table: [(mode: Mode, code: Int)]) throws -> Int {
+        guard let code = table.first(where: { $0.mode == mode })?.code else {
             throw RigError.unsupportedOperation(
                 "Mode \(mode.rawValue) not supported by this Kenwood-protocol radio"
             )
@@ -225,6 +236,17 @@ extension KenwoodProtocol {
         }
         throw RigError.invalidResponse
     }
+
+    /// QRP Labs emulation table (``KenwoodLevelProfile/usesQRPLabsModeTable``):
+    /// `kenwood_mode_table` (`kenwood.c:143-169` @c615128f2) with the
+    /// emulation remap, so 6 / 9 read back as DATA-LSB / DATA-USB. RTTY /
+    /// RTTY-R come last so they still set 6 / 9 (Hamlib sends
+    /// `rmode2kenwood(RTTY)` unchanged) but never win a read.
+    static let qrpLabsModeTable: [(mode: Mode, code: Int)] = [
+        (.lsb, 1), (.usb, 2), (.cw, 3), (.fm, 4), (.am, 5),
+        (.dataLSB, 6), (.cwR, 7), (.dataUSB, 9),
+        (.rtty, 6), (.rttyR, 9),
+    ]
 
     /// The code table for each style. The first entry for a mode is the
     /// one used when setting it.
@@ -259,14 +281,6 @@ extension KenwoodProtocol {
             // have no Mode equivalent).
             return [(.lsb, 0), (.usb, 1), (.cwR, 3), (.cw, 4), (.fm, 5),
                     (.am, 6), (.dataUSB, 7), (.dataLSB, 9)]
-        case .qrpLabsEmulation:
-            // kenwood_mode_table (kenwood.c:143-169 @c615128f2) with the
-            // emulation remap: 6 / 9 read back as DATA-LSB / DATA-USB.
-            // RTTY / RTTY-R come last so they still set 6 / 9 (Hamlib
-            // sends rmode2kenwood(RTTY) unchanged) but never win a read.
-            return [(.lsb, 1), (.usb, 2), (.cw, 3), (.fm, 4), (.am, 5),
-                    (.dataLSB, 6), (.cwR, 7), (.dataUSB, 9),
-                    (.rtty, 6), (.rttyR, 9)]
         }
     }
 }

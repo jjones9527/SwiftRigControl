@@ -151,13 +151,25 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
         case rightPadded
         /// `KY2<text>;`, variable length (TS-890S).
         case variable
-        /// `KY <text>;`, unpadded (QRP Labs QCX/QDX; Hamlib
-        /// `kenwood_send_morse`, `kenwood.c:6287-6289` @c615128f2).
-        case unpadded
     }
 
     /// CW message form.
     public internal(set) var cwMessageForm: CWMessageForm = .leftPadded
+
+    /// Whether `KY` text is padded to 24 characters. False sends `KY <text>;`
+    /// unpadded and overrides ``cwMessageForm`` (QRP Labs QCX/QDX; Hamlib
+    /// `kenwood_send_morse`, `kenwood.c:6287-6289` @c615128f2). A flag rather
+    /// than a new ``CWMessageForm`` case so v1.5.1 adds no enum case.
+    public internal(set) var padsCWText: Bool = true
+
+    /// Whether the radio uses the QRP Labs emulation mode table: `MD6` /
+    /// `MD9` are DATA-LSB / DATA-USB, RTTY / RTTY-R still set `MD6` / `MD9`,
+    /// and CW-R is `MD7`. Overrides the protocol's mode style. Hamlib's
+    /// `qrplabs_open` marks the radio as an emulation (`qmx.c:70`
+    /// @c615128f2), so `kenwood_set_mode` / `kenwood_get_mode` remap 6 and 9
+    /// (`kenwood.c:3108-3118`, `3523-3533`). A flag rather than a new
+    /// ``KenwoodModeCommandStyle`` case so v1.5.1 adds no enum case.
+    public internal(set) var usesQRPLabsModeTable: Bool = false
 
     /// `LK` lock form.
     public internal(set) var lockForm: LockForm = .single

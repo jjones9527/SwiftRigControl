@@ -51,14 +51,6 @@ public enum KenwoodModeCommandStyle: Sendable, Equatable {
     /// Matches Hamlib `flex_mode_table` (`flex6xxx.c:58-70`).
     case flexDigital
 
-    /// `MD<n>;` with the shared Kenwood table, read through Hamlib's
-    /// emulation remap (QRP Labs QCX/QDX, Hamlib model 2052). Hamlib's
-    /// `qrplabs_open` marks the radio as an emulation (`qmx.c:70`
-    /// @c615128f2), so `kenwood_set_mode` sends DATA-LSB as `MD6` and
-    /// DATA-USB as `MD9`, and `kenwood_get_mode` reads `6` / `9` back as
-    /// DATA-LSB / DATA-USB (`kenwood.c:3108-3118`, `3523-3533`).
-    /// RTTY / RTTY-R still set `MD6` / `MD9`. CW-R is `MD7`.
-    case qrpLabsEmulation
 
     /// `ZZMD<nn>;` two-digit extended mode command, where `07` is
     /// DIGU and `09` is DIGL (PowerSDR, Thetis). Matches Hamlib

@@ -58,7 +58,7 @@ import Testing
         let proto = try #require(
             RadioDefinition.QRPLabs.qcxQDX.createProtocol(transport: MockTransport()) as? KenwoodProtocol
         )
-        #expect(await proto.modeStyle == .qrpLabsEmulation)
+        #expect(await proto.levelProfile.usesQRPLabsModeTable)
         #expect(await proto.levelProfile == .qrpLabsQCXQDX)
         #expect(await proto.dcdProfile == .single)
         #expect(await proto.splitProfile == .frFT)

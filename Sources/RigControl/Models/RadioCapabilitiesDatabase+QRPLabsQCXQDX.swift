@@ -11,7 +11,7 @@ import Foundation
 //   region 2 amateur bands, 160 m to 6 m including 60 m (`ts480.c:1545-1568`).
 // - Modes: the TS-480 set (AM, CW, CW-R, LSB, USB, FM, RTTY, RTTY-R), plus
 //   DATA-LSB / DATA-USB, which Hamlib's emulation remap sends as `MD6` /
-//   `MD9` (see `KenwoodModeCommandStyle.qrpLabsEmulation`). Hamlib's TX
+//   `MD9` (see `KenwoodLevelProfile.usesQRPLabsModeTable`). Hamlib's TX
 //   range lists only CW, SSB, FM, RTTY and AM; every mode is listed as
 //   transmittable here, because the DATA modes ride on `MD6` / `MD9`.
 // - Preamp 12 dB, attenuator 12 dB, AGC off / fast / slow, RIT and XIT
