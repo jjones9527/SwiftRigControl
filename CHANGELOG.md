@@ -31,6 +31,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `QRPLabsQMXProtocol.getSplitRouting()` reads the QMX's split state and TX VFO from `SP`, `FR`
   and `FT` together, retrying up to three times when they disagree (Hamlib `fa018a65c`,
   `qmx.c:404-451`). Additive.
+- **New radio: QRP Labs QCX/QDX** (`RadioDefinition.QRPLabs.qcxQDX`), the 139th catalog
+  entry. **Definition-only, not verified on hardware.** Follows Hamlib model 2052
+  ("QCX/QDX", `rigs/kenwood/ts480.c:1482-1681`) at upstream master `c615128f2`: a TS-480
+  command subset on `KenwoodProtocol`, 115200 baud 8-N-1 with no handshake, PTT over CAT.
+  The QRP Labs quirks Hamlib carries are reproduced: the QDX's 36-character `IF` reply is
+  accepted, `MD6` / `MD9` read back as DATA-LSB / DATA-USB (and DATA modes are sent that
+  way), busy status is a one-digit `BY`, `KY` text is unpadded, and remote power on/off
+  throws `unsupportedOperation`. The radio's `TM` clock is not implemented yet.
+- `KenwoodLevelProfile.qrpLabsQCXQDX` and the `KenwoodLevelProfile` properties
+  `usesQRPLabsModeTable`, `padsCWText`, `acceptsAnyIFReplyLength` and `hasPowerState`, which
+  carry those quirks. They are properties rather than new enum cases, so no public `switch`
+  breaks in this patch release. Existing radios are unchanged.
 
 ### Changed
 - The license files are now `COPYING.LESSER` (LGPL v3.0), `COPYING` (GPL v3.0, which the

@@ -156,6 +156,21 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
     /// CW message form.
     public internal(set) var cwMessageForm: CWMessageForm = .leftPadded
 
+    /// Whether `KY` text is padded to 24 characters. False sends `KY <text>;`
+    /// unpadded and overrides ``cwMessageForm`` (QRP Labs QCX/QDX; Hamlib
+    /// `kenwood_send_morse`, `kenwood.c:6287-6289` @c615128f2). A flag rather
+    /// than a new ``CWMessageForm`` case so v1.5.1 adds no enum case.
+    public internal(set) var padsCWText: Bool = true
+
+    /// Whether the radio uses the QRP Labs emulation mode table: `MD6` /
+    /// `MD9` are DATA-LSB / DATA-USB, RTTY / RTTY-R still set `MD6` / `MD9`,
+    /// and CW-R is `MD7`. Overrides the protocol's mode style. Hamlib's
+    /// `qrplabs_open` marks the radio as an emulation (`qmx.c:70`
+    /// @c615128f2), so `kenwood_set_mode` / `kenwood_get_mode` remap 6 and 9
+    /// (`kenwood.c:3108-3118`, `3523-3533`). A flag rather than a new
+    /// ``KenwoodModeCommandStyle`` case so v1.5.1 adds no enum case.
+    public internal(set) var usesQRPLabsModeTable: Bool = false
+
     /// `LK` lock form.
     public internal(set) var lockForm: LockForm = .single
 
@@ -172,6 +187,18 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
     /// Speech compressor switch: `PR` + 0/1, or `PR0` + 0/1 on the TS-890S
     /// (`kenwood.c:5006-5016`). There `PR1` alone is a query, not a setting.
     public internal(set) var compressorSwitch: String = "PR"
+
+    /// Whether an `IF` status reply of any length is accepted, as long as
+    /// it reaches the TX/RX flag at offset 28. Hamlib accepts any `IF`
+    /// length from the QRP Labs QCX/QDX only (`kenwood.c:1330-1331`
+    /// @c615128f2); the QDX sends 36 characters (`ic10.c:558-563`).
+    public internal(set) var acceptsAnyIFReplyLength: Bool = false
+
+    /// Whether `PS` remote power control is available. False when the
+    /// Hamlib caps declare neither `set_powerstat` nor `get_powerstat`
+    /// (QRP Labs QCX/QDX, `ts480.c:1482-1681` @c615128f2), so power-state
+    /// calls throw `RigError.unsupportedOperation` instead of sending `PS`.
+    public internal(set) var hasPowerState: Bool = true
 
     /// Behavior before the Hamlib command audit; used for radios without
     /// a credible Hamlib reference.

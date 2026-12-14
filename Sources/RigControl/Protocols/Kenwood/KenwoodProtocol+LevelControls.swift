@@ -281,7 +281,9 @@ extension KenwoodProtocol {
     /// Command: `PS1;` (power on) or `PS0;` (standby).
     ///
     /// - Parameter on: `true` to power on, `false` for standby
-    /// - Throws: `RigError` if the command fails
+    /// - Throws: `RigError.unsupportedOperation` on radios without `PS`
+    ///   (``KenwoodLevelProfile/hasPowerState``), or `RigError` if the
+    ///   command fails
     public func setPowerState(_ on: Bool) async throws {
         try await withCATTransaction {
             try await setPowerStateInTransaction(on)
@@ -289,6 +291,7 @@ extension KenwoodProtocol {
     }
 
     func setPowerStateInTransaction(_ on: Bool) async throws {
+        try requirePowerState()
         let command = on ? "PS1" : "PS0"
         try await sendCommand(command)
         _ = try? await receiveResponse()
@@ -300,6 +303,8 @@ extension KenwoodProtocol {
     /// timeout or `PS0` means off or in standby.
     ///
     /// - Returns: `true` if responding and powered on
+    /// - Throws: `RigError.unsupportedOperation` on radios without `PS`
+    ///   (``KenwoodLevelProfile/hasPowerState``)
     public func getPowerState() async throws -> Bool {
         try await withCATTransaction {
             try await getPowerStateInTransaction()
@@ -307,6 +312,7 @@ extension KenwoodProtocol {
     }
 
     func getPowerStateInTransaction() async throws -> Bool {
+        try requirePowerState()
         do {
             try await sendCommand("PS")
             let response = try await receiveResponse()
@@ -315,6 +321,12 @@ extension KenwoodProtocol {
             return response[idx] == "1"
         } catch {
             return false
+        }
+    }
+
+    private func requirePowerState() throws {
+        guard levelProfile.hasPowerState else {
+            throw RigError.unsupportedOperation("Remote power control not supported by this radio")
         }
     }
 

@@ -18,7 +18,9 @@ extension KenwoodProtocol: KYMorseSending, SupportsSendCW {
     func sendCWInTransaction(_ text: String) async throws {
         try requireSendCW()
         let form = levelProfile.cwMessageForm
+        let pads = levelProfile.padsCWText
         try await sendKYMorse(text) { chunk in
+            guard pads else { return "KY " + chunk }   // QRP Labs, kenwood.c:6287-6289
             switch form {
             case .leftPadded:  return "KY " + kyPadded(chunk, rightAligned: false)
             case .rightPadded: return "KY " + kyPadded(chunk, rightAligned: true)

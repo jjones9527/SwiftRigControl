@@ -438,7 +438,7 @@ Kenwood, Elecraft. The remaining gap is mostly:
 | **Xiegu** (G90, X6100, X6200) | ✓ (3 models) | Already shipped |
 | **Ten-Tec** (Orion, Orion II, Eagle, Jupiter, Pegasus) | ✓ | Orion + Legacy protocols |
 | **Lab599 TX-500** | ➕ | Modern portable; Kenwood-like protocol |
-| **QRP Labs** QDX / QMX | ➕ | Popular digital QRP |
+| **QRP Labs** QCX/QDX, QMX | ✓ (definition-only) | QCX/QDX = Hamlib 2052, QMX = 2057 |
 
 ---
 

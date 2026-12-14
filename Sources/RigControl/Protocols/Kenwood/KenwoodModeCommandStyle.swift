@@ -51,6 +51,7 @@ public enum KenwoodModeCommandStyle: Sendable, Equatable {
     /// Matches Hamlib `flex_mode_table` (`flex6xxx.c:58-70`).
     case flexDigital
 
+
     /// `ZZMD<nn>;` two-digit extended mode command, where `07` is
     /// DIGU and `09` is DIGL (PowerSDR, Thetis). Matches Hamlib
     /// `powersdr_mode_table` and `powersdr_set_mode` /

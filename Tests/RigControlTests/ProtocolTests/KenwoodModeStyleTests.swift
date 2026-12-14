@@ -247,19 +247,22 @@ import Testing
     @Test func advertisedDataModesMatchStyle() async throws {
         // A radio must not advertise DATA modes its style rejects.
         let radios = RadioDefinition.Kenwood.allRadios + RadioDefinition.Flex.allRadios
-            + RadioDefinition.Lab599.allRadios
+            + RadioDefinition.Lab599.allRadios + RadioDefinition.QRPLabs.allRadios
         for radio in radios {
             guard let proto = radio.createProtocol(transport: MockTransport()) as? KenwoodProtocol else {
                 continue  // TH / TM handhelds use other protocols
             }
             let style = await proto.modeStyle
+            // The QCX/QDX's emulation table is a profile flag, not a style.
+            let table = await proto.levelProfile.usesQRPLabsModeTable
+                ? KenwoodProtocol.qrpLabsModeTable : KenwoodProtocol.modeTable(for: style)
             for mode in radio.capabilities.supportedModes {
                 // `.dataSubMode` sets DATA modes as the voice base mode
                 // plus `DA1;`, so check the base mode's code.
                 let probe = style == .dataSubMode
                     ? KenwoodProtocol.splitDataMode(mode).base : mode
                 #expect(
-                    (try? KenwoodProtocol.modeCode(for: probe, style: style)) != nil,
+                    (try? KenwoodProtocol.modeCode(for: probe, in: table)) != nil,
                     "\(radio.model) advertises \(mode.rawValue) but \(style) cannot set it"
                 )
             }
