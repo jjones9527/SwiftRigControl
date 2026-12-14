@@ -36,14 +36,16 @@ import Testing
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID024;"))
         let handler = RigctldCommandHandler(rigController: rig)
-        await mock.setResponse(for: Self.ascii("AG;"), response: Self.ascii("AG030;"))
+        // Each toggle is confirmed by one AG readback (Hamlib 5ea476381).
+        await mock.setChunkedResponse(["AG030;", "ID024;", "AG000;"].map(Self.ascii))
         #expect(await handler.handle(.setFunc(name: "MUTE", enabled: true)).returnCode == .ok)
-        await mock.setResponse(for: Self.ascii("AG;"), response: Self.ascii("AG000;"))
+        await mock.setChunkedResponse([Self.ascii("AG000;")])
         #expect(await handler.handle(.getFunc(name: "MUTE")).formatDefault() == "1\n")
+        await mock.setChunkedResponse(["AG000;", "ID024;", "AG030;"].map(Self.ascii))
         #expect(await handler.handle(.setFunc(name: "MUTE", enabled: false)).returnCode == .ok)
-        await mock.setResponse(for: Self.ascii("AG;"), response: Self.ascii("AG030;"))
+        await mock.setChunkedResponse([Self.ascii("AG030;")])
         #expect(await handler.handle(.setFunc(name: "MUTE", enabled: false)).returnCode == .ok)
-        #expect(await mock.recordedWrites == [Self.ascii("AG;"), Self.ascii("AG0;"), Self.ascii("ID;"), Self.ascii("AG;"), Self.ascii("AG;"), Self.ascii("AG/;"), Self.ascii("ID;"), Self.ascii("AG;")])
+        #expect(await mock.recordedWrites == ["AG;", "AG0;", "ID;", "AG;", "AG;", "AG;", "AG/;", "ID;", "AG;", "AG;"].map(Self.ascii))
         let masks = await handler.hamlibFunctionMasks()
         #expect(masks.get & (UInt64(1) << 17) != 0 && masks.set & (UInt64(1) << 17) != 0)
     }
@@ -811,9 +813,17 @@ import Testing
         }
     }
 
+    /// Makes `MD` (and `DT`) report a mode in VOX group `group`: a VX reply
+    /// must match the operating mode's group (Hamlib 5ea476381 k4_get_vox).
+    private func setK4ModeForVOXGroup(_ group: String, on mock: MockTransport) async {
+        await mock.setResponse(for: Self.ascii("MD;"), response: Self.ascii(["C": "MD3;", "V": "MD2;", "D": "MD6;"][group]!))
+        await mock.setResponse(for: Self.ascii("DT;"), response: Self.ascii("DT0;"))
+    }
+
     @Test(arguments: ["C", "V", "D"])
     func k4VOXPreservesModeGroup(mode: String) async throws {
         let (mock, proto) = try await connect(.Elecraft.k4)
+        await setK4ModeForVOXGroup(mode, on: mock)
         for enabled in [false, true] {
             await mock.setResponse(for: Self.ascii("VX;"), response: Self.ascii("VX" + mode + (enabled ? "1;" : "0;")))
             #expect(try await proto.getFunction(.vox) == enabled)
@@ -827,11 +837,13 @@ import Testing
         let (mock, proto) = try await connect(.Elecraft.k4)
         await mock.setResponse(for: Self.ascii("VX;"), response: Self.ascii(reply))
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
+        await setK4ModeForVOXGroup("V", on: mock)
         await #expect(throws: RigError.invalidResponse) { _ = try await proto.getFunction(.vox) }
         await #expect(throws: RigError.invalidResponse) { try await proto.setFunction(.vox, enabled: true) }
         // Neither attempt writes VX; the K4 re-opens the CAT boundary with
-        // ID; after the first malformed reply (Hamlib 98700ea).
-        #expect(await sent(mock) == ["VX;", "ID;", "VX;"])
+        // ID; after the first malformed reply (Hamlib 98700ea). The read
+        // checks the mode's VOX group first (Hamlib 5ea476381).
+        #expect(await sent(mock) == ["MD;", "VX;", "ID;", "VX;"])
     }
 
     @Test func otherElecraftVOXCommandsAreUnchanged() async throws {
@@ -851,6 +863,8 @@ import Testing
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         await mock.setResponse(for: Self.ascii("VX;"), response: Self.ascii("VX" + mode + "0;"))
+        await mock.setResponse(for: Self.ascii("MD;"), response: Self.ascii(["C": "MD3;", "V": "MD2;", "D": "MD6;"][mode]!))
+        await mock.setResponse(for: Self.ascii("DT;"), response: Self.ascii("DT0;"))
         let handler = RigctldCommandHandler(rigController: rig)
         #expect(await handler.handle(.getFunc(name: "VOX")).data == ["0"])
         #expect(await handler.handle(.setFunc(name: "VOX", enabled: true)).returnCode == .ok)

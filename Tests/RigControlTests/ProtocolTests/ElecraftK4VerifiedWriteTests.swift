@@ -55,7 +55,7 @@ import Testing
         #expect(writes.filter { $0 == "FA00014074000;" }.count == 1)
     }
 
-    @Test(arguments: ["FA14074000;", "FA0001407400x;", "FA00099999999;", "FA00000050000;", "FB00014074000;"])
+    @Test(arguments: ["FA14074000;", "FA0001407400x;", "FA00000099999;", "FA00000050000;", "FB00014074000;"])
     func malformedOrOutOfRangeFrequencyRepliesAreRejected(reply: String) async throws {
         let (mock, k4) = try await make()
         await mock.setResponse(for: Self.ascii("FA;"), response: Self.ascii(reply))

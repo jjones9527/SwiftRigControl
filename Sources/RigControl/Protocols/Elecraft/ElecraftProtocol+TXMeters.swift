@@ -1,8 +1,9 @@
 import Foundation
 
 extension ElecraftProtocol: SupportsTXMeters {
-    /// K4 uses PO (Hamlib b7a9bfab7). K3/K3S use the selected bar graph
-    /// and PC's range flag (Hamlib k3_get_bar_graph_level).
+    /// K4 uses PO (Hamlib b7a9bfab7), normalized to the nominal 10 W or
+    /// 110 W scale and saturated at 1 (Hamlib d5b95d29e). K3/K3S use the
+    /// selected bar graph and PC's range flag (Hamlib k3_get_bar_graph_level).
     public func getRFPowerOut() async throws -> MeterReading {
         try await withCATTransaction {
             try await getRFPowerOutInTransaction()
@@ -13,10 +14,15 @@ extension ElecraftProtocol: SupportsTXMeters {
         try requireMeter(capabilities.supportsRFPowerMeter)
         if family == .kx { return try await readKXPower() }
         guard isK4 else { return try await readK3Power() }
+        let nominalMax = try await k4NominalMaxMilliwatts()
         try await sendCommand("PO")
         let response = try await receiveResponse()
         let raw = try meterDigits(response, prefix: "PO", count: 4)
-        return MeterReading(kind: .rfPower, raw: raw, normalized: Double(raw) / 1000,
+        // PO is tenths of a watt in both ranges. The relative reading
+        // saturates at nominal full scale (k3.c:2755-2766@c615128f2);
+        // the absolute watts are unchanged.
+        let normalized = min(Double(raw * 100) / Double(nominalMax), 1)
+        return MeterReading(kind: .rfPower, raw: raw, normalized: normalized,
                             physicalValue: Double(raw) / 10)
     }
 

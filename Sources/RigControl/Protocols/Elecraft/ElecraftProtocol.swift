@@ -405,6 +405,11 @@ public actor ElecraftProtocol:
         // `k3_set_level` RIG_LEVEL_RFPOWER (k3.c:2023-2027). Through v1.3.1
         // the K3 family sent a percentage of maxPower, which is the same
         // number on the 100 W K3/K3S/K4 but not on the KX2 or KX3.
+        if model == .k4 {
+            // Hamlib d5b95d29e k4_set_level: PCX range check, then PCnnnL/H.
+            try await setK4PowerInTransaction(level)
+            return
+        }
         let command: String
         if isK2 {
             command = String(format: "PC%03d", level)
@@ -424,6 +429,10 @@ public actor ElecraftProtocol:
     func getPowerInTransaction() async throws -> Int {
         guard capabilities.powerControl else {
             throw RigError.unsupportedOperation("Power control not supported")
+        }
+        if model == .k4 {
+            // Hamlib d5b95d29e k4_get_level: PCX with explicit units.
+            return try await getK4PowerInTransaction()
         }
 
         try await sendCommand("PC")

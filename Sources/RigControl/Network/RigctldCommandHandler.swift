@@ -277,6 +277,10 @@ public actor RigctldCommandHandler {
                     try await kenwood.setSplitMode(mode)
                 } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
                     try await icom.setSplitMode(mode, selectedVFO: rigController.currentVFO())
+                } else if let elecraft = await rigController.rawProtocol as? ElecraftProtocol,
+                          elecraft.model == .k4 {
+                    // VFO B mode, keeping split (Hamlib 5ea476381 k4_set_split_mode).
+                    try await elecraft.setK4SplitMode(mode)
                 } else {
                     try await rigController.setMode(mode, vfo: .b)
                 }
