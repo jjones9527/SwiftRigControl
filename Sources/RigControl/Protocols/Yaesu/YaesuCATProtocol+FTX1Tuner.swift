@@ -23,6 +23,11 @@ extension YaesuCATProtocol {
     /// The `AC` command that starts a tune cycle on the FTX-1.
     func ftx1TuneCommand() async -> String {
         do {
+            // Resync after an exchange that stopped early, so its late EX
+            // read-back can't answer the tuner-type reads (Hamlib 72d2200d2,
+            // `ftx1_get_ex_menu`, ftx1_ext.c:408-458@c615128f2). Done before
+            // our PC; head read, which Hamlib does once at open.
+            try await ftx1Settle()
             return try await ftx1EffectiveTunerIsATAS() ? "AC123" : "AC103"
         } catch {
             return "AC103"

@@ -65,6 +65,9 @@ public actor YaesuCATProtocol:
     /// operation while this actor is suspended waiting for a reply.
     let transactionGate = CATTransactionGate()
 
+    /// FTX-1 resync state (`YaesuCATProtocol+FTX1Exchange.swift`).
+    var ftx1Exchange = FTX1ExchangeState()
+
     // Per-model behavioural `Quirks` struct and its presets live in
     // `YaesuCATProtocol+Quirks.swift` — extracted in v1.2.4 to keep
     // this file under the 500-line soft cap after three v1.2.x

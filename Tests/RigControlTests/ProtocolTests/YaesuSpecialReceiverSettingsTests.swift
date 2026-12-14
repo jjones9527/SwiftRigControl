@@ -16,13 +16,23 @@ import Testing
     @Test(arguments: [("MD02;", 20, "EX0306012;"), ("MD06;", 5, "EX0306020;"),
                       ("MD04;", 6250, "EX0306031;"), ("MD0B;", 0, "EX0306036;")])
     func ftx1ModeDependentMenuSteps(mode: String, hz: Int, command: String) async throws {
-        let (radio, mock) = try await make()
-        await mock.setResponse(for: Data("MD0;".utf8), response: Data(mode.utf8))
-        try await radio.setReceiverSetting(.tuningStep, value: hz, vfo: .a)
-        #expect(await mock.recordedWrites == [Data("MD0;".utf8), Data(command.utf8), Data("ID;".utf8)])
+        // Checked EX exchange (Hamlib d737b6f90 / 7794ae412): AI;, setting,
+        // read-back, ID;. More cases in FTX1ExchangeTests.
+        let (radio, mock) = try await makeFTX1()
         let query = String(command.dropLast(2)) + ";"
-        await mock.setResponse(for: Data(query.utf8), response: Data(command.utf8))
+        await mock.script("MD0;", [mode])
+        await mock.script(query, [command])
+        try await radio.setReceiverSetting(.tuningStep, value: hz, vfo: .a)
+        #expect(await mock.writes == ["MD0;", "AI;", command, query, "ID;"])
         #expect(try await radio.receiverSetting(.tuningStep, vfo: .a) == hz)
+    }
+
+    private func makeFTX1() async throws -> (YaesuCATProtocol, FTX1Radio) {
+        let mock = FTX1Radio()
+        let radio = YaesuCATProtocol(transport: mock, capabilities: .full, receiverSettingsModel: .ftx1, quirks: .ftx1)
+        try await radio.connect()
+        await mock.clearWrites()
+        return (radio, mock)
     }
 
     @Test(arguments: [(ReceiverSetting.ctcssTone, 885, "CN00008;"), (.ctcssSquelch, 885, "CN00008;"),
@@ -39,10 +49,12 @@ import Testing
     @Test(arguments: [("FA145500000;", 600000, "EX0103180012;"), ("FA433500000;", 5000000, "EX0103190100;"),
                       ("FA029000000;", 600000, "EX0103160600;")])
     func ftx1RepeaterOffsetUnitsDependOnBand(frequency: String, hz: Int, command: String) async throws {
-        let (radio, mock) = try await make()
-        await mock.setResponse(for: Data("FA;".utf8), response: Data(frequency.utf8))
+        let (radio, mock) = try await makeFTX1()
+        let query = String(command.prefix(8)) + ";"
+        await mock.script("FA;", [frequency])
+        await mock.script(query, [command])
         try await radio.setReceiverSetting(.repeaterOffset, value: hz, vfo: .a)
-        #expect(await mock.recordedWrites == [Data("FA;".utf8), Data(command.utf8), Data("ID;".utf8)])
+        #expect(await mock.writes == ["FA;", "AI;", command, query, "ID;"])
     }
 
     @Test(arguments: [VFO.a, .b], ["RI00000000;", "RI00000001;", "RI00000002;", "RI000000001;"])
