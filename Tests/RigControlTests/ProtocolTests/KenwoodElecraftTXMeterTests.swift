@@ -148,20 +148,22 @@ import Testing
         await #expect(throws: RigError.invalidResponse) { _ = try await proto.getRFPowerOut() }
     }
 
+    // PO watts are absolute; the relative reading is on the nominal 110 W
+    // scale with the PA and saturates at 1 (Hamlib d5b95d29e).
     @Test(arguments: [(0, 0.0), (5, 0.5), (125, 12.5), (1000, 100.0), (1200, 120.0)])
-    func k4PowerUsesOneQuery(raw: Int, watts: Double) async throws {
+    func k4PowerReadsOptionsThenPO(raw: Int, watts: Double) async throws {
         let (proto, mock) = try await makeProtocol(.Elecraft.k4, replies: [
-            "PO;": String(format: "PO%04d;", raw)
+            "OM;": "OMAP-----------;", "PO;": String(format: "PO%04d;", raw)
         ])
         let reading = try await proto.getRFPowerOut()
         #expect(reading.watts == watts)
-        #expect(reading.normalized == Double(raw) / 1000)
-        #expect(await mock.recordedWrites == [Data("PO;".utf8)])
+        #expect(reading.normalized == min(Double(raw) * 100 / 110_000, 1))
+        #expect(await mock.recordedWrites == [Data("OM;".utf8), Data("PO;".utf8)])
     }
 
     @Test(arguments: ["PO123;", "PO12345;", "PO-123;", "PO12x4;", "PO 123;", "PC0123;", "?;"])
     func k4RejectsMalformedPower(reply: String) async throws {
-        let (proto, _) = try await makeProtocol(.Elecraft.k4, replies: ["PO;": reply])
+        let (proto, _) = try await makeProtocol(.Elecraft.k4, replies: ["OM;": "OMAP-----------;", "PO;": reply])
         await #expect(throws: RigError.invalidResponse) { _ = try await proto.getRFPowerOut() }
     }
 
@@ -613,10 +615,12 @@ import Testing
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
         try await rig.connect()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
-        await mock.setResponse(for: Data("PO;".utf8), response: Data("PO0125;".utf8))
+        await mock.setResponse(for: Data("OM;".utf8), response: Data("OMAP-----------;".utf8))
+        await mock.setResponse(for: Data("PO;".utf8), response: Data("PO0110;".utf8))
         let handler = RigctldCommandHandler(rigController: rig)
-        #expect(await handler.handle(.getLevel(name: "RFPOWER_METER")).data == ["0.125000"])
-        #expect(await handler.handle(.getLevel(name: "RFPOWER_METER_WATTS")).data == ["12.500000"])
+        // 11 W of the nominal 110 W (Hamlib d5b95d29e).
+        #expect(await handler.handle(.getLevel(name: "RFPOWER_METER")).data == ["0.100000"])
+        #expect(await handler.handle(.getLevel(name: "RFPOWER_METER_WATTS")).data == ["11.000000"])
     }
 }
 

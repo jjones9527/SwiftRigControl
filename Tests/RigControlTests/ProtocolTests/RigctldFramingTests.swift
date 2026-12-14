@@ -126,13 +126,15 @@ import Testing
         #expect(masks.set & ~masks.get == 0)                   // every settable level is readable
     }
 
-    /// `\get_vfo_list` as Hamlib 75706af prints it (`rigctl_parse.c:3388`,
-    /// after `67fb464`): each name followed by a space, then the separator
-    /// and `\n`. Bytes captured from `rigctld -m 1` at 75706af:
-    /// plain `… MEM \n\n`, `+` `VFOs: … MEM \n\nRPRT 0\n`, `;` `… MEM ;\nRPRT 0\n`.
+    /// `\get_vfo_list` as Hamlib c615128f2 prints it: each name followed by
+    /// a space, then only the separator (`rigctl_parse.c:3490@c615128f2`, `"%s%c"`
+    /// since `11a3d065b`, which dropped the extra `\n` `67fb464` had added).
+    /// Bytes captured from `rigctld -m 1` at c615128f2: plain `… MEM \n`,
+    /// `+` `VFOs: … MEM \nRPRT 0\n`, `;` `… MEM ;RPRT 0\n`, `,` `… MEM ,RPRT 0\n`.
     @Test func vfoListEndsLikeHamlib() async throws {
-        #expect(try await reply("\\get_vfo_list") == "VFOA VFOB \n\n")
-        #expect(try await reply("+\\get_vfo_list") == "get_vfo_list:\nVFOs: VFOA VFOB \n\nRPRT 0\n")
-        #expect(try await reply(";\\get_vfo_list") == "get_vfo_list:;VFOs: VFOA VFOB ;\nRPRT 0\n")
+        #expect(try await reply("\\get_vfo_list") == "VFOA VFOB \n")
+        #expect(try await reply("+\\get_vfo_list") == "get_vfo_list:\nVFOs: VFOA VFOB \nRPRT 0\n")
+        #expect(try await reply(";\\get_vfo_list") == "get_vfo_list:;VFOs: VFOA VFOB ;RPRT 0\n")
+        #expect(try await reply(",\\get_vfo_list") == "get_vfo_list:,VFOs: VFOA VFOB ,RPRT 0\n")
     }
 }

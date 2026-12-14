@@ -10,7 +10,15 @@ extension RigctldCommandHandler {
         }
     }
 
+    /// Hamlib c615128f2 checks the antenna number before the rig sees it:
+    /// `parse_antenna_number` (rigctl_parse.c:218@c615128f2) accepts
+    /// 1...RIGCTL_ANT_MAX (32, the bits of `ant_t`) for `set_ant` (:5665)
+    /// and 0...32 for `get_ant` (:5687), and answers -RIG_EINVAL otherwise,
+    /// even on a rig with no antenna switching.
+    static let maxAntennaNumber = 32
+
     func setAntennaResponse(antenna: Int, option: Int?, vfo: String?, command: RigctldCommand) async throws -> RigctldResponse {
+        guard (1...Self.maxAntennaNumber).contains(antenna) else { return .error(.invalidParam, command: command) }
         let target = try antennaTarget(vfo)
         if let target {
             guard option == nil || option == 0 else { return .error(.notSupported, command: command) }
@@ -29,6 +37,7 @@ extension RigctldCommandHandler {
     }
 
     func getAntennaResponse(antenna: Int, vfo: String?, command: RigctldCommand) async throws -> RigctldResponse {
+        guard (0...Self.maxAntennaNumber).contains(antenna) else { return .error(.invalidParam, command: command) }
         let target = try antennaTarget(vfo)
         // Non-current per-port option queries need model-specific menu paths.
         let caps = await rigController.capabilities

@@ -93,7 +93,10 @@ public actor RigctldCommandHandler {
             return true
         }
         if proto is QRPLabsQMXProtocol {
-            return false
+            // One MD is shared by both VFOs, so the controller's `.b` mode
+            // path serves split mode without switching VFO (Hamlib fa018a65c,
+            // qmx.c:293-321 and RIG_TARGETABLE_MODE at qmx.c:628@c615128f2).
+            return true
         }
         if let elecraft = proto as? ElecraftProtocol {
             return elecraft.family == .k3
@@ -201,6 +204,12 @@ public actor RigctldCommandHandler {
                     let txVFO = routing.txVFO.rigctldName
                     return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
                 }
+                if let qmx = await rigController.rawProtocol as? QRPLabsQMXProtocol {
+                    // FT is the TX VFO, B on simplex B (qmx.c:426-446@c615128f2).
+                    let routing = try await qmx.getSplitRouting()
+                    return .splitVFO(enabled: routing.enabled, txVFO: routing.txVFO.rigctldName,
+                                     command: command)
+                }
                 let split = try await rigController.isSplitEnabled()
                 // Hamlib reports the receive VFO as the TX VFO when split
                 // is off (`kenwood_get_split_vfo`, `icom_get_split_vfo`).
@@ -268,6 +277,10 @@ public actor RigctldCommandHandler {
                     try await kenwood.setSplitMode(mode)
                 } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
                     try await icom.setSplitMode(mode, selectedVFO: rigController.currentVFO())
+                } else if let elecraft = await rigController.rawProtocol as? ElecraftProtocol,
+                          elecraft.model == .k4 {
+                    // VFO B mode, keeping split (Hamlib 5ea476381 k4_set_split_mode).
+                    try await elecraft.setK4SplitMode(mode)
                 } else {
                     try await rigController.setMode(mode, vfo: .b)
                 }
@@ -301,7 +314,9 @@ public actor RigctldCommandHandler {
         // Power conversion
         case .power2mW(let power, _, _):
             // FTX-1: Hamlib ftx1_power2mW scales by the head and rounds to
-            // the nearest milliwatt (ftx1_audio.c:1020-1031, 75706af).
+            // the nearest milliwatt (ftx1_audio.c:1612-1631@c615128f2). With
+            // no head it is ENAVAIL (Hamlib a0dc55d87): the scale call throws
+            // unsupportedOperation.
             if let scale = try await rigController.dynamicPowerScaleWatts() {
                 return RigctldResponse(value: String(Int(power * scale * 1000 + 0.5)), command: command)
             }
@@ -331,7 +346,12 @@ public actor RigctldCommandHandler {
             return try await setLevel(name: name, value: value, command: command)
 
         case .getLevel(let name):
-            try await requireCurrentVFOTarget()
+            // QMX levels (SWR, power meter) are global: Hamlib fa018a65c marks
+            // them RIG_TARGETABLE_LEVEL (qmx.c:627-628@c615128f2), so a VFO-B
+            // read during split is answered rather than rejected.
+            if !(await rigController.rawProtocol is QRPLabsQMXProtocol) {
+                try await requireCurrentVFOTarget()
+            }
             return try await getLevel(name: name, command: command)
 
         // Radio parameters (Hamlib RIG_PARM_*)

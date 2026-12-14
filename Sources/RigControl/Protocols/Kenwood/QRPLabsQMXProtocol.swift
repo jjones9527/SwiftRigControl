@@ -5,14 +5,17 @@ import Foundation
 /// QMX implements a TS-480-compatible subset for frequency, mode, VFO,
 /// split, and PTT. Its `PC` and `SW` replies are model-specific physical
 /// meter values, so this adapter delegates the shared CAT subset and decodes
-/// those two commands exactly as Hamlib's QMX backend does.
+/// those two commands exactly as Hamlib's QMX backend does. Mode is one
+/// setting shared by both VFOs and is confirmed by `MD` readback; split uses
+/// the QMX's whole-VFO `FR0`/`FR1`/`FR2` selector, read back with `SP`, `FR`
+/// and `FT` (Hamlib `rigs/kenwood/qmx.c`, upstream master c615128f2).
 public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     public let transport: any SerialTransport
 
     let transactionGate = CATTransactionGate()
     public let capabilities: RigCapabilities
 
-    private let kenwood: KenwoodProtocol
+    let kenwood: KenwoodProtocol
     private var powerFullScale = 6.0
     private static let terminator: UInt8 = 0x3B
     private static let timeout: TimeInterval = 1.0
@@ -81,7 +84,15 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     }
 
     func setModeInTransaction(_ mode: Mode, vfo: VFO) async throws {
+        // Unsupported modes fail before any write (qmx.c:208-210@c615128f2).
+        let code = try KenwoodProtocol.modeCode(for: mode, style: .qmx)
         try await kenwood.setMode(mode, vfo: vfo)
+        // Hamlib fa018a65c, qmx.c:236-241@c615128f2: the ID verification
+        // can complete even when firmware did not apply MD (e.g. MD5 without
+        // AM), so confirm the mode by reading MD back.
+        guard try await readModeCode() == KenwoodProtocol.modeCharacter(code) else {
+            throw RigError.commandFailed("QMX did not apply MD\(code);")
+        }
     }
 
     public func getMode(vfo: VFO) async throws -> Mode {
@@ -91,7 +102,27 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     }
 
     func getModeInTransaction(vfo: VFO) async throws -> Mode {
-        try await kenwood.getMode(vfo: vfo)
+        // One mode is shared by both VFOs, so `vfo` is not used
+        // (qmx.c:281-291@c615128f2). MD8 is SWR tune, not an operating mode:
+        // Hamlib cd545fb9f returns -RIG_ENAVAIL for it (qmx.c:170).
+        let character = try await readModeCode()
+        if character == "8" {
+            throw RigError.unsupportedOperation("QMX is in SWR tune (MD8)")
+        }
+        guard let code = KenwoodProtocol.modeCode(fromCharacter: character) else {
+            throw RigError.invalidResponse
+        }
+        return try KenwoodProtocol.mode(forCode: code, style: .qmx)
+    }
+
+    /// Reads the single `MD` digit (qmx.c:164-177@c615128f2).
+    private func readModeCode() async throws -> Character {
+        let response = try await transact("MD")
+        guard response.count == 3, response.hasPrefix("MD"),
+              let character = response.last, character.isASCII, character.isNumber else {
+            throw RigError.invalidResponse
+        }
+        return character
     }
 
     public func setPTT(_ enabled: Bool) async throws {
@@ -128,7 +159,7 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     }
 
     func setSplitInTransaction(_ enabled: Bool) async throws {
-        try await kenwood.setSplit(enabled)
+        try await setSelectionSplit(enabled)
     }
     public func getSplit() async throws -> Bool {
         try await withCATTransaction {
@@ -137,7 +168,7 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     }
 
     func getSplitInTransaction() async throws -> Bool {
-        try await kenwood.getSplit()
+        try await readSelection().split
     }
 
     public func getRFPowerOut() async throws -> MeterReading {
@@ -211,7 +242,7 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
         .unsupportedOperation("QMX does not expose a \(name) meter")
     }
 
-    private func transact(_ command: String) async throws -> String {
+    func transact(_ command: String) async throws -> String {
         guard let bytes = "\(command);".data(using: .ascii) else {
             throw RigError.invalidResponse
         }

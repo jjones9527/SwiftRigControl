@@ -1,5 +1,7 @@
 # Hamlib parity status for v1.5.0 (2026-12-08)
 
+> Superseded by [PARITY_STATUS_2026-12-14](PARITY_STATUS_2026-12-14.md) (digest to `c615128f2`).
+
 Supersedes [PARITY_STATUS_2026-12-07](PARITY_STATUS_2026-12-07.md), which keeps the per-milestone
 evidence table and the list of 39 ported rows. This page answers three questions for the release:
 what is done, what is deferred and why, and what still needs a radio.
