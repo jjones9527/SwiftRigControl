@@ -57,7 +57,9 @@ public enum KenwoodModeCommandStyle: Sendable, Equatable {
     /// `powersdr_get_mode` (`flex6xxx.c`).
     case powerSDR
 
-    /// QRP Labs QMX. The radio's useful digital-audio operating mode is
-    /// ordinary USB (`MD2`), not Kenwood packet USB (`MD13`, shown as DiGi).
+    /// QRP Labs QMX. `MD1` LSB, `MD2` USB, `MD3` CW, `MD5` AM, `MD6` FSK
+    /// (DATA-USB), `MD7` CW-R, `MD9` FSK reverse (DATA-LSB); no FM or RTTY.
+    /// Matches Hamlib `qrplabs_qmx_modes` (`qmx.c:113-122`, upstream master
+    /// c615128f2). Plain USB (`MD2`) remains the preferred data mode.
     case qmx
 }
