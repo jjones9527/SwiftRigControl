@@ -227,8 +227,14 @@ extension KenwoodProtocol {
             (.rtty, 6), (.cwR, 7), (.rttyR, 9),
         ]
         switch style {
-        case .standard, .dataSubMode, .qmx:
+        case .standard, .dataSubMode:
             return shared
+        case .qmx:
+            // Private QMX table, Hamlib cd545fb9f / 0c7609ec3,
+            // qmx.c:113-122@c615128f2: no FM or RTTY; 6 = FSK (USB, so
+            // PKTUSB), 9 = FSK reverse (LSB, so PKTLSB); 8 = SWR tune.
+            return [(.lsb, 1), (.usb, 2), (.cw, 3), (.am, 5),
+                    (.dataUSB, 6), (.cwR, 7), (.dataLSB, 9)]
         case .operatingMode, .setFrequencyAndMode:
             // C = LSB-D1, D = USB-D1, E = FM-D1: ts990s.c:106-108 and the
             // shared table's PKTLSB / PKTUSB / PKTFM at 12-14.

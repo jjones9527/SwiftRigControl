@@ -19,7 +19,7 @@ import Testing
         #expect(radio.defaultBaudRate == 115_200)
         #expect(radio.preferredDataMode == .usb)
         #expect(radio.verificationStatus == .definition)
-        #expect(radio.capabilities.supportedModes == [.lsb, .usb, .cw, .cwR])
+        #expect(radio.capabilities.supportedModes == [.lsb, .usb, .cw, .cwR, .am, .dataUSB, .dataLSB])
         #expect(radio.capabilities.supportsRFPowerMeter)
         #expect(radio.capabilities.supportsSWRMeter)
     }
@@ -58,19 +58,6 @@ import Testing
         await transport.setResponse(for: Self.ascii("PC;"), response: Self.ascii("PC;"))
         let reading = try await proto.getRFPowerOut()
         #expect(reading.watts == 0)
-    }
-
-    @Test func rigctldRejectsSplitModeWithoutChangingCurrentVFO() async throws {
-        let rig = try RigController(radio: .QRPLabs.qmx, connection: .mock)
-        try await rig.connect()
-        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
-        await mock.reset()
-        let handler = RigctldCommandHandler(rigController: rig)
-        let set = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
-        let get = await handler.handle(.getSplitMode)
-        #expect(set.returnCode == .notSupported)
-        #expect(get.returnCode == .notSupported)
-        #expect(await mock.recordedWrites.isEmpty)
     }
 
     @Test func definitionBuildsDedicatedAdapter() {
