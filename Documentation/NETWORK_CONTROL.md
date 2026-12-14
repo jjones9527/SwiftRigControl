@@ -758,4 +758,4 @@ For issues, questions, or contributions:
 
 ## License
 
-SwiftRigControl is available under the MIT license. See LICENSE for details.
+SwiftRigControl is available under the GNU Lesser General Public License v3.0 or later. See [COPYING.LESSER](../COPYING.LESSER).

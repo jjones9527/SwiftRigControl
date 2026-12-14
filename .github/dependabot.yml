@@ -1,0 +1,11 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  # swift-docc-plugin is the only dependency, and it is build-time only.
+  - package-ecosystem: swift
+    directory: /
+    schedule:
+      interval: monthly

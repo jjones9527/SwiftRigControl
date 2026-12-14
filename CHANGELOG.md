@@ -21,6 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The license files are now `COPYING.LESSER` (LGPL v3.0), `COPYING` (GPL v3.0, which the
+  LGPL builds on) and `NOTICE` (copyright and Hamlib attribution), replacing `LICENSE`. The
+  license itself is unchanged.
+- Pushing a `v*` tag now runs CI and then publishes the GitHub release from the matching
+  CHANGELOG section. Dependabot watches actions and Swift packages; CI pins Xcode 26.
+
+### Fixed
+- `CONTRIBUTING.md` and `Documentation/NETWORK_CONTROL.md` said MIT; the project is
+  LGPL v3.0 or later.
+
 ## [1.5.0] - 2026-12-10
 
 > The IC-7100, IC-7600, IC-9700, Elecraft K2, TH-D72A and ID-51A Plus were checked on hardware on

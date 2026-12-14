@@ -393,7 +393,7 @@ HardwareValidation/
 
 ## License
 
-Part of SwiftRigControl - see main project LICENSE file.
+Part of SwiftRigControl - see main project COPYING.LESSER file.
 
 ## Support
 

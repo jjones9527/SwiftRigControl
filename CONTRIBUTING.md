@@ -602,7 +602,8 @@ Contributors will be:
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the MIT License.
+By contributing, you agree that your contributions will be licensed under the GNU Lesser General Public License
+v3.0 or later, the same license as the project (see [COPYING.LESSER](COPYING.LESSER)).
 
 ---
 

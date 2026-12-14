@@ -1169,7 +1169,7 @@ Adding a radio using an existing protocol typically takes 30-60 minutes!
 
 ## License
 
-GNU Lesser General Public License v3.0 (LGPL v3.0) - see [LICENSE](LICENSE) for details.
+GNU Lesser General Public License v3.0 or later - see [COPYING.LESSER](COPYING.LESSER), [COPYING](COPYING) and [NOTICE](NOTICE).
 
 **What this means for you:**
 - ✅ **Use freely** in commercial or open source applications
@@ -1186,6 +1186,8 @@ This follows the same licensing model as [Hamlib](https://hamlib.github.io/), th
 
 ## Acknowledgments
 
+- [Hamlib](https://hamlib.github.io/) and the Hamlib Group: protocol behaviour, calibration tables,
+  channel names and the Icom LAN design are derived from its LGPL-licensed library (see [NOTICE](NOTICE))
 - Icom CI-V protocol documentation
 - Amateur radio community
 - SSTV application (original implementation)

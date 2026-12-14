@@ -1,0 +1,25 @@
+SwiftRigControl - Amateur Radio Transceiver Control Library for macOS
+Copyright (C) 2024-2026 Jeremy Jones
+
+This library is free software; you can redistribute it and/or
+modify it under the terms of the GNU Lesser General Public
+License as published by the Free Software Foundation; either
+version 3 of the License, or (at your option) any later version.
+
+This library is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Lesser General Public License for more details.
+
+The license text is in COPYING.LESSER. It is a set of additional
+permissions on top of the GNU General Public License v3.0, whose
+text is in COPYING.
+
+Third-party material
+--------------------
+
+Portions of this library (protocol tables, calibration data, channel
+names and the Icom LAN transport) are derived from Hamlib
+(https://github.com/Hamlib/Hamlib), Copyright (C) the Hamlib Group and
+its contributors, whose library code is licensed LGPL-2.1-or-later.
+Individual source files note the Hamlib files they draw on.
