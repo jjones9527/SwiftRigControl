@@ -26,7 +26,9 @@ extension RigctldCommandHandler {
             let caps = await rigController.capabilities
             let names = caps.hasDualReceiver ? ["Main", "Sub"] : (caps.hasVFOB ? ["VFOA", "VFOB"] : ["VFOA"])
             // rig_sprintf_vfo (sprintflst.c:73) writes "%s " for each name,
-            // so the list ends with a space.
+            // so the list ends with a space. Hamlib 11a3d065b ends the record
+            // with the separator alone (`"%s%c"`, rigctl_parse.c:3490@c615128f2),
+            // dropping the extra `\n` 67fb464 had added; the framer adds nothing more.
             return RigctldResponse(value: names.map { $0 + " " }.joined(), command: command)
 
         case .setSplitFreqMode(let hz, let modeText, _):
