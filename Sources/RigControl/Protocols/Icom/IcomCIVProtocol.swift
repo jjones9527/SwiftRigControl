@@ -507,7 +507,9 @@ public actor IcomCIVProtocol:
                 continue
             }
 
-            let frame = try CIVFrame.parse(data)
+            let frame = try CIVFrame.parse(
+                Self.restoringSinglePreamble(data, echoOf: echoPending ? lastSentFrame : nil)
+            )
 
             // Skip our own command echo (radios like IC-7100
             // echo every command on the bus before their reply).

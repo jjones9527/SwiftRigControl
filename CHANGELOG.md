@@ -21,16 +21,83 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> Planned as v1.5.1. Includes the Hamlib upstream digest `75706af`..`c615128f2` (64 commits,
+> triaged in [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md)). **Every
+> port below is mock-tested only, not hardware-verified.** The Icom single-preamble fix touches
+> the receive path of the hardware-verified IC-7100, IC-7600 and IC-9700, and needs a
+> regression bench check before release.
+
+### Added
+- `QRPLabsQMXProtocol.getSplitRouting()` reads the QMX's split state and TX VFO from `SP`, `FR`
+  and `FT` together, retrying up to three times when they disagree (Hamlib `fa018a65c`,
+  `qmx.c:404-451`). Additive.
+
 ### Changed
 - The license files are now `COPYING.LESSER` (LGPL v3.0), `COPYING` (GPL v3.0, which the
   LGPL builds on) and `NOTICE` (copyright and Hamlib attribution), replacing `LICENSE`. The
   license itself is unchanged.
 - Pushing a `v*` tag now runs CI and then publishes the GitHub release from the matching
   CHANGELOG section. Dependabot watches actions and Swift packages; CI pins Xcode 26.
+- **Elecraft K4 power uses Hamlib's nominal scale** (`d5b95d29e`, `k3.c:2412-2511`): 10 W, or
+  110 W when the `OM` reply shows the PA (`P`). Power is read with `PCX` and its `L`/`H`/`X`
+  unit, and written as `PCnnnL` up to 10 W and `PCnnnH` above. A transverter band refuses it.
+  `setPower(0)` and levels above the scale now throw `invalidParameter`. rigctld `RFPOWER`,
+  `power2mW` and `mW2power` use the same scale, and the relative PO meter now saturates at 1.0
+  (the watts reading is unchanged). K4 only; the K2, K3/K3S and KX radios send the same bytes as
+  before. Mock-tested only.
+- **QRP Labs QMX follows Hamlib's dedicated `qmx.c` backend** (`cd545fb9f`, `0c7609ec3`,
+  `fa018a65c`):
+  - The mode table is `MD1` LSB, `MD2` USB, `MD3` CW, `MD5` AM, `MD6` DATA-USB (PKTUSB), `MD7`
+    CW-R and `MD9` DATA-LSB.
+  - FM, RTTY, RTTY-R and DATA-FM are refused before anything is written. `MD8` (SWR tune) reads
+    as unsupported.
+  - A mode change is read back with `MD;` and fails on a mismatch.
+  - Split on is `FR2`. Split off reads `FR;` and sends `FR0` or `FR1`, so simplex B stays on B.
+  - `currentVFO()` reads `FR`.
+  - Through the rigctld bridge, `X`/`x` (split mode) now work, `s` reports `VFOB` on simplex B,
+    and level reads are no longer refused for VFO B (QMX meters are global).
+
+  Mock-tested only.
+- **Yaesu FTX-1 settings are checked against the radio's read-back** (`d737b6f90`, `a8b4d4fd3`,
+  `5ee2c622a`, `4ddd3c7d1`, `65085e27f`, `f3ee70597`, `7794ae412`, `fa61aaf89`, `a52850917`,
+  `a0dc55d87`, `72d2200d2`, `76082c81c`):
+  - RF power (`PC`), dial step (`EX0306xx`) and repeater offset (`EX01031x`) use an exchange
+    that opens with `AI;`, reads the value back and ignores late replies.
+  - After an exchange that stops early, the next one resyncs before reading the mode, the
+    frequency or the tuner type.
+  - SPA-1 power is rounded to the radio's step instead of truncated.
+  - Repeater offsets are rounded to the menu step.
+  - rigctld `power2mW`/`mW2power` return `RPRT -11` when the head can't be read, instead of
+    assuming 100 W.
+
+  FTX-1 only; other Yaesu radios are unchanged. Mock-tested only.
 
 ### Fixed
 - `CONTRIBUTING.md` and `Documentation/NETWORK_CONTROL.md` said MIT; the project is
   LGPL v3.0 or later.
+- **Icom CI-V frames with one `FE` preamble byte are accepted on serial/USB** (Hamlib
+  `1d925e133`, `frame.c:187-197` and `338-342` at `c615128f2`).
+  - A reply or broadcast addressed to the controller (`E0`) or to all stations (`00`) that
+    arrives as `FE <to> <from> … FD` threw `invalidResponse`. Its missing byte is now
+    restored.
+  - A shortened echo is skipped only when it matches the command sent, byte for byte.
+  - Well-formed frames take exactly the same path as before. Icom LAN already did this.
+  - Mock-tested only; needs a regression bench check on the IC-7100, IC-7600 and IC-9700.
+- **Elecraft K4 transverter frequencies** (`c7f2f3f0a`, `k3.c:1434-1437`): a K4 frequency read
+  back above 54 MHz was refused. 100 kHz to 99,999,999,999 Hz now reads back and is confirmed,
+  and a frequency outside that range is refused before anything is sent. Mock-tested only.
+- **Elecraft K4 receiver-scope controls** (`5ea476381`):
+  - rigctld `X` writes VFO B's mode, reads it back and restores the split state it found.
+    Before, it went through the generic VFO B path.
+  - Mute is confirmed with one `AG` read instead of being assumed.
+  - A VOX read is rejected when the reply is for a different mode group than the current mode.
+
+  Mock-tested only.
+- **rigctld bridge** (Hamlib `11a3d065b`, `c615128f2`):
+  - `get_vfo_list` no longer adds an extra newline after its separator. Plain mode is now
+    `VFOA VFOB \n`, as in `rigctl_parse.c:3490`.
+  - `set_ant` refuses antenna numbers outside 1...32, and `get_ant` outside 0...32, with
+    `RPRT -1` before the radio is asked (`rigctl_parse.c:218,5665,5687`).
 
 ## [1.5.0] - 2026-12-10
 

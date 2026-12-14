@@ -38,7 +38,8 @@ import Testing
         #expect(try await meter.value.physicalValue == 1.5)
         #expect(paused && queued)
         #expect(writesWhilePaused == ["MD2;", "ID;"])
-        #expect(await transport.writes == ["MD2;", "ID;", "SW;"])
+        // MD; confirms the mode (Hamlib fa018a65c, qmx.c:239-241@c615128f2).
+        #expect(await transport.writes == ["MD2;", "ID;", "MD;", "SW;"])
     }
 
     @Test func qmxPowerScaleProbeCompletesBeforeQueuedMeterRead() async throws {

@@ -10,6 +10,13 @@ bench). See
 [PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
 and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
 
+**Unreleased (planned v1.5.1):** the Hamlib upstream digest `75706af`..`c615128f2`
+(2026-12-14, branch `parity/hamlib-digest-2026-12-14`). It covers Icom single-`FE` CI-V
+replies, K4 power scale, transverter and receiver-scope fixes, the QMX `qmx.c` alignment, FTX-1
+exchange integrity, and two rigctld bridge framing fixes. All of it is mock-tested only. See
+[PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md). The release needs a
+regression bench check on the IC-7100, IC-7600 and IC-9700.
+
 Previous release **v1.4.1** (cut 2026-11-07 — CW input validation,
 nonblocking Flex discovery, FTX-1 reply validation and head-specific
 rigctld power scaling. Xcode: 1,346 passed, 57 hardware tests skipped.
@@ -2140,6 +2147,41 @@ changes land before hardware sessions:
    transaction boundaries. Use the refreshed gaps to prioritize remaining
    targeting, capability and controller-composition fixes; require equivalent
    transaction ownership and regressions for newly added protocol engines.
+**Hamlib digest `75706af`..`c615128f2` (2026-12-14):** 64 upstream commits triaged in
+[PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md).
+
+- [x] Icom single-`FE` replies and shortened echoes on serial (`1d925e133`). Mock-tested;
+      bench regression check pending.
+- [x] Elecraft K4: transverter range (`c7f2f3f0a`), nominal power scale (`d5b95d29e`),
+      split mode, mute and VOX receiver scope (`5ea476381`).
+- [x] QRP Labs QMX aligned with Hamlib's own `qmx.c` (`cd545fb9f`, `0c7609ec3`,
+      `fa018a65c`).
+- [x] FTX-1 checked `PC`/`EX` exchanges, resync, power and offset rounding, and ENAVAIL with
+      no head.
+- [x] rigctld `get_vfo_list` terminator (`11a3d065b`) and `set_ant`/`get_ant` range checks
+      (`c615128f2`).
+
+Decisions still open from the digest:
+
+- [ ] **K4 `OM` `P` meaning.** Hamlib takes `P` to mean the PA is fitted (110 W scale);
+      without it the scale is 10 W. If a stock 100 W K4 doesn't report `P`, power above
+      10 W is refused. Confirm on a K4. Also decide whether to cache `OM` at connect, as
+      Hamlib does, instead of reading it on every power call.
+- [ ] **FTX-1 lower `PC` read-back** (`9c1ad5fac`, `ce7af9e01`). Should it be checked
+      against the MAX POWER menus? Hamlib also probes the battery limit by writing power.
+      This ties to the open FTX-1 head-detection decision.
+- [ ] **QMX:** SSB filter width (needs a passband API, so a minor release), `preferredDataMode`
+      (`.usb` or `.dataUSB` = `MD6`), mode/VFO cache invalidation after split changes, and
+      bridge `S` with an explicit RX token of VFOB.
+- [ ] **rigctld bridge:**
+      - a send timeout for clients that stop reading (Hamlib 2 s);
+      - the extended-mode header on parse errors;
+      - `set_channel` prompts;
+      - `w`/`W` raw passthrough (`765904d4a`);
+      - `get_modes` / `get_mode_bandwidths` (`11a3d065b`).
+- [ ] Harness: `hamlib-bridge-diff.py` masks blank lines, so it scored the old
+      `get_vfo_list` `\n\n` as a match. Count them. Also sort the `dump_caps` mode list.
+
 2. **Close capability boundaries.** Finish the per-model Icom level
    manifest, verify preamp and antenna claims against each Hamlib model
    and manual, and keep unverified controls rejected before writing.

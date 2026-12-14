@@ -153,5 +153,41 @@ extension ElecraftProtocol {
         try await setSplitInTransaction(true)
     }
 
+    /// Sets the K4 split (VFO B) mode without changing the split state,
+    /// for rigctld `X` (Hamlib 5ea476381 `k4_set_split_mode`,
+    /// k3.c:1726-1773@c615128f2).
+    ///
+    /// Reads `FT` first, writes the mode to VFO B (`MD$` / `DT$`), reads it
+    /// back, then reads `FT` again: a K4 mode change can cancel split, and
+    /// the observed state is put back with the verified `FT`-only write.
+    /// Hamlib's `rig_set_split_mode` also skips the call while its cached
+    /// PTT is on; we have no cached PTT, so we don't.
+    ///
+    /// - Throws: `RigError.commandFailed` when VFO B reads back another mode.
+    func setK4SplitMode(_ mode: Mode) async throws {
+        try await withCATTransaction {
+            let initial = try await k4ReadValue("FT") == 1
+            var failure: Error?
+            do {
+                try await setModeInTransaction(mode, vfo: .b)
+                if try await getModeInTransaction(vfo: .b) != mode {
+                    throw RigError.commandFailed("K4 rejected split transmit mode")
+                }
+            } catch {
+                failure = error
+            }
+            // Restore split whether or not the mode took; the mode error
+            // wins over a restore error, as in Hamlib.
+            do {
+                let observed = try await k4ReadValue("FT") == 1
+                if observed != initial {
+                    try await setK4SplitInTransaction(initial)
+                }
+            } catch {
+                throw failure ?? error
+            }
+            if let failure { throw failure }
+        }
+    }
 
 }
