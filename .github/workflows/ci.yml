@@ -3,10 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:   # release.yml runs this before publishing a tag
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,13 +29,12 @@ jobs:
 
       - name: Select latest stable Xcode
         # The package declares swift-tools-version: 6.2, which ships in
-        # Xcode 17. Selecting the latest stable Xcode keeps the runner
-        # picture-aligned with the project requirement without pinning
-        # to a specific minor version that we'd have to bump every
-        # release.
-        uses: maxim-lobanov/setup-xcode@v1
+        # Xcode 26. Pinning the major version keeps a new Xcode from
+        # changing the toolchain unannounced, without a minor version
+        # to bump every release.
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '26'
 
       - name: Show toolchain
         run: |
