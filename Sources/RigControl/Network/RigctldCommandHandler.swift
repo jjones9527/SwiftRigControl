@@ -301,7 +301,9 @@ public actor RigctldCommandHandler {
         // Power conversion
         case .power2mW(let power, _, _):
             // FTX-1: Hamlib ftx1_power2mW scales by the head and rounds to
-            // the nearest milliwatt (ftx1_audio.c:1020-1031, 75706af).
+            // the nearest milliwatt (ftx1_audio.c:1612-1631@c615128f2). With
+            // no head it is ENAVAIL (Hamlib a0dc55d87): the scale call throws
+            // unsupportedOperation.
             if let scale = try await rigController.dynamicPowerScaleWatts() {
                 return RigctldResponse(value: String(Int(power * scale * 1000 + 0.5)), command: command)
             }

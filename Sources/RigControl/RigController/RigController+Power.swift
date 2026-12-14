@@ -80,7 +80,7 @@ extension RigController {
     func dynamicPowerScaleWatts() async throws -> Double? {
         guard connected else { throw RigError.notConnected }
         guard let yaesu = proto as? YaesuCATProtocol else { return nil }
-        return await yaesu.dynamicPowerScaleWatts()
+        return try await yaesu.dynamicPowerScaleWatts()
     }
 
     /// Deprecated. Use ``setPower(_:)`` with the new `level`

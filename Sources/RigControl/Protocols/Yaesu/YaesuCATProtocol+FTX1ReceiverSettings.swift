@@ -4,6 +4,10 @@ extension YaesuCATProtocol {
     // Hamlib 49d0aeb ftx1_scan.c:466-650, ftx1_ctcss.c:213-365,
     // ftx1_freq.c:176-468, ftx1_menu.c:80-84,256-262.
     func ftx1ReceiverSetting(_ setting: ReceiverSetting, vfo: VFO) async throws -> Int {
+        // After an exchange that stopped early, resync before the mode or
+        // frequency is read (Hamlib 76082c81c, ftx1_scan.c:486,592 and
+        // ftx1_freq.c:383,449@c615128f2).
+        if setting == .tuningStep || setting == .repeaterOffset { try await ftx1Settle() }
         switch setting {
         case .tuningStep:
             let table = try await ftx1StepTable(vfo: vfo)
@@ -30,6 +34,7 @@ extension YaesuCATProtocol {
     }
 
     func setFTX1ReceiverSetting(_ setting: ReceiverSetting, value: Int, vfo: VFO) async throws {
+        if setting == .tuningStep || setting == .repeaterOffset { try await ftx1Settle() }
         switch setting {
         case .tuningStep:
             guard [0,5,10,20,5000,6250,10000,12500,20000,25000].contains(value) else {
@@ -39,7 +44,9 @@ extension YaesuCATProtocol {
             guard let index = table.values.firstIndex(of: value) else {
                 throw RigError.invalidParameter("FTX-1 step is unavailable in the current mode")
             }
-            try await sendSetCommand(table.command + String(index))
+            // Checked EX path: the radio answers ?; to FM DIAL STEP 4-6 even
+            // when it holds that step (Hamlib 7794ae412, ftx1_scan.c:641@c615128f2).
+            try await ftx1SetMenuChecked(table.command + String(index))
         case .repeaterShift:
             guard (-1...1).contains(value) else { throw RigError.invalidParameter("Invalid repeater shift") }
             try await sendSetCommand("SV0")
@@ -49,10 +56,16 @@ extension YaesuCATProtocol {
             guard let menu = try await ftx1OffsetMenu(vfo: vfo) else {
                 throw RigError.unsupportedOperation("No FTX-1 repeater offset on this band")
             }
-            guard value % menu.unit == 0, value / menu.unit <= menu.max else {
-                throw RigError.invalidParameter("FTX-1 offset must fit the band's exact menu units")
+            // Round to the menu's step: the radio silently rounds a value
+            // between steps down (Hamlib fa61aaf89, ftx1_freq.c:416-423 and
+            // ftx1_menu.c:569@c615128f2: 10 kHz on 28/50 MHz, one unit,
+            // 50 kHz, on 144/430 MHz).
+            let step = menu.unit * menu.step
+            let units = (value / step + (value % step >= (step + 1) / 2 ? 1 : 0)) * menu.step
+            guard units <= menu.max else {
+                throw RigError.invalidParameter("FTX-1 offset exceeds the band's menu range")
             }
-            try await sendSetCommand(menu.command + String(format: "%04ld", value / menu.unit))
+            try await ftx1SetMenuChecked(menu.command + String(format: "%04ld", units))
         case .ctcssTone, .ctcssSquelch, .dcsCode, .dcsSquelch:
             try ftx1MainToneReceiver(vfo)
             let dcs = setting == .dcsCode || setting == .dcsSquelch
@@ -74,13 +87,13 @@ extension YaesuCATProtocol {
         }
     }
 
-    private func ftx1OffsetMenu(vfo: VFO) async throws -> (command: String, unit: Int, max: Int)? {
+    private func ftx1OffsetMenu(vfo: VFO) async throws -> (command: String, unit: Int, step: Int, max: Int)? {
         let frequency = try await getFrequencyInTransaction(vfo: vfo)
         switch frequency {
-        case 28_000_000...30_000_000: return ("EX010316", 1000, 1000)
-        case 50_000_000...54_000_000: return ("EX010317", 1000, 4000)
-        case 144_000_000...148_000_000: return ("EX010318", 50000, 2000)
-        case 420_000_000...470_000_000: return ("EX010319", 50000, 2000)
+        case 28_000_000...30_000_000: return ("EX010316", 1000, 10, 1000)
+        case 50_000_000...54_000_000: return ("EX010317", 1000, 10, 4000)
+        case 144_000_000...148_000_000: return ("EX010318", 50000, 1, 2000)
+        case 420_000_000...470_000_000: return ("EX010319", 50000, 1, 2000)
         default: return nil
         }
     }

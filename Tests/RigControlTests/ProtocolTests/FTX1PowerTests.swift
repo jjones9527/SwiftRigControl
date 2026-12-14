@@ -24,19 +24,27 @@ import Testing
             .filter { $0 != "ID;" && $0 != "PC;" }
     }
 
+    /// Sets go through the checked exchange (`AI;`, setting, `PC;`, `ID;`;
+    /// Hamlib 65085e27f), so these script an in-order radio.
+    private func setWire(head: String, watts: Int, wire: String) async throws -> [String] {
+        let radio = FTX1Radio()
+        await radio.script("PC;", [head], [wire])
+        let ftx1 = try #require(RadioDefinition.Yaesu.ftx1.createProtocol(transport: radio) as? YaesuCATProtocol)
+        try await ftx1.connect()
+        await radio.clearWrites()
+        try await ftx1.setPower(watts)
+        return await radio.writes.filter { $0.hasPrefix("PC") && $0 != "PC;" }
+    }
+
     @Test func fieldHeadSetsPC1() async throws {
         for (watts, wire) in [(5, "PC1005;"), (10, "PC1010;"), (50, "PC1010;"), (0, "PC10.5;")] {
-            let (mock, ftx1) = try await connect(reply: "PC1006;")
-            try await ftx1.setPower(watts)
-            #expect(await sets(mock) == [wire], "\(watts) W")
+            #expect(try await setWire(head: "PC1006;", watts: watts, wire: wire) == [wire], "\(watts) W")
         }
     }
 
     @Test func spa1SetsPC2() async throws {
         for (watts, wire) in [(50, "PC2050;"), (100, "PC2100;"), (2, "PC2005;")] {
-            let (mock, ftx1) = try await connect(reply: "PC2075;")
-            try await ftx1.setPower(watts)
-            #expect(await sets(mock) == [wire], "\(watts) W")
+            #expect(try await setWire(head: "PC2075;", watts: watts, wire: wire) == [wire], "\(watts) W")
         }
     }
 
@@ -72,21 +80,20 @@ import Testing
 
     @Test(arguments: [("PC1005;", "0.5", "PC1005;"), ("PC1005;", "0.05", "PC10.5;"), ("PC1005;", "0.15", "PC11.5;"), ("PC2050;", "0.5", "PC2050;")])
     func rigctldWritesHeadSpecificFractions(reply: String, fraction: String, expected: String) async throws {
-        let rig = try RigController(radio: .Yaesu.ftx1, connection: .mock)
+        let radio = FTX1Radio()
+        await radio.script("PC;", [reply], [expected])
+        let rig = try RigController(radio: .Yaesu.ftx1, transport: radio)
         try await rig.connect()
-        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
-        await mock.reset()
-        await mock.setResponse(for: Self.ascii("PC;"), response: Self.ascii(reply))
-        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID0840;"))
         let response = await RigctldCommandHandler(rigController: rig).handle(.setLevel(name: "RFPOWER", value: fraction))
         #expect(response.returnCode == .ok)
-        #expect(await mock.recordedWrites.contains(Self.ascii(expected)))
+        #expect(await radio.writes.contains(expected))
     }
 
     /// Hamlib 7f22515 gave the FTX-1 its own power2mW / mW2power, scaled by
     /// the head (ftx1_audio.c:1020-1046): 10 W on a field head, 100 W on the
-    /// SPA-1 or when the head can't be read. Frequency doesn't matter.
-    @Test(arguments: [("PC1005;", 5000, 10_000), ("PC2050;", 50_000, 100_000), ("?;", 50_000, 100_000)])
+    /// SPA-1. Frequency doesn't matter. With no head, Hamlib a0dc55d87
+    /// returns ENAVAIL (FTX1ExchangeTests.powerConversionNeedsTheHead).
+    @Test(arguments: [("PC1005;", 5000, 10_000), ("PC2050;", 50_000, 100_000)])
     func rigctldPowerConversionUsesTheHeadScale(reply: String, halfMW: Int, fullMW: Int) async throws {
         let rig = try RigController(radio: .Yaesu.ftx1, connection: .mock)
         try await rig.connect()
