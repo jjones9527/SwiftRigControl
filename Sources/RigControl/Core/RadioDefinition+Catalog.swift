@@ -161,7 +161,7 @@ extension RadioDefinition.Kenwood {
 
 extension RadioDefinition.QRPLabs {
     /// Every QRP Labs radio SwiftRigControl supports.
-    public static let allRadios: [RadioDefinition] = [qmx]
+    public static let allRadios: [RadioDefinition] = [qcxQDX, qmx]
 }
 
 extension RadioDefinition.Hamgeek {

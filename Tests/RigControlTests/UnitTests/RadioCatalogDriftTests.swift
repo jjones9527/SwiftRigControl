@@ -116,7 +116,7 @@ import Testing
     }
 
     @Test func qrpLabsCatalogMatchesExpectedModels() {
-        #expect(Set(RadioDefinition.QRPLabs.allRadios.map(\.model)) == ["QMX"])
+        #expect(Set(RadioDefinition.QRPLabs.allRadios.map(\.model)) == ["QCX/QDX", "QMX"])
     }
 
     @Test func hamgeekCatalogMatchesExpectedModels() {

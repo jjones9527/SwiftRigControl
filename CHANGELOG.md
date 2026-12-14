@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **New radio: QRP Labs QCX/QDX** (`RadioDefinition.QRPLabs.qcxQDX`), the 139th catalog
+  entry. **Definition-only, not verified on hardware.** Follows Hamlib model 2052
+  ("QCX/QDX", `rigs/kenwood/ts480.c:1482-1681`) at upstream master `c615128f2`: a TS-480
+  command subset on `KenwoodProtocol`, 115200 baud 8-N-1 with no handshake, PTT over CAT.
+  The QRP Labs quirks Hamlib carries are reproduced: the QDX's 36-character `IF` reply is
+  accepted, `MD6` / `MD9` read back as DATA-LSB / DATA-USB (and DATA modes are sent that
+  way), busy status is a one-digit `BY`, `KY` text is unpadded, and remote power on/off
+  throws `unsupportedOperation`. The radio's `TM` clock is not implemented yet.
+- `KenwoodModeCommandStyle.qrpLabsEmulation`, `KenwoodLevelProfile.qrpLabsQCXQDX`, and the
+  `KenwoodLevelProfile` properties `acceptsAnyIFReplyLength` and `hasPowerState` plus the
+  `CWMessageForm.unpadded` case, which carry those quirks. Existing radios are unchanged.
+
 ### Changed
 - The license files are now `COPYING.LESSER` (LGPL v3.0), `COPYING` (GPL v3.0, which the
   LGPL builds on) and `NOTICE` (copyright and Hamlib attribution), replacing `LICENSE`. The

@@ -98,7 +98,7 @@ MODEL_MAP = {
     "Ten-Tec Orion (TT-565)": 16008, "Ten-Tec Orion II (TT-566)": 16008,
     "Ten-Tec Orion II (TT-599)": 16008,  # Legacy catalog alias; Orion II is TT-566.
     "Ten-Tec Pegasus (TT-550)": 16001, "Ten-Tec RX-320": 16003,
-    "Lab599 TX-500": 2050, "QRP Labs QMX": 2057, "DL2MAN truSDX": 2055, "Hamgeek uSDX": 2058,
+    "Lab599 TX-500": 2050, "QRP Labs QCX/QDX": 2052, "QRP Labs QMX": 2057, "DL2MAN truSDX": 2055, "Hamgeek uSDX": 2058,
 }
 MODEL_MAP.update({f"FlexRadio SmartSDR Slice {letter}": 23005 + index
                   for index, letter in enumerate("ABCDEFGH")})

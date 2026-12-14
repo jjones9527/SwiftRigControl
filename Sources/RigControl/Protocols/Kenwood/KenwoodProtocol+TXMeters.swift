@@ -14,7 +14,8 @@ extension KenwoodProtocol: SupportsTXMeters {
         // read IF here because this backend has no coherent PTT cache.
         try await sendCommand("IF")
         let status = Array(try await receiveResponse().utf8)
-        guard status.count == 37, status.starts(with: "IF".utf8),
+        let lengthOK = status.count == 37 || (levelProfile.acceptsAnyIFReplyLength && status.count > 28)
+        guard lengthOK, status.starts(with: "IF".utf8),
               status[28] == 48 || status[28] == 49 else {
             throw RigError.invalidResponse
         }

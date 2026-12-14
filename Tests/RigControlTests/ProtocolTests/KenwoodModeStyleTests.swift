@@ -247,7 +247,7 @@ import Testing
     @Test func advertisedDataModesMatchStyle() async throws {
         // A radio must not advertise DATA modes its style rejects.
         let radios = RadioDefinition.Kenwood.allRadios + RadioDefinition.Flex.allRadios
-            + RadioDefinition.Lab599.allRadios
+            + RadioDefinition.Lab599.allRadios + RadioDefinition.QRPLabs.allRadios
         for radio in radios {
             guard let proto = radio.createProtocol(transport: MockTransport()) as? KenwoodProtocol else {
                 continue  // TH / TM handhelds use other protocols

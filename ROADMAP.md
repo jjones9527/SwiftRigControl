@@ -10,6 +10,10 @@ bench). See
 [PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
 and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
 
+**Unreleased (next patch, v1.5.1):** QRP Labs QCX/QDX added as a definition-only radio
+(Hamlib model 2052 at `c615128f2`; catalog 138 → 139). Its `TM` clock and a QDX bench
+check are still open.
+
 Previous release **v1.4.1** (cut 2026-11-07 — CW input validation,
 nonblocking Flex discovery, FTX-1 reply validation and head-specific
 rigctld power scaling. Xcode: 1,346 passed, 57 hardware tests skipped.
@@ -1526,7 +1530,7 @@ jjones9527/SwiftRigControl#46–#51.
 - [ ] FTX-1 CW messages (`KM5` / `KY`).
 - [ ] FT-857 / 857D start-up at the factory 4800 baud.
 - [ ] TH-D75 frequency, mode and flow control.
-- [ ] Field reports for QMX, uSDX and SmartSDR slices.
+- [ ] Field reports for QMX, QCX/QDX, uSDX and SmartSDR slices.
 - [ ] `HARDWARE_CHECK_v1.2.19.md` on IC-7100 / IC-7600 / IC-9700 / K2
       (still outstanding from v1.2.20).
 

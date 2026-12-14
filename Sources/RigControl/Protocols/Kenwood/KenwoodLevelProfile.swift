@@ -151,6 +151,9 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
         case rightPadded
         /// `KY2<text>;`, variable length (TS-890S).
         case variable
+        /// `KY <text>;`, unpadded (QRP Labs QCX/QDX; Hamlib
+        /// `kenwood_send_morse`, `kenwood.c:6287-6289` @c615128f2).
+        case unpadded
     }
 
     /// CW message form.
@@ -172,6 +175,18 @@ public struct KenwoodLevelProfile: Sendable, Equatable {
     /// Speech compressor switch: `PR` + 0/1, or `PR0` + 0/1 on the TS-890S
     /// (`kenwood.c:5006-5016`). There `PR1` alone is a query, not a setting.
     public internal(set) var compressorSwitch: String = "PR"
+
+    /// Whether an `IF` status reply of any length is accepted, as long as
+    /// it reaches the TX/RX flag at offset 28. Hamlib accepts any `IF`
+    /// length from the QRP Labs QCX/QDX only (`kenwood.c:1330-1331`
+    /// @c615128f2); the QDX sends 36 characters (`ic10.c:558-563`).
+    public internal(set) var acceptsAnyIFReplyLength: Bool = false
+
+    /// Whether `PS` remote power control is available. False when the
+    /// Hamlib caps declare neither `set_powerstat` nor `get_powerstat`
+    /// (QRP Labs QCX/QDX, `ts480.c:1482-1681` @c615128f2), so power-state
+    /// calls throw `RigError.unsupportedOperation` instead of sending `PS`.
+    public internal(set) var hasPowerState: Bool = true
 
     /// Behavior before the Hamlib command audit; used for radios without
     /// a credible Hamlib reference.

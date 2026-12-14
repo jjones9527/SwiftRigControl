@@ -23,6 +23,7 @@ extension KenwoodProtocol: KYMorseSending, SupportsSendCW {
             case .leftPadded:  return "KY " + kyPadded(chunk, rightAligned: false)
             case .rightPadded: return "KY " + kyPadded(chunk, rightAligned: true)
             case .variable:    return "KY2" + chunk
+            case .unpadded:    return "KY " + chunk
             }
         }
     }

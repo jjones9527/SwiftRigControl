@@ -55,6 +55,10 @@ extension KenwoodProtocol {
         case .powerSDR:
             let code = try Self.modeCode(for: mode, style: modeStyle)
             try await sendSetCommand(String(format: "ZZMD%02d", code))
+
+        case .qrpLabsEmulation:
+            let code = try Self.modeCode(for: mode, style: modeStyle)
+            try await sendSetCommand("MD\(Self.modeCharacter(code))")
         }
     }
 
@@ -109,6 +113,10 @@ extension KenwoodProtocol {
                   let code = Int(reply.dropFirst(4).prefix(while: \.isNumber)) else {
                 throw RigError.invalidResponse
             }
+            return try Self.mode(forCode: code, style: modeStyle)
+
+        case .qrpLabsEmulation:
+            let code = try await readModeCode(query: "MD", offset: 2)
             return try Self.mode(forCode: code, style: modeStyle)
         }
     }
@@ -245,6 +253,14 @@ extension KenwoodProtocol {
             // have no Mode equivalent).
             return [(.lsb, 0), (.usb, 1), (.cwR, 3), (.cw, 4), (.fm, 5),
                     (.am, 6), (.dataUSB, 7), (.dataLSB, 9)]
+        case .qrpLabsEmulation:
+            // kenwood_mode_table (kenwood.c:143-169 @c615128f2) with the
+            // emulation remap: 6 / 9 read back as DATA-LSB / DATA-USB.
+            // RTTY / RTTY-R come last so they still set 6 / 9 (Hamlib
+            // sends rmode2kenwood(RTTY) unchanged) but never win a read.
+            return [(.lsb, 1), (.usb, 2), (.cw, 3), (.fm, 4), (.am, 5),
+                    (.dataLSB, 6), (.cwR, 7), (.dataUSB, 9),
+                    (.rtty, 6), (.rttyR, 9)]
         }
     }
 }

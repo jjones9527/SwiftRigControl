@@ -220,7 +220,7 @@ IC-7600, IC-9700, K2, TH-D72A, ID-51); zero runtime dependencies.
 
 ## Hardware verification status
 
-SwiftRigControl ships with **138 radio definitions**, but only a subset
+SwiftRigControl ships with **139 radio definitions**, but only a subset
 has been validated against real hardware. Status categories:
 
 - **Hardware** — exercised against the real radio via the matching
@@ -263,7 +263,7 @@ hardware-verified set are recorded in
 
 ## Supported Radios
 
-**138 radio definitions across 11 manufacturers.** Models tagged
+**139 radio definitions across 11 manufacturers.** Models tagged
 **[Hardware]** below — and listed in the Hardware verification status
 table above — are field-tested; all others are definition-only.
 
@@ -409,8 +409,12 @@ table above — are field-tested; all others are definition-only.
 
 - **TX-500** - Portable HF transceiver (10W, Kenwood-compatible CAT)
 
-### QRP Labs — 1 model
+### QRP Labs — 2 models
 
+- **QCX/QDX** (`.QRPLabs.qcxQDX`) - Definition-only, follows Hamlib model 2052:
+  a TS-480 command subset (frequency, mode, PTT, split, RIT/XIT, levels, meters,
+  CW text) including the QDX's short `IF` reply. Use `preferredDataMode` (`USB`)
+  for digital audio. The radio clock (`TM`) is not implemented.
 - **QMX** - Definition-only TS-480-subset control with QMX power/SWR
   metering; applications should use `preferredDataMode` (`USB`) for digital
   audio rather than the radio's `DiGi` packet mode.
