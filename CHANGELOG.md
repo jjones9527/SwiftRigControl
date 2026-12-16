@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > regression bench check before release.
 
 ### Added
+
+- **`RigControlDynamic` library product**: the `RigControl` target as a dynamic
+  framework (`type: .dynamic`), so a closed-source app (Mac App Store included)
+  can embed it as a separate, replaceable framework and meet the LGPL's
+  relinking terms. Source-compatible: `import RigControl` is unchanged.
 - `QRPLabsQMXProtocol.getSplitRouting()` reads the QMX's split state and TX VFO from `SP`, `FR`
   and `FT` together, retrying up to three times when they disagree (Hamlib `fa018a65c`,
   `qmx.c:404-451`). Additive.
