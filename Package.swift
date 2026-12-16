@@ -30,6 +30,15 @@ let package = Package(
             name: "RigControl",
             targets: ["RigControl"]
         ),
+        // The same library as a dynamic framework, for closed-source apps:
+        // embedding it as a separate, replaceable framework is how such an
+        // app meets the LGPL's relinking terms. Link one of `RigControl`
+        // and `RigControlDynamic`, never both.
+        .library(
+            name: "RigControlDynamic",
+            type: .dynamic,
+            targets: ["RigControl"]
+        ),
         .library(
             name: "RigControlXPC",
             targets: ["RigControlXPC"]
