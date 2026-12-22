@@ -2210,7 +2210,12 @@ Follow-ups from this digest:
 
 - [x] Icom/Xiegu `RFPOWER` through the bridge sends Hamlib's code (0.5 → `14 0A 01 28`) and
       reads `(float) code / 255`; `.rfPower` is an Icom Hamlib-unit level.
-- [ ] The bridge raises `RFPOWER` below 0.05 to 0.05; Hamlib doesn't enforce that.
+- [x] The bridge no longer raises `RFPOWER` below 0.05 to 0.05, or reports a low reading as
+      0.05; no Hamlib backend does.
+- [ ] Kenwood (`kenwood_set_level`, `kenwood.c:4020`) and Yaesu newcat (`newcat.c:4168`)
+      refuse `RFPOWER` under the model's `level_gran` minimum (0.05 on most, 0.025 on the
+      FTDX101MP, 5/255 on the FT-450, FT-2000, FTDX-5000 and FTDX-9000); the bridge sends it. Newcat also
+      rounds `val / step` (`newcat.c:4180`) where we truncate watts.
 - [ ] IC-R75 `PBT_IN`/`PBT_OUT` are in Hz in Hamlib (`icom.c:3767-3771`); we treat them as 0..1.
 - [ ] Bench: rigctld `L AF 0.5` on the IC-7100/7600/9700, repeated IC-9700 LAN opens, K2
       connect/disconnect (`AI` restore).

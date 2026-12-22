@@ -72,7 +72,12 @@ extension RigctldCommandHandler {
             return RigctldResponse(value: String(dB), command: command)
 
         case "RFPOWER":
-            // RF output power: return 0.0-1.0 normalized float, minimum 0.05
+            // RF output power as a 0..1 fraction, reported as the radio
+            // gives it: no Hamlib get_level path raises a low reading to
+            // 0.05 (icom.c:4942, k3.c, kenwood_get_level, newcat), so a
+            // radio set to 0 W now reads 0.000000. Readings above full
+            // scale are still capped at 1.0, as g90_get_level does
+            // (xiegu.c:1548-1556 at 814b01163).
             if await rigController.readableHamlibLevels.contains(.rfPower) {
                 let value = try await rigController.level(.rfPower)
                 return RigctldResponse(value: String(format: "%.6f", value), command: command)
@@ -88,7 +93,7 @@ extension RigctldCommandHandler {
             case .watts: fullScale = caps.maxPower
             }
             let normalized = Double(level) / Double(fullScale)
-            return RigctldResponse(value: String(format: "%.6f", min(max(normalized, 0.05), 1.0)), command: command)
+            return RigctldResponse(value: String(format: "%.6f", min(max(normalized, 0), 1)), command: command)
 
         case "AGC":
             if await rigController.readableHamlibLevels.contains(.agc) {

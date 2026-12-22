@@ -74,6 +74,8 @@ import Testing
     func rigctldRFPowerSendsAFractionOf255(name: String, radio: RadioDefinition, address: UInt8) async throws {
         let cases: [(String, [UInt8])] = [
             ("0.5", [0x01, 0x28]), ("1", [0x02, 0x55]), ("0.05", [0x00, 0x13]),
+            // No 0.05 floor: icom_set_level sends the code as is (icom.c:3781).
+            ("0", [0x00, 0x00]), ("0.02", [0x00, 0x05]),
         ]
         for (value, bcd) in cases {
             let (_, handler, mock) = try await makeIcom(radio, address: address)
@@ -126,6 +128,33 @@ import Testing
             response: Self.powerFrame(0x88, [0x02, 0x65]).replacingAddresses(radio: 0x88)
         )
         #expect(await g90.handle(.getLevel(name: "RFPOWER")).data == ["1.000000"])
+    }
+
+    // MARK: - No 0.05 floor on watts radios
+
+    /// Through the 2026-12-22 digest the bridge raised `L RFPOWER` below
+    /// 0.05 to 0.05 and reported a reading below 0.05 as 0.05. No Hamlib
+    /// backend raises it (kenwood_set_level refuses under its level_gran
+    /// minimum instead, kenwood.c:4020; that refusal isn't reproduced), so
+    /// the value now goes through and the reading is what the radio says.
+    @Test func rigctldRFPowerHasNoFloorOnWattsRadios() async throws {
+        let rig = try RigController(radio: .Kenwood.ts590SG, connection: .mock)
+        try await rig.connect()
+        let mock = await rig.rawProtocol.transport as! MockSerialTransport
+        let handler = RigctldCommandHandler(rigController: rig)
+        for (value, wire) in [("0", "PC000;"), ("0.02", "PC002;"), ("0.5", "PC050;")] {
+            await mock.reset()
+            // KenwoodProtocol confirms each set with an `ID;` round trip.
+            await mock.setResponse(for: Data("ID;".utf8), response: Data("ID023;".utf8))
+            let response = await handler.handle(.setLevel(name: "RFPOWER", value: value))
+            #expect(response.returnCode == .ok, "L RFPOWER \(value)")
+            #expect(await mock.recordedWrites.contains(Data(wire.utf8)), "L RFPOWER \(value)")
+        }
+        for (reply, printed) in [("PC000;", "0.000000"), ("PC002;", "0.020000"), ("PC100;", "1.000000")] {
+            await mock.reset()
+            await mock.setResponse(for: Data("PC;".utf8), response: Data(reply.utf8))
+            #expect(await handler.handle(.getLevel(name: "RFPOWER")).data == [printed], "\(reply)")
+        }
     }
 
     // MARK: - RigController.setPower range

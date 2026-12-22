@@ -124,6 +124,7 @@ In addition to the checks listed in [PARITY_STATUS_2026-12-14](PARITY_STATUS_202
 | --- | --- | --- |
 | IC-7100, IC-7600, IC-9700 | Set AF/RF/SQL through rigctld (`L AF 0.5`) and read back | The code sent for 0.5 is now 128, not 127. `L RFPOWER 50` must now return `RPRT -1` |
 | IC-7100, IC-7600, IC-9700 | rigctld `L RFPOWER 0.5`, then `l RFPOWER` and the front-panel power | Now sends code 128 (`14 0A 01 28`) instead of 50% = 127, and reads `0.501961`, not `0.500000` |
+| IC-7600 (dummy load) | rigctld `L RFPOWER 0`, then `l RFPOWER` | Sends `14 0A 00 00` (was raised to 0.05); the radio's own minimum applies, and the read is no longer floored at 0.050000 |
 | IC-9700 (LAN) | Open, close and reopen several times in a row | The receive tracker now drops packets addressed to another client |
 | K2 | Connect and disconnect; `get_dcd` unchanged | Connect now reads `AI;` and disconnect writes it back |
 
@@ -136,8 +137,15 @@ confirm `IC` squelch and the `RA` dB values, and a K4 owner `NB$` with VFO B sel
   `.rfPower` is an Icom Hamlib-unit level (`14 0A`), so `L RFPOWER 0.5` sends `01 28`
   (`icom.c:3781`, `3946-3948`) and `l RFPOWER` prints `(float) code / 255` (`icom.c:4942`),
   on Xiegu too, with the G90's read clamped at 1.0 (`xiegu.c:1548-1556`).
-- The bridge still raises `RFPOWER` below 0.05 to 0.05. Hamlib advertises 0.05 as the Icom
-  minimum but doesn't enforce it, and the IC-7760 now advertises 0.
+- ~~The bridge still raises `RFPOWER` below 0.05 to 0.05.~~ **Done:** the floor is gone on
+  set and read. Per backend at `814b01163`: Icom/Xiegu send the code as is (`icom.c:3781`),
+  K3/KX send `val * maxpower` (`k3.c:2673-2674`), the Orion `val * 100` (`orion.c:1202`), and
+  none raises a low value. `kenwood_set_level` and `newcat_set_level` refuse a value under the
+  model's `level_gran` minimum (`check_level_param`, `misc.c:1131`, from `kenwood.c:4020` and
+  `newcat.c:4168`; 0.05 in `level_gran_kenwood.h:53`, 0.025 in `ftdx101mp.c:121`, 5/255 in
+  `level_gran_yaesu.h:47` for the FT-450, FT-2000, FTDX-5000 and FTDX-9000; the FT-450D is 0.05, `yaesu.c:72`), and `kenwood_set_level` also
+  clamps the watts to the radio's reported minimum (`kenwood.c:4058`). That refusal is still a
+  follow-up: the bridge sends the value.
 - The IC-R75's `PBT_IN`/`PBT_OUT` are in Hz in Hamlib (`icom.c:3767-3771`), but we encode them
   as 0..1, and the bridge now refuses Hz values before sending. The same gap existed before.
 - Elecraft `selectVFO` sends `FR`/`FT`. Hamlib's `k3_set_vfo` only records the selection.

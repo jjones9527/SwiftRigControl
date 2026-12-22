@@ -98,17 +98,26 @@ extension RigctldCommandHandler {
             return .ok(command: command)
 
         case "RFPOWER":
-            // RF output power: Hamlib uses 0.0-1.0 normalized float, minimum 0.05
-            guard let floatVal = RigctldDecimal.parseUnitInterval(value) else {
+            // RF output power, a 0..1 fraction of full scale. Through the
+            // 2026-12-22 digest the bridge raised anything below 0.05 to
+            // 0.05. No Hamlib backend does that: Icom/Xiegu send the code
+            // as is (icom.c:3781 at 814b01163), as do K3/KX (k3.c:2674)
+            // and Orion (orion.c:1202). kenwood_set_level and
+            // newcat_set_level *refuse* a value under the model's
+            // level_gran minimum (check_level_param, misc.c:1131, called
+            // at kenwood.c:4020 and newcat.c:4168; 0.05 in
+            // level_gran_kenwood.h:53), they don't raise it. That
+            // per-model refusal isn't reproduced here yet. Radio-side
+            // floors (the FTX-1 head minimum in setDynamicPowerFraction) stay
+            // in their protocols.
+            guard let normalized = RigctldDecimal.parseUnitInterval(value) else {
                 throw RigError.invalidParameter("Invalid RFPOWER value: \(value)")
             }
             if await rigController.writableHamlibLevels.contains(.rfPower) {
-                try await rigController.setLevel(.rfPower, value: max(0.05, floatVal))
+                try await rigController.setLevel(.rfPower, value: normalized)
                 return .ok(command: command)
             }
             let caps = await rigController.capabilities
-            // Hamlib enforces a 0.05 minimum — radios reject 0W
-            let normalized = max(0.05, min(1.0, floatVal))
             if try await rigController.setDynamicPowerFraction(normalized) {
                 return .ok(command: command)
             }

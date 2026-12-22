@@ -107,6 +107,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RigController.setLevel(.rfPower, value:)` and `level(.rfPower)` now work on those radios.
   Every Icom 0..1 level read back is computed in `Float`, so codes 80, 131 and 182 print the
   same sixth decimal as rigctl. Mock-tested only.
+- **rigctld `RFPOWER` no longer has a 0.05 floor.** `L RFPOWER` below 0.05 was raised to
+  0.05, and `l RFPOWER` reported anything below 0.05 as 0.05. No Hamlib backend raises it: Icom
+  and Xiegu send the code as is (`icom.c:3781` at `814b01163`), as do the K3/KX
+  (`k3.c:2673-2674`) and the Orion (`orion.c:1202`). `L RFPOWER 0` now sends `14 0A 00 00` on
+  Icom and `PC000` on a 100 W Kenwood, and `l RFPOWER` reports what the radio says. Hamlib's
+  Kenwood and Yaesu newcat backends instead *refuse* a value under the model's minimum (0.05 on
+  most, `check_level_param`, `misc.c:1131`, from `kenwood.c:4020` and `newcat.c:4168`); that
+  refusal is not reproduced yet. The FTX-1's own head minimum is unchanged. Mock-tested only.
 - **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
   `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
   replay it into a new session. The new session's first reply was then dropped as a copy, and
