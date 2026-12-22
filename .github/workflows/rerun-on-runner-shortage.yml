@@ -1,0 +1,68 @@
+name: Re-run on runner shortage
+
+# GitHub sometimes can't find a macOS arm64 runner. The job then waits
+# about 15 minutes and is ended with the annotation "The job was not
+# acquired by Runner of type hosted even after multiple attempts"; it
+# shows as cancelled, the run as failed, and no step ever ran (runs
+# 51109561856 and 51160415937, 2026-12-22).
+#
+# This re-runs the failed jobs of such a run, at most twice (run attempt
+# 3 is the last). A job that got a runner and then failed is never
+# retried: only jobs that ran no step and carry that annotation count.
+#
+# workflow_run workflows only run from the default branch, so this takes
+# effect once it is on main.
+
+on:
+  workflow_run:
+    workflows: [CI, CodeQL, Hamlib parity]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  rerun:
+    name: Re-run jobs that never got a runner
+    if: >-
+      contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
+      && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # gh run rerun
+      checks: read     # job annotations
+    steps:
+      - name: Check for runner-shortage jobs and re-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          starved=0
+          other=0
+          # Jobs of this attempt that ended without running a step.
+          while read -r job; do
+            messages="$(gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message')"
+            if grep -q 'was not acquired by Runner' <<< "$messages"; then
+              starved=$((starved + 1))
+            else
+              other=$((other + 1))
+            fi
+          done < <(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+                     --jq '.jobs[] | select((.conclusion == "failure" or .conclusion == "cancelled")
+                                            and ((.steps // []) | length) == 0) | .id')
+
+          # Jobs that did run and then failed: real failures, leave them.
+          real="$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+                    --jq '[.jobs[] | select(.conclusion == "failure" and ((.steps // []) | length) > 0)] | length')"
+
+          echo "Run $RUN_ID attempt $ATTEMPT: $starved starved job(s), $real failed after starting, $other other."
+          if [[ "$starved" -gt 0 && "$real" -eq 0 ]]; then
+            gh run rerun "$RUN_ID" --failed --repo "$REPO"
+            echo "Re-ran the failed jobs of run $RUN_ID." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nothing to re-run for run $RUN_ID." >> "$GITHUB_STEP_SUMMARY"
+          fi

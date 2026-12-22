@@ -2076,6 +2076,18 @@ steps needing the owner's approval) is listed in
       passband readback, extended K3 AGC and NB replies, G90 invalid SWR reply.
       The watch-list mappings (IC-705/905/9700 own files, six LAN variants,
       shared LAN session and sequence-buffer sources) were fixed 2026-12-08.
+- [x] **Run the parity harnesses in CI against a fresh Hamlib build.**
+      `.github/workflows/hamlib-parity.yml` (weekly, Monday 15:00 UTC, and on
+      demand with any Hamlib ref) builds Hamlib upstream and its simulators,
+      runs the offline harnesses, and compares each with the newest committed
+      baseline (`Scripts/hamlib-parity-compare.py`). Changed verdicts open or
+      update one `hamlib-parity` issue. See
+      [HAMLIB_PARITY_WORKFLOW](Documentation/HAMLIB_PARITY_WORKFLOW.md).
+      Not run on pull requests: a run holds a macOS runner for about an hour.
+- [x] **Re-run CI jobs that never got a macOS runner.**
+      `.github/workflows/rerun-on-runner-shortage.yml` re-runs the failed jobs
+      of a CI, CodeQL or Hamlib parity run (at most twice) when every failed
+      job ran no step and carries GitHub's "not acquired by Runner" annotation.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential

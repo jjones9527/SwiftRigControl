@@ -1,0 +1,322 @@
+name: Hamlib parity
+
+# Runs the offline Hamlib parity harnesses (Scripts/hamlib-*-diff.py)
+# against a fresh build of Hamlib upstream, then compares each harness's
+# verdicts with the newest baseline committed under Documentation/
+# (Scripts/hamlib-parity-compare.py). This is the manual process in
+# Documentation/HAMLIB_PARITY_WORKFLOW.md, automated.
+#
+# - Weekly, Monday 15:00 UTC: three hours after hamlib-watch.yml opens
+#   its upstream digest, so both describe the same week of upstream.
+# - workflow_dispatch: pick a Hamlib ref (branch, tag or commit).
+# - Not on pull requests: a run holds a macOS runner for about an hour,
+#   and macOS capacity is scarce enough that it starved the required CI
+#   check. Start it by hand on a branch to test harness changes.
+#
+# Verdict changes never fail the job; they are findings. On schedule or
+# dispatch, any changed, new or missing row opens (or updates) the one
+# open issue labelled `hamlib-parity`. The job fails only when Hamlib or
+# the Swift tools do not build, or a harness crashes or writes no JSON.
+
+on:
+  schedule:
+    - cron: "0 15 * * MON"
+  workflow_dispatch:
+    inputs:
+      hamlib-ref:
+        description: "Hamlib ref to build (branch, tag or full commit SHA)"
+        type: string
+        default: master
+      dry-run:
+        description: "Dry run: report in the job summary only, open no issue"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  HAMLIB_REPO: https://github.com/Hamlib/Hamlib.git
+  # Same in-tree configuration as the local reference build
+  # (.build/HamlibParityReference): static, no optional bindings.
+  HAMLIB_CONFIGURE: >-
+    --disable-shared --enable-static --without-cxx-binding --disable-winradio
+    --without-libusb --without-readline --without-xml-support --without-python-binding
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+jobs:
+  parity:
+    name: Parity harnesses vs Hamlib ${{ inputs.hamlib-ref || 'master' }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    outputs:
+      differences: ${{ steps.compare.outputs.differences }}
+      report: ${{ steps.compare.outputs.report }}
+      sha: ${{ steps.ref.outputs.sha }}
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Select Xcode 26
+        # Same pin as ci.yml.
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: '26'
+
+      - name: Resolve Hamlib ref
+        id: ref
+        env:
+          REF: ${{ inputs.hamlib-ref || 'master' }}
+        run: |
+          if [[ "$REF" =~ ^[0-9a-f]{40}$ ]]; then
+            SHA="$REF"
+          else
+            # An annotated tag lists the tag object first and the commit as
+            # `<tag>^{}`; prefer the commit, which is what rigctl reports.
+            SHA="$(git ls-remote "$HAMLIB_REPO" "$REF" "refs/tags/$REF^{}" \
+                     | awk 'NR == 1 {first = $1} /\^\{\}$/ {peeled = $1} END {print peeled ? peeled : first}')"
+          fi
+          if [[ -z "$SHA" ]]; then
+            echo "::error::Hamlib ref '$REF' not found"
+            exit 1
+          fi
+          echo "Hamlib $REF = $SHA"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "HAMLIB_BUILD=$RUNNER_TEMP/HamlibParityReference" >> "$GITHUB_ENV"
+
+      # ---- Hamlib reference build (cached per upstream commit) ----
+
+      - name: Restore Hamlib build
+        id: hamlib-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/HamlibParityReference
+          key: hamlib-parity-${{ runner.os }}-v1-${{ steps.ref.outputs.sha }}
+
+      - name: Build Hamlib and its simulators
+        if: steps.hamlib-cache.outputs.cache-hit != 'true'
+        env:
+          SHA: ${{ steps.ref.outputs.sha }}
+        run: |
+          brew install autoconf automake libtool
+          git init -q "$HAMLIB_BUILD"
+          cd "$HAMLIB_BUILD"
+          git remote add origin "$HAMLIB_REPO"
+          git fetch -q --depth=1 origin "$SHA"
+          git checkout -q FETCH_HEAD
+          ./bootstrap
+          # HAMLIB_CONFIGURE is a list of flags; split it on purpose.
+          # shellcheck disable=SC2086
+          ./configure $HAMLIB_CONFIGURE
+          make -j"$(sysctl -n hw.ncpu)"
+          # The simulators are check_PROGRAMS; `check` builds them and
+          # runs nothing else in that directory.
+          make -j"$(sysctl -n hw.ncpu)" -C simulators check
+
+      - name: Save Hamlib build
+        if: steps.hamlib-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/HamlibParityReference
+          key: ${{ steps.hamlib-cache.outputs.cache-primary-key }}
+
+      - name: Hamlib version
+        id: version
+        run: |
+          VERSION="$("$HAMLIB_BUILD/tests/rigctl" --version)"
+          echo "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # ---- SwiftRigControl side ----
+
+      - name: Restore SwiftPM builds
+        id: spm-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            .build
+            Tools/SwiftRigControlTools/.build
+          key: parity-spm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved', 'Sources/**', 'Tests/**', 'Tools/SwiftRigControlTools/Package.swift', 'Tools/SwiftRigControlTools/Package.resolved', 'Tools/SwiftRigControlTools/Sources/**') }}
+          restore-keys: |
+            parity-spm-${{ runner.os }}-
+
+      - name: Build HamlibDiffClient, RigctldEmulator and the test bundle
+        # The test bundle hosts IcomLANFakeServer, the simulator
+        # hamlib-icom-lan-diff.py starts with `swift test --skip-build`.
+        run: |
+          (cd Tools/SwiftRigControlTools \
+            && swift build --product HamlibDiffClient \
+            && swift build --product RigctldEmulator)
+          swift build --build-tests
+
+      - name: Save SwiftPM builds
+        if: steps.spm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            .build
+            Tools/SwiftRigControlTools/.build
+          key: ${{ steps.spm-cache.outputs.cache-primary-key }}
+
+      # ---- Harnesses ----
+
+      - name: Run harnesses
+        # Each harness writes parity-run/<kind>.json. A harness that
+        # crashes, times out or writes no JSON fails this step after
+        # the others have run. Times on macos-15 (2026-12-22): level-diff
+        # 25 min, parameter-diff 9 min, the rest 1-4 min each; about 55
+        # min in all. Left out, and why:
+        #   hamlib-diff-audit.py    every catalog radio against every
+        #                           simulator: 44 min on a laptop alone,
+        #                           and its evidence is Markdown
+        #   hamlib-coverage.py,     inventories of what we implement
+        #   hamlib-refused-rows.py  (yes / attempt / no per operation),
+        #                           not Hamlib-vs-us verdicts; refused-rows
+        #                           needs a coverage run as its input
+        #   hamlib-caps-sync.py,    declared-capability audits with no
+        #   hamlib-antenna-catalog.py  per-row verdict to compare
+        #   hamlib-set-matrix.py,   helpers the harnesses call
+        #   hamlib-wire-capture.py,
+        #   hamlib-meter-cal.py     (a code generator)
+        # None of these needs hardware.
+        run: |
+          mkdir -p parity-run parity-logs
+          failed=()
+          # name | allowed exit codes | per-harness timeout (seconds)
+          while IFS='|' read -r name codes limit; do
+            out="parity-run/$name.json"
+            args=(--json "$out")
+            # hamlib-trusdx-diff.py takes the JSON path as its only argument.
+            [[ "$name" == trusdx-diff ]] && args=("$out")
+            start=$SECONDS
+            set +e
+            # macOS has no timeout(1); perl's alarm kills the harness.
+            perl -e 'alarm shift; exec @ARGV' "$limit" \
+              python3 "Scripts/hamlib-$name.py" "${args[@]}" > "parity-logs/$name.log" 2>&1
+            code=$?
+            set -e
+            seconds=$((SECONDS - start))
+            echo "$name: exit $code in ${seconds}s"
+            echo "$name|$code|$seconds" >> parity-logs/timings.txt
+            if [[ ",$codes," != *",$code,"* ]] || ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$out" 2>/dev/null; then
+              echo "::error title=$name::hamlib-$name.py exited $code or wrote no JSON; tail of its log:"
+              tail -n 30 "parity-logs/$name.log"
+              rm -f "$out"
+              failed+=("$name")
+            fi
+          done <<'EOF'
+          bridge-diff|0|900
+          bridge-connection-diff|0|600
+          icom-lan-diff|0,1|600
+          trusdx-diff|0|600
+          level-diff|0|2400
+          parameter-diff|0|1800
+          receiver-diff|0|1200
+          split-diff|0|1200
+          kenwood-antenna-diff|0|900
+          yaesu-antenna-diff|0|900
+          smartsdr-diff|0|1200
+          serial-audit|0|300
+          EOF
+          # icom-lan-diff exits 1 when it finds a difference; that is a
+          # verdict, not a crash.
+          if (( ${#failed[@]} )); then
+            echo "failed=${failed[*]}" >> "$GITHUB_ENV"
+            echo "::error::harness failures: ${failed[*]}"
+            exit 1
+          fi
+
+      - name: Compare with committed baselines
+        id: compare
+        if: success() || failure()
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 Scripts/hamlib-parity-compare.py --run-dir parity-run \
+            --markdown parity-logs/compare.md --json parity-logs/compare.json > /dev/null
+          DIFFERENCES="$(python3 -c 'import json; print(json.load(open("parity-logs/compare.json"))["differences"])')"
+          echo "differences=$DIFFERENCES" >> "$GITHUB_OUTPUT"
+          # The issue job gets the comparison through this output; an
+          # issue body holds at most 65536 characters.
+          {
+            echo "report<<PARITY_REPORT_EOF"
+            head -c 60000 parity-logs/compare.md
+            echo
+            echo "PARITY_REPORT_EOF"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Hamlib parity vs committed baselines"
+            echo
+            echo "Reference: \`$VERSION\`"
+            echo
+            if [[ -n "${failed:-}" ]]; then
+              echo "**Harness failures (no verdicts):** $failed"
+              echo
+            fi
+            echo "| Harness | Exit | Seconds |"
+            echo "| --- | ---: | ---: |"
+            awk -F'|' '{printf "| %s | %s | %s |\n", $1, $2, $3}' parity-logs/timings.txt
+            echo
+            cat parity-logs/compare.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hamlib-parity
+          path: |
+            parity-run/
+            parity-logs/
+          if-no-files-found: warn
+
+  issue:
+    name: Open or update the hamlib-parity issue
+    needs: parity
+    # Never on pull requests; only when a verdict changed. Runs even if a
+    # harness failed, so the verdicts that were measured are reported.
+    if: >-
+      always() && inputs.dry-run != true
+      && needs.parity.outputs.differences != '' && needs.parity.outputs.differences != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ needs.parity.outputs.sha }}
+          DIFFERENCES: ${{ needs.parity.outputs.differences }}
+          REPORT: ${{ needs.parity.outputs.report }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Hamlib parity: $DIFFERENCES row(s) changed vs baseline at ${SHA:0:9} — $(date -u +%Y-%m-%d)"
+          {
+            echo "The scheduled parity run against Hamlib \`${SHA:0:9}\` found $DIFFERENCES row(s) whose verdict differs from the newest committed baseline (changed, new or missing)."
+            echo
+            echo "Run, with the full comparison in its job summary and every JSON in the \`hamlib-parity\` artifact: $RUN_URL"
+            echo
+            echo "For each change, decide whether Hamlib or SwiftRigControl moved, fix or document it, and commit a new dated baseline under \`Documentation/\` once the verdicts are understood. Close this issue when done; the next run that finds a change opens a new one."
+            echo
+            echo "$REPORT"
+          } > body.md
+          gh label create hamlib-parity --color FBCA04 \
+            --description "Scheduled Hamlib parity run found verdict changes" 2>/dev/null || true
+          # One open issue at a time: a rerun or the next week's run edits it.
+          EXISTING="$(gh issue list --label hamlib-parity --state open --json number --jq '.[0].number // empty')"
+          if [[ -n "$EXISTING" ]]; then
+            gh issue edit "$EXISTING" --title "$TITLE" --body-file body.md
+            echo "Updated issue #$EXISTING"
+          else
+            gh issue create --title "$TITLE" --body-file body.md --label hamlib-parity
+          fi
