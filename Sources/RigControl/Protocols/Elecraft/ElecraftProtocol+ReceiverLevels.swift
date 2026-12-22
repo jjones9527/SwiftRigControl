@@ -83,7 +83,14 @@ extension ElecraftProtocol {
     ///
     /// K4 uses exact 3 dB steps from 0 through 21 (RA followed by dB and on/off).
     ///
-    /// - Parameter dB: Attenuation in dB, 0–20 (K4: 0–21 in steps of 3)
+    /// A K3S, recognised by the `R` in its `OM` reply whichever model it was
+    /// connected as, takes 0, 5, 10 or 15 dB as `RAnn` in dB; 10 dB goes out
+    /// as `RA01` from MCU 5.35, which keeps the saved per-band level
+    /// (Hamlib `k3.c:2603-2614`, `elecraft.c:592-596` at 814b01163). The
+    /// first call reads `OM` (and, for 10 dB, `RVM`).
+    ///
+    /// - Parameter dB: Attenuation in dB, 0–20 (K4: 0–21 in steps of 3;
+    ///   K3S: 0, 5, 10 or 15)
     /// - Throws: `RigError.invalidParameter` for unsupported values
     public func setAttenuator(_ dB: Int) async throws {
         try await withCATTransaction {
@@ -97,6 +104,15 @@ extension ElecraftProtocol {
                 throw RigError.invalidParameter("K4 attenuation must be 0...21 dB in steps of 3")
             }
             try await sendSetCommand(String(format: "RA%02d%d", dB, dB == 0 ? 0 : 1))
+            return
+        }
+        if try await isK3SRFBoard() {
+            guard [0, 5, 10, 15].contains(dB) else {
+                throw RigError.invalidParameter("K3S attenuation must be 0, 5, 10 or 15 dB")
+            }
+            var setting = dB
+            if dB == 10, try await mcuRevisionIsAtLeast(535) { setting = 1 }
+            try await sendSetCommand(String(format: "RA%02d", setting))
             return
         }
         let code: Int
@@ -121,8 +137,10 @@ extension ElecraftProtocol {
     /// K4 returns RAnnm (dB plus enable); disabled attenuation reads as zero.
     /// `RA01` is 10 dB on K2/K3/K3S/KX (Hamlib `k3_get_level`,
     /// k3.c:2209-2226). Through v1.3.1 the K3 family reported 6 dB.
+    /// A K3S (`R` in `OM`) reports dB: `RA00`, `RA05`, `RA10`, `RA15`, with
+    /// `RA01` for 10 dB (`k3.c:2921-2937` at 814b01163).
     ///
-    /// - Returns: Attenuation in dB (0, 10, or 20 on the K2)
+    /// - Returns: Attenuation in dB (0, 10, or 20 on the K2; K3S 0/5/10/15)
     /// - Throws: `RigError` if the command fails
     public func getAttenuator() async throws -> Int {
         try await withCATTransaction {
@@ -131,6 +149,7 @@ extension ElecraftProtocol {
     }
 
     func getAttenuatorInTransaction() async throws -> Int {
+        let k3s = try await isK3SRFBoard()
         try await sendCommand("RA")
         let response = try await receiveResponse()
         if isK4 {
@@ -143,6 +162,15 @@ extension ElecraftProtocol {
             let dB = Int(fields[0] - 48) * 10 + Int(fields[1] - 48)
             guard dB <= 21, dB.isMultiple(of: 3) else { throw RigError.invalidResponse }
             return fields[2] == 49 ? dB : 0
+        }
+        if k3s {
+            let digits = Array(response.dropFirst(2).utf8)
+            guard response.hasPrefix("RA"), digits.count == 2, digits.allSatisfy({ (48...57).contains($0) }) else {
+                throw RigError.invalidResponse
+            }
+            let level = Int(digits[0] - 48) * 10 + Int(digits[1] - 48)
+            guard [0, 1, 5, 10, 15].contains(level) else { throw RigError.invalidResponse }
+            return level == 1 ? 10 : level
         }
         // Response: RAnn
         guard response.hasPrefix("RA"), response.count >= 4 else {

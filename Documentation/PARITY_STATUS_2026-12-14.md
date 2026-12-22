@@ -1,5 +1,7 @@
 # Hamlib parity status for v1.5.1 (2026-12-14)
 
+> Superseded by [PARITY_STATUS_2026-12-22](PARITY_STATUS_2026-12-22.md) (digest to `814b01163`).
+
 Supersedes [PARITY_STATUS_2026-12-08](PARITY_STATUS_2026-12-08.md), which recorded the v1.5.0
 release against Hamlib `75706af`. This page covers the upstream digest `75706af`..`c615128f2`
 (64 commits), what was ported, what was skipped and why, what needs a decision, and which radios

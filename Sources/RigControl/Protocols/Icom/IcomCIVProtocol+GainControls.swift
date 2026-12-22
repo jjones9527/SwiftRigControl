@@ -150,6 +150,8 @@ extension IcomCIVProtocol {
     /// - IC-7100, IC-705: 0, 6, 12, 18
     /// - IC-7300, IC-7610, IC-7851, IC-7800: 0, 10, 20
     /// - IC-9700: 0, 3, 6, 9, 12
+    /// - IC-7760: 0, 6, 12, 18, 24, 30, 36, 45 (Hamlib `ic7760.c:326` at
+    ///   814b01163; `icom.c:3878-3883` sends the dB as BCD)
     public func setAttenuator(_ dB: Int) async throws {
         try await withCATTransaction {
             try await setAttenuatorInTransaction(dB)
@@ -175,7 +177,10 @@ extension IcomCIVProtocol {
         case 18: code = CIVFrame.AttenuatorCode.dB18
         case 20: code = CIVFrame.AttenuatorCode.dB20
         case 30: code = CIVFrame.AttenuatorCode.dB30
-        case 45 where radioModel == .icr30: code = 0x45
+        // The IC-7760's 3 dB steps above 18 dB (ic7760.c:326), as BCD dB.
+        case 24 where radioModel == .ic7760: code = 0x24
+        case 36 where radioModel == .ic7760: code = 0x36
+        case 45 where radioModel == .icr30 || radioModel == .ic7760: code = 0x45
         default: throw RigError.invalidParameter("Unsupported attenuator level: \(dB) dB")
         }
         let frame = CIVFrame(
@@ -234,6 +239,10 @@ extension IcomCIVProtocol {
         case CIVFrame.AttenuatorCode.dB18: return 18
         case CIVFrame.AttenuatorCode.dB20: return 20
         case CIVFrame.AttenuatorCode.dB30: return 30
+        // The reply is the dB in BCD (icom.c:4938 at 814b01163).
+        case 0x24 where radioModel == .ic7760: return 24
+        case 0x36 where radioModel == .ic7760: return 36
+        case 0x45 where radioModel == .ic7760: return 45
         default: throw RigError.invalidResponse
         }
     }

@@ -57,6 +57,8 @@ enum HamlibChannelNames {
         (50, "USB_AF"),
         (51, "USB_AF_INPUT"),
         (52, "AGC_TIME"),
+        (53, "SPECTRUM_EDGE_LOW_KHZ"),
+        (54, "SPECTRUM_EDGE_HIGH_KHZ"),
     ]
     /// `(bit, name)` pairs in ascending bit order.
     static let functions: [(bit: Int, name: String)] = [

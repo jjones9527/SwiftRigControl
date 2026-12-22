@@ -151,9 +151,10 @@ extension IcomCIVProtocol {
 
     /// Sets the NR level with `0x14 0x06` alone, leaving NR on or off.
     ///
-    /// This is Hamlib's `RIG_LEVEL_NR`: `fraction × 255`, truncated
-    /// (`icom.c:3555-3557`, `3711-3714`), or `× 240` on the IC-R75
-    /// (`icom.c:3566-3572`).
+    /// This is Hamlib's `RIG_LEVEL_NR`: the nearest code to `fraction × 255`,
+    /// or `× 240` on the IC-R75 (`icom_level_code` and `icom_level_scale`,
+    /// `icom.c:3405-3428` at 814b01163; upstream `fc2ef3320` replaced
+    /// truncation). A fraction whose nearest code is off 0 ... 255 is refused.
     ///
     /// - Parameter fraction: NR level, 0.0–1.0
     /// - Throws: `RigError.invalidParameter` if `fraction` is out of
@@ -165,10 +166,10 @@ extension IcomCIVProtocol {
     }
 
     func setNoiseReductionLevelInTransaction(_ fraction: Double) async throws {
-        guard fraction >= 0, fraction <= 1 else {
+        guard let code = HamlibLevelCode.code(for: fraction, scale: Int(nrWireMaximum)) else {
             throw RigError.invalidParameter("NR level must be 0.0-1.0, got \(fraction)")
         }
-        try await setNRLevelInTransaction(UInt8(fraction * nrWireMaximum))
+        try await setNRLevelInTransaction(UInt8(code))
     }
 
     /// Reads the NR level with `0x14 0x06`, whether or not NR is on.

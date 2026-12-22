@@ -77,11 +77,33 @@ import Testing
 
         try await elecraftProtocol.connect()
 
-        let writes = await mockTransport.recordedWrites
-        #expect(writes.count == 1)
+        // The auto-info mode is read first so disconnect can restore it
+        // (elecraft.c:380-392 at 814b01163); unanswered, nothing is restored.
+        // The K3 family then saves the K2 extension level and selects K22
+        // (elecraft.c:170-190).
+        let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
+        #expect(writes == ["AI;", "AI0;", "K2;", "K22;"])
+    }
 
-        let command = String(data: writes[0], encoding: .ascii)
-        #expect(command == "AI0;")
+    @Test func disconnectRestoresTheAutoInfoModeReadAtConnect() async throws {
+        await mockTransport.setResponse(for: Data("AI;".utf8), response: Data("AI2;".utf8))
+        await mockTransport.setResponse(for: Data("K2;".utf8), response: Data("K20;".utf8))
+        try await elecraftProtocol.connect()
+        await elecraftProtocol.disconnect()
+        // K2 level first, then AI, as elecraft_close orders them (elecraft.c:411-431).
+        let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
+        #expect(writes == ["AI;", "AI0;", "K2;", "K22;", "K20;", "AI2;"])
+    }
+
+    @Test(arguments: ["", "AI;", "AIx;", "AI12;", "?;"])
+    func disconnectRestoresNothingWithoutAnAutoInfoDigit(reply: String) async throws {
+        if !reply.isEmpty {
+            await mockTransport.setResponse(for: Data("AI;".utf8), response: Data(reply.utf8))
+        }
+        try await elecraftProtocol.connect()
+        await elecraftProtocol.disconnect()
+        let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
+        #expect(writes == ["AI;", "AI0;", "K2;", "K22;"])
     }
 
     // MARK: - Frequency Tests
@@ -269,9 +291,9 @@ import Testing
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
-        // Set power to 50W (50%)
-        let expectedCommand = "PC050;".data(using: .ascii)!
-        let response = "PC050;".data(using: .ascii)!
+        // 50 W in the K22 form PCnnnr (k3.c:2673-2676): whole watts, r = 1.
+        let expectedCommand = "PC0501;".data(using: .ascii)!
+        let response = "PC0501;".data(using: .ascii)!
         await mockTransport.setResponse(for: expectedCommand, response: response)
 
         try await elecraftProtocol.setPower(50)
@@ -280,7 +302,7 @@ import Testing
         #expect(writes.count == 2)   // command + ID;
 
         let command = String(data: writes[0], encoding: .ascii)
-        #expect(command == "PC050;")
+        #expect(command == "PC0501;")
     }
 
     @Test func getPower() async throws {

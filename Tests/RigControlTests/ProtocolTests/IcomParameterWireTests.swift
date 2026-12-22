@@ -20,8 +20,9 @@ import Testing
 
     @Test func ic7300BacklightWritesScaledBCD() async throws {
         let (rig, mock, address) = try await make(.Icom.ic7300())
-        // ic7300.c:148: 1A 05 00 81, CMD_DAT_LVL, 2 bytes; floor(0.5 * 255) = 127.
-        let wire = frame(address, [0x1A, 0x05, 0x00, 0x81, 0x01, 0x27])
+        // ic7300.c:148: 1A 05 00 81, CMD_DAT_LVL, 2 bytes; the nearest code to
+        // 0.5 * 255 is 128 (icom_level_code, icom.c:3405-3418 at 814b01163).
+        let wire = frame(address, [0x1A, 0x05, 0x00, 0x81, 0x01, 0x28])
         await mock.setResponse(for: wire, response: reply(address, [0xFB]))
         try await rig.setParameter(.backlight, value: 0.5)
         #expect(await mock.recordedWrites == [wire])
@@ -77,7 +78,7 @@ import Testing
         for radio in [RadioDefinition.Icom.ic746PRO(), .Icom.ic7400()] {
             let (rig, mock, address) = try await make(radio)
             #expect(await rig.writableParameters == [.backlight, .beep])
-            let backlight = frame(address, [0x1A, 0x05, 0x02, 0x01, 0x27])
+            let backlight = frame(address, [0x1A, 0x05, 0x02, 0x01, 0x28])
             let beep = frame(address, [0x1A, 0x05, 0x06, 0x01])
             await mock.setResponse(for: backlight, response: reply(address, [0xFB]))
             await mock.setResponse(for: beep, response: reply(address, [0xFB]))
@@ -94,7 +95,7 @@ import Testing
         let (rig, mock, address) = try await make(.Icom.icR75())
         #expect(await rig.writableParameters == [.autoPowerOff, .backlight, .beep, .time])
         // icr75.c:494-535. 90 minutes is 01 30; 49,530 s is 13:45:30.
-        let wires = [[0x33, 0x01, 0x30], [0x21, 0x01, 0x27], [0x02, 0x01], [0x27, 0x13, 0x45, 0x30]]
+        let wires = [[0x33, 0x01, 0x30], [0x21, 0x01, 0x28], [0x02, 0x01], [0x27, 0x13, 0x45, 0x30]]
             .map { frame(address, [0x1A, 0x02] + $0.map { UInt8($0) }) }
         for wire in wires { await mock.setResponse(for: wire, response: reply(address, [0xFB])) }
         try await rig.setParameter(.autoPowerOff, value: 90)

@@ -261,16 +261,17 @@ import Testing
         let (mock, kx2) = try await connect(.Elecraft.kx2)
         try await kx2.setPower(10)
         try await kx2.setPower(50)   // clamped to the KX2's 12 W
-        #expect(await sent(mock) == ["PC010;", "ID;", "PC012;", "ID;"])
+        // K22 PCnnnr: through 15 W in tenths with r = 0 (k3.c:2673-2676).
+        #expect(await sent(mock) == ["PC1000;", "ID;", "PC1200;", "ID;"])
 
         await mock.setResponse(for: Self.ascii("PC;"), response: Self.ascii("PC010;"))
         #expect(try await kx2.getPower() == 10)
     }
 
-    @Test func k3PowerWireIsUnchanged() async throws {
+    @Test func k3PowerUsesTheK22Form() async throws {
         let (mock, k3) = try await connect(.Elecraft.k3)
         try await k3.setPower(50)
-        #expect(await sent(mock) == ["PC050;", "ID;"])
+        #expect(await sent(mock) == ["PC0501;", "ID;"])
         await mock.setResponse(for: Self.ascii("PC;"), response: Self.ascii("PC050;"))
         #expect(try await k3.getPower() == 50)
     }
@@ -422,8 +423,10 @@ import Testing
 
     @Test func k3FamilyAttenuatorIsTenDB() async throws {
         let (mock, kx3) = try await connect(.Elecraft.kx3)
+        // No R (K3S RF board) in OM: the K3 step codes.
+        await mock.setResponse(for: Self.ascii("OM;"), response: Self.ascii("OM AP----------;"))
         try await kx3.setAttenuator(20)   // no second step on the K3 family
-        #expect(await sent(mock) == ["RA01;", "ID;"])
+        #expect(await sent(mock) == ["OM;", "RA01;", "ID;"])
         await mock.setResponse(for: Self.ascii("RA;"), response: Self.ascii("RA01;"))
         #expect(try await kx3.getAttenuator() == 10)
     }

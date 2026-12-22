@@ -104,6 +104,27 @@ import Testing
         await lan.close()
     }
 
+    @Test func packetsAddressedToAPreviousClientAreDropped() async throws {
+        // Hamlib 5e30a4cdb (network_session.c:640-650 at 814b01163): a radio
+        // still holding the previous client's stream sends one of its packets
+        // (22 here) and replays that stream when asked for the gap below it.
+        // Taken as ours, the replays mark 0...21 as received and the real
+        // reply to our first command is dropped as a copy.
+        let radio = try makeRadio {
+            $0.previousStreamSequence = 22
+            $0.frequencyHz = 7_074_000
+        }
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+        try await lan.write(Data(readFrequency))
+        let reply = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+        #expect(reply[4] == 0x03)
+        #expect(Array(reply[5..<10]) == [0x00, 0x40, 0x07, 0x07, 0x00])
+        #expect(radio.log.civRetransmitRequests.isEmpty)
+        await lan.close()
+    }
+
     @Test func aRadioThatDoesNotEchoStillWorks() async throws {
         let radio = try makeRadio { $0.echoesCommands = false }
         defer { radio.stop() }

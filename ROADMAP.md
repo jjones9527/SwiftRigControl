@@ -17,6 +17,13 @@ exchange integrity, and two rigctld bridge framing fixes. All of it is mock-test
 [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md). The release needs a
 regression bench check on the IC-7100, IC-7600 and IC-9700.
 
+Also in v1.5.1: the next digest, `c615128f2`..`814b01163` (2026-12-22, branch
+`parity/hamlib-digest-2026-12-22`). It covers Icom nearest-code levels, the rigctld refusal of
+out-of-range levels on every vendor (a safety fix: `L RFPOWER 50` used to ask for full power),
+Icom LAN packets for another client, IC-7760 attenuator steps, Elecraft K3S dB attenuation,
+`AI` restore, K3 `IC` squelch and the K4 noise blanker on the selected receiver. All of it is
+mock-tested only. See [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md).
+
 Also in v1.5.1: QRP Labs QCX/QDX added as a definition-only radio
 (Hamlib model 2052 at `c615128f2`; catalog 138 → 139). Its `TM` clock and a QDX bench
 check are still open.
@@ -2185,6 +2192,38 @@ Decisions still open from the digest:
       - `get_modes` / `get_mode_bandwidths` (`11a3d065b`).
 - [ ] Harness: `hamlib-bridge-diff.py` masks blank lines, so it scored the old
       `get_vfo_list` `\n\n` as a match. Count them. Also sort the `dump_caps` mode list.
+
+**Hamlib digest `c615128f2`..`814b01163` (2026-12-22):** 55 upstream commits triaged in
+[PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md). Owner decisions:
+out-of-range levels are refused on every vendor; the K3S is detected from `OM`; the K4 noise
+blanker follows the selected receiver.
+
+- [x] Icom 0..1 levels as the nearest code, values off 0...255 refused (`fc2ef3320`); bridge
+      refuses them on every vendor.
+- [x] Icom LAN drops packets addressed to another client (`5e30a4cdb`).
+- [x] IC-7760 attenuator 24/36/45 dB (raised by `5a33af2cb`).
+- [x] Elecraft K3S dB attenuation (`5a880dd70`), `AI` restore (`e910b7f5e`), K3/K3S squelch
+      from `IC` (`28189d1ab`), K4 `NB$` and reply forms (`d9940a8a7`).
+- [x] `HamlibChannelNames` regenerated for the IC-905 scope-edge levels (`2ff314973`).
+
+Follow-ups from this digest:
+
+- [x] Icom/Xiegu `RFPOWER` through the bridge sends Hamlib's code (0.5 → `14 0A 01 28`) and
+      reads `(float) code / 255`; `.rfPower` is an Icom Hamlib-unit level.
+- [x] The bridge no longer raises `RFPOWER` below 0.05 to 0.05, or reports a low reading as
+      0.05; no Hamlib backend does.
+- [x] Kenwood (`kenwood_set_level`, `kenwood.c:4020`), K2 and Yaesu newcat (`newcat.c:4168`)
+      `RFPOWER` under the model's `level_gran` minimum (0.05 on most, 0.025 on the FTDX-101MP,
+      5/255 on the FT-450/FT-2000/FTDX-5000/FTDX-9000) is refused with `RPRT -1`, and the models
+      without Hamlib RFPOWER get `RPRT -11` (`HamlibRFPowerLimit`).
+- [ ] Newcat `RFPOWER` rounds `val / step` (`newcat.c:4180`) where we truncate watts.
+- [x] Elecraft K3/K3S/KX2/KX3 `RFPOWER` as `PCnnnr` over `k3_get_maxpower`, set and read
+      (`k3.c:2673-2676`, `3048-3075`), with K22 selected at connect and restored at disconnect.
+- [ ] Bench: a K3/KX3 owner should confirm `K22` at connect and `PCnnnr` writes.
+- [x] IC-R75 `PBT_IN`/`PBT_OUT` in Hz on set and read (`icom.c:3767-3777`, `4951-4968`), in
+      `setLevel` and the bridge.
+- [ ] Bench: rigctld `L AF 0.5` on the IC-7100/7600/9700, repeated IC-9700 LAN opens, K2
+      connect/disconnect (`AI` restore).
 
 2. **Close capability boundaries.** Finish the per-model Icom level
    manifest, verify preamp and antenna claims against each Hamlib model

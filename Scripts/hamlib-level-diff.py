@@ -16,6 +16,8 @@ that depend on the identity reply need checking against the source.
     HAMLIB_BUILD=$HOME/Developer/hamlib-build python3 Scripts/hamlib-level-diff.py \\
         --json Documentation/HAMLIB_LEVELS_<date>.json
 
+Set HAMLIB_DIFF_CLIENT to compare another build of ours (an older commit).
+
 Build first: make -C $HAMLIB_BUILD/simulators, and
 (cd Tools/SwiftRigControlTools && swift build --product HamlibDiffClient)
 """
@@ -46,7 +48,7 @@ FAMILIES = {
     "icom": ("civ", [(name, "ack") for name in (
         "Icom IC-7000", "Icom IC-705", "Icom IC-7100", "Icom IC-7300", "Icom IC-756PROIII",
         "Icom IC-7600", "Icom IC-7610", "Icom IC-7760", "Icom IC-905", "Icom IC-9700",
-        "Xiegu G90", "Xiegu X6100")]),
+        "Icom IC-R75", "Xiegu G90", "Xiegu X6100")]),
     "yaesu": ("text", [
         ("Yaesu FT-450", "simyaesu"), ("Yaesu FT-891", "simyaesu"), ("Yaesu FT-950", "simyaesu"),
         ("Yaesu FT-2000", "simyaesu"), ("Yaesu FT-991", "simft991"), ("Yaesu FT-710", "simft710"),
@@ -64,10 +66,13 @@ FAMILIES = {
         ("Lab599 TX-500", "simkenwood")]),
 }
 
-# Hamlib-unit levels without a dedicated API, each at two values (rig.h units).
+# Hamlib-unit levels without a dedicated API, each at two values (rig.h units),
+# plus RFPOWER (0.5 is code 128 on CI-V; 0.02 and 0 test for a floor) and a
+# PBT_IN in Hz (the IC-R75's unit, icom.c:3767-3771; refused elsewhere).
 LEVELS = [
+    ("RFPOWER", ["0.5", "0.02", "0"]),
     ("VOXDELAY", ["5", "30"]), ("BKINDL", ["20", "100"]), ("BKIN_DLYMS", ["300"]),
-    ("ANTIVOX", ["0.5", "1"]), ("PBT_IN", ["0", "0.5"]), ("PBT_OUT", ["0.5", "1"]),
+    ("ANTIVOX", ["0.5", "1"]), ("PBT_IN", ["0", "0.5", "-150"]), ("PBT_OUT", ["0.5", "1"]),
     ("NOTCHF", ["1000"]), ("NOTCHF_RAW", ["0.5"]), ("AGC_TIME", ["1"]), ("APF", ["0.5"]),
     ("SLOPE_LOW", ["300"]), ("SLOPE_HIGH", ["2400"]), ("USB_AF", ["0.5"]),
     ("USB_AF_INPUT", ["0.5"]), ("METER", ["1", "2"]), ("IF", ["0", "500"]), ("BAL", ["0.5"]),

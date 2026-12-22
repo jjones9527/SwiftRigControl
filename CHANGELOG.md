@@ -21,18 +21,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Planned as v1.5.1. Includes the Hamlib upstream digest `75706af`..`c615128f2` (64 commits,
-> triaged in [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md)). **Every
+> Planned as v1.5.1. Includes the Hamlib upstream digests `75706af`..`c615128f2` (64 commits,
+> triaged in [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md)) and
+> `c615128f2`..`814b01163` (55 commits, triaged in
+> [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md)). **Every
 > port below is mock-tested only, not hardware-verified.** The Icom single-preamble fix touches
 > the receive path of the hardware-verified IC-7100, IC-7600 and IC-9700, and needs a
 > regression bench check before release.
 
 ### Added
-
 - **`RigControlDynamic` library product**: the `RigControl` target as a dynamic
   framework (`type: .dynamic`), so a closed-source app (Mac App Store included)
   can embed it as a separate, replaceable framework and meet the LGPL's
   relinking terms. Source-compatible: `import RigControl` is unchanged.
+- `RigController.hamlibLevelUnit(_:)` and `SupportsHamlibLevels.hamlibLevelUnit(_:model:)`
+  (default `level.unit`) give the unit a level takes on the connected radio, for levels a
+  Hamlib backend reads in another unit (the IC-R75's `PBT_IN`/`PBT_OUT` in Hz). Additive.
 - `QRPLabsQMXProtocol.getSplitRouting()` reads the QMX's split state and TX VFO from `SP`, `FR`
   and `FT` together, retrying up to three times when they disagree (Hamlib `fa018a65c`,
   `qmx.c:404-451`). Additive.
@@ -90,6 +94,83 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   FTX-1 only; other Yaesu radios are unchanged. Mock-tested only.
 
 ### Fixed
+- **Safety: rigctld no longer clamps an out-of-range level to full scale.** A 0..1 level
+  (`RFPOWER`, `AF`, `RF`, `SQL`, `NR`, `NB`, `MICGAIN`, `COMP`, ...) whose nearest code on the
+  0..255 scale is off 0...255 now gets `RPRT -1`, and nothing is sent. This applies on every
+  vendor. Before, the bridge clamped it, so a client that sent a percentage for a fraction
+  (`L RFPOWER 50`) asked for full power. The window is Hamlib's (`icom_level_code`,
+  `icom.c:3405-3418` at `814b01163`, upstream `fc2ef3320`). Mock-tested only.
+- **Icom 0..1 levels go out as the nearest code** (Hamlib `fc2ef3320`). This covers the
+  Hamlib-unit levels (`setLevel`), `1A 05` parameters such as BACKLIGHT (IC-746PRO included,
+  `a2b6bd90b`), the NR level (scale 240 on the IC-R75), and the bridge's AF/RF/SQL/NR on Icom.
+  0.5 is now code 128, not 127, and a level read back and printed as rigctl prints it sets the
+  same code again. Values off 0...255 throw `invalidParameter` before anything is written.
+  Other vendors keep their Hamlib backends' truncation. Mock-tested only.
+- **rigctld `L RFPOWER` on Icom and Xiegu sends Hamlib's code.** It went through the
+  whole-percent `setPower`, so 0.5 became 50% and then code 127; it now goes out as the nearest
+  code, `14 0A 01 28`, as Hamlib does (`icom.c:3781`, `3946-3948` at `814b01163`). `l RFPOWER`
+  prints `(float) code / 255` as rigctl does (`icom.c:4942`): code 127 is now `0.498039`, not
+  `0.490000`. On the G90 a reply above 255 reads as 1.0 (`xiegu.c:1548-1556`).
+  `RigController.setLevel(.rfPower, value:)` and `level(.rfPower)` now work on those radios.
+  Every Icom 0..1 level read back is computed in `Float`, so codes 80, 131 and 182 print the
+  same sixth decimal as rigctl. Mock-tested only.
+- **rigctld `RFPOWER` no longer has a 0.05 floor.** `L RFPOWER` below 0.05 was raised to
+  0.05, and `l RFPOWER` reported anything below 0.05 as 0.05. No Hamlib backend raises it: Icom
+  and Xiegu send the code as is (`icom.c:3781` at `814b01163`), as do the K3/KX
+  (`k3.c:2673-2674`) and the Orion (`orion.c:1202`). `L RFPOWER 0` now sends `14 0A 00 00` on
+  Icom and `PC000` on a 100 W Kenwood, and `l RFPOWER` reports what the radio says. Hamlib's
+  Kenwood and Yaesu newcat backends instead *refuse* a value under the model's minimum (0.05 on
+  most, `check_level_param`, `misc.c:1131`, from `kenwood.c:4020` and `newcat.c:4168`); that
+  refusal is not reproduced yet. The FTX-1's own head minimum is unchanged. Mock-tested only.
+- **IC-R75 `PBT_IN`/`PBT_OUT` are in Hz**, as in Hamlib. `setLevel` and rigctld `L PBT_IN -150`
+  send `(int)(Hz / 10 + 128)`, capped at code 255 (`14 07 01 13` for -150 Hz;
+  `icom.c:3767-3777` at `814b01163`), and reads give 255 as +1280 Hz and otherwise
+  `(code - 128) * 10` (`icom.c:4951-4968`). They were treated as 0..1, so the bridge refused Hz
+  values. -1290 Hz and below, where Hamlib would send a negative code as malformed BCD, throw
+  `invalidParameter` before anything is written. Other radios keep 0..1. Mock-tested only.
+- **rigctld `L RFPOWER` refuses what Hamlib refuses on Kenwood, K2 and Yaesu newcat radios.**
+  Hamlib's `kenwood_set_level` (`kenwood.c:4020`) and `newcat_set_level` (`newcat.c:4168`)
+  check the value against the model's `level_gran` range (`check_level_param`, `misc.c:1131`,
+  compared as `float`) and return `RPRT -1` below the minimum or above 1.0. The minimum is 0.05
+  on the TS-2000, TS-480, TS-590S/SG, TS-890S, TS-990S, TX-500, QCX/QDX, PowerSDR, Thetis,
+  SDR-Console, K2 and most newcat radios, 0.025 on the FTDX-101MP and 5/255 on the FT-450,
+  FT-2000, FTDX-5000 and FTDX-9000; the FlexRadio 6000 refuses only above 1.0. The TS-450S,
+  TS-690S, TS-850S, TS-940S and TS-950S/SDX have no RFPOWER in Hamlib and now get `RPRT -11`.
+  The TS-570D/S, TS-870S and PiHPSDR don't check in Hamlib and still send any value. Nothing is
+  written when refused. `RigController.setLevel(.rfPower, value:)` applies the same check;
+  `setPower(_:)` in watts or percent does not. Mock-tested only.
+- **Elecraft K3, K3S, KX2 and KX3 RFPOWER follows Hamlib's `k3_set_level`/`k3_get_level`.**
+  rigctld `L RFPOWER` is a fraction of `k3_get_maxpower` (`k3.c:2387-2439` at `814b01163`):
+  110 W when `OM` lists a KPA3/KPA100 (`P`), the KX2/KX3 band limit from `BN` (15, 12, 10 or
+  3 W), else 15 W. It is written in the K22 form `PCnnnr` (`k3.c:2673-2676`): above 15 W whole
+  watts with `r = 1`, otherwise tenths with `r = 0` (`L RFPOWER 0.5` with a KPA3 is `PC0551`,
+  was `PC050`). `l RFPOWER` reads `PCnnn`/`PCnnnr` against the same maximum
+  (`k3.c:3048-3075`). Connect now saves the `K2` extension level and sends `K22;`, and
+  disconnect restores it before `AI`, as `elecraft_open`/`elecraft_close` do
+  (`elecraft.c:170-190`, `411-415`); `setPower(_:)` in watts uses the `PCnnnr` form too
+  (`PC0501` for 50 W). The K2 and K4 are unchanged. Mock-tested only.
+- **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
+  `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
+  replay it into a new session. The new session's first reply was then dropped as a copy, and
+  the open timed out. Mock-tested only, with `FakeIcomRadio`.
+- **IC-7760 attenuator steps 24, 36 and 45 dB** were refused. They are now sent and read as
+  BCD dB, as in Hamlib (`ic7760.c:326`, `icom.c:3878-3883`). Mock-tested only.
+- **Elecraft K3S attenuation is in dB** (Hamlib `5a880dd70`, `k3.c:2603-2614`, `2921-2937`).
+  A K3S is recognised by the `R` in its `OM` reply, whichever model it was connected as.
+  0, 5, 10 and 15 dB go out as `RA00`/`RA05`/`RA10`/`RA15`, with `RA01` for 10 dB from MCU
+  5.35, and read back in dB. Other values throw `invalidParameter`. The first attenuator call
+  per connection reads `OM` (and `RVM` for 10 dB). Mock-tested only.
+- **Elecraft restores the auto-info mode on disconnect** (Hamlib `e910b7f5e`,
+  `elecraft.c:380-392`, `426-431`). Connect reads `AI;` before sending `AI0;`, and disconnect
+  sends the saved `AI<n>;` back. Mock-tested only; the K2 is hardware-verified and needs a
+  connect/disconnect regression check.
+- **Elecraft K3/K3S `getDCD` reads the `IC` status** (Hamlib `28189d1ab`, `k3.c:1790-1830`).
+  `BY` times out on a K3. From MCU 3.76 the squelch flag for the main or sub receiver is read
+  from the binary `IC` reply. BSET or an off sub receiver is `unsupportedOperation`. The K2, KX
+  and K4 keep `BY`. Mock-tested only.
+- **Elecraft K4 noise blanker acts on the selected receiver** (Hamlib `d9940a8a7`,
+  `k3.c:3483-3535`). `NB$` is used after `selectVFO(.b)`, and the `NBn0` and `NBnnmf` replies
+  are accepted. Public signatures are unchanged. Mock-tested only.
 - `CONTRIBUTING.md` and `Documentation/NETWORK_CONTROL.md` said MIT; the project is
   LGPL v3.0 or later.
 - **Icom CI-V frames with one `FE` preamble byte are accepted on serial/USB** (Hamlib

@@ -3,8 +3,8 @@ import Testing
 @testable import RigControl
 
 /// rigctld `L NR` / `l NR` write and read the level alone, scaled as
-/// Hamlib scales it on each protocol: Icom `14 06` truncates `f × 255`
-/// (`icom.c:3555-3557`, `× 240` on the IC-R75), Kenwood `RL` truncates
+/// Hamlib scales it on each protocol: Icom `14 06` sends the nearest code
+/// to `f × 255` (`icom.c:3405-3428` at 814b01163, `× 240` on the IC-R75), Kenwood `RL` truncates
 /// `f × 9` (`ts590.c:649-653`), Yaesu newcat `RL0` rounds `f × 15`
 /// (`newcat.c:4555`). Through v1.3.1 `L NR` sent NR-on first, rounded,
 /// and switched NR off for 0.
@@ -71,12 +71,12 @@ import Testing
     // MARK: - Icom
 
     @Test(arguments: [
-        ("0.5", [UInt8(0x01), 0x27]),
+        ("0.5", [UInt8(0x01), 0x28]),
         ("1", [0x02, 0x55]),
         ("0", [0x00, 0x00]),
         ("0.2", [0x00, 0x51]),
     ])
-    func icomSendsOnlyTheLevelTruncated(value: String, bcd: [UInt8]) async throws {
+    func icomSendsOnlyTheNearestLevelCode(value: String, bcd: [UInt8]) async throws {
         let address = IcomRadioModel.ic7600.defaultCIVAddress
         let (handler, mock) = try await session(.Icom.ic7600())
         let frame = Self.nrFrame(address, bcd)

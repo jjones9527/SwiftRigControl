@@ -87,3 +87,34 @@ extension ElecraftProtocol {
         try await sendSetCommand(command)
     }
 }
+
+extension ElecraftProtocol {
+    // MARK: - VFO Control
+
+    public func selectVFO(_ vfo: VFO) async throws {
+        try await withCATTransaction {
+            try await selectVFOInTransaction(vfo)
+        }
+    }
+
+    func selectVFOInTransaction(_ vfo: VFO) async throws {
+        let frCommand: String
+        let ftCommand: String
+
+        switch vfo {
+        case .a, .main:
+            frCommand = "FR0"  // Receive on VFO A
+            ftCommand = "FT0"  // Transmit on VFO A
+        case .b, .sub:
+            frCommand = "FR1"  // Receive on VFO B
+            ftCommand = "FT1"  // Transmit on VFO B
+        }
+
+        // Set receive VFO
+        try await sendSetCommand(frCommand)
+
+        // Set transmit VFO
+        try await sendSetCommand(ftCommand)
+        selectedReceiverIsB = vfo == .b || vfo == .sub
+    }
+}
