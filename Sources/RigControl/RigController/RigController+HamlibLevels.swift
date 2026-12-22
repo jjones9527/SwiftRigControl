@@ -29,11 +29,21 @@ extension RigController {
     /// - Parameters:
     ///   - level: The level.
     ///   - value: The value in the level's Hamlib unit (``HamlibLevel/unit``).
+    /// `.rfPower` is also checked against Hamlib's per-model RFPOWER range
+    /// (`check_level_param`, `misc.c:1131`): on the Kenwood, K2 and Yaesu
+    /// newcat models whose Hamlib set path checks it, a fraction below the
+    /// model's minimum (0.05 on most) is refused, as rigctld refuses it.
+    /// ``setPower(_:)`` takes watts or percent and does not apply that
+    /// minimum.
+    ///
     /// - Throws: `RigError.unsupportedOperation` before any I/O when the radio
     ///   does not provide the level; `RigError.invalidParameter` for an
     ///   out-of-range value; or a protocol error.
     public func setLevel(_ level: HamlibLevel, value: Double) async throws {
         guard connected else { throw RigError.notConnected }
+        if level == .rfPower {
+            try HamlibRFPowerLimit.check(value, model: radio.fullName)
+        }
         guard await writableHamlibLevels.contains(level), let levels = proto as? any SupportsHamlibLevels else {
             throw RigError.unsupportedOperation("\(level.rawValue) is not settable on \(radio.fullName)")
         }

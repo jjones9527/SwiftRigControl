@@ -2212,10 +2212,11 @@ Follow-ups from this digest:
       reads `(float) code / 255`; `.rfPower` is an Icom Hamlib-unit level.
 - [x] The bridge no longer raises `RFPOWER` below 0.05 to 0.05, or reports a low reading as
       0.05; no Hamlib backend does.
-- [ ] Kenwood (`kenwood_set_level`, `kenwood.c:4020`) and Yaesu newcat (`newcat.c:4168`)
-      refuse `RFPOWER` under the model's `level_gran` minimum (0.05 on most, 0.025 on the
-      FTDX101MP, 5/255 on the FT-450, FT-2000, FTDX-5000 and FTDX-9000); the bridge sends it. Newcat also
-      rounds `val / step` (`newcat.c:4180`) where we truncate watts.
+- [x] Kenwood (`kenwood_set_level`, `kenwood.c:4020`), K2 and Yaesu newcat (`newcat.c:4168`)
+      `RFPOWER` under the model's `level_gran` minimum (0.05 on most, 0.025 on the FTDX-101MP,
+      5/255 on the FT-450/FT-2000/FTDX-5000/FTDX-9000) is refused with `RPRT -1`, and the models
+      without Hamlib RFPOWER get `RPRT -11` (`HamlibRFPowerLimit`).
+- [ ] Newcat `RFPOWER` rounds `val / step` (`newcat.c:4180`) where we truncate watts.
 - [ ] Elecraft K3 `RFPOWER`: Hamlib sends `PCnnnr` scaled by the radio's maximum
       (`k3.c:2673-2676`); we send `PCnnn` watts.
 - [x] IC-R75 `PBT_IN`/`PBT_OUT` in Hz on set and read (`icom.c:3767-3777`, `4951-4968`), in

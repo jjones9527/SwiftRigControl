@@ -158,6 +158,7 @@ In addition to the checks listed in [PARITY_STATUS_2026-12-14](PARITY_STATUS_202
 | IC-7100, IC-7600, IC-9700 | rigctld `L RFPOWER 0.5`, then `l RFPOWER` and the front-panel power | Now sends code 128 (`14 0A 01 28`) instead of 50% = 127, and reads `0.501961`, not `0.500000` |
 | IC-7600 (dummy load) | rigctld `L RFPOWER 0`, then `l RFPOWER` | Sends `14 0A 00 00` (was raised to 0.05); the radio's own minimum applies, and the read is no longer floored at 0.050000 |
 | IC-R75 (any owner) | rigctld `L PBT_IN -150`, `l PBT_IN`, and the same at +1280 | Hz now go out as code `(Hz / 10) + 128` (`14 07 01 13`); the knob should move to -150 Hz and read back `-150.000000`. Not hardware-verified |
+| TS-590SG or any 0.05-minimum Kenwood/newcat radio | rigctld `L RFPOWER 0.04`, then `L RFPOWER 0.05` | `RPRT -1` and nothing sent, then `PC005` |
 | IC-9700 (LAN) | Open, close and reopen several times in a row | The receive tracker now drops packets addressed to another client |
 | K2 | Connect and disconnect; `get_dcd` unchanged | Connect now reads `AI;` and disconnect writes it back |
 
@@ -185,11 +186,24 @@ confirm `IC` squelch and the `RA` dB values, and a K4 owner `NB$` with VFO B sel
   ±1280 Hz (`icr75.c:140-141`) but doesn't enforce it; it caps above and would send a negative
   code as malformed BCD at -1290 Hz and below, which we refuse. The bridge skips its 0..1
   window for levels the radio takes in another unit (`RigController.hamlibLevelUnit(_:)`).
-- Kenwood and Yaesu newcat `RFPOWER` below the model's `level_gran` minimum: Hamlib refuses
-  (`kenwood.c:4020`, `newcat.c:4168`), we send it. Needs a per-model minimum (most 0.05, the
-  FTDX101MP 0.025, the FT-450/FT-2000/FTDX-5000/FTDX-9000 5/255) and per-backend checks (the
-  TS-570D and TS-870S don't refuse). Newcat also rounds `val / step` (`newcat.c:4180`) where
-  we truncate watts.
+- ~~Kenwood and Yaesu newcat `RFPOWER` below the model's `level_gran` minimum.~~ **Done**
+  (`HamlibRFPowerLimit`). Survey of each bridged model's Hamlib set path at `814b01163`:
+
+  | Hamlib set path | Models | RFPOWER check | Bridge answer below the minimum |
+  | --- | --- | --- | --- |
+  | `kenwood_set_level` (`kenwood.c:4020`), directly or as RFPOWER default (`ts2000.c:516-517`, `ts480.c:427`, `ts590.c:682`, `ts890s.c:54`, `flex6xxx.c:726-727`) | TS-2000, SDR-Console, TS-480SAT/HX, QCX/QDX, TS-590S/SG, TS-890S, TS-990S, TX-500, PowerSDR, Thetis | 0.05 ... 1 (`level_gran_kenwood.h:53`) | `RPRT -1` |
+  | `kenwood_set_level` (`k2.c:240`) | Elecraft K2 | 0.05 ... 1 (`level_gran_elecraft.h:28`) | `RPRT -1` |
+  | `flex6k_set_level` | FlexRadio 6000 | above 1.0 only (`flex6xxx.c:757`) | sent |
+  | `ts570_set_level`, `ts870s_set_level`, `pihpsdr_set_level` | TS-570D/S, TS-870S, PiHPSDR | none (`ts570.c:379-383`, `ts870s.c:275-278`, `pihpsdr.c:819-822`) | sent |
+  | no RFPOWER in `has_set_level` (`settings.c:90-92`) | TS-450S, TS-690S, TS-850S, TS-940S, TS-950S/SDX | `-RIG_ENAVAIL` | `RPRT -11` for any value |
+  | `newcat_set_level` (`newcat.c:4168`) | FT-450D (`yaesu.c:72`), FT-710, FT-891, FT-950, FT-991/A, FTDX-10, FTDX-101D, FTDX-1200, FTDX-3000 | 0.05 ... 1 | `RPRT -1` |
+  | `newcat_set_level` | FTDX-101MP | 0.025 ... 1 (`ftdx101mp.c:121`) | `RPRT -1` |
+  | `newcat_set_level` | FT-450, FT-2000, FTDX-5000, FTDX-9000 | `(float)(5.0/255.0)` ... 1 (`level_gran_yaesu.h:47`) | `RPRT -1` |
+  | `ftx1_set_power` | FTX-1 | none (its own head minimum, already ported) | unchanged |
+
+  The comparison is `check_level_param`'s: `float` against `float`, no epsilon, on the value
+  as typed (before any clamping). Also refused above 1.0. `kenwood_set_level`'s later clamp
+  to the radio-reported `power_min` watts (`kenwood.c:4058`) is not reproduced.
 - Elecraft K3 `RFPOWER` uses the extended `PCnnnr` form scaled by the radio's maximum in Hamlib
   (`k3.c:2673-2676`); we send `PCnnn` watts.
 - Elecraft `selectVFO` sends `FR`/`FT`. Hamlib's `k3_set_vfo` only records the selection.

@@ -16,6 +16,13 @@ extension RigctldCommandHandler {
     /// Set a level value
     func setLevel(name: String, value: String, command: RigctldCommand) async throws -> RigctldResponse {
         let normalized = name.uppercased()
+        // Hamlib's per-model RFPOWER check runs first: rig_set_level's
+        // -RIG_ENAVAIL (settings.c:90-92), then check_level_param's
+        // -RIG_EINVAL in kenwood_set_level / newcat_set_level, on the value
+        // as given (see HamlibRFPowerLimit). Nothing is sent.
+        if normalized == "RFPOWER", let requested = RigctldDecimal.parseDouble(value) {
+            try HamlibRFPowerLimit.check(requested, model: rigController.radio.fullName)
+        }
         // A 0..1 level whose nearest code on the 0..255 scale is off 0...255
         // (`L RFPOWER 50`, a percentage given for a fraction) is refused
         // before any frame goes out, on every vendor (icom_level_code,
@@ -109,8 +116,8 @@ extension RigctldCommandHandler {
             // newcat_set_level *refuse* a value under the model's
             // level_gran minimum (check_level_param, misc.c:1131, called
             // at kenwood.c:4020 and newcat.c:4168; 0.05 in
-            // level_gran_kenwood.h:53), they don't raise it. That
-            // per-model refusal isn't reproduced here yet. Radio-side
+            // level_gran_kenwood.h:53), they don't raise it; that refusal
+            // is HamlibRFPowerLimit, checked at the top of setLevel. Radio-side
             // floors (the FTX-1 head minimum in setDynamicPowerFraction) stay
             // in their protocols.
             guard let normalized = RigctldDecimal.parseUnitInterval(value) else {

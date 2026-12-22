@@ -124,6 +124,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `(code - 128) * 10` (`icom.c:4951-4968`). They were treated as 0..1, so the bridge refused Hz
   values. -1290 Hz and below, where Hamlib would send a negative code as malformed BCD, throw
   `invalidParameter` before anything is written. Other radios keep 0..1. Mock-tested only.
+- **rigctld `L RFPOWER` refuses what Hamlib refuses on Kenwood, K2 and Yaesu newcat radios.**
+  Hamlib's `kenwood_set_level` (`kenwood.c:4020`) and `newcat_set_level` (`newcat.c:4168`)
+  check the value against the model's `level_gran` range (`check_level_param`, `misc.c:1131`,
+  compared as `float`) and return `RPRT -1` below the minimum or above 1.0. The minimum is 0.05
+  on the TS-2000, TS-480, TS-590S/SG, TS-890S, TS-990S, TX-500, QCX/QDX, PowerSDR, Thetis,
+  SDR-Console, K2 and most newcat radios, 0.025 on the FTDX-101MP and 5/255 on the FT-450,
+  FT-2000, FTDX-5000 and FTDX-9000; the FlexRadio 6000 refuses only above 1.0. The TS-450S,
+  TS-690S, TS-850S, TS-940S and TS-950S/SDX have no RFPOWER in Hamlib and now get `RPRT -11`.
+  The TS-570D/S, TS-870S and PiHPSDR don't check in Hamlib and still send any value. Nothing is
+  written when refused. `RigController.setLevel(.rfPower, value:)` applies the same check;
+  `setPower(_:)` in watts or percent does not. Mock-tested only.
 - **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
   `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
   replay it into a new session. The new session's first reply was then dropped as a copy, and

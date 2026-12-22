@@ -134,18 +134,19 @@ import Testing
 
     /// Through the 2026-12-22 digest the bridge raised `L RFPOWER` below
     /// 0.05 to 0.05 and reported a reading below 0.05 as 0.05. No Hamlib
-    /// backend raises it (kenwood_set_level refuses under its level_gran
-    /// minimum instead, kenwood.c:4020; that refusal isn't reproduced), so
-    /// the value now goes through and the reading is what the radio says.
+    /// backend raises it. The TS-570D's set path writes `PC` without a
+    /// check (ts570.c:379-383), so the value goes through; models whose
+    /// Hamlib path refuses under a minimum are in RFPowerHamlibLimitTests.
+    /// The reading is what the radio says.
     @Test func rigctldRFPowerHasNoFloorOnWattsRadios() async throws {
-        let rig = try RigController(radio: .Kenwood.ts590SG, connection: .mock)
+        let rig = try RigController(radio: .Kenwood.ts570D, connection: .mock)
         try await rig.connect()
         let mock = await rig.rawProtocol.transport as! MockSerialTransport
         let handler = RigctldCommandHandler(rigController: rig)
         for (value, wire) in [("0", "PC000;"), ("0.02", "PC002;"), ("0.5", "PC050;")] {
             await mock.reset()
             // KenwoodProtocol confirms each set with an `ID;` round trip.
-            await mock.setResponse(for: Data("ID;".utf8), response: Data("ID023;".utf8))
+            await mock.setResponse(for: Data("ID;".utf8), response: Data("ID018;".utf8))
             let response = await handler.handle(.setLevel(name: "RFPOWER", value: value))
             #expect(response.returnCode == .ok, "L RFPOWER \(value)")
             #expect(await mock.recordedWrites.contains(Data(wire.utf8)), "L RFPOWER \(value)")

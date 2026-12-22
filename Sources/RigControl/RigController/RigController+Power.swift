@@ -26,6 +26,11 @@ extension RigController {
     ///   - ``RigError/invalidParameter(_:)`` if `level` is outside
     ///     `0...100` (percentage) or `0...maxPower` (watts).
     ///
+    /// - Note: Hamlib's per-model RFPOWER minimum (`check_level_param`,
+    ///   e.g. 0.05 of full scale on Kenwood and most Yaesu newcat radios) is
+    ///   not applied here; any value in range is sent. The rigctld bridge's
+    ///   `L RFPOWER` and ``setLevel(_:value:)`` with `.rfPower` apply it.
+    ///
     /// - Example:
     /// ```swift
     /// // Always check capabilities.powerUnits to know the unit:
