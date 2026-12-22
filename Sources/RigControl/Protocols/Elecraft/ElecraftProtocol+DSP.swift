@@ -7,6 +7,11 @@ extension ElecraftProtocol {
     ///
     /// Command: `NBn;` — 0 = off, 1 = on.
     ///
+    /// On the K4 it acts on the selected receiver: `NB$` after
+    /// ``selectVFO(_:)`` chose VFO B, `NB` otherwise (Hamlib `k3_set_func`
+    /// and `k4_receiver_vfo`, `k3.c:3342-3352`, `3228-3242` at 814b01163).
+    /// Other models have one noise blanker.
+    ///
     /// - Parameter config: Noise blanker configuration
     /// - Throws: `RigError` if the command fails
     public func setNoiseBlanker(_ config: NoiseBlanker) async throws {
@@ -16,25 +21,30 @@ extension ElecraftProtocol {
     }
 
     func setNoiseBlankerInTransaction(_ config: NoiseBlanker) async throws {
+        let command = k4NoiseBlankerCommand
         if isK4, case .enabled(let requestedLevel) = config, let level = requestedLevel {
             guard (0...15).contains(level) else {
                 throw RigError.invalidParameter("K4 NB level must be 0...15")
             }
-            try await sendSetCommand(String(format: "NB%02d1", level))
+            try await sendSetCommand(command + String(format: "%02d1", level))
             return
         }
         // K4's short NB0/NB1 form preserves its stored level.
         switch config {
         case .off:
-            try await sendSetCommand("NB0")
+            try await sendSetCommand(command + "0")
         case .enabled:
-            try await sendSetCommand("NB1")
+            try await sendSetCommand(command + "1")
         }
     }
 
     /// Gets the current noise blanker state.
     ///
     /// Command: `NB;` — Response: `NBn;`
+    ///
+    /// On the K4 it reads the selected receiver (`NB$;` after
+    /// ``selectVFO(_:)`` chose VFO B) and accepts `NBn`, `NBn0`, `NBnnm` and
+    /// `NBnnmf` (Hamlib `k4_get_nb`, `k3.c:3483-3535` at 814b01163).
     ///
     /// - Returns: Current noise blanker configuration
     /// - Throws: `RigError` if the command fails
@@ -45,21 +55,9 @@ extension ElecraftProtocol {
     }
 
     func getNoiseBlankerInTransaction() async throws -> NoiseBlanker {
+        if isK4 { return try await getK4NoiseBlanker() }
         try await sendCommand("NB")
         let response = try await receiveResponse()
-        if isK4 {
-            // Accept legacy state-only replies without inventing a level.
-            if response == "NB0" { return .off }
-            if response == "NB1" { return .enabled() }
-            let fields = Array(response.dropFirst(2).utf8)
-            guard response.hasPrefix("NB"), fields.count == 3,
-                  fields.allSatisfy({ (48...57).contains($0) }), fields[2] <= 49 else {
-                throw RigError.invalidResponse
-            }
-            let level = Int(fields[0] - 48) * 10 + Int(fields[1] - 48)
-            guard level <= 15 else { throw RigError.invalidResponse }
-            return fields[2] == 49 ? .enabled(level: level) : .off
-        }
         if usesK3VerifiedWrites {
             // K3/K3S: NBn, or NBn0 in the legacy level form; validate the
             // suffix before trusting the flag (Hamlib d0b184f).
@@ -75,6 +73,42 @@ extension ElecraftProtocol {
         }
         let idx = response.index(response.startIndex, offsetBy: 2)
         return response[idx] == "1" ? .enabled(level: 5) : .off
+    }
+
+    /// `NB$` for the K4's sub receiver when VFO B is selected, else `NB`.
+    private var k4NoiseBlankerCommand: String {
+        isK4 && selectedReceiverIsB ? "NB$" : "NB"
+    }
+
+    /// `k4_get_nb` (`k3.c:3483-3535` at 814b01163): the state-only `n` and
+    /// `n0` forms (no level), and `nnm` / `nnmf` with a level of 0...15 and
+    /// a filter digit of 0...2.
+    private func getK4NoiseBlanker() async throws -> NoiseBlanker {
+        let command = k4NoiseBlankerCommand
+        try await sendCommand(command)
+        let response = try await receiveResponse()
+        guard response.hasPrefix(command) else { throw RigError.invalidResponse }
+        let fields = Array(response.dropFirst(command.count).utf8)
+        let digit = { (byte: UInt8) in (48...57).contains(byte) }
+        switch fields.count {
+        case 1, 2:
+            guard fields.count == 1 || fields[1] == UInt8(ascii: "0") else { throw RigError.invalidResponse }
+            switch fields[0] {
+            case UInt8(ascii: "0"): return .off
+            case UInt8(ascii: "1"): return .enabled()
+            default: throw RigError.invalidResponse
+            }
+        case 3, 4:
+            guard fields.allSatisfy(digit), fields[2] <= UInt8(ascii: "1"),
+                  fields.count == 3 || fields[3] <= UInt8(ascii: "2") else {
+                throw RigError.invalidResponse
+            }
+            let level = Int(fields[0] - 48) * 10 + Int(fields[1] - 48)
+            guard level <= 15 else { throw RigError.invalidResponse }
+            return fields[2] == UInt8(ascii: "1") ? .enabled(level: level) : .off
+        default:
+            throw RigError.invalidResponse
+        }
     }
 
     // MARK: - Noise Reduction

@@ -144,10 +144,12 @@ import Testing
         #expect(response.returnCode == .invalidParam)
     }
 
-    @Test func setLevelAFClampsHugeValueWithoutTrapping() async throws {
+    @Test func setLevelAFRefusesHugeValueWithoutTrapping() async throws {
+        // Off Hamlib's 0..1 window (icom_level_code, icom.c:3405-3418 at
+        // 814b01163): refused, not clamped.
         let handler = try await makeHandler()
         let response = await handler.handle(.setLevel(name: "AF", value: "1e300"))
-        #expect(response.returnCode == .ok)
+        #expect(response.returnCode == .invalidParam)
     }
 
     @Test func setLevelAcceptsDecimalComma() async throws {

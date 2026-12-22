@@ -189,15 +189,16 @@ import Testing
         await mock.recordedWrites.map { String(data: $0, encoding: .ascii) ?? "" }
     }
 
-    /// K3-family `PC` is watts, clamped to 0...maxPower (Hamlib
-    /// `k3_set_level` RIG_LEVEL_RFPOWER, `k3.c:2023-2027`), so a direct
+    /// K3-family `PC` is watts, clamped to 0...maxPower, in the K22 form
+    /// `PCnnnr` (`k3.c:2673-2676` at 814b01163: tenths with r = 0 through
+    /// 15 W, watts with r = 1 above), so a direct
     /// protocol call cannot ask for more than the radio's rating or send a
     /// negative field.
     @Test(arguments: [
-        ("K3", RadioDefinition.Elecraft.k3, 200, "PC100;"),
-        ("K3", RadioDefinition.Elecraft.k3, -5, "PC000;"),
-        ("KX3", RadioDefinition.Elecraft.kx3, 100, "PC015;"),
-        ("KX2", RadioDefinition.Elecraft.kx2, -1, "PC000;"),
+        ("K3", RadioDefinition.Elecraft.k3, 200, "PC1001;"),
+        ("K3", RadioDefinition.Elecraft.k3, -5, "PC0000;"),
+        ("KX3", RadioDefinition.Elecraft.kx3, 100, "PC1500;"),
+        ("KX2", RadioDefinition.Elecraft.kx2, -1, "PC0000;"),
     ])
     func k3FamilyPowerIsClampedToTheRating(name: String, radio: RadioDefinition, watts: Int,
                                            wire: String) async throws {

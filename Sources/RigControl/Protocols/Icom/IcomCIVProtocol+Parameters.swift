@@ -11,14 +11,16 @@ import Foundation
 //
 //   BEEP, AFIF*      1 byte BCD, any non-zero read is 1
 //   SCREENSAVER, KEYERTYPE  1 byte BCD integer
-//   BACKLIGHT        2 byte BCD, floor(v * 255); read as raw / 255
+//   BACKLIGHT        2 byte BCD, the nearest code to v * 255 (values off
+//                    0000-0255 refused); read as raw / 255
 //   TIME             2 byte BCD hhmm (3 bytes hhmmss on the IC-R75);
 //                    read as seconds since midnight
 //   APO              IC-R75 only: 2 byte BCD hhmm, in minutes
 //
 // The IC-746PRO/IC-7400 and IC-R75 implement parameters in their own functions
-// (ic746.c, icr75.c). Divergence: ic746_set_parm sends an uninitialised byte
-// and only the first value byte; we write the layout ic746_get_parm reads.
+// (ic746.c, icr75.c). ic746_set_parm now sends the value from the start of
+// the data, two bytes for the backlight and one for the beep (upstream
+// `a2b6bd90b`, `ic746.c:810-827` at 814b01163), the layout we always wrote.
 //
 // Deliberately not ported: ANN (Hamlib sends its enum value where CI-V
 // expects the 00/01/02 announce selector) and BANDSELECT (string result).
@@ -45,7 +47,7 @@ extension IcomCIVProtocol: SupportsHamlibParameters {
     public func setParameter(_ parameter: HamlibParameter, value: Double) async throws {
         let entry = try manifestEntry(parameter, writing: true)
         try await withCATTransaction {
-            let data = [entry.subcommand] + entry.ext + Self.encodeParameter(value, entry: entry)
+            let data = try [entry.subcommand] + entry.ext + Self.encodeParameter(value, entry: entry)
             try await sendFrame(CIVFrame(to: civAddress, command: [entry.command], data: data))
             guard try await receiveFrame().isAck else {
                 throw RigError.commandFailed("Radio rejected \(parameter.rawValue)")
@@ -83,11 +85,16 @@ extension IcomCIVProtocol: SupportsHamlibParameters {
         return entry
     }
 
-    static func encodeParameter(_ value: Double, entry: IcomParameterManifest.Entry) -> [UInt8] {
+    static func encodeParameter(_ value: Double, entry: IcomParameterManifest.Entry) throws -> [UInt8] {
         let digits = entry.length * 2
         switch entry.kind {
         case .bool, .integer: return encodeBCD(Int(value), digits: digits)
-        case .level: return encodeBCD(Int(value * 255), digits: digits)   // icom.c: (int)(val.f * 255.0)
+        case .level:
+            // icom_level_code (icom.c:3405-3418, ic746.c:813, icr75.c:504).
+            guard let code = HamlibLevelCode.code(for: value) else {
+                throw RigError.invalidParameter("\(entry.parameter.rawValue) must be 0.0 ... 1.0")
+            }
+            return encodeBCD(code, digits: digits)
         case .time:
             let seconds = Int(value)
             let hoursMinutes = seconds / 3600 * 100 + seconds / 60 % 60

@@ -351,6 +351,26 @@ public protocol SupportsHamlibLevels: CATProtocol {
     ///   - level: The level.
     ///   - model: The radio's `RadioDefinition.fullName`.
     func hamlibLevel(_ level: HamlibLevel, model: String) async throws -> Double
+    /// The unit `level` takes on `model`, where a Hamlib backend departs
+    /// from ``HamlibLevel/unit`` (the IC-R75's `PBT_IN`/`PBT_OUT` are Hz,
+    /// not 0..1). ``RigController`` checks the 0..1 window only for
+    /// ``HamlibLevel/Unit/normalized``.
+    /// - Parameters:
+    ///   - level: The level.
+    ///   - model: The radio's `RadioDefinition.fullName`.
+    /// - Returns: The unit; the default implementation returns `level.unit`.
+    func hamlibLevelUnit(_ level: HamlibLevel, model: String) async -> HamlibLevel.Unit
+}
+
+extension SupportsHamlibLevels {
+    /// The level's usual unit, ``HamlibLevel/unit``.
+    /// - Parameters:
+    ///   - level: The level.
+    ///   - model: The radio's `RadioDefinition.fullName` (unused).
+    /// - Returns: `level.unit`.
+    public func hamlibLevelUnit(_ level: HamlibLevel, model: String) async -> HamlibLevel.Unit {
+        level.unit
+    }
 }
 
 /// Radio-family wire support for ``HamlibParameter`` values in Hamlib units.

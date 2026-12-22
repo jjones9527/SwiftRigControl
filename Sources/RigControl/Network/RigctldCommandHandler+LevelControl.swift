@@ -5,9 +5,8 @@ import Foundation
 // refactor to keep the main handler file under the 500-line soft
 // cap.
 //
-// Contains the two entry points (`setLevel`, `getLevel`) plus
-// their `normalizeToUnitInterval` / `denormalizeFromUnitInterval`
-// helpers. Methods are `internal` rather than `private` because
+// Contains `setLevel` and the shared level helpers; `getLevel` is in
+// `RigctldCommandHandler+LevelRead.swift`. Methods are `internal` rather than `private` because
 // they are called from `executeCommand` in the sibling file.
 
 extension RigctldCommandHandler {
@@ -17,6 +16,27 @@ extension RigctldCommandHandler {
     /// Set a level value
     func setLevel(name: String, value: String, command: RigctldCommand) async throws -> RigctldResponse {
         let normalized = name.uppercased()
+        // Hamlib's per-model RFPOWER check runs first: rig_set_level's
+        // -RIG_ENAVAIL (settings.c:90-92), then check_level_param's
+        // -RIG_EINVAL in kenwood_set_level / newcat_set_level, on the value
+        // as given (see HamlibRFPowerLimit). Nothing is sent.
+        if normalized == "RFPOWER", let requested = RigctldDecimal.parseDouble(value) {
+            try HamlibRFPowerLimit.check(requested, model: rigController.radio.fullName)
+        }
+        // A 0..1 level whose nearest code on the 0..255 scale is off 0...255
+        // (`L RFPOWER 50`, a percentage given for a fraction) is refused
+        // before any frame goes out, on every vendor (icom_level_code,
+        // icom.c:3405-3418 at 814b01163, upstream fc2ef3320). Through v1.5.0
+        // the bridge clamped it, so `L RFPOWER 50` asked for full power.
+        // A level this radio takes in another unit (the IC-R75's PBT_IN /
+        // PBT_OUT in Hz, icom.c:3767-3771) skips the window and is checked
+        // by its protocol.
+        if Self.unitIntervalLevels.contains(normalized), await isUnitInterval(normalized) {
+            guard let requested = RigctldDecimal.parseDouble(value),
+                  HamlibLevelCode.isAcceptedFraction(requested) else {
+                throw RigError.invalidParameter("\(normalized) must be 0.0 ... 1.0, got \(value)")
+            }
+        }
 
         switch normalized {
         case "AF":
@@ -29,8 +49,7 @@ extension RigctldCommandHandler {
                 try await rigController.setLevel(.audioGain, value: requested)
                 return .ok(command: command)
             }
-            let level = Int(floatVal * 255.0)
-            try await rigController.setAFGain(min(max(level, 0), 255))
+            try await rigController.setAFGain(await levelByte(floatVal))
             return .ok(command: command)
 
         case "RF":
@@ -42,8 +61,7 @@ extension RigctldCommandHandler {
                 try await rigController.setLevel(.rfGain, value: floatVal)
                 return .ok(command: command)
             }
-            let level = Int(floatVal * 255.0)
-            try await rigController.setRFGain(min(max(level, 0), 255))
+            try await rigController.setRFGain(await levelByte(floatVal))
             return .ok(command: command)
 
         case "SQL":
@@ -56,8 +74,7 @@ extension RigctldCommandHandler {
                 try await rigController.setLevel(.squelch, value: requested)
                 return .ok(command: command)
             }
-            let level = Int(floatVal * 255.0)
-            try await rigController.setSquelch(min(max(level, 0), 255))
+            try await rigController.setSquelch(await levelByte(floatVal))
             return .ok(command: command)
 
         case "PREAMP":
@@ -91,17 +108,26 @@ extension RigctldCommandHandler {
             return .ok(command: command)
 
         case "RFPOWER":
-            // RF output power: Hamlib uses 0.0-1.0 normalized float, minimum 0.05
-            guard let floatVal = RigctldDecimal.parseUnitInterval(value) else {
+            // RF output power, a 0..1 fraction of full scale. Through the
+            // 2026-12-22 digest the bridge raised anything below 0.05 to
+            // 0.05. No Hamlib backend does that: Icom/Xiegu send the code
+            // as is (icom.c:3781 at 814b01163), as do K3/KX (k3.c:2674)
+            // and Orion (orion.c:1202). kenwood_set_level and
+            // newcat_set_level *refuse* a value under the model's
+            // level_gran minimum (check_level_param, misc.c:1131, called
+            // at kenwood.c:4020 and newcat.c:4168; 0.05 in
+            // level_gran_kenwood.h:53), they don't raise it; that refusal
+            // is HamlibRFPowerLimit, checked at the top of setLevel. Radio-side
+            // floors (the FTX-1 head minimum in setDynamicPowerFraction) stay
+            // in their protocols.
+            guard let normalized = RigctldDecimal.parseUnitInterval(value) else {
                 throw RigError.invalidParameter("Invalid RFPOWER value: \(value)")
             }
             if await rigController.writableHamlibLevels.contains(.rfPower) {
-                try await rigController.setLevel(.rfPower, value: max(0.05, floatVal))
+                try await rigController.setLevel(.rfPower, value: normalized)
                 return .ok(command: command)
             }
             let caps = await rigController.capabilities
-            // Hamlib enforces a 0.05 minimum — radios reject 0W
-            let normalized = max(0.05, min(1.0, floatVal))
             if try await rigController.setDynamicPowerFraction(normalized) {
                 return .ok(command: command)
             }
@@ -163,8 +189,8 @@ extension RigctldCommandHandler {
 
         case "NR":
             // Hamlib RIG_LEVEL_NR is a float 0.0-1.0 (rig.h) and Hamlib
-            // writes the level alone, scaled per radio (Icom truncates
-            // f x 255, icom.c:3555; so 0.5 is 127). Through v1.3.1 we
+            // writes the level alone, scaled per radio (Icom sends the
+            // nearest code, icom.c:3781 at 814b01163; so 0.5 is 128). Through v1.3.1 we
             // rounded, sent NR-on before the level, and turned NR off for
             // 0. Radios that can't set the level on its own keep that.
             guard let floatVal = RigctldDecimal.parseUnitInterval(value) else {
@@ -177,7 +203,7 @@ extension RigctldCommandHandler {
             do {
                 try await rigController.setNoiseReductionLevel(floatVal)
             } catch RigError.unsupportedOperation {
-                let level = min(max(Int(floatVal * 255.0), 0), 255)
+                let level = await levelByte(floatVal)
                 try await rigController.setNoiseReduction(level == 0 ? .off : .enabled(level: level))
             }
             return .ok(command: command)
@@ -283,256 +309,35 @@ extension RigctldCommandHandler {
         }
     }
 
-    /// Get a level value
-    func getLevel(name: String, command: RigctldCommand) async throws -> RigctldResponse {
-        let normalized = name.uppercased()
+    // MARK: - Level helpers (v1.1)
 
-        // Levels the backend serves from a meter block (FT-100, FT-817 family, FT-1000MP).
-        if let value = try await rigController.meterSourcedLevel(normalized) {
-            let text = normalized == "CWPITCH" ? String(Int(value)) : String(format: "%.6f", value)
-            return RigctldResponse(value: text, command: command)
-        }
+    /// Hamlib's 0..1 float levels (`RIG_LEVEL_FLOAT_LIST`, rig.h, less
+    /// SPECTRUM_REF in dB and AGC_TIME in seconds), checked against
+    /// ``HamlibLevelCode`` before any frame is sent.
+    static let unitIntervalLevels: Set<String> = [
+        "AF", "RF", "SQL", "APF", "NR", "PBT_IN", "PBT_OUT", "RFPOWER", "MICGAIN", "COMP", "BAL",
+        "VOXGAIN", "ANTIVOX", "NOTCHF_RAW", "MONITOR_GAIN", "NB", "USB_AF", "USB_AF_INPUT",
+    ]
 
-        switch normalized {
-        case "AF":
-            // AF gain: return 0.0-1.0 float (Hamlib convention)
-            if await rigController.readableHamlibLevels.contains(.audioGain) {
-                let value = try await rigController.level(.audioGain)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            let level = try await rigController.afGain()
-            return RigctldResponse(value: String(format: "%.6f", Double(level) / 255.0), command: command)
-
-        case "RF":
-            // RF gain: return 0.0-1.0 float
-            // Eagle: tt599 caps omit RF, but rigctl reads it through the
-            // shared tt565_get_level `?RMG` (orion.c:1632).
-            if let orion = await rigController.rawProtocol as? TenTecOrionProtocol, orion.radioModel == .eagle {
-                let value = try await orion.hamlibLevel(.rfGain, model: await rigController.radioName)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            if await rigController.readableHamlibLevels.contains(.rfGain) {
-                let value = try await rigController.level(.rfGain)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            let level = try await rigController.rfGain()
-            return RigctldResponse(value: String(format: "%.6f", Double(level) / 255.0), command: command)
-
-        case "SQL":
-            // Squelch: return 0.0-1.0 float
-            if await rigController.readableHamlibLevels.contains(.squelch) {
-                let value = try await rigController.level(.squelch)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            let level = try await rigController.squelch()
-            return RigctldResponse(value: String(format: "%.6f", Double(level) / 255.0), command: command)
-
-        case "PREAMP":
-            // The list value for the current stage (0 = off), as Hamlib
-            // reports it; the bare stage on radios without preampLevels.
-            if await rigController.readableHamlibLevels.contains(.preamp) {
-                let value = try await rigController.level(.preamp)
-                return RigctldResponse(value: String(Int(value)), command: command)
-            }
-            let stage = try await rigController.preamp()
-            let levels = await rigController.capabilities.preampLevels
-            let reported = stage > 0 && stage <= levels.count ? levels[stage - 1] : stage
-            return RigctldResponse(value: String(reported), command: command)
-
-        case "ATT":
-            // Attenuator: return dB value
-            if await rigController.readableHamlibLevels.contains(.attenuator) {
-                let value = try await rigController.level(.attenuator)
-                return RigctldResponse(value: String(Int(value)), command: command)
-            }
-            let dB = try await rigController.attenuator()
-            return RigctldResponse(value: String(dB), command: command)
-
-        case "RFPOWER":
-            // RF output power: return 0.0-1.0 normalized float, minimum 0.05
-            if await rigController.readableHamlibLevels.contains(.rfPower) {
-                let value = try await rigController.level(.rfPower)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            if let fraction = try await rigController.dynamicPowerFraction() {
-                return RigctldResponse(value: String(format: "%.6f", fraction), command: command)
-            }
-            let level = try await rigController.power()
-            let caps = await rigController.capabilities
-            let fullScale: Int
-            switch caps.powerUnits {
-            case .percentage: fullScale = 100
-            case .watts: fullScale = caps.maxPower
-            }
-            let normalized = Double(level) / Double(fullScale)
-            return RigctldResponse(value: String(format: "%.6f", min(max(normalized, 0.05), 1.0)), command: command)
-
-        case "AGC":
-            if await rigController.readableHamlibLevels.contains(.agc) {
-                let value = try await rigController.level(.agc)
-                return RigctldResponse(value: String(Int(value)), command: command)
-            }
-            let agc = try await rigController.agc()
-            // Return Hamlib CI-V AGC codes: OFF=0, FAST=2, SLOW=3, MID=5, AUTO=6
-            let value: String
-            switch agc {
-            case .off:    value = "0"
-            case .superfast: value = "1"
-            case .fast:   value = "2"
-            case .slow:   value = "3"
-            case .medium: value = "5"
-            case .auto:   value = "6"
-            }
-            return RigctldResponse(value: value, command: command)
-
-        case "NB":
-            // Hamlib float 0.0-1.0; an enabled blanker without a level
-            // reads as full scale.
-            let level: Int
-            switch try await rigController.noiseBlanker() {
-            case .off: level = 0
-            case .enabled(let value): level = value ?? 255
-            }
-            return RigctldResponse(value: String(format: "%.6f", Double(level) / 255.0), command: command)
-
-        case "NR":
-            // Hamlib reads the level whether or not NR is on.
-            if await rigController.readableHamlibLevels.contains(.noiseReduction) {
-                let value = try await rigController.level(.noiseReduction)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            let fraction: Double
-            do {
-                fraction = try await rigController.noiseReductionLevel()
-            } catch RigError.unsupportedOperation {
-                switch try await rigController.noiseReduction() {
-                case .off: fraction = 0
-                case .enabled(let value): fraction = Double(value) / 255.0
-                }
-            }
-            return RigctldResponse(value: String(format: "%.6f", fraction), command: command)
-
-        // Hamlib RIG_LEVEL_STRENGTH: calibrated dB relative to S9
-        // (S9 = 0, S0 = -54). RAWSTR: the radio's raw reading. Through
-        // v1.3.1 neither was implemented, so WSJT-X / fldigi S-meter
-        // polls got `RPRT -4`.
-        case "STRENGTH":
-            let strength = try await rigController.signalStrength(cached: false)
-            let dB = strength.calibratedDBRelativeToS9 ?? (strength.decibels - 54)
-            return RigctldResponse(value: String(dB), command: command)
-
-        case "RAWSTR":
-            let strength = try await rigController.signalStrength(cached: false)
-            return RigctldResponse(value: String(strength.raw), command: command)
-
-
-        case "IFFILTER":
-            let filter = try await rigController.ifFilter()
-            // Map IFFilter to numeric value: 1=FIL1, 2=FIL2, 3=FIL3
-            let value = String(filter.rawValue)
-            return RigctldResponse(value: value, command: command)
-
-        // MARK: TX meters (Phase 4.5)
-        // Hamlib expects floats per the RIG_LEVEL_* spec in
-        // include/hamlib/rig.h. We return six-digit precision and
-        // honor each meter's documented range.
-
-        case "SWR":
-            let reading = try await rigController.swr()
-            // Hamlib: SWR is the X:1 ratio as a float ≥ 1.0.
-            let ratio = reading.swrRatio ?? 1.0
-            return RigctldResponse(value: String(format: "%.6f", ratio), command: command)
-
-        case "ALC":
-            let reading = try await rigController.alc()
-            return RigctldResponse(value: String(format: "%.6f", reading.normalized), command: command)
-
-        case "RFPOWER_METER":
-            // Fraction of max output, 0.0…1.0.
-            let reading = try await rigController.rfPowerOut()
-            guard reading.supportsNormalizedRFPower else {
-                throw RigError.unsupportedOperation("Normalized RF power is not available")
-            }
-            return RigctldResponse(value: String(format: "%.6f", reading.normalized), command: command)
-
-        case "RFPOWER_METER_WATTS":
-            // Actual watts (Hamlib's RFPOWER_METER_WATTS).
-            let reading = try await rigController.rfPowerOut()
-            guard let watts = reading.watts else {
-                throw RigError.unsupportedOperation("Calibrated RF power in watts is not available")
-            }
-            return RigctldResponse(value: String(format: "%.6f", watts), command: command)
-
-        case "COMP_METER":
-            let reading = try await rigController.comp()
-            // Hamlib expects dB (float).
-            let dB = reading.dB ?? 0
-            return RigctldResponse(value: String(format: "%.6f", dB), command: command)
-
-        case "VD_METER":
-            let reading = try await rigController.voltage()
-            let v = reading.volts ?? 0
-            return RigctldResponse(value: String(format: "%.6f", v), command: command)
-
-        case "ID_METER":
-            let reading = try await rigController.current()
-            let a = reading.amps ?? 0
-            return RigctldResponse(value: String(format: "%.6f", a), command: command)
-
-        // MARK: CW levels (Phase 4.5)
-
-        case "KEYSPD":
-            if await rigController.readableHamlibLevels.contains(.keySpeed) {
-                let value = try await rigController.level(.keySpeed)
-                return RigctldResponse(value: String(Int(value)), command: command)
-            }
-            let speed = try await rigController.cwSpeed()
-            return RigctldResponse(value: String(speed.wpm), command: command)
-
-        case "CWPITCH":
-            if await rigController.readableHamlibLevels.contains(.cwPitch) {
-                let value = try await rigController.level(.cwPitch)
-                return RigctldResponse(value: String(Int(value)), command: command)
-            }
-            let pitch = try await rigController.cwPitch()
-            return RigctldResponse(value: String(pitch.hz), command: command)
-
-        // v1.1 secondary levels (return Hamlib 0.0-1.0 float).
-        case "MICGAIN":
-            if await rigController.readableHamlibLevels.contains(.micGain) {
-                let value = try await rigController.level(.micGain)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            return floatResponse(try await rigController.micGain(), command: command)
-        case "COMP":
-            if await rigController.readableHamlibLevels.contains(.compressor) {
-                let value = try await rigController.level(.compressor)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            return floatResponse(try await rigController.compressorLevel(), command: command)
-        case "MONITOR_GAIN":
-            return floatResponse(try await rigController.monitorGain(), command: command)
-        case "VOXGAIN":
-            if await rigController.readableHamlibLevels.contains(.voxGain) {
-                let value = try await rigController.level(.voxGain)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
-            return floatResponse(try await rigController.voxGain(), command: command)
-        case "IF_SHIFT":
-            return floatResponse(try await rigController.ifShift(), command: command)
-
-        default:
-            if let level = HamlibLevel(rawValue: name.uppercased()) {
-                let number = try await rigController.level(level)
-                // Hamlib prints floats with %f and integers with %d.
-                let text = level.unit == .integer ? String(Int(number.rounded())) : String(format: "%f", number)
-                return RigctldResponse(value: text, command: command)
-            }
-            return .error(.notImplemented, command: command)
-        }
+    /// Whether rigctld level `name` is a 0..1 fraction on this radio.
+    private func isUnitInterval(_ name: String) async -> Bool {
+        guard let level = HamlibLevel(rawValue: name) else { return true }
+        return await rigController.hamlibLevelUnit(level) == .normalized
     }
 
-    // MARK: - Level helpers (v1.1)
+    /// The 0-255 value the legacy AF/RF/SQL/NR setters take for a 0..1
+    /// fraction. On Icom that byte is the CI-V code, so it is the nearest
+    /// one, as `icom_level_code` sends (icom.c:3405-3418 at 814b01163).
+    /// Elsewhere the protocol rescales it to its own wire range, and the
+    /// fraction is truncated the way those Hamlib backends truncate
+    /// `val.f * 255` (`kenwood.c:4026`, `kenwood.c:4131`).
+    func levelByte(_ fraction: Double) async -> Int {
+        if await rigController.rawProtocol is IcomCIVProtocol,
+           let code = HamlibLevelCode.code(for: fraction) {
+            return code
+        }
+        return min(max(Int(fraction * 255.0), 0), 255)
+    }
 
     /// Hamlib level values arrive as floats in [0.0, 1.0]. Our
     /// secondary-level API uses Int in [0, 100]. Map and clamp.

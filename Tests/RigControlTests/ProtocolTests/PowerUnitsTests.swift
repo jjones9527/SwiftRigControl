@@ -15,6 +15,13 @@ import Testing
 /// 10%, and the 200 W Kenwood / Yaesu radios got a percentage in `PC`.
 /// The CI-V frames below were checked against Hamlib `91e7b97` with
 /// `Scripts/hamlib-set-matrix.py`.
+///
+/// Since the 2026-12-22 digest, `L RFPOWER` on CI-V goes through the
+/// Hamlib-unit level path and sends Hamlib's nearest code
+/// (`icom_level_code`, icom.c:3405-3418 and 3781 at 814b01163): 0.5 is
+/// `01 28`, where the whole-percent ``RigController/setPower(_:)`` path
+/// sent 50% = `01 27`. `l RFPOWER` prints `(float) code / 255`
+/// (icom.c:4942).
 @Suite struct PowerUnitsTests {
 
     private static func ack(_ address: UInt8) -> Data {
@@ -61,10 +68,16 @@ import Testing
     @Test(arguments: [
         ("IC-705 (10 W)", RadioDefinition.Icom.ic705(), UInt8(0xA4)),
         ("IC-7851 (200 W)", RadioDefinition.Icom.ic7851(), UInt8(0x8E)),
+        ("IC-7600 (100 W)", RadioDefinition.Icom.ic7600(), UInt8(0x7A)),
         ("G90 (20 W)", RadioDefinition.Xiegu.g90, UInt8(0x88)),
     ])
     func rigctldRFPowerSendsAFractionOf255(name: String, radio: RadioDefinition, address: UInt8) async throws {
-        for (value, bcd) in [("0.5", [UInt8(0x01), 0x27]), ("1", [0x02, 0x55]), ("0.05", [0x00, 0x12])] {
+        let cases: [(String, [UInt8])] = [
+            ("0.5", [0x01, 0x28]), ("1", [0x02, 0x55]), ("0.05", [0x00, 0x13]),
+            // No 0.05 floor: icom_set_level sends the code as is (icom.c:3781).
+            ("0", [0x00, 0x00]), ("0.02", [0x00, 0x05]),
+        ]
+        for (value, bcd) in cases {
             let (_, handler, mock) = try await makeIcom(radio, address: address)
             let frame = Self.powerFrame(address, bcd)
             await mock.setResponse(for: frame, response: Self.ack(address))
@@ -74,15 +87,75 @@ import Testing
         }
     }
 
-    @Test func rigctldRFPowerReadsAFractionOf255() async throws {
+    /// What Hamlib's rigctl prints for each code: `(float) code / 255`
+    /// with `%f`. Codes 80, 131 and 182 are where a `Double` division
+    /// would print one unit higher in the last place. Through the
+    /// 2026-12-22 digest the bridge went through whole percent (127 read
+    /// as 0.490000) and floored at 0.05 (code 0 read as 0.050000).
+    @Test(arguments: [
+        ([UInt8(0x01), 0x27], "0.498039"), ([0x01, 0x28], "0.501961"), ([0x00, 0x80], "0.313726"),
+        ([0x01, 0x31], "0.513726"), ([0x01, 0x82], "0.713726"), ([0x02, 0x55], "1.000000"),
+        ([0x00, 0x00], "0.000000"), ([0x00, 0x05], "0.019608"),
+    ])
+    func rigctldRFPowerReadsWhatHamlibPrints(bcd: [UInt8], printed: String) async throws {
         let (_, handler, mock) = try await makeIcom(.Icom.ic705(), address: 0xA4)
         await mock.setResponse(
             for: Data([0xFE, 0xFE, 0xA4, 0xE0, 0x14, 0x0A, 0xFD]),
-            response: Self.powerFrame(0xA4, [0x01, 0x27]).replacingAddresses(radio: 0xA4)
+            response: Self.powerFrame(0xA4, bcd).replacingAddresses(radio: 0xA4)
         )
         let response = await handler.handle(.getLevel(name: "RFPOWER"))
-        // 127/255 is 49%. Through v1.3.1 this was 49 / 10 W, clamped to 1.0.
-        #expect(response.data == ["0.490000"])
+        #expect(response.data == [printed])
+    }
+
+    /// Xiegu: the X6100 reads like any Icom; the G90 answers `02 5F`
+    /// (265) at full power and g90_get_level clamps it to 1.0
+    /// (xiegu.c:1548-1556 at 814b01163).
+    @Test func rigctldRFPowerOnXiegu() async throws {
+        let (_, x6100, x6100Mock) = try await makeIcom(.Xiegu.x6100, address: 0xA4)
+        await x6100Mock.setResponse(
+            for: Data([0xFE, 0xFE, 0xA4, 0xE0, 0x14, 0x0A, 0xFD]),
+            response: Self.powerFrame(0xA4, [0x01, 0x28]).replacingAddresses(radio: 0xA4)
+        )
+        #expect(await x6100.handle(.getLevel(name: "RFPOWER")).data == ["0.501961"])
+        let x6100Set = Self.powerFrame(0xA4, [0x01, 0x28])
+        await x6100Mock.setResponse(for: x6100Set, response: Self.ack(0xA4))
+        #expect(await x6100.handle(.setLevel(name: "RFPOWER", value: "0.5")).returnCode == .ok)
+        #expect(await x6100Mock.recordedWrites.contains(x6100Set))
+
+        let (_, g90, g90Mock) = try await makeIcom(.Xiegu.g90, address: 0x88)
+        await g90Mock.setResponse(
+            for: Data([0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0A, 0xFD]),
+            response: Self.powerFrame(0x88, [0x02, 0x65]).replacingAddresses(radio: 0x88)
+        )
+        #expect(await g90.handle(.getLevel(name: "RFPOWER")).data == ["1.000000"])
+    }
+
+    // MARK: - No 0.05 floor on watts radios
+
+    /// Through the 2026-12-22 digest the bridge raised `L RFPOWER` below
+    /// 0.05 to 0.05 and reported a reading below 0.05 as 0.05. No Hamlib
+    /// backend raises it. The TS-570D's set path writes `PC` without a
+    /// check (ts570.c:379-383), so the value goes through; models whose
+    /// Hamlib path refuses under a minimum are in RFPowerHamlibLimitTests.
+    /// The reading is what the radio says.
+    @Test func rigctldRFPowerHasNoFloorOnWattsRadios() async throws {
+        let rig = try RigController(radio: .Kenwood.ts570D, connection: .mock)
+        try await rig.connect()
+        let mock = await rig.rawProtocol.transport as! MockSerialTransport
+        let handler = RigctldCommandHandler(rigController: rig)
+        for (value, wire) in [("0", "PC000;"), ("0.02", "PC002;"), ("0.5", "PC050;")] {
+            await mock.reset()
+            // KenwoodProtocol confirms each set with an `ID;` round trip.
+            await mock.setResponse(for: Data("ID;".utf8), response: Data("ID018;".utf8))
+            let response = await handler.handle(.setLevel(name: "RFPOWER", value: value))
+            #expect(response.returnCode == .ok, "L RFPOWER \(value)")
+            #expect(await mock.recordedWrites.contains(Data(wire.utf8)), "L RFPOWER \(value)")
+        }
+        for (reply, printed) in [("PC000;", "0.000000"), ("PC002;", "0.020000"), ("PC100;", "1.000000")] {
+            await mock.reset()
+            await mock.setResponse(for: Data("PC;".utf8), response: Data(reply.utf8))
+            #expect(await handler.handle(.getLevel(name: "RFPOWER")).data == [printed], "\(reply)")
+        }
     }
 
     // MARK: - RigController.setPower range

@@ -26,6 +26,11 @@ extension RigController {
     ///   - ``RigError/invalidParameter(_:)`` if `level` is outside
     ///     `0...100` (percentage) or `0...maxPower` (watts).
     ///
+    /// - Note: Hamlib's per-model RFPOWER minimum (`check_level_param`,
+    ///   e.g. 0.05 of full scale on Kenwood and most Yaesu newcat radios) is
+    ///   not applied here; any value in range is sent. The rigctld bridge's
+    ///   `L RFPOWER` and ``setLevel(_:value:)`` with `.rfPower` apply it.
+    ///
     /// - Example:
     /// ```swift
     /// // Always check capabilities.powerUnits to know the unit:
@@ -64,8 +69,11 @@ extension RigController {
     func setDynamicPowerFraction(_ fraction: Double) async throws -> Bool {
         guard connected else { throw RigError.notConnected }
         if let elecraft = proto as? ElecraftProtocol {
-            // K4 nominal 10 W / 110 W scale (Hamlib d5b95d29e).
-            guard let level = try await elecraft.setK4PowerFraction(fraction) else { return false }
+            // K4 nominal 10 W / 110 W scale (Hamlib d5b95d29e); K3/KX
+            // PCnnnr over k3_get_maxpower (k3.c:2673-2676).
+            var level = try await elecraft.setK4PowerFraction(fraction)
+            if level == nil { level = try await elecraft.setK3PowerFraction(fraction) }
+            guard let level else { return false }
             emit(.powerChanged(level))
             return true
         }
@@ -77,7 +85,10 @@ extension RigController {
 
     func dynamicPowerFraction() async throws -> Double? {
         guard connected else { throw RigError.notConnected }
-        if let elecraft = proto as? ElecraftProtocol { return try await elecraft.k4PowerFraction() }
+        if let elecraft = proto as? ElecraftProtocol {
+            if let fraction = try await elecraft.k4PowerFraction() { return fraction }
+            return try await elecraft.k3PowerFraction()
+        }
         guard let yaesu = proto as? YaesuCATProtocol else { return nil }
         return try await yaesu.dynamicPowerFraction()
     }

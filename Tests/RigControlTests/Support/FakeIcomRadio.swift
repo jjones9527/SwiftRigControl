@@ -52,6 +52,13 @@ final class FakeIcomRadio: @unchecked Sendable {
     var reportsCIVPort = true
     /// Frames flushed when the CI-V stream opens (a previous client's leftovers).
     var staleFrames: [[UInt8]] = []
+    /// When non-nil, the radio still holds a previous client's CI-V stream:
+    /// on open it sends one packet of that stream, numbered this, addressed
+    /// to ``previousClientID``, and answers retransmit requests below it with
+    /// that stream's packets (Hamlib `5e30a4cdb`, `network_session.c:640-650`
+    /// at 814b01163).
+    var previousStreamSequence: UInt16?
+    static let previousClientID: UInt32 = 0x0BAD_C0DE
     /// Answers a CI-V command frame with response frames. The command is echoed first.
     var responder: ([UInt8], FakeIcomRadio) -> [[UInt8]] = { frame, radio in radio.defaultResponse(to: frame) }
     /// Whether to echo each command back before answering, as the radio does.
@@ -361,12 +368,19 @@ final class FakeIcomRadio: @unchecked Sendable {
             let sequences = Self.requestedSequences(packet)
             lock.lock()
             _log.civRetransmitRequests.append(sequences)
-            let replay = sequences.compactMap { civSent[$0] }
+            let previous = previousStreamSequence
             lock.unlock()
+            let replay = sequences.compactMap { sequence -> [UInt8]? in
+                if let previous, sequence < previous { return previousStreamPacket(sequence) }
+                lock.lock(); defer { lock.unlock() }
+                return civSent[sequence]
+            }
             for packet in replay { send(packet, on: civFD, to: from) }
         case .openClose:
             if packet[0x15] == 0x04 {
-                lock.lock(); civPeer = from; civClientID = client; _log.civOpens += 1; let stale = staleFrames; lock.unlock()
+                lock.lock(); civPeer = from; civClientID = client; _log.civOpens += 1; let stale = staleFrames
+                let previous = previousStreamSequence; lock.unlock()
+                if let previous, let packet = previousStreamPacket(previous) { send(packet, on: civFD, to: from) }
                 for frame in stale { sendCIV(frame, to: from, client: client) }
             } else {
                 lock.lock(); _log.civCloses += 1; lock.unlock()
@@ -482,9 +496,18 @@ final class FakeIcomRadio: @unchecked Sendable {
 
     /// Sends a frame to the connected client unprompted, as a transceive broadcast would.
     func pushFrame(_ frame: [UInt8]) {
-        lock.lock(); let peer = civPeer; lock.unlock()
+        lock.lock(); let peer = civPeer; let client = civClientID; lock.unlock()
         guard let peer else { return }
-        sendCIV(frame, to: peer, client: 0)
+        sendCIV(frame, to: peer, client: client)
+    }
+
+    /// A packet of the previous client's stream: a NAK numbered `sequence`,
+    /// addressed to that client. Taken as ours, it would be the reply to our
+    /// first command.
+    private func previousStreamPacket(_ sequence: UInt16) -> [UInt8]? {
+        try? IcomLANPacket.civ(
+            frame: [0xfe, 0xfe, 0xe0, 0xa2, 0xfa, 0xfd], reply: 0xc0, sendSequence: 0, sequence: sequence,
+            localID: Self.serverID, remoteID: Self.previousClientID)
     }
 
     // MARK: Default CI-V responder

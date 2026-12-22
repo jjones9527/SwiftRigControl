@@ -32,7 +32,8 @@ import Testing
     @Test(arguments: [false, true])
     func elecraftReadsBusyFlag(active: Bool) async throws {
         let mock = MockTransport()
-        let radio = ElecraftProtocol(transport: mock, capabilities: .full, family: .k3)
+        // The KX family keeps BY; the K3/K3S read IC (ElecraftHamlibDigest20261222Tests).
+        let radio = ElecraftProtocol(transport: mock, capabilities: .full, family: .kx)
         try await radio.connect()
         await mock.setResponse(for: Data("BY;".utf8), response: Data("BY\(active ? 1 : 0);".utf8))
         #expect(try await radio.getDCD(vfo: .a) == active)

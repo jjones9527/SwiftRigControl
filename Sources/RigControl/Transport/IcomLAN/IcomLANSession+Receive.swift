@@ -116,10 +116,18 @@ extension IcomLANSession {
 
     /// Feeds a data packet's sequence to the channel's tracker (`track_rx`,
     /// `network_session.c:594`). Only tracked data packets count; bare control
-    /// opcodes and pings are always new.
+    /// opcodes and pings are always new. A data packet addressed to another
+    /// client is a duplicate.
     private func track(_ packet: [UInt8], in channel: inout Channel) -> IcomLANReceiveResult {
         guard packet.count >= IcomLAN.headerLength,
               packet.le16(0x04) == IcomLAN.PacketType.data.rawValue else { return .new }
+        // Not of this stream: the receiver (0x0c) is another client. A radio
+        // still holding a previous client's stream sends one of its packets
+        // and, asked for the gap below it, replays that stream; taken as
+        // recovered, those replays made the new stream's packets look like
+        // copies (`network_session.c:640-650` at 814b01163, upstream
+        // `5e30a4cdb`). Dropped before they are noted.
+        guard packet.be32(0x0c) == channel.localID else { return .duplicate }
         let sequence = packet.le16(0x06)
         // Sequence 0 is the radio's first tracked packet on a stream, but it is
         // also what untracked packets carry. Track it only where the numbering
