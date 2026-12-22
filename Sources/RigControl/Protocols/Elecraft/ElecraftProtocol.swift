@@ -209,8 +209,12 @@ public actor ElecraftProtocol:
     /// when the radio answered `?`. Read once per connection.
     var cachedMCURevision: Int??
 
-    /// Whether `OM` lists the K3S RF board (`R`). Read once per connection.
-    var cachedK3SRFBoard: Bool?
+    /// The `OM` option-module letters. Read once per connection.
+    var cachedOptionModules: String?
+
+    /// The `K2` extension digit the K3 family had at connect, restored on
+    /// disconnect (`elecraft.c:170-190`, `411-415` at 814b01163).
+    var savedExtensionLevel: Character?
 
     /// The `AI` digit the radio had at connect, restored on disconnect.
     var savedAutoInfoMode: Character?
@@ -236,8 +240,9 @@ public actor ElecraftProtocol:
 
     func connectInTransaction() async throws {
         cachedMCURevision = nil
-        cachedK3SRFBoard = nil
+        cachedOptionModules = nil
         savedAutoInfoMode = nil
+        savedExtensionLevel = nil
         selectedReceiverIsB = false
         try await transport.open()
         try await transport.flush()
@@ -247,6 +252,7 @@ public actor ElecraftProtocol:
         // radio that doesn't answer is left as it is on close.
         savedAutoInfoMode = await readAutoInfoMode()
         try await sendCommand("AI0")
+        try await selectExtendedMode()
     }
 
     /// Closes the port after restoring the auto-info mode read at connect
@@ -254,10 +260,12 @@ public actor ElecraftProtocol:
     /// Hamlib ignores them.
     public func disconnect() async {
         await transactionGate.acquire()
+        await restoreExtensionLevel()
         if let mode = savedAutoInfoMode, await transport.isOpen {
             try? await sendCommand("AI\(mode)")
         }
         savedAutoInfoMode = nil
+        savedExtensionLevel = nil
         await transport.close()
         await transactionGate.release()
     }
@@ -412,7 +420,10 @@ public actor ElecraftProtocol:
         if isK2 {
             command = String(format: "PC%03d", level)
         } else {
-            command = String(format: "PC%03d", min(max(level, 0), capabilities.maxPower))
+            // K22 `PCnnnr`, the form Hamlib writes (k3.c:2673-2676);
+            // connect selects K22 (ElecraftProtocol+RadioOptions.swift).
+            let watts = min(max(level, 0), capabilities.maxPower)
+            command = watts > 15 ? String(format: "PC%03d1", watts) : String(format: "PC%03d0", watts * 10)
         }
 
         try await sendSetCommand(command)
@@ -464,7 +475,7 @@ public actor ElecraftProtocol:
 
         // A K3-family radio left in K22 extended mode replies `PCnnnx`,
         // where x = 0 means tenths of a watt (k3.c:2345-2348): `PC0500`
-        // is 5.0 W. We don't send K22, but another program may have.
+        // is 5.0 W. Connect selects K22 on the K3 family, as Hamlib does.
         if response.count == 6 {
             switch response.last {
             case "0": return (value + 5) / 10

@@ -2217,8 +2217,9 @@ Follow-ups from this digest:
       5/255 on the FT-450/FT-2000/FTDX-5000/FTDX-9000) is refused with `RPRT -1`, and the models
       without Hamlib RFPOWER get `RPRT -11` (`HamlibRFPowerLimit`).
 - [ ] Newcat `RFPOWER` rounds `val / step` (`newcat.c:4180`) where we truncate watts.
-- [ ] Elecraft K3 `RFPOWER`: Hamlib sends `PCnnnr` scaled by the radio's maximum
-      (`k3.c:2673-2676`); we send `PCnnn` watts.
+- [x] Elecraft K3/K3S/KX2/KX3 `RFPOWER` as `PCnnnr` over `k3_get_maxpower`, set and read
+      (`k3.c:2673-2676`, `3048-3075`), with K22 selected at connect and restored at disconnect.
+- [ ] Bench: a K3/KX3 owner should confirm `K22` at connect and `PCnnnr` writes.
 - [x] IC-R75 `PBT_IN`/`PBT_OUT` in Hz on set and read (`icom.c:3767-3777`, `4951-4968`), in
       `setLevel` and the bridge.
 - [ ] Bench: rigctld `L AF 0.5` on the IC-7100/7600/9700, repeated IC-9700 LAN opens, K2

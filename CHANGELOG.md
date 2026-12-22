@@ -135,6 +135,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The TS-570D/S, TS-870S and PiHPSDR don't check in Hamlib and still send any value. Nothing is
   written when refused. `RigController.setLevel(.rfPower, value:)` applies the same check;
   `setPower(_:)` in watts or percent does not. Mock-tested only.
+- **Elecraft K3, K3S, KX2 and KX3 RFPOWER follows Hamlib's `k3_set_level`/`k3_get_level`.**
+  rigctld `L RFPOWER` is a fraction of `k3_get_maxpower` (`k3.c:2387-2439` at `814b01163`):
+  110 W when `OM` lists a KPA3/KPA100 (`P`), the KX2/KX3 band limit from `BN` (15, 12, 10 or
+  3 W), else 15 W. It is written in the K22 form `PCnnnr` (`k3.c:2673-2676`): above 15 W whole
+  watts with `r = 1`, otherwise tenths with `r = 0` (`L RFPOWER 0.5` with a KPA3 is `PC0551`,
+  was `PC050`). `l RFPOWER` reads `PCnnn`/`PCnnnr` against the same maximum
+  (`k3.c:3048-3075`). Connect now saves the `K2` extension level and sends `K22;`, and
+  disconnect restores it before `AI`, as `elecraft_open`/`elecraft_close` do
+  (`elecraft.c:170-190`, `411-415`); `setPower(_:)` in watts uses the `PCnnnr` form too
+  (`PC0501` for 50 W). The K2 and K4 are unchanged. Mock-tested only.
 - **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
   `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
   replay it into a new session. The new session's first reply was then dropped as a copy, and

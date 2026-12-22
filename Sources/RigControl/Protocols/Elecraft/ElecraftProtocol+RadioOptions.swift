@@ -61,21 +61,59 @@ extension ElecraftProtocol {
     ///
     /// Hamlib decides it from `OM`, not from the model chosen, so a K3S
     /// opened as a K3 still counts (`elecraft.c:209-237`, any of the K3,
-    /// K3S, KX2 and KX3 models; the K4 never). Cached until the next connect.
+    /// K3S, KX2 and KX3 models; the K4 never).
     ///
     /// - Throws: `RigError.invalidResponse` if `OM` isn't 15 printable characters.
     func isK3SRFBoard() async throws -> Bool {
         guard !isK2, !isK4 else { return false }
-        if let cachedK3SRFBoard { return cachedK3SRFBoard }
+        return try await optionModules().contains("R")
+    }
+
+    /// The `OM` option letters after the prefix, cached until the next
+    /// connect. `kenwood_safe_transaction(rig, "OM", buf, ..., 15)`
+    /// (`elecraft.c:213`).
+    ///
+    /// - Throws: `RigError.invalidResponse` if `OM` isn't 15 printable characters.
+    func optionModules() async throws -> String {
+        if let cachedOptionModules { return cachedOptionModules }
         try await sendCommand("OM")
         let options = try await receiveResponse()
-        // `kenwood_safe_transaction(rig, "OM", buf, ..., 15)`.
         guard options.hasPrefix("OM"), options.utf8.count == 15,
               options.utf8.allSatisfy({ $0 >= 32 && $0 <= 126 }) else {
             throw RigError.invalidResponse
         }
-        let k3s = options.dropFirst(2).contains("R")
-        cachedK3SRFBoard = k3s
-        return k3s
+        let letters = String(options.dropFirst(2))
+        cachedOptionModules = letters
+        return letters
+    }
+
+    /// Whether this radio uses `k3_set_level` / `k3_get_level` for RFPOWER
+    /// and runs in K22 extended mode: the K3, K3S, KX2 and KX3. The K2 uses
+    /// `kenwood_set_level` and the K4 `k4_set_level`.
+    var usesK3PowerForm: Bool { !isK2 && !isK4 }
+
+    /// Saves the `K2` extension level and selects K22, as `elecraft_open`
+    /// does (`elecraft.c:170-190` at 814b01163), so `PC` carries the range
+    /// digit (`PCnnnr`). Hamlib does this for every Elecraft but the XG3;
+    /// here only for ``usesK3PowerForm`` radios, the ones whose RFPOWER
+    /// needs it. A missing or unknown `K2` reply means "don't restore"
+    /// (Hamlib fails the open if the read errors), and a `K22` failure is
+    /// ignored, as Hamlib ignores it.
+    func selectExtendedMode() async throws {
+        guard usesK3PowerForm else { return }
+        if (try? await sendCommand("K2")) != nil,
+           let reply = try? await receiveResponse(),
+           reply.utf8.count == 3, reply.hasPrefix("K2"),
+           let digit = reply.last, ("0"..."3").contains(digit) {
+            savedExtensionLevel = digit
+        }
+        try? await sendSetCommand("K22")
+    }
+
+    /// Puts back the `K2` level read at connect (`elecraft_close`,
+    /// `elecraft.c:411-415`). Errors are ignored, as Hamlib ignores them.
+    func restoreExtensionLevel() async {
+        guard let level = savedExtensionLevel, await transport.isOpen else { return }
+        try? await sendCommand("K2\(level)")
     }
 }

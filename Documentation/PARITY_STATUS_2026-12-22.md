@@ -159,6 +159,7 @@ In addition to the checks listed in [PARITY_STATUS_2026-12-14](PARITY_STATUS_202
 | IC-7600 (dummy load) | rigctld `L RFPOWER 0`, then `l RFPOWER` | Sends `14 0A 00 00` (was raised to 0.05); the radio's own minimum applies, and the read is no longer floored at 0.050000 |
 | IC-R75 (any owner) | rigctld `L PBT_IN -150`, `l PBT_IN`, and the same at +1280 | Hz now go out as code `(Hz / 10) + 128` (`14 07 01 13`); the knob should move to -150 Hz and read back `-150.000000`. Not hardware-verified |
 | TS-590SG or any 0.05-minimum Kenwood/newcat radio | rigctld `L RFPOWER 0.04`, then `L RFPOWER 0.05` | `RPRT -1` and nothing sent, then `PC005` |
+| K3 / KX3 (any owner) | Connect, `L RFPOWER 0.5`, `l RFPOWER`, disconnect | Connect sends `K2;` and `K22;`; the set is `PCnnnr` (`PC0551` with a KPA3); disconnect restores the `K2` level. Not hardware-verified |
 | IC-9700 (LAN) | Open, close and reopen several times in a row | The receive tracker now drops packets addressed to another client |
 | K2 | Connect and disconnect; `get_dcd` unchanged | Connect now reads `AI;` and disconnect writes it back |
 
@@ -204,6 +205,13 @@ confirm `IC` squelch and the `RA` dB values, and a K4 owner `NB$` with VFO B sel
   The comparison is `check_level_param`'s: `float` against `float`, no epsilon, on the value
   as typed (before any clamping). Also refused above 1.0. `kenwood_set_level`'s later clamp
   to the radio-reported `power_min` watts (`kenwood.c:4058`) is not reproduced.
-- Elecraft K3 `RFPOWER` uses the extended `PCnnnr` form scaled by the radio's maximum in Hamlib
-  (`k3.c:2673-2676`); we send `PCnnn` watts.
+- ~~Elecraft K3 `RFPOWER` uses the extended `PCnnnr` form.~~ **Done** for the K3, K3S, KX2 and
+  KX3: the fraction is over `k3_get_maxpower` (`k3.c:2387-2439`: 110 W with `P` in `OM`, the
+  KX band limit from `BN`, else 15 W), written as `PCnnnr` with `%03.f` of the `float` product
+  (`k3.c:2673-2676`) and read from `PCnnn`/`PCnnnr` (`k3.c:3048-3075`). Because `PCnnnr`
+  needs K22, connect now reads `K2;`, sends `K22;` and disconnect restores the level
+  (`elecraft.c:170-190`, `411-415`). Hamlib does that on every Elecraft but the XG3; we do it
+  only on these four (the K2 is hardware-verified and the K4 has its own `PCX` path).
+  `setPower(_:)` on these four also writes `PCnnnr`. `power2mW` still uses the catalog maximum
+  (Hamlib's `k3_power2mW` uses `k3_get_maxpower`).
 - Elecraft `selectVFO` sends `FR`/`FT`. Hamlib's `k3_set_vfo` only records the selection.
