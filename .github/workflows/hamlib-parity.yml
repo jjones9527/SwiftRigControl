@@ -57,7 +57,7 @@ jobs:
   parity:
     name: Parity harnesses vs Hamlib ${{ inputs.hamlib-ref || 'master' }}
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 120
     outputs:
       differences: ${{ steps.compare.outputs.differences }}
       report: ${{ steps.compare.outputs.report }}
@@ -174,20 +174,22 @@ jobs:
       - name: Run harnesses
         # Each harness writes parity-run/<kind>.json. A harness that
         # crashes, times out or writes no JSON fails this step after
-        # the others have run. Left out, and why:
+        # the others have run. Times on macos-15 (2026-12-22): level-diff
+        # 25 min, parameter-diff 9 min, the rest 1-4 min each; about 55
+        # min in all. Left out, and why:
         #   hamlib-diff-audit.py    every catalog radio against every
-        #                           simulator: over an hour, and its
-        #                           baselines are Markdown, not JSON
-        #   hamlib-coverage.py,     coverage and refusal inventories,
-        #   hamlib-refused-rows.py  not verdict rows; coverage runs for
-        #                           most of an hour
-        #   hamlib-set-matrix.py,   tools the harnesses call, not
-        #   hamlib-wire-capture.py  harnesses
-        #   hamlib-serial-audit.py, declared-capability audits with no
-        #   hamlib-caps-sync.py,    wire verdict to compare
-        #   hamlib-antenna-catalog.py
-        #   hamlib-meter-cal.py     code generator
-        # None needs hardware; HARDWARE suites live in Tests/.
+        #                           simulator: 44 min on a laptop alone,
+        #                           and its evidence is Markdown
+        #   hamlib-coverage.py,     inventories of what we implement
+        #   hamlib-refused-rows.py  (yes / attempt / no per operation),
+        #                           not Hamlib-vs-us verdicts; refused-rows
+        #                           needs a coverage run as its input
+        #   hamlib-caps-sync.py,    declared-capability audits with no
+        #   hamlib-antenna-catalog.py  per-row verdict to compare
+        #   hamlib-set-matrix.py,   helpers the harnesses call
+        #   hamlib-wire-capture.py,
+        #   hamlib-meter-cal.py     (a code generator)
+        # None of these needs hardware.
         run: |
           mkdir -p parity-run parity-logs
           failed=()
@@ -225,6 +227,7 @@ jobs:
           kenwood-antenna-diff|0|900
           yaesu-antenna-diff|0|900
           smartsdr-diff|0|1200
+          serial-audit|0|300
           EOF
           # icom-lan-diff exits 1 when it finds a difference; that is a
           # verdict, not a crash.

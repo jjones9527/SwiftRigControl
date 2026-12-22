@@ -15,10 +15,17 @@ newest committed baseline of the same kind under Documentation/
 
 A kind with no committed baseline is tallied and reported as such; it never
 counts as a difference. The harnesses write different JSON shapes, so rows
-are found by walking the document: any object with a string `verdict` (or
-`status`) is a row, and an object with a `scenario` and a `findings` list is
-MATCH when the list is empty and DIFF otherwise (hamlib-icom-lan-diff.py).
-A row's key is the chain of labels that leads to it (radio, command, ...).
+are found by walking the document. A row is an object with
+
+  - a string `verdict` or `status`;
+  - string `wire` and `values` verdicts (hamlib-smartsdr-diff.py), which
+    combine into one; or
+  - a label and a `findings` or `differences` list (hamlib-icom-lan-diff.py,
+    hamlib-serial-audit.py): MATCH when the list is empty, DIFF otherwise.
+
+A row's key is the chain of labels that leads to it (radio, command, ...),
+plus any `initial_*` fixture state, so one command measured from several
+starting states keeps a distinct key per state.
 
     Scripts/hamlib-parity-compare.py --run-dir parity-run \\
         --markdown summary.md --json compare.json
@@ -51,10 +58,11 @@ BASELINES = {
     "kenwood-antenna-diff": "HAMLIB_KENWOOD_ANTENNA",
     "yaesu-antenna-diff": "HAMLIB_YAESU_ANTENNA",
     "smartsdr-diff": "HAMLIB_SMARTSDR_DIFF",
+    "serial-audit": "HAMLIB_SERIAL_AUDIT",
 }
 
 # Fields that name a row or a group of rows, in the order they are joined.
-LABELS = ("radio", "slice", "model", "scenario", "case", "command", "name")
+LABELS = ("radio", "slice", "scenario", "case", "command", "name")
 VERDICT_KEYS = ("verdict", "status")
 # Markdown lists at most this many rows per category per kind.
 LIST_LIMIT = 40
@@ -65,16 +73,22 @@ def verdict_of(node):
     for key in VERDICT_KEYS:
         if isinstance(node.get(key), str):
             return node[key]
-    if "scenario" in node and isinstance(node.get("findings"), list):
-        return "MATCH" if not node["findings"] else "DIFF"
+    wire, values = node.get("wire"), node.get("values")
+    if isinstance(wire, str) and isinstance(values, str):
+        return wire if wire == values else f"wire {wire} / values {values}"
+    if any(k in node for k in LABELS):
+        for key in ("findings", "differences"):
+            if isinstance(node.get(key), list):
+                return "MATCH" if not node[key] else "DIFF"
     return None
 
 
 def label_of(node, index):
     if isinstance(node, dict):
         parts = [str(node[k]) for k in LABELS if isinstance(node.get(k), (str, int))]
+        state = [f"{k}={json.dumps(node[k], sort_keys=True)}" for k in sorted(node) if k.startswith("initial_")]
         if parts:
-            return " / ".join(parts)
+            return " / ".join(parts) + (f" [{', '.join(state)}]" if state else "")
     return f"#{index}"
 
 

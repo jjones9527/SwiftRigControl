@@ -46,6 +46,24 @@ class ExtractRowsTests(unittest.TestCase):
             {"scenario": "wrong password", "findings": [{"role": "control", "what": "packet sequence"}]}]}
         self.assertEqual(compare.extract_rows(doc), {"connect": "MATCH", "wrong password": "DIFF"})
 
+    def test_smartsdr_wire_and_value_verdicts_combine(self):
+        doc = {"slices": [{"radio": "Slice A", "model": 23005, "rows": [
+            {"command": "f", "wire": "MATCH", "values": "MATCH"},
+            {"command": "m", "wire": "MATCH", "values": "DIFF"}]}]}
+        self.assertEqual(compare.extract_rows(doc),
+                         {"Slice A | f": "MATCH", "Slice A | m": "wire MATCH / values DIFF"})
+
+    def test_serial_audit_differences_become_verdicts(self):
+        doc = {"radios": [{"radio": "K2", "differences": []}, {"radio": "IC-7760", "differences": ["baud"]}]}
+        self.assertEqual(compare.extract_rows(doc), {"K2": "MATCH", "IC-7760": "DIFF"})
+
+    def test_fixture_state_keeps_rows_apart(self):
+        doc = {"results": [
+            {"radio": "TS-480", "model": 2028, "command": "s", "initial_split": 0, "status": "MATCH"},
+            {"radio": "TS-480", "model": 2028, "command": "s", "initial_split": 1, "status": "DIFF"}]}
+        self.assertEqual(compare.extract_rows(doc), {"TS-480 / s [initial_split=0]": "MATCH",
+                                                     "TS-480 / s [initial_split=1]": "DIFF"})
+
     def test_duplicate_keys_are_numbered_not_dropped(self):
         doc = [{"command": "f", "verdict": "MATCH"}, {"command": "f", "verdict": "DIFF"}]
         self.assertEqual(compare.extract_rows(doc), {"f": "MATCH", "f #2": "DIFF"})
@@ -72,7 +90,7 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(compare.newest_baseline("parameter-diff", names), "HAMLIB_PARAMETERS_GET_2026-12-07.json")
 
     def test_unknown_kind_or_no_file_has_no_baseline(self):
-        self.assertIsNone(compare.newest_baseline("serial-audit", ["HAMLIB_LEVELS_2026-12-07.json"]))
+        self.assertIsNone(compare.newest_baseline("antenna-catalog", ["HAMLIB_LEVELS_2026-12-07.json"]))
         self.assertIsNone(compare.newest_baseline("trusdx-diff", ["HAMLIB_LEVELS_2026-12-07.json"]))
 
 
@@ -108,7 +126,7 @@ class RunTests(unittest.TestCase):
         self.assertIn("3 row(s) differ", text)
 
     def test_kind_without_baseline_is_noted_not_counted(self):
-        self.write(self.run_dir / "serial-audit.json", {"radios": [{"radio": "K2", "status": "MATCH"}]})
+        self.write(self.run_dir / "serial-audit.json", {"radios": [{"radio": "K2", "differences": []}]})
         report = self.report()
         self.assertIsNone(report[0]["baseline"])
         self.assertEqual(report[0]["tally"], {"MATCH": 1})

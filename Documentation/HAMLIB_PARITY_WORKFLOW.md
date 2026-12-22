@@ -23,16 +23,21 @@ On a macOS runner it:
 3. runs these harnesses, each with a time limit, writing `parity-run/<kind>.json`:
    `bridge-diff`, `bridge-connection-diff`, `icom-lan-diff`, `trusdx-diff`, `level-diff`,
    `parameter-diff`, `receiver-diff`, `split-diff`, `kenwood-antenna-diff`,
-   `yaesu-antenna-diff` and `smartsdr-diff`;
+   `yaesu-antenna-diff`, `smartsdr-diff` and `serial-audit` (serial line settings against
+   Hamlib's `rig_caps`);
 4. compares each JSON with the newest committed baseline of the same kind
    ([`Scripts/hamlib-parity-compare.py`](../Scripts/hamlib-parity-compare.py)), and writes the
    comparison and the `rigctl --version` SHA to the job summary;
 5. uploads the JSON, the logs and the comparison as the `hamlib-parity` artifact.
 
-Left out: `hamlib-diff-audit.py` (every radio against every simulator, too slow for a weekly
-job, and its evidence is Markdown), `hamlib-coverage.py` and `hamlib-refused-rows.py`
-(inventories rather than verdicts), the declaration audits (`hamlib-serial-audit.py`,
-`hamlib-caps-sync.py`, `hamlib-antenna-catalog.py`) and the helpers the harnesses call
+A cold run (nothing cached) took 58 minutes on 2026-12-22: about 2 to build Hamlib, 3 to build
+the Swift tools and 53 for the harnesses, of which `level-diff` is 25 and `parameter-diff` 9.
+
+Left out: `hamlib-diff-audit.py` (every radio against every simulator; 44 minutes on a laptop
+by itself, and its evidence is Markdown), `hamlib-coverage.py` and `hamlib-refused-rows.py`
+(inventories of what the library implements rather than Hamlib-versus-us verdicts;
+refused-rows takes a coverage run as input), the declaration audits without per-row verdicts
+(`hamlib-caps-sync.py`, `hamlib-antenna-catalog.py`) and the helpers the harnesses call
 (`hamlib-set-matrix.py`, `hamlib-wire-capture.py`, `hamlib-meter-cal.py`). None of the
 harnesses needs hardware.
 
@@ -70,6 +75,7 @@ Baselines are the dated JSON files under `Documentation/`. The newest date wins.
 | `hamlib-kenwood-antenna-diff.py` | `HAMLIB_KENWOOD_ANTENNA_<date>.json` |
 | `hamlib-yaesu-antenna-diff.py` | `HAMLIB_YAESU_ANTENNA_<date>.json` |
 | `hamlib-smartsdr-diff.py` | `HAMLIB_SMARTSDR_DIFF_<date>.json` |
+| `hamlib-serial-audit.py` | `HAMLIB_SERIAL_AUDIT_<date>.json` |
 
 To refresh one, download the run's artifact and copy `parity-run/<kind>.json` to the dated name
 (the date the run measured, and the Hamlib SHA in the commit message).
