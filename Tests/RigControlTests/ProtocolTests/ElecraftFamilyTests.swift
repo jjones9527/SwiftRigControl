@@ -422,8 +422,10 @@ import Testing
 
     @Test func k3FamilyAttenuatorIsTenDB() async throws {
         let (mock, kx3) = try await connect(.Elecraft.kx3)
+        // No R (K3S RF board) in OM: the K3 step codes.
+        await mock.setResponse(for: Self.ascii("OM;"), response: Self.ascii("OM AP----------;"))
         try await kx3.setAttenuator(20)   // no second step on the K3 family
-        #expect(await sent(mock) == ["RA01;", "ID;"])
+        #expect(await sent(mock) == ["OM;", "RA01;", "ID;"])
         await mock.setResponse(for: Self.ascii("RA;"), response: Self.ascii("RA01;"))
         #expect(try await kx3.getAttenuator() == 10)
     }

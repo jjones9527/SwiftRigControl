@@ -77,11 +77,29 @@ import Testing
 
         try await elecraftProtocol.connect()
 
-        let writes = await mockTransport.recordedWrites
-        #expect(writes.count == 1)
+        // The auto-info mode is read first so disconnect can restore it
+        // (elecraft.c:380-392 at 814b01163); unanswered, nothing is restored.
+        let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
+        #expect(writes == ["AI;", "AI0;"])
+    }
 
-        let command = String(data: writes[0], encoding: .ascii)
-        #expect(command == "AI0;")
+    @Test func disconnectRestoresTheAutoInfoModeReadAtConnect() async throws {
+        await mockTransport.setResponse(for: Data("AI;".utf8), response: Data("AI2;".utf8))
+        try await elecraftProtocol.connect()
+        await elecraftProtocol.disconnect()
+        let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
+        #expect(writes == ["AI;", "AI0;", "AI2;"])
+    }
+
+    @Test(arguments: ["", "AI;", "AIx;", "AI12;", "?;"])
+    func disconnectRestoresNothingWithoutAnAutoInfoDigit(reply: String) async throws {
+        if !reply.isEmpty {
+            await mockTransport.setResponse(for: Data("AI;".utf8), response: Data(reply.utf8))
+        }
+        try await elecraftProtocol.connect()
+        await elecraftProtocol.disconnect()
+        let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
+        #expect(writes == ["AI;", "AI0;"])
     }
 
     // MARK: - Frequency Tests

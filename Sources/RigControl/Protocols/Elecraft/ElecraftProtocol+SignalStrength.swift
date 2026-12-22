@@ -39,25 +39,11 @@ extension ElecraftProtocol {
         return SignalStrength(sUnits: sUnits, overS9: overS9, raw: rawValue)
     }
     private func usesHighResolutionSignalMeter() async throws -> Bool {
-        // The 4.37 threshold is for K3/K3S MCU firmware, not K4/KX versions.
+        // k3_get_level: SMH from MCU 4.37; the K4 (whose RVM is its FP
+        // revision) and the KX models use SM (k3.c:2714 at 814b01163).
         guard family == .k3, !isK4 else { return false }
-        if let useHighResolutionSM { return useHighResolutionSM }
-        try await sendCommand("RVM")
-        let reply = try await receiveResponse()
-        if reply == "?" {
-            useHighResolutionSM = false
-            return false
-        }
-        let version = Array(reply.dropFirst(3).utf8)
-        guard reply.hasPrefix("RVM"), version.count == 5, version[2] == 46,
-              [version[0], version[1], version[3], version[4]].allSatisfy({ (48...57).contains($0) }) else {
-            throw RigError.invalidResponse
-        }
-        let major = Int(version[0] - 48) * 10 + Int(version[1] - 48)
-        let minor = Int(version[3] - 48) * 10 + Int(version[4] - 48)
-        let enabled = major > 4 || (major == 4 && minor >= 37)
-        useHighResolutionSM = enabled
-        return enabled
+        guard let revision = try await mcuRevision() else { return false }
+        return revision >= 437
     }
 
     private static let highResolutionSMCalibration = FloatCalibrationTable([

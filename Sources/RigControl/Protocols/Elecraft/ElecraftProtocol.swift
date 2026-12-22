@@ -205,7 +205,15 @@ public actor ElecraftProtocol:
 
     // MARK: - Connection
 
-    var useHighResolutionSM: Bool?
+    /// The MCU revision from `RVM`, as major × 100 + minor; `.some(nil)`
+    /// when the radio answered `?`. Read once per connection.
+    var cachedMCURevision: Int??
+
+    /// Whether `OM` lists the K3S RF board (`R`). Read once per connection.
+    var cachedK3SRFBoard: Bool?
+
+    /// The `AI` digit the radio had at connect, restored on disconnect.
+    var savedAutoInfoMode: Character?
 
     /// Set when a K4 exchange was interrupted (timeout, malformed reply,
     /// cancellation), so a late reply may still be in flight. The next
@@ -222,16 +230,28 @@ public actor ElecraftProtocol:
     }
 
     func connectInTransaction() async throws {
-        useHighResolutionSM = nil
+        cachedMCURevision = nil
+        cachedK3SRFBoard = nil
+        savedAutoInfoMode = nil
         try await transport.open()
         try await transport.flush()
 
-        // Send AI0; to disable auto-info mode
+        // Save the CAT auto-info mode, then turn it off; disconnect puts it
+        // back (elecraft.c:380-392 at 814b01163, upstream e910b7f5e). A
+        // radio that doesn't answer is left as it is on close.
+        savedAutoInfoMode = await readAutoInfoMode()
         try await sendCommand("AI0")
     }
 
+    /// Closes the port after restoring the auto-info mode read at connect
+    /// (`AI<n>;`, `elecraft.c:426-431` at 814b01163). Errors are ignored, as
+    /// Hamlib ignores them.
     public func disconnect() async {
         await transactionGate.acquire()
+        if let mode = savedAutoInfoMode, await transport.isOpen {
+            try? await sendCommand("AI\(mode)")
+        }
+        savedAutoInfoMode = nil
         await transport.close()
         await transactionGate.release()
     }

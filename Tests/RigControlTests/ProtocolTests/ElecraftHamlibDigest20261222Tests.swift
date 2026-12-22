@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+@testable import RigControl
+
+/// Elecraft ports from the Hamlib digest c615128f2..814b01163:
+/// K3S attenuation in dB (5a880dd70), the K3/K3S squelch status from `IC`
+/// (28189d1ab) and the K4 noise blanker on the selected receiver (d9940a8a7).
+@Suite struct ElecraftHamlibDigest20261222Tests {
+
+    private static func ascii(_ s: String) -> Data { Data(s.utf8) }
+
+    /// Hamlib's own fixtures (`tests/testelecraft.c:4415`, `4509`).
+    static let k3Options = "OM AP----------;"
+    static let k3sOptions = "OM AP--------R-;"
+
+    private func connect(_ definition: RadioDefinition, options: String, mcu: String = "RVM05.67;")
+        async throws -> (MockTransport, ElecraftProtocol) {
+        let mock = MockTransport()
+        let proto = try #require(definition.createProtocol(transport: mock) as? ElecraftProtocol)
+        try await proto.connect()
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
+        await mock.setResponse(for: Self.ascii("OM;"), response: Self.ascii(options))
+        await mock.setResponse(for: Self.ascii("RVM;"), response: Self.ascii(mcu))
+        return (mock, proto)
+    }
+
+    private func sent(_ mock: MockTransport) async -> [String] {
+        await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    // MARK: - K3S attenuation (k3.c:2603-2614, 2921-2937 at 814b01163)
+
+    @Test(arguments: [RadioDefinition.Elecraft.k3S, .Elecraft.k3])
+    func k3sSendsDecibelsWhicheverModelItWasConnectedAs(radio: RadioDefinition) async throws {
+        let (mock, k3s) = try await connect(radio, options: Self.k3sOptions)
+        try await k3s.setAttenuator(5)
+        try await k3s.setAttenuator(15)
+        try await k3s.setAttenuator(0)
+        // OM is read once per connection.
+        #expect(await sent(mock).filter { $0 != "ID;" } == ["OM;", "RA05;", "RA15;", "RA00;"])
+    }
+
+    @Test func k3sTenDecibelsUsesTheRA01AliasFromMCU535() async throws {
+        let (mock, k3s) = try await connect(.Elecraft.k3S, options: Self.k3sOptions, mcu: "RVM05.35;")
+        try await k3s.setAttenuator(10)
+        #expect(await sent(mock).filter { $0 != "ID;" } == ["OM;", "RVM;", "RA01;"])
+    }
+
+    @Test(arguments: ["RVM05.34;", "RVM99.99;", "?;"])
+    func k3sTenDecibelsIsRA10BeforeMCU535(mcu: String) async throws {
+        let (mock, k3s) = try await connect(.Elecraft.k3S, options: Self.k3sOptions, mcu: mcu)
+        try await k3s.setAttenuator(10)
+        #expect(await sent(mock).filter { $0 != "ID;" } == ["OM;", "RVM;", "RA10;"])
+    }
+
+    @Test(arguments: [1, 6, 12, 20, -5])
+    func k3sRefusesOtherLevelsBeforeWriting(dB: Int) async throws {
+        let (mock, k3s) = try await connect(.Elecraft.k3S, options: Self.k3sOptions)
+        await #expect(throws: RigError.self) { try await k3s.setAttenuator(dB) }
+        #expect(await sent(mock) == ["OM;"])
+    }
+
+    @Test(arguments: [("RA00;", 0), ("RA01;", 10), ("RA05;", 5), ("RA10;", 10), ("RA15;", 15)])
+    func k3sReadsDecibels(reply: String, dB: Int) async throws {
+        let (mock, k3s) = try await connect(.Elecraft.k3S, options: Self.k3sOptions)
+        await mock.setResponse(for: Self.ascii("RA;"), response: Self.ascii(reply))
+        #expect(try await k3s.getAttenuator() == dB)
+    }
+
+    @Test(arguments: ["RA02;", "RA20;", "RA1;", "RA010;", "RAx5;"])
+    func k3sRefusesOtherReplies(reply: String) async throws {
+        let (mock, k3s) = try await connect(.Elecraft.k3S, options: Self.k3sOptions)
+        await mock.setResponse(for: Self.ascii("RA;"), response: Self.ascii(reply))
+        await #expect(throws: RigError.invalidResponse) { _ = try await k3s.getAttenuator() }
+    }
+
+    @Test func aK3WithoutTheRFBoardKeepsTheStepCodes() async throws {
+        let (mock, k3) = try await connect(.Elecraft.k3S, options: Self.k3Options)
+        try await k3.setAttenuator(6)
+        #expect(await sent(mock).filter { $0 != "ID;" } == ["OM;", "RA01;"])
+        await mock.setResponse(for: Self.ascii("RA;"), response: Self.ascii("RA01;"))
+        #expect(try await k3.getAttenuator() == 10)
+    }
+}
