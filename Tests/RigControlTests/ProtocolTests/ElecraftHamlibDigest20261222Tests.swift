@@ -82,4 +82,50 @@ import Testing
         await mock.setResponse(for: Self.ascii("RA;"), response: Self.ascii("RA01;"))
         #expect(try await k3.getAttenuator() == 10)
     }
+
+    // MARK: - K3/K3S squelch from IC (k3.c:1790-1830 at 814b01163)
+
+    private func icReply(_ bytes: [UInt8]) -> Data { Data([UInt8(ascii: "I"), UInt8(ascii: "C")] + bytes + [0x3B]) }
+
+    @Test(arguments: [
+        (UInt8(0x80), false, true), (0x90, false, false), (0x88, false, true),
+        (0x88, true, false), (0x90, true, true),
+    ])
+    func k3ReadsSquelchFromIC(statusE: UInt8, sub: Bool, open: Bool) async throws {
+        let (mock, k3) = try await connect(.Elecraft.k3, options: Self.k3Options)
+        await mock.setResponse(for: Self.ascii("IC;"), response: icReply([0x80, 0x81, 0x80, 0x80, statusE]))
+        #expect(try await k3.getDCD(vfo: sub ? .sub : .a) == open)
+        #expect(await sent(mock) == ["RVM;", "IC;"])
+    }
+
+    @Test func k3sAlsoReadsIC() async throws {
+        let (mock, k3s) = try await connect(.Elecraft.k3S, options: Self.k3sOptions)
+        await mock.setResponse(for: Self.ascii("IC;"), response: icReply([0x80, 0x80, 0x80, 0x80, 0x90]))
+        #expect(try await k3s.getDCD(vfo: .main) == false)
+    }
+
+    @Test(arguments: ["RVM03.75;", "RVM99.99;", "?;"])
+    func k3BeforeMCU376CannotReportSquelch(mcu: String) async throws {
+        let (mock, k3) = try await connect(.Elecraft.k3, options: Self.k3Options, mcu: mcu)
+        await #expect(throws: RigError.self) { _ = try await k3.getDCD(vfo: .a) }
+        #expect(await sent(mock) == ["RVM;"])
+    }
+
+    @Test func staleOrOffSubReceiverFlagsAreUnavailable() async throws {
+        let (mock, k3) = try await connect(.Elecraft.k3, options: Self.k3Options)
+        // Byte a bit 6: BSET, flags may be stale.
+        await mock.setResponse(for: Self.ascii("IC;"), response: icReply([0xC0, 0x81, 0x80, 0x80, 0x80]))
+        await #expect(throws: RigError.self) { _ = try await k3.getDCD(vfo: .a) }
+        // Byte b bit 0 clear: the sub receiver is off.
+        await mock.setResponse(for: Self.ascii("IC;"), response: icReply([0x80, 0x80, 0x80, 0x80, 0x80]))
+        await #expect(throws: RigError.self) { _ = try await k3.getDCD(vfo: .sub) }
+        #expect(try await k3.getDCD(vfo: .a))
+    }
+
+    @Test(arguments: [[UInt8]([0x80, 0x80, 0x80, 0x80]), [0x80, 0x80, 0x00, 0x80, 0x80], [0x80, 0x80, 0x80, 0x80, 0x80, 0x80]])
+    func malformedICIsAProtocolError(bytes: [UInt8]) async throws {
+        let (mock, k3) = try await connect(.Elecraft.k3, options: Self.k3Options)
+        await mock.setResponse(for: Self.ascii("IC;"), response: icReply(bytes))
+        await #expect(throws: RigError.invalidResponse) { _ = try await k3.getDCD(vfo: .a) }
+    }
 }
