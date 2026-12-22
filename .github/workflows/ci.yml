@@ -106,7 +106,30 @@ jobs:
         # IC7600_SERIAL_PORT, IC9700_SERIAL_PORT, K2_SERIAL_PORT) and
         # auto-skip when those are absent — exactly the case on CI.
         # Unit and protocol (MockTransport) suites run unconditionally.
-        run: swift test --parallel
+        run: swift test --parallel --enable-code-coverage
+
+      - name: Coverage summary
+        # Reports line coverage of Sources/ (tests, tools and build
+        # products excluded) in the job summary. Informational only:
+        # it never fails the job.
+        if: success()
+        continue-on-error: true
+        run: |
+          BIN=.build/debug/RigControlTests.xctest/Contents/MacOS/RigControlTests
+          PROF=.build/debug/codecov/default.profdata
+          REPORT="$(xcrun llvm-cov report "$BIN" -instr-profile "$PROF" \
+                      -ignore-filename-regex='(\.build|Tests|Tools)/')"
+          TOTAL="$(echo "$REPORT" | awk '/^TOTAL/ {print $10}')"
+          {
+            echo "### Line coverage of Sources/: ${TOTAL}"
+            echo
+            echo "<details><summary>Per-file report</summary>"
+            echo
+            echo '```'
+            echo "$REPORT"
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build tools subproject
         # Tools/SwiftRigControlTools/ is a separate SwiftPM project

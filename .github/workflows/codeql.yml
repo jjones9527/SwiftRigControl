@@ -1,0 +1,76 @@
+name: CodeQL
+
+# Static security analysis, free for public repositories. Results show
+# under Security > Code scanning.
+#
+# - actions and python (workflows and Scripts/) run on Linux for every
+#   PR and push to main; they take about a minute.
+# - swift needs a macOS runner and a full build, so it runs on pushes
+#   to main and weekly, not on PRs. That keeps it out of the macOS
+#   queue the required CI check waits in.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * TUE"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-linux:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, python]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  analyze-swift:
+    name: Analyze (swift)
+    if: github.event_name != 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: '26'
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: swift
+          build-mode: manual
+          queries: security-and-quality
+      - name: Build the shipped products
+        # RigControlHelper depends on RigControlXPC and RigControl, so this
+        # one target builds all three shipped modules; tests and the
+        # Tools/ subproject are left out.
+        run: swift build --target RigControlHelper
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:swift
