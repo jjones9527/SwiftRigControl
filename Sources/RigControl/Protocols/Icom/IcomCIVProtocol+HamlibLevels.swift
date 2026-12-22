@@ -4,8 +4,10 @@ import Foundation
 //
 // Hamlib's generic Icom encoding (icom.c:3577-3680, 3795-3960, and the
 // matching get path):
-// - float levels in 0.0 ... 1.0 are floor(v * 255), 4-digit BCD big endian,
-//   read back as raw / 255;
+// - float levels in 0.0 ... 1.0 are the nearest code to v * 255, 4-digit BCD
+//   big endian, read back as raw / 255. A value whose nearest code is off
+//   0000-0255 is refused (icom_level_code, icom.c:3405-3418 and its use at
+//   icom.c:3781 at 814b01163; upstream fc2ef3320 replaced truncation);
 // - integer levels (BKINDL, IF) are sent and read unscaled as 4-digit BCD
 //   (0-9999; Hamlib sends BKINDL 1515 as `15 15`). Hamlib's IF is
 //   therefore the raw knob value, not Hz, on Icom;
@@ -143,14 +145,19 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
             }
             return (command, Self.encodeBCD(Int(Self.encodeCWPitch(hz: Int(value))), digits: 4))
         default:
-            // icom_set_level: floats scale to 0-255, integers (BKINDL, IF)
-            // go out unscaled; both as 4-digit BCD (to_bcd_be, icom.c).
-            let raw = level.unit == .normalized ? Int(value * 255) : Int(value.rounded())
-            let limit = level.unit == .normalized ? 255 : 9999
-            guard (0...limit).contains(raw) else {
-                throw RigError.invalidParameter("\(level.rawValue) must map to 0 ... \(limit) (got \(raw))")
+            // icom_set_level: floats go out as the nearest code
+            // (icom.c:3781), integers (BKINDL, IF) unscaled; both as 4-digit
+            // BCD (to_bcd_be, icom.c).
+            if level.unit == .normalized {
+                guard let code = HamlibLevelCode.code(for: value) else {
+                    throw RigError.invalidParameter("\(level.rawValue) must be 0.0 ... 1.0 (got \(value))")
+                }
+                return (command, prefix + Self.encodeBCD(code, digits: 4))
             }
-            return (command, prefix + Self.encodeBCD(raw, digits: 4))
+            guard value.isFinite, (-0.5..<9999.5).contains(value) else {
+                throw RigError.invalidParameter("\(level.rawValue) must map to 0 ... 9999 (got \(value))")
+            }
+            return (command, prefix + Self.encodeBCD(Int(value.rounded()), digits: 4))
         }
     }
 

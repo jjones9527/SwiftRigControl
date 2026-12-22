@@ -78,9 +78,10 @@ import Testing
         // Getters print only their value (Hamlib ARG_OUT: no RPRT).
         #expect(nb.count == 1)
         #expect(Double(nb[0]).map { abs($0 - 64.0 / 255.0) < 0.000_01 } == true)
-        // Out-of-range floats clamp to full scale (RigctldDecimal), never trap.
-        #expect(try await run("L NR 1.5", parser, handler) == ["RPRT 0"])
-        #expect(try await run("l NR", parser, handler) == ["1.000000"])
+        // Out-of-range floats are refused (icom_level_code, icom.c:3405-3418
+        // at 814b01163) and leave the level as it was, never trap.
+        #expect(try await run("L NR 1.5", parser, handler) == ["RPRT -1"])
+        #expect(try await run("l NR", parser, handler) == ["0.000000"])
     }
 
     @Test func ifShiftAndVOXDelayInHamlibUnitsAreNotSupported() async throws {
