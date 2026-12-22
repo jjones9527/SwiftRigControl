@@ -123,6 +123,7 @@ In addition to the checks listed in [PARITY_STATUS_2026-12-14](PARITY_STATUS_202
 | Radio | Check | Why |
 | --- | --- | --- |
 | IC-7100, IC-7600, IC-9700 | Set AF/RF/SQL through rigctld (`L AF 0.5`) and read back | The code sent for 0.5 is now 128, not 127. `L RFPOWER 50` must now return `RPRT -1` |
+| IC-7100, IC-7600, IC-9700 | rigctld `L RFPOWER 0.5`, then `l RFPOWER` and the front-panel power | Now sends code 128 (`14 0A 01 28`) instead of 50% = 127, and reads `0.501961`, not `0.500000` |
 | IC-9700 (LAN) | Open, close and reopen several times in a row | The receive tracker now drops packets addressed to another client |
 | K2 | Connect and disconnect; `get_dcd` unchanged | Connect now reads `AI;` and disconnect writes it back |
 
@@ -131,9 +132,10 @@ confirm `IC` squelch and the `RA` dB values, and a K4 owner `NB$` with VFO B sel
 
 ## Follow-ups (not blocking)
 
-- Icom `RFPOWER` through the bridge still goes through the percentage API (`setPower`), so
-  0.5 becomes 50% and then code 127, while Hamlib sends 128. Sending the code directly needs
-  `.rfPower` among the Icom Hamlib-unit levels, which also changes `l RFPOWER`.
+- ~~Icom `RFPOWER` through the bridge still goes through the percentage API.~~ **Done:**
+  `.rfPower` is an Icom Hamlib-unit level (`14 0A`), so `L RFPOWER 0.5` sends `01 28`
+  (`icom.c:3781`, `3946-3948`) and `l RFPOWER` prints `(float) code / 255` (`icom.c:4942`),
+  on Xiegu too, with the G90's read clamped at 1.0 (`xiegu.c:1548-1556`).
 - The bridge still raises `RFPOWER` below 0.05 to 0.05. Hamlib advertises 0.05 as the Icom
   minimum but doesn't enforce it, and the IC-7760 now advertises 0.
 - The IC-R75's `PBT_IN`/`PBT_OUT` are in Hz in Hamlib (`icom.c:3767-3771`), but we encode them

@@ -2208,8 +2208,8 @@ blanker follows the selected receiver.
 
 Follow-ups from this digest:
 
-- [ ] Icom `RFPOWER` through the bridge still goes through the percentage API (0.5 → code 127;
-      Hamlib sends 128). Make `.rfPower` an Icom Hamlib-unit level.
+- [x] Icom/Xiegu `RFPOWER` through the bridge sends Hamlib's code (0.5 → `14 0A 01 28`) and
+      reads `(float) code / 255`; `.rfPower` is an Icom Hamlib-unit level.
 - [ ] The bridge raises `RFPOWER` below 0.05 to 0.05; Hamlib doesn't enforce that.
 - [ ] IC-R75 `PBT_IN`/`PBT_OUT` are in Hz in Hamlib (`icom.c:3767-3771`); we treat them as 0..1.
 - [ ] Bench: rigctld `L AF 0.5` on the IC-7100/7600/9700, repeated IC-9700 LAN opens, K2

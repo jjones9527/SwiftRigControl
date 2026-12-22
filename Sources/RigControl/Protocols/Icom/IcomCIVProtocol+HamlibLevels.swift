@@ -23,8 +23,14 @@ import Foundation
 extension IcomCIVProtocol: SupportsHamlibLevels {
 
     /// `14 xx` sub-commands (icom_defs.h S_LVL_*).
+    ///
+    /// RFPOWER is here so rigctld's `L RFPOWER` sends Hamlib's code for the
+    /// fraction (`icom.c:3946-3948`, `3781` at 814b01163) instead of going
+    /// through the whole-percent ``setPower(_:)``: 0.5 is `14 0A 01 28`,
+    /// not 50% = 127. The manifest still decides which models have it.
     static let hamlibLevelSubcommands: [HamlibLevel: UInt8] = [
         .ifShift: 0x04, .audioPeakFilter: 0x05, .pbtInner: 0x07, .pbtOuter: 0x08,
+        .rfPower: 0x0A,
         .notchRaw: 0x0D, .breakInDelay: 0x0F, .balance: 0x10, .antiVOX: 0x17,
     ]
 
@@ -92,10 +98,22 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
             case .cwPitch where radioModel == .icr8600 || radioModel == .icr9500:
                 guard response.data.count == 2, (0...255).contains(raw) else { throw RigError.invalidResponse }
                 return Double(Self.decodeCWPitch(byte: raw))
+            case .rfPower where radioModel == .xieguG90:
+                // At full power the G90 answers 02 5F (265); g90_get_level
+                // clamps it to 1.0 (xiegu.c:1548-1556 at 814b01163).
+                return min(Self.hamlibFraction(raw), 1)
             default:
-                return level.unit == .normalized ? Double(raw) / 255 : Double(raw)
+                return level.unit == .normalized ? Self.hamlibFraction(raw) : Double(raw)
             }
         }
+    }
+
+    /// A 0..1 level read back: `(float) code / 255` (icom.c:4942 at
+    /// 814b01163). Made in `Float`, as Hamlib does, so `%f` prints the same
+    /// digits: as a `Double`, codes 80, 131 and 182 print one unit
+    /// differently in the sixth decimal.
+    static func hamlibFraction(_ code: Int) -> Double {
+        Double(Float(code) / 255)
     }
 
     // MARK: Encoding

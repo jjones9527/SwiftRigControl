@@ -99,6 +99,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.5 is now code 128, not 127, and a level read back and printed as rigctl prints it sets the
   same code again. Values off 0...255 throw `invalidParameter` before anything is written.
   Other vendors keep their Hamlib backends' truncation. Mock-tested only.
+- **rigctld `L RFPOWER` on Icom and Xiegu sends Hamlib's code.** It went through the
+  whole-percent `setPower`, so 0.5 became 50% and then code 127; it now goes out as the nearest
+  code, `14 0A 01 28`, as Hamlib does (`icom.c:3781`, `3946-3948` at `814b01163`). `l RFPOWER`
+  prints `(float) code / 255` as rigctl does (`icom.c:4942`): code 127 is now `0.498039`, not
+  `0.490000`. On the G90 a reply above 255 reads as 1.0 (`xiegu.c:1548-1556`).
+  `RigController.setLevel(.rfPower, value:)` and `level(.rfPower)` now work on those radios.
+  Every Icom 0..1 level read back is computed in `Float`, so codes 80, 131 and 182 print the
+  same sixth decimal as rigctl. Mock-tested only.
 - **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
   `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
   replay it into a new session. The new session's first reply was then dropped as a copy, and
