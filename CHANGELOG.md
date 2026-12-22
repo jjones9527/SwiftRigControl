@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > regression bench check before release.
 
 ### Added
+- **`RigControlDynamic` library product**: the `RigControl` target as a dynamic
+  framework (`type: .dynamic`), so a closed-source app (Mac App Store included)
+  can embed it as a separate, replaceable framework and meet the LGPL's
+  relinking terms. Source-compatible: `import RigControl` is unchanged.
 - `RigController.hamlibLevelUnit(_:)` and `SupportsHamlibLevels.hamlibLevelUnit(_:model:)`
   (default `level.unit`) give the unit a level takes on the connected radio, for levels a
   Hamlib backend reads in another unit (the IC-R75's `PBT_IN`/`PBT_OUT` in Hz). Additive.

@@ -1184,6 +1184,14 @@ GNU Lesser General Public License v3.0 or later - see [COPYING.LESSER](COPYING.L
 
 This follows the same licensing model as [Hamlib](https://hamlib.github.io/), the industry-standard radio control library.
 
+**Closed-source apps** (including Mac App Store apps) should link the
+`RigControlDynamic` product rather than `RigControl`. SwiftPM links
+`RigControl` statically, while `RigControlDynamic` builds the same code as a
+framework embedded in the app's `Contents/Frameworks`, which a user can
+replace with a modified build, as the LGPL requires. Also ship the licence
+texts (`COPYING`, `COPYING.LESSER`, `NOTICE`) and a link to this repository
+with the app, for example in its About window or acknowledgements.
+
 ## Authors
 
 - VA3ZTF (Jeremy Jones)
