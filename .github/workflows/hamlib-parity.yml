@@ -9,7 +9,9 @@ name: Hamlib parity
 # - Weekly, Monday 15:00 UTC: three hours after hamlib-watch.yml opens
 #   its upstream digest, so both describe the same week of upstream.
 # - workflow_dispatch: pick a Hamlib ref (branch, tag or commit).
-# - pull_request: only when this file or a harness changes.
+# - Not on pull requests: a run holds a macOS runner for about an hour,
+#   and macOS capacity is scarce enough that it starved the required CI
+#   check. Start it by hand on a branch to test harness changes.
 #
 # Verdict changes never fail the job; they are findings. On schedule or
 # dispatch, any changed, new or missing row opens (or updates) the one
@@ -29,16 +31,10 @@ on:
         description: "Dry run: report in the job summary only, open no issue"
         type: boolean
         default: false
-  pull_request:
-    branches: [main]
-    paths:
-      - .github/workflows/hamlib-parity.yml
-      - Scripts/hamlib-*.py
-      - Scripts/icom-lan-vectors/**
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -287,7 +283,7 @@ jobs:
     # Never on pull requests; only when a verdict changed. Runs even if a
     # harness failed, so the verdicts that were measured are reported.
     if: >-
-      always() && github.event_name != 'pull_request' && inputs.dry-run != true
+      always() && inputs.dry-run != true
       && needs.parity.outputs.differences != '' && needs.parity.outputs.differences != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 5

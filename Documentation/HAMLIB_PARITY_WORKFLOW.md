@@ -9,8 +9,9 @@ build. They run by hand before parity work, and weekly in CI.
 [`.github/workflows/hamlib-parity.yml`](../.github/workflows/hamlib-parity.yml) runs every
 Monday at 15:00 UTC, three hours after the [upstream watch](../.github/workflows/hamlib-watch.yml)
 opens its digest. It can also be started by hand (Actions > Hamlib parity > Run workflow) with
-any Hamlib branch, tag or full commit SHA, and it runs on pull requests that change the workflow
-or a harness.
+any Hamlib branch, tag or full commit SHA, and on any branch (`gh workflow run hamlib-parity.yml
+--ref <branch>`). It does not run on pull requests: a run holds a macOS runner for about an
+hour, which starved the required CI check of runners.
 
 On a macOS runner it:
 
@@ -50,7 +51,7 @@ listed as such.
 
 - **Verdict changes never fail the job.** It fails only when Hamlib or the Swift tools do not
   build, or a harness crashes, times out or writes no JSON.
-- **On the schedule or a manual run** (not on pull requests, and not with `dry-run`), any
+- **On the schedule or a manual run** (not with `dry-run`), any
   difference opens an issue labelled `hamlib-parity`, or updates the one already open.
   Nothing changed means no issue.
 
