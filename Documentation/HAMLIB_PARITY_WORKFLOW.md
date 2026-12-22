@@ -1,0 +1,93 @@
+# Hamlib parity runs
+
+SwiftRigControl tracks Hamlib upstream master (see "Tracking upstream" in `CLAUDE.md`). The
+differential harnesses in `Scripts/hamlib-*-diff.py` measure the library against a Hamlib
+build. They run by hand before parity work, and weekly in CI.
+
+## The scheduled workflow
+
+[`.github/workflows/hamlib-parity.yml`](../.github/workflows/hamlib-parity.yml) runs every
+Monday at 15:00 UTC, three hours after the [upstream watch](../.github/workflows/hamlib-watch.yml)
+opens its digest. It can also be started by hand (Actions > Hamlib parity > Run workflow) with
+any Hamlib branch, tag or full commit SHA, and it runs on pull requests that change the workflow
+or a harness.
+
+On a macOS runner it:
+
+1. resolves the Hamlib ref to a commit, and restores the Hamlib build cached for that commit;
+   on a cache miss it clones that commit, runs `bootstrap` and `configure` in-tree with the same
+   flags as `.build/HamlibParityReference`, builds it, and builds the simulators
+   (`make -C simulators check`);
+2. builds `HamlibDiffClient`, `RigctldEmulator` and the test bundle (which hosts the Icom LAN
+   fake radio), with the SwiftPM `.build` directories cached;
+3. runs these harnesses, each with a time limit, writing `parity-run/<kind>.json`:
+   `bridge-diff`, `bridge-connection-diff`, `icom-lan-diff`, `trusdx-diff`, `level-diff`,
+   `parameter-diff`, `receiver-diff`, `split-diff`, `kenwood-antenna-diff`,
+   `yaesu-antenna-diff` and `smartsdr-diff`;
+4. compares each JSON with the newest committed baseline of the same kind
+   ([`Scripts/hamlib-parity-compare.py`](../Scripts/hamlib-parity-compare.py)), and writes the
+   comparison and the `rigctl --version` SHA to the job summary;
+5. uploads the JSON, the logs and the comparison as the `hamlib-parity` artifact.
+
+Left out: `hamlib-diff-audit.py` (every radio against every simulator, too slow for a weekly
+job, and its evidence is Markdown), `hamlib-coverage.py` and `hamlib-refused-rows.py`
+(inventories rather than verdicts), the declaration audits (`hamlib-serial-audit.py`,
+`hamlib-caps-sync.py`, `hamlib-antenna-catalog.py`) and the helpers the harnesses call
+(`hamlib-set-matrix.py`, `hamlib-wire-capture.py`, `hamlib-meter-cal.py`). None of the
+harnesses needs hardware.
+
+## Reading the result
+
+`hamlib-parity-compare.py` reports, per harness, rows whose verdict changed (for example
+`MATCH` to `DIFF`), rows that are new in the run, and rows missing from it (a simulator that no
+longer starts drops its radio's rows). A harness with no committed baseline is tallied and
+listed as such.
+
+- **Verdict changes never fail the job.** It fails only when Hamlib or the Swift tools do not
+  build, or a harness crashes, times out or writes no JSON.
+- **On the schedule or a manual run** (not on pull requests, and not with `dry-run`), any
+  difference opens an issue labelled `hamlib-parity`, or updates the one already open.
+  Nothing changed means no issue.
+
+For each change, find out which side moved (the upstream digest from the same morning lists
+Hamlib's commits), fix or document it, and commit a new dated baseline once the verdicts are
+understood. That closes the loop: the next run compares against it.
+
+## Baselines
+
+Baselines are the dated JSON files under `Documentation/`. The newest date wins.
+
+| Harness | Baseline name |
+| --- | --- |
+| `hamlib-level-diff.py` | `HAMLIB_LEVELS_<date>.json` |
+| `hamlib-parameter-diff.py` | `HAMLIB_PARAMETERS_GET_<date>.json` |
+| `hamlib-bridge-diff.py` | `HAMLIB_BRIDGE_DIFF_<date>.json` |
+| `hamlib-bridge-connection-diff.py` | `HAMLIB_BRIDGE_CONNECTION_<date>.json` |
+| `hamlib-icom-lan-diff.py` | `HAMLIB_ICOM_LAN_<date>.json` |
+| `hamlib-trusdx-diff.py` | `HAMLIB_TRUSDX_DIFF_<date>.json` |
+| `hamlib-receiver-diff.py` | `HAMLIB_RECEIVER_DIFF_<date>.json` |
+| `hamlib-split-diff.py` | `HAMLIB_SPLIT_DIFF_<date>.json` |
+| `hamlib-kenwood-antenna-diff.py` | `HAMLIB_KENWOOD_ANTENNA_<date>.json` |
+| `hamlib-yaesu-antenna-diff.py` | `HAMLIB_YAESU_ANTENNA_<date>.json` |
+| `hamlib-smartsdr-diff.py` | `HAMLIB_SMARTSDR_DIFF_<date>.json` |
+
+To refresh one, download the run's artifact and copy `parity-run/<kind>.json` to the dated name
+(the date the run measured, and the Hamlib SHA in the commit message).
+
+## Running it locally
+
+The same steps by hand, against the local reference build:
+
+```sh
+git -C ~/Developer/hamlib pull
+# rebuild .build/HamlibParityReference from the same commit, then:
+make -C .build/HamlibParityReference/simulators check
+(cd Tools/SwiftRigControlTools && swift build --product HamlibDiffClient \
+   && swift build --product RigctldEmulator)
+swift build --build-tests
+export HAMLIB_BUILD=$PWD/.build/HamlibParityReference
+mkdir -p parity-run
+python3 Scripts/hamlib-level-diff.py --json parity-run/level-diff.json
+python3 Scripts/hamlib-trusdx-diff.py parity-run/trusdx-diff.json   # positional path
+python3 Scripts/hamlib-parity-compare.py --run-dir parity-run
+```

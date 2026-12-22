@@ -2069,6 +2069,13 @@ steps needing the owner's approval) is listed in
       passband readback, extended K3 AGC and NB replies, G90 invalid SWR reply.
       The watch-list mappings (IC-705/905/9700 own files, six LAN variants,
       shared LAN session and sequence-buffer sources) were fixed 2026-12-08.
+- [x] **Run the parity harnesses in CI against a fresh Hamlib build.**
+      `.github/workflows/hamlib-parity.yml` (weekly, Monday 15:00 UTC, and on
+      demand with any Hamlib ref) builds Hamlib upstream and its simulators,
+      runs the offline harnesses, and compares each with the newest committed
+      baseline (`Scripts/hamlib-parity-compare.py`). Changed verdicts open or
+      update one `hamlib-parity` issue. See
+      [HAMLIB_PARITY_WORKFLOW](Documentation/HAMLIB_PARITY_WORKFLOW.md).
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
