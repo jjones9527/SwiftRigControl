@@ -3323,12 +3323,12 @@
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -3568,21 +3568,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -3822,21 +3822,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -4085,12 +4085,12 @@
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -4330,21 +4330,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -4584,21 +4584,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -4838,21 +4838,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -5092,21 +5092,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -5346,21 +5346,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -5600,21 +5600,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -5863,12 +5863,12 @@
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -6099,30 +6099,30 @@
   },
   "Kenwood TS-450S": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
     ],
     "ours": [
-     "PC050;"
+     "ERROR RPRT -11"
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -11"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -11"
     ]
    },
    "L VOXDELAY 5": {
@@ -6362,21 +6362,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -6870,21 +6870,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -7124,21 +7124,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -7369,30 +7369,30 @@
   },
   "Kenwood TS-850S": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
     ],
     "ours": [
-     "PC050;"
+     "ERROR RPRT -11"
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -11"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -11"
     ]
    },
    "L VOXDELAY 5": {
@@ -7886,21 +7886,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -8145,21 +8145,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC004;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -8399,21 +8399,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -8644,30 +8644,30 @@
   },
   "Elecraft K3": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
      "PC0551;"
     ],
     "ours": [
-     "PC050;"
+     "PC0551;"
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
      "PC0220;"
     ],
     "ours": [
-     "PC002;"
+     "PC0220;"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
      "PC0000;"
     ],
     "ours": [
-     "PC000;"
+     "PC0000;"
     ]
    },
    "L VOXDELAY 5": {
@@ -8912,21 +8912,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC002;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {
@@ -9166,21 +9166,21 @@
     ]
    },
    "L RFPOWER 0.02": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L RFPOWER 0": {
-    "verdict": "DIFF",
+    "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Invalid parameter"
     ],
     "ours": [
-     "PC000;"
+     "ERROR RPRT -1"
     ]
    },
    "L VOXDELAY 5": {

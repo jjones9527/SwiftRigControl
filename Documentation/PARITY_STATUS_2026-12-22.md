@@ -144,6 +144,22 @@ The 64 text `RFPOWER` DIFFs are:
 - **Elecraft K3 (3 rows):** Hamlib sends the extended `PCnnnr` form scaled by the radio's
   maximum (`k3.c:2673-2676`, `PC0551` for 0.5); we send `PCnnn` watts. This predates the digest.
 
+**Re-run after the Kenwood/newcat RFPOWER minimum and the K3 `PCnnnr` port** (same reference
+build, JSON overwritten again): **301 MATCH, 698 BOTH-REFUSE, 37 DIFF** over 1036 rows. 41
+`RFPOWER 0.02`/`0` rows moved from DIFF to BOTH-REFUSE (`RPRT -1` on both sides, or `-11` on the
+TS-450S/TS-850S, which also covers their `0.5`), and the three K3 rows moved to MATCH (`PC0551`,
+`PC0220`, `PC0000`). No other row changed verdict. The 37 DIFFs are the 17 from 2026-12-07
+(Yaesu `ANTIVOX` menus, FT-991 `BKIN_DLYMS`, TS-590S/SG `SLOPE_*`) and 20 `RFPOWER` rows that
+depend on what the simulator answers:
+- 12 at 0.5 and 3 at 0.02 on newcat and TS-590S/SG models: Hamlib reports "Protocol error"
+  after its own check passes. simyaesu, simft991 and simts590 have no `PC` handler. simftdx101
+  has one, and the FTDX-101D/FTDX-10 failure there was not investigated. The 0.02 rows are the
+  FT-450, FT-2000 and FTDX-5000, whose 5/255 minimum lets 0.02 through, as ours does.
+- TS-480SAT, TS-2000 and TX-500 at 0.5: Hamlib reads a `power_max` of 0 from simkenwood and
+  sends `PC000`.
+- TS-990S and PowerSDR at 0.5: Hamlib reads `PC` back from the simulator for its range
+  (read-modify-write).
+
 `hamlib-level-diff.py` compares set frames only. The `l RFPOWER` and `l PBT_IN` reads are
 covered by `PowerUnitsTests` and `IcomR75PassbandTuningTests`, with expected strings computed
 by the same C expressions as Hamlib (`(float)code/255` printed with `%f`).
