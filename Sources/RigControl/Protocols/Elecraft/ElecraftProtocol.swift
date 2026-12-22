@@ -215,6 +215,11 @@ public actor ElecraftProtocol:
     /// The `AI` digit the radio had at connect, restored on disconnect.
     var savedAutoInfoMode: Character?
 
+    /// Whether the last ``selectVFO(_:)`` chose VFO B (the K4's sub
+    /// receiver). Hamlib keeps the same emulated selection (`k3_set_vfo`,
+    /// `k3.c:1780-1788` at 814b01163) and the K4 noise blanker follows it.
+    var selectedReceiverIsB = false
+
     /// Set when a K4 exchange was interrupted (timeout, malformed reply,
     /// cancellation), so a late reply may still be in flight. The next
     /// operation re-establishes an `ID;` boundary first. See
@@ -233,6 +238,7 @@ public actor ElecraftProtocol:
         cachedMCURevision = nil
         cachedK3SRFBoard = nil
         savedAutoInfoMode = nil
+        selectedReceiverIsB = false
         try await transport.open()
         try await transport.flush()
 
@@ -377,34 +383,6 @@ public actor ElecraftProtocol:
             let txIndex = response.index(response.startIndex, offsetBy: 28)
             return response[txIndex] == "1"
         }
-    }
-
-    // MARK: - VFO Control
-
-    public func selectVFO(_ vfo: VFO) async throws {
-        try await withCATTransaction {
-            try await selectVFOInTransaction(vfo)
-        }
-    }
-
-    func selectVFOInTransaction(_ vfo: VFO) async throws {
-        let frCommand: String
-        let ftCommand: String
-
-        switch vfo {
-        case .a, .main:
-            frCommand = "FR0"  // Receive on VFO A
-            ftCommand = "FT0"  // Transmit on VFO A
-        case .b, .sub:
-            frCommand = "FR1"  // Receive on VFO B
-            ftCommand = "FT1"  // Transmit on VFO B
-        }
-
-        // Set receive VFO
-        try await sendSetCommand(frCommand)
-
-        // Set transmit VFO
-        try await sendSetCommand(ftCommand)
     }
 
     // MARK: - Power Control

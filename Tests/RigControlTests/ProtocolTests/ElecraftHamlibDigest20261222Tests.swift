@@ -128,4 +128,56 @@ import Testing
         await mock.setResponse(for: Self.ascii("IC;"), response: icReply(bytes))
         await #expect(throws: RigError.invalidResponse) { _ = try await k3.getDCD(vfo: .a) }
     }
+
+    // MARK: - K4 noise blanker on the selected receiver (k3.c:3483-3535 at 814b01163)
+
+    private func k4() async throws -> (MockTransport, ElecraftProtocol) {
+        try await connect(.Elecraft.k4, options: Self.k3Options)
+    }
+
+    @Test(arguments: [
+        ("NB0;", NoiseBlanker.off), ("NB1;", .enabled()), ("NB00;", .off), ("NB10;", .enabled()),
+        ("NB071;", .enabled(level: 7)), ("NB070;", .off), ("NB0712;", .enabled(level: 7)),
+        ("NB1500;", .off), ("NB1512;", .enabled(level: 15)),
+    ])
+    func k4ReadsEveryReplyForm(reply: String, expected: NoiseBlanker) async throws {
+        let (mock, k4) = try await k4()
+        await mock.setResponse(for: Self.ascii("NB;"), response: Self.ascii(reply))
+        #expect(try await k4.getNoiseBlanker() == expected)
+    }
+
+    @Test(arguments: ["NB11;", "NB2;", "NB0731;", "NB1611;", "NB07x;", "NB07111;", "NB;"])
+    func k4RefusesOtherReplies(reply: String) async throws {
+        let (mock, k4) = try await k4()
+        await mock.setResponse(for: Self.ascii("NB;"), response: Self.ascii(reply))
+        await #expect(throws: RigError.invalidResponse) { _ = try await k4.getNoiseBlanker() }
+    }
+
+    @Test func k4NoiseBlankerFollowsTheSelectedReceiver() async throws {
+        let (mock, k4) = try await k4()
+        try await k4.selectVFO(.b)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
+        await mock.setResponse(for: Self.ascii("NB$;"), response: Self.ascii("NB$0911;"))
+        #expect(try await k4.getNoiseBlanker() == .enabled(level: 9))
+        try await k4.setNoiseBlanker(.off)
+        try await k4.setNoiseBlanker(.enabled(level: 4))
+        #expect(await sent(mock).filter { $0 != "ID;" } == ["NB$;", "NB$0;", "NB$041;"])
+
+        try await k4.selectVFO(.a)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("NB;"), response: Self.ascii("NB1;"))
+        #expect(try await k4.getNoiseBlanker() == .enabled())
+        #expect(await sent(mock) == ["NB;"])
+    }
+
+    @Test func otherModelsHaveOneNoiseBlanker() async throws {
+        let (mock, k3) = try await connect(.Elecraft.k3, options: Self.k3Options)
+        try await k3.selectVFO(.b)
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
+        await mock.setResponse(for: Self.ascii("NB;"), response: Self.ascii("NB1;"))
+        #expect(try await k3.getNoiseBlanker() == .enabled(level: 5))
+        #expect(await sent(mock) == ["NB;"])
+    }
 }
