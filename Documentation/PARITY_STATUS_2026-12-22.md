@@ -125,6 +125,7 @@ In addition to the checks listed in [PARITY_STATUS_2026-12-14](PARITY_STATUS_202
 | IC-7100, IC-7600, IC-9700 | Set AF/RF/SQL through rigctld (`L AF 0.5`) and read back | The code sent for 0.5 is now 128, not 127. `L RFPOWER 50` must now return `RPRT -1` |
 | IC-7100, IC-7600, IC-9700 | rigctld `L RFPOWER 0.5`, then `l RFPOWER` and the front-panel power | Now sends code 128 (`14 0A 01 28`) instead of 50% = 127, and reads `0.501961`, not `0.500000` |
 | IC-7600 (dummy load) | rigctld `L RFPOWER 0`, then `l RFPOWER` | Sends `14 0A 00 00` (was raised to 0.05); the radio's own minimum applies, and the read is no longer floored at 0.050000 |
+| IC-R75 (any owner) | rigctld `L PBT_IN -150`, `l PBT_IN`, and the same at +1280 | Hz now go out as code `(Hz / 10) + 128` (`14 07 01 13`); the knob should move to -150 Hz and read back `-150.000000`. Not hardware-verified |
 | IC-9700 (LAN) | Open, close and reopen several times in a row | The receive tracker now drops packets addressed to another client |
 | K2 | Connect and disconnect; `get_dcd` unchanged | Connect now reads `AI;` and disconnect writes it back |
 
@@ -146,6 +147,10 @@ confirm `IC` squelch and the `RA` dB values, and a K4 owner `NB$` with VFO B sel
   `level_gran_yaesu.h:47` for the FT-450, FT-2000, FTDX-5000 and FTDX-9000; the FT-450D is 0.05, `yaesu.c:72`), and `kenwood_set_level` also
   clamps the watts to the radio's reported minimum (`kenwood.c:4058`). That refusal is still a
   follow-up: the bridge sends the value.
-- The IC-R75's `PBT_IN`/`PBT_OUT` are in Hz in Hamlib (`icom.c:3767-3771`), but we encode them
-  as 0..1, and the bridge now refuses Hz values before sending. The same gap existed before.
+- ~~The IC-R75's `PBT_IN`/`PBT_OUT` are in Hz in Hamlib, but we encode them as 0..1.~~
+  **Done:** set sends `(int)(Hz / 10 + 128)` capped at 255 (`icom.c:3767-3777`), read gives
+  255 as +1280 Hz and otherwise `(code - 128) * 10` (`icom.c:4951-4968`). Hamlib declares
+  ±1280 Hz (`icr75.c:140-141`) but doesn't enforce it; it caps above and would send a negative
+  code as malformed BCD at -1290 Hz and below, which we refuse. The bridge skips its 0..1
+  window for levels the radio takes in another unit (`RigController.hamlibLevelUnit(_:)`).
 - Elecraft `selectVFO` sends `FR`/`FT`. Hamlib's `k3_set_vfo` only records the selection.

@@ -40,10 +40,28 @@ extension RigController {
         guard value.isFinite, (-1_000_000_000...1_000_000_000).contains(value) else {
             throw RigError.invalidParameter("\(level.rawValue) must be a finite, representable number")
         }
-        if level.unit == .normalized, !(0...1).contains(value) {
+        if await levels.hamlibLevelUnit(level, model: radio.fullName) == .normalized, !(0...1).contains(value) {
             throw RigError.invalidParameter("\(level.rawValue) must be 0.0 ... 1.0")
         }
         try await levels.setHamlibLevel(level, value: value, model: radio.fullName)
+    }
+
+    /// The unit `level` takes on this radio. Usually ``HamlibLevel/unit``;
+    /// the IC-R75's `PBT_IN` and `PBT_OUT` are Hz, as in Hamlib
+    /// (`icom.c:3767-3771` at 814b01163).
+    ///
+    /// ```swift
+    /// if await rig.hamlibLevelUnit(.pbtInner) == .normalized {
+    ///     try await rig.setLevel(.pbtInner, value: 0.5)
+    /// } else {
+    ///     try await rig.setLevel(.pbtInner, value: -150)   // Hz
+    /// }
+    /// ```
+    /// - Parameter level: The level.
+    /// - Returns: The unit ``setLevel(_:value:)`` and ``level(_:)`` use.
+    public func hamlibLevelUnit(_ level: HamlibLevel) async -> HamlibLevel.Unit {
+        guard let levels = proto as? any SupportsHamlibLevels else { return level.unit }
+        return await levels.hamlibLevelUnit(level, model: radio.fullName)
     }
 
     /// Reads a level in Hamlib's units.

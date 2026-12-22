@@ -21,7 +21,10 @@ extension RigctldCommandHandler {
         // before any frame goes out, on every vendor (icom_level_code,
         // icom.c:3405-3418 at 814b01163, upstream fc2ef3320). Through v1.5.0
         // the bridge clamped it, so `L RFPOWER 50` asked for full power.
-        if Self.unitIntervalLevels.contains(normalized) {
+        // A level this radio takes in another unit (the IC-R75's PBT_IN /
+        // PBT_OUT in Hz, icom.c:3767-3771) skips the window and is checked
+        // by its protocol.
+        if Self.unitIntervalLevels.contains(normalized), await isUnitInterval(normalized) {
             guard let requested = RigctldDecimal.parseDouble(value),
                   HamlibLevelCode.isAcceptedFraction(requested) else {
                 throw RigError.invalidParameter("\(normalized) must be 0.0 ... 1.0, got \(value)")
@@ -308,6 +311,12 @@ extension RigctldCommandHandler {
         "AF", "RF", "SQL", "APF", "NR", "PBT_IN", "PBT_OUT", "RFPOWER", "MICGAIN", "COMP", "BAL",
         "VOXGAIN", "ANTIVOX", "NOTCHF_RAW", "MONITOR_GAIN", "NB", "USB_AF", "USB_AF_INPUT",
     ]
+
+    /// Whether rigctld level `name` is a 0..1 fraction on this radio.
+    private func isUnitInterval(_ name: String) async -> Bool {
+        guard let level = HamlibLevel(rawValue: name) else { return true }
+        return await rigController.hamlibLevelUnit(level) == .normalized
+    }
 
     /// The 0-255 value the legacy AF/RF/SQL/NR setters take for a 0..1
     /// fraction. On Icom that byte is the CI-V code, so it is the nearest

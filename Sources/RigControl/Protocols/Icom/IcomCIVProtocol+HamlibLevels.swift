@@ -53,6 +53,21 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
         }
     }
 
+    /// The IC-R75 takes `PBT_IN`/`PBT_OUT` in Hz around code 128, as
+    /// ``HamlibLevel/Unit/real`` (`icom.c:3767-3771`, `4951-4968` at
+    /// 814b01163); everything else is ``HamlibLevel/unit``.
+    /// - Parameters:
+    ///   - level: The level.
+    ///   - model: The radio's `RadioDefinition.fullName` (unused).
+    /// - Returns: The unit for this radio.
+    public func hamlibLevelUnit(_ level: HamlibLevel, model: String) -> HamlibLevel.Unit {
+        Self.isR75PassbandTuning(level, radioModel) ? .real : level.unit
+    }
+
+    static func isR75PassbandTuning(_ level: HamlibLevel, _ model: IcomRadioModel) -> Bool {
+        model == .icr75 && (level == .pbtInner || level == .pbtOuter)
+    }
+
     public func readableHamlibLevels(model: String) -> Set<HamlibLevel> { supportedHamlibLevels }
     public func writableHamlibLevels(model: String) -> Set<HamlibLevel> { supportedHamlibLevels }
 
@@ -98,6 +113,10 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
             case .cwPitch where radioModel == .icr8600 || radioModel == .icr9500:
                 guard response.data.count == 2, (0...255).contains(raw) else { throw RigError.invalidResponse }
                 return Double(Self.decodeCWPitch(byte: raw))
+            case _ where Self.isR75PassbandTuning(level, radioModel):
+                // icom_get_level (icom.c:4951-4968 at 814b01163): 255 is
+                // +1280 Hz, otherwise (code - 128) * 10 Hz.
+                return raw == 255 ? 1280 : Double(raw - 128) * 10
             case .rfPower where radioModel == .xieguG90:
                 // At full power the G90 answers 02 5F (265); g90_get_level
                 // clamps it to 1.0 (xiegu.c:1548-1556 at 814b01163).
@@ -162,6 +181,11 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
                 throw RigError.invalidParameter("CWPITCH must be 300 ... 900 Hz")
             }
             return (command, Self.encodeBCD(Int(Self.encodeCWPitch(hz: Int(value))), digits: 4))
+        case _ where Self.isR75PassbandTuning(level, radioModel):
+            guard let code = Self.r75PassbandCode(hz: value) else {
+                throw RigError.invalidParameter("\(level.rawValue) must be above -1290 Hz on the IC-R75 (got \(value))")
+            }
+            return (command, prefix + Self.encodeBCD(code, digits: 4))
         default:
             // icom_set_level: floats go out as the nearest code
             // (icom.c:3781), integers (BKINDL, IF) unscaled; both as 4-digit
@@ -177,6 +201,20 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
             }
             return (command, prefix + Self.encodeBCD(Int(value.rounded()), digits: 4))
         }
+    }
+
+    /// The IC-R75 passband-tuning code for `hz`, as icom_set_level makes
+    /// it (`icom.c:3767-3777` at 814b01163): `(int)(val.f / 10.0 + 128)`,
+    /// truncated toward zero from the `float` value, and capped at 255, so
+    /// anything above +1270 Hz is code 255 (+1280 Hz). Hamlib sends a
+    /// negative code (-1290 Hz or below) as malformed BCD; that is refused
+    /// here, as is a non-finite value. The declared range is ±1280 Hz in
+    /// 15 Hz steps (`icr75.c:140-141`), which Hamlib does not enforce.
+    static func r75PassbandCode(hz: Double) -> Int? {
+        guard hz.isFinite else { return nil }
+        let code = (Double(Float(hz)) / 10 + 128).rounded(.towardZero)
+        guard code >= 0 else { return nil }
+        return Int(min(code, 255))
     }
 
     /// Whether the current VFO is in AM, for the AGC_TIME table. Reads `04`

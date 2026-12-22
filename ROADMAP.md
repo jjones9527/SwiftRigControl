@@ -2216,7 +2216,8 @@ Follow-ups from this digest:
       refuse `RFPOWER` under the model's `level_gran` minimum (0.05 on most, 0.025 on the
       FTDX101MP, 5/255 on the FT-450, FT-2000, FTDX-5000 and FTDX-9000); the bridge sends it. Newcat also
       rounds `val / step` (`newcat.c:4180`) where we truncate watts.
-- [ ] IC-R75 `PBT_IN`/`PBT_OUT` are in Hz in Hamlib (`icom.c:3767-3771`); we treat them as 0..1.
+- [x] IC-R75 `PBT_IN`/`PBT_OUT` in Hz on set and read (`icom.c:3767-3777`, `4951-4968`), in
+      `setLevel` and the bridge.
 - [ ] Bench: rigctld `L AF 0.5` on the IC-7100/7600/9700, repeated IC-9700 LAN opens, K2
       connect/disconnect (`AI` restore).
 

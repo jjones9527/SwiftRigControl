@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > regression bench check before release.
 
 ### Added
+- `RigController.hamlibLevelUnit(_:)` and `SupportsHamlibLevels.hamlibLevelUnit(_:model:)`
+  (default `level.unit`) give the unit a level takes on the connected radio, for levels a
+  Hamlib backend reads in another unit (the IC-R75's `PBT_IN`/`PBT_OUT` in Hz). Additive.
 - `QRPLabsQMXProtocol.getSplitRouting()` reads the QMX's split state and TX VFO from `SP`, `FR`
   and `FT` together, retrying up to three times when they disagree (Hamlib `fa018a65c`,
   `qmx.c:404-451`). Additive.
@@ -115,6 +118,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Kenwood and Yaesu newcat backends instead *refuse* a value under the model's minimum (0.05 on
   most, `check_level_param`, `misc.c:1131`, from `kenwood.c:4020` and `newcat.c:4168`); that
   refusal is not reproduced yet. The FTX-1's own head minimum is unchanged. Mock-tested only.
+- **IC-R75 `PBT_IN`/`PBT_OUT` are in Hz**, as in Hamlib. `setLevel` and rigctld `L PBT_IN -150`
+  send `(int)(Hz / 10 + 128)`, capped at code 255 (`14 07 01 13` for -150 Hz;
+  `icom.c:3767-3777` at `814b01163`), and reads give 255 as +1280 Hz and otherwise
+  `(code - 128) * 10` (`icom.c:4951-4968`). They were treated as 0..1, so the bridge refused Hz
+  values. -1290 Hz and below, where Hamlib would send a negative code as malformed BCD, throw
+  `invalidParameter` before anything is written. Other radios keep 0..1. Mock-tested only.
 - **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
   `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
   replay it into a new session. The new session's first reply was then dropped as a copy, and
