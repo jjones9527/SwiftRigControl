@@ -21,8 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Planned as v1.5.1. Includes the Hamlib upstream digest `75706af`..`c615128f2` (64 commits,
-> triaged in [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md)). **Every
+> Planned as v1.5.1. Includes the Hamlib upstream digests `75706af`..`c615128f2` (64 commits,
+> triaged in [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md)) and
+> `c615128f2`..`814b01163` (55 commits, triaged in
+> [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md)). **Every
 > port below is mock-tested only, not hardware-verified.** The Icom single-preamble fix touches
 > the receive path of the hardware-verified IC-7100, IC-7600 and IC-9700, and needs a
 > regression bench check before release.
@@ -85,6 +87,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   FTX-1 only; other Yaesu radios are unchanged. Mock-tested only.
 
 ### Fixed
+- **Safety: rigctld no longer clamps an out-of-range level to full scale.** A 0..1 level
+  (`RFPOWER`, `AF`, `RF`, `SQL`, `NR`, `NB`, `MICGAIN`, `COMP`, ...) whose nearest code on the
+  0..255 scale is off 0...255 now gets `RPRT -1`, and nothing is sent. This applies on every
+  vendor. Before, the bridge clamped it, so a client that sent a percentage for a fraction
+  (`L RFPOWER 50`) asked for full power. The window is Hamlib's (`icom_level_code`,
+  `icom.c:3405-3418` at `814b01163`, upstream `fc2ef3320`). Mock-tested only.
+- **Icom 0..1 levels go out as the nearest code** (Hamlib `fc2ef3320`). This covers the
+  Hamlib-unit levels (`setLevel`), `1A 05` parameters such as BACKLIGHT (IC-746PRO included,
+  `a2b6bd90b`), the NR level (scale 240 on the IC-R75), and the bridge's AF/RF/SQL/NR on Icom.
+  0.5 is now code 128, not 127, and a level read back and printed as rigctl prints it sets the
+  same code again. Values off 0...255 throw `invalidParameter` before anything is written.
+  Other vendors keep their Hamlib backends' truncation. Mock-tested only.
+- **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
+  `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
+  replay it into a new session. The new session's first reply was then dropped as a copy, and
+  the open timed out. Mock-tested only, with `FakeIcomRadio`.
+- **IC-7760 attenuator steps 24, 36 and 45 dB** were refused. They are now sent and read as
+  BCD dB, as in Hamlib (`ic7760.c:326`, `icom.c:3878-3883`). Mock-tested only.
+- **Elecraft K3S attenuation is in dB** (Hamlib `5a880dd70`, `k3.c:2603-2614`, `2921-2937`).
+  A K3S is recognised by the `R` in its `OM` reply, whichever model it was connected as.
+  0, 5, 10 and 15 dB go out as `RA00`/`RA05`/`RA10`/`RA15`, with `RA01` for 10 dB from MCU
+  5.35, and read back in dB. Other values throw `invalidParameter`. The first attenuator call
+  per connection reads `OM` (and `RVM` for 10 dB). Mock-tested only.
+- **Elecraft restores the auto-info mode on disconnect** (Hamlib `e910b7f5e`,
+  `elecraft.c:380-392`, `426-431`). Connect reads `AI;` before sending `AI0;`, and disconnect
+  sends the saved `AI<n>;` back. Mock-tested only; the K2 is hardware-verified and needs a
+  connect/disconnect regression check.
+- **Elecraft K3/K3S `getDCD` reads the `IC` status** (Hamlib `28189d1ab`, `k3.c:1790-1830`).
+  `BY` times out on a K3. From MCU 3.76 the squelch flag for the main or sub receiver is read
+  from the binary `IC` reply. BSET or an off sub receiver is `unsupportedOperation`. The K2, KX
+  and K4 keep `BY`. Mock-tested only.
+- **Elecraft K4 noise blanker acts on the selected receiver** (Hamlib `d9940a8a7`,
+  `k3.c:3483-3535`). `NB$` is used after `selectVFO(.b)`, and the `NBn0` and `NBnnmf` replies
+  are accepted. Public signatures are unchanged. Mock-tested only.
 - `CONTRIBUTING.md` and `Documentation/NETWORK_CONTROL.md` said MIT; the project is
   LGPL v3.0 or later.
 - **Icom CI-V frames with one `FE` preamble byte are accepted on serial/USB** (Hamlib
