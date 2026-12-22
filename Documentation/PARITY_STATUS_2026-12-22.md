@@ -116,6 +116,38 @@ Notes:
 - `hamlib-bridge-diff.py`, `hamlib-coverage.py` and `hamlib-diff-audit.py` were not re-run for
   this digest.
 
+### Follow-up re-run (RFPOWER, IC-R75 PBT)
+
+After the three follow-up fixes, `hamlib-level-diff.py` gained `L RFPOWER 0.5 / 0.02 / 0`,
+`L PBT_IN -150` and the IC-R75, and was re-run against `SHA=814b01163`: **298 MATCH, 657
+BOTH-REFUSE, 81 DIFF** over 1036 rows
+([HAMLIB_LEVELS_2026-12-22.json](HAMLIB_LEVELS_2026-12-22.json), overwritten). The 864 rows
+from the first run are byte-for-byte unchanged. The 172 new rows were also run with the
+`1046dff` client (before the fixes) through `hamlib-set-matrix.py`:
+
+| Rows | Before | Now |
+| --- | --- | --- |
+| `RFPOWER` on the 10 Icom models, G90 and X6100 (36) | 36 DIFF: `01 27` for 0.5, `00 12` (the 0.05 floor) for 0.02 and 0 | 36 MATCH: `01 28`, `00 05`, `00 00` |
+| `RFPOWER 0.02` / `0` on the TS-570D and TS-870S (4) | 4 DIFF (`PC005`) | 4 MATCH (`PC002`, `PC000`); their set_level has no `check_level_param` |
+| IC-R75 `PBT_IN -150`, `PBT_IN 0`, `PBT_OUT 1` (3) | 3 DIFF (refused, or sent as 0..1) | 3 MATCH (`01 13`, `01 28`, `02 55`) |
+| `RFPOWER` on the other 22 text models (64) | 64 DIFF | 64 DIFF |
+
+The 64 text `RFPOWER` DIFFs are:
+- **`0.02` and `0` (44 rows):** Hamlib refuses under the model's `level_gran` minimum
+  (`check_level_param`, `misc.c:1131`); we send it. Before, we sent the 0.05 floor, which was
+  also a DIFF. The FT-450, FT-2000 and FTDX-5000 pass `0.02` (minimum 5/255) and then fail on
+  the simulator. Follow-up below.
+- **`0.5` (16 rows) are simulator artefacts:** the newcat simulators don't answer `PC` (Hamlib
+  "Protocol error"); TS-480/TS-2000/TX-500 Hamlib reads a power_max of 0 from the simulator
+  and sends `PC000`; TS-990S/PowerSDR read-modify-write against the simulator's `PC`. The
+  TS-450S and TS-850S have no RFPOWER in Hamlib ("Feature not available").
+- **Elecraft K3 (3 rows):** Hamlib sends the extended `PCnnnr` form scaled by the radio's
+  maximum (`k3.c:2673-2676`, `PC0551` for 0.5); we send `PCnnn` watts. This predates the digest.
+
+`hamlib-level-diff.py` compares set frames only. The `l RFPOWER` and `l PBT_IN` reads are
+covered by `PowerUnitsTests` and `IcomR75PassbandTuningTests`, with expected strings computed
+by the same C expressions as Hamlib (`(float)code/255` printed with `%f`).
+
 ## Bench checks before v1.5.1
 
 In addition to the checks listed in [PARITY_STATUS_2026-12-14](PARITY_STATUS_2026-12-14.md):
@@ -153,4 +185,11 @@ confirm `IC` squelch and the `RA` dB values, and a K4 owner `NB$` with VFO B sel
   ±1280 Hz (`icr75.c:140-141`) but doesn't enforce it; it caps above and would send a negative
   code as malformed BCD at -1290 Hz and below, which we refuse. The bridge skips its 0..1
   window for levels the radio takes in another unit (`RigController.hamlibLevelUnit(_:)`).
+- Kenwood and Yaesu newcat `RFPOWER` below the model's `level_gran` minimum: Hamlib refuses
+  (`kenwood.c:4020`, `newcat.c:4168`), we send it. Needs a per-model minimum (most 0.05, the
+  FTDX101MP 0.025, the FT-450/FT-2000/FTDX-5000/FTDX-9000 5/255) and per-backend checks (the
+  TS-570D and TS-870S don't refuse). Newcat also rounds `val / step` (`newcat.c:4180`) where
+  we truncate watts.
+- Elecraft K3 `RFPOWER` uses the extended `PCnnnr` form scaled by the radio's maximum in Hamlib
+  (`k3.c:2673-2676`); we send `PCnnn` watts.
 - Elecraft `selectVFO` sends `FR`/`FT`. Hamlib's `k3_set_vfo` only records the selection.

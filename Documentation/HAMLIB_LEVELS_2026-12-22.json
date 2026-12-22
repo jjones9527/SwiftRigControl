@@ -2,6 +2,33 @@
  "hamlib": "rigctl Hamlib 5.0.0~git 2026-12-19T20:56:29Z SHA=814b01163 64-bit",
  "results": {
   "Icom IC-7000": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -81,6 +108,15 @@
     ],
     "ours": [
      "FE FE 70 E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -220,6 +256,33 @@
    }
   },
   "Icom IC-705": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -299,6 +362,15 @@
     ],
     "ours": [
      "FE FE A4 E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -438,6 +510,33 @@
    }
   },
   "Icom IC-7100": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -517,6 +616,15 @@
     ],
     "ours": [
      "FE FE 88 E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -656,6 +764,33 @@
    }
   },
   "Icom IC-7300": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -735,6 +870,15 @@
     ],
     "ours": [
      "FE FE 94 E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -874,6 +1018,33 @@
    }
   },
   "Icom IC-756PROIII": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -953,6 +1124,15 @@
     ],
     "ours": [
      "FE FE 6E E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -1092,6 +1272,33 @@
    }
   },
   "Icom IC-7600": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -1171,6 +1378,15 @@
     ],
     "ours": [
      "FE FE 7A E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -1310,6 +1526,33 @@
    }
   },
   "Icom IC-7610": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -1389,6 +1632,15 @@
     ],
     "ours": [
      "FE FE 98 E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -1528,6 +1780,33 @@
    }
   },
   "Icom IC-7760": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -1607,6 +1886,15 @@
     ],
     "ours": [
      "FE FE B2 E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -1746,6 +2034,33 @@
    }
   },
   "Icom IC-905": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -1825,6 +2140,15 @@
     ],
     "ours": [
      "FE FE AC E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -1964,6 +2288,33 @@
    }
   },
   "Icom IC-9700": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -2043,6 +2394,15 @@
     ],
     "ours": [
      "FE FE A2 E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -2181,7 +2541,288 @@
     ]
    }
   },
+  "Icom IC-R75": {
+   "L RFPOWER 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L VOXDELAY 30": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 20": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKINDL 100": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BKIN_DLYMS 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L ANTIVOX 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 14 07 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 5A E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 14 07 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 5A E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 14 07 01 13 FD"
+    ],
+    "ours": [
+     "FE FE 5A E0 14 07 01 13 FD"
+    ]
+   },
+   "L PBT_OUT 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 14 08 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 5A E0 14 08 01 28 FD"
+    ]
+   },
+   "L PBT_OUT 1": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 5A E0 14 08 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 5A E0 14 08 01 28 FD"
+    ]
+   },
+   "L NOTCHF 1000": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L NOTCHF_RAW 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L AGC_TIME 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L APF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_LOW 300": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L SLOPE_HIGH 2400": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L USB_AF_INPUT 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 1": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L METER 2": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L IF 500": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L BAL 0.5": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   }
+  },
   "Xiegu G90": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -2261,6 +2902,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -2400,6 +3050,33 @@
    }
   },
   "Xiegu X6100": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0A 01 28 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0A 01 28 FD"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0A 00 05 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0A 00 05 FD"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0A 00 00 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0A 00 00 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -2479,6 +3156,15 @@
     ],
     "ours": [
      "FE FE A4 E0 14 07 01 28 FD"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -2618,6 +3304,33 @@
    }
   },
   "Yaesu FT-450": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -2697,6 +3410,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -2836,6 +3558,33 @@
    }
   },
   "Yaesu FT-891": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -2915,6 +3664,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -3054,6 +3812,33 @@
    }
   },
   "Yaesu FT-950": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -3133,6 +3918,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -3272,6 +4066,33 @@
    }
   },
   "Yaesu FT-2000": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -3351,6 +4172,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -3490,6 +4320,33 @@
    }
   },
   "Yaesu FT-991": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -3569,6 +4426,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -3708,6 +4574,33 @@
    }
   },
   "Yaesu FT-710": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC050;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -3787,6 +4680,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -3926,6 +4828,33 @@
    }
   },
   "Yaesu FTDX-10": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -4005,6 +4934,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -4144,6 +5082,33 @@
    }
   },
   "Yaesu FTDX-101D": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -4223,6 +5188,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -4362,6 +5336,33 @@
    }
   },
   "Yaesu FTDX-1200": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -4441,6 +5442,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -4580,6 +5590,33 @@
    }
   },
   "Yaesu FTDX-3000": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -4659,6 +5696,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -4798,6 +5844,33 @@
    }
   },
   "Yaesu FTDX-5000": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC100;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC004;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -4877,6 +5950,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -5016,6 +6098,33 @@
    }
   },
   "Kenwood TS-450S": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -5095,6 +6204,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -5234,6 +6352,33 @@
    }
   },
   "Kenwood TS-480SAT": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC000;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -5313,6 +6458,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -5452,6 +6606,33 @@
    }
   },
   "Kenwood TS-570D": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC050;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC002;"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC000;"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -5531,6 +6712,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -5670,6 +6860,33 @@
    }
   },
   "Kenwood TS-590S": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -5749,6 +6966,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -5888,6 +7114,33 @@
    }
   },
   "Kenwood TS-590SG": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -5967,6 +7220,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -6106,6 +7368,33 @@
    }
   },
   "Kenwood TS-850S": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -6185,6 +7474,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -6324,6 +7622,33 @@
    }
   },
   "Kenwood TS-870S": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC050;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC002;"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC000;"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -6403,6 +7728,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -6542,6 +7876,33 @@
    }
   },
   "Kenwood TS-890S": {
+   "L RFPOWER 0.5": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC050;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -6621,6 +7982,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -6760,6 +8130,38 @@
    }
   },
   "Kenwood TS-990S": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC;",
+     "PC000;",
+     "PC;",
+     "PC255;",
+     "PC;",
+     "PC127;"
+    ],
+    "ours": [
+     "PC100;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC004;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -6839,6 +8241,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -6978,6 +8389,33 @@
    }
   },
   "Kenwood TS-2000": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC000;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -7057,6 +8495,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -7196,6 +8643,33 @@
    }
   },
   "Elecraft K3": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC0551;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC0220;"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC0000;"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -7275,6 +8749,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -7414,6 +8897,38 @@
    }
   },
   "FlexRadio PowerSDR": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC;",
+     "PC000;",
+     "PC;",
+     "PC255;",
+     "PC;",
+     "PC100;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC002;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -7493,6 +9008,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
@@ -7632,6 +9156,33 @@
    }
   },
   "Lab599 TX-500": {
+   "L RFPOWER 0.5": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC000;"
+    ],
+    "ours": [
+     "PC005;"
+    ]
+   },
+   "L RFPOWER 0.02": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
+   "L RFPOWER 0": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Invalid parameter"
+    ],
+    "ours": [
+     "PC000;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -7711,6 +9262,15 @@
     ],
     "ours": [
      "ERROR RPRT -11"
+    ]
+   },
+   "L PBT_IN -150": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -1"
     ]
    },
    "L PBT_OUT 0.5": {
