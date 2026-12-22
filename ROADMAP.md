@@ -2076,6 +2076,11 @@ steps needing the owner's approval) is listed in
       baseline (`Scripts/hamlib-parity-compare.py`). Changed verdicts open or
       update one `hamlib-parity` issue. See
       [HAMLIB_PARITY_WORKFLOW](Documentation/HAMLIB_PARITY_WORKFLOW.md).
+      Not run on pull requests: a run holds a macOS runner for about an hour.
+- [x] **Re-run CI jobs that never got a macOS runner.**
+      `.github/workflows/rerun-on-runner-shortage.yml` re-runs the failed jobs
+      of a CI, CodeQL or Hamlib parity run (at most twice) when every failed
+      job ran no step and carries GitHub's "not acquired by Runner" annotation.
 
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
