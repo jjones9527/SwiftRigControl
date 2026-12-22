@@ -272,7 +272,7 @@ import Testing
         let unkey = Self.unkey
         let radio = try makeRadio {
             $0.responder = { frame, radio in
-                // Longer than `civDrainQuiet` (30 ms), well inside `handshakeTimeout` (150 ms).
+                // Longer than `civDrainQuiet` (30 ms), inside `handshakeTimeout` (150 ms).
                 if frame == unkey { Thread.sleep(forTimeInterval: 0.08) }
                 return radio.defaultResponse(to: frame)
             }
@@ -291,6 +291,46 @@ import Testing
 
         let reply = try await readReply(lan)
         #expect(reply[4] == 0x03, "read \(reply.map { String(format: "%02X", $0) })")
+        #expect(await lan.session.pendingUnkeyAnswer == nil)
+        await lan.close()
+    }
+
+    /// An answer to the reconnect unkey that comes after the reconnect has
+    /// finished is dropped, not read as the reply to the next command. The
+    /// reconnect's wait is bounded (`handshakeTimeout`), and on a loaded CI
+    /// runner the 80 ms answer above outlasted it (run 51191406566). Here the
+    /// radio holds the answer until the next command arrives, so it always
+    /// comes after the reconnect, whatever the load.
+    @Test func anUnkeyAnswerHeldPastTheReconnectIsNotTakenAsTheNextReply() async throws {
+        let unkey = Self.unkey
+        var held: [[UInt8]] = []
+        let radio = try makeRadio {
+            $0.responder = { frame, radio in
+                if frame == unkey {
+                    held = radio.defaultResponse(to: frame)
+                    return []
+                }
+                defer { held = [] }
+                return held + radio.defaultResponse(to: frame)
+            }
+        }
+        defer { radio.stop() }
+        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        try await lan.open()
+        try await lan.write(Data(Self.key))
+        _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+
+        radio.silent = true
+        #expect(await eventually { await lan.lossReason == .linkTimeout })
+        radio.silent = false
+        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await lan.session.unkeysAfterReconnect == 1)
+        #expect(await lan.session.pendingUnkeyAnswer != nil)
+
+        let reply = try await readReply(lan)
+        #expect(reply[4] == 0x03, "read \(reply.map { String(format: "%02X", $0) })")
+        #expect(await lan.session.lateUnkeyAnswersDropped == 1)
+        #expect(await lan.session.pendingUnkeyAnswer == nil)
         await lan.close()
     }
 

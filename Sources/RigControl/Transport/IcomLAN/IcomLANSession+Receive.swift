@@ -211,6 +211,26 @@ extension IcomLANSession {
         // frames reach the transaction layer.
         if frame.count >= 3, let radio, frame[2] == radio.civAddress { return }
 
+        // The first ACK or NAK after the reconnect unkey answers it: CI-V
+        // radios answer in order, and the unkey went first. It is never a
+        // reply to the application, however late it comes; only the
+        // reconnect's own wait (`awaitUnkeyAnswer`) sees it, to stop waiting.
+        // If the radio never answered the unkey, this costs the application
+        // one timed-out command instead of a wrong reply.
+        if let pending = pendingUnkeyAnswer, frame.count == 6,
+           frame[2] == pending.controller, frame[3] == pending.radio,
+           frame[4] == CIVFrame.ack || frame[4] == CIVFrame.nak {
+            pendingUnkeyAnswer = nil
+            guard draining, let waiter = frameWaiter else {
+                if !draining { lateUnkeyAnswersDropped += 1 }
+                return
+            }
+            frameWaiter = nil
+            waiter.timeout?.cancel()
+            waiter.continuation.resume(returning: frame)
+            return
+        }
+
         if let waiter = frameWaiter {
             frameWaiter = nil
             waiter.timeout?.cancel()

@@ -124,6 +124,13 @@ actor IcomLANSession {
     var lastHeardBeforeLoss: ContinuousClock.Instant?
     /// Unkeys sent by a reconnect (see ``unkeyAfterReconnectIfNeeded()``).
     var unkeysAfterReconnect = 0
+    /// The CI-V addresses of a reconnect unkey whose ACK or NAK has not
+    /// arrived yet. While set, the first such answer is taken as the unkey's
+    /// and never delivered as a reply (see `receiveCIV`).
+    var pendingUnkeyAnswer: (radio: UInt8, controller: UInt8)?
+    /// Answers to a reconnect unkey that arrived after the reconnect had
+    /// finished and were dropped, for tests and diagnostics.
+    var lateUnkeyAnswersDropped = 0
     /// Per-socket receive statistics, for tests and diagnostics.
     var statistics: [IcomLAN.SocketRole: Statistics] = [:]
     private(set) var radio: IcomLANRadioInfo?
@@ -237,6 +244,7 @@ actor IcomLANSession {
             frameWaiter = nil
         }
         frames.removeAll()
+        pendingUnkeyAnswer = nil
         token = 0
         civSendSequence = 0
     }

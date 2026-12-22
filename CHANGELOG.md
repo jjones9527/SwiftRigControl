@@ -94,6 +94,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   FTX-1 only; other Yaesu radios are unchanged. Mock-tested only.
 
 ### Fixed
+- **Icom LAN: a late answer to the reconnect unkey is no longer read as the next reply.** After
+  a reconnect that unkeys the radio, the session waited one handshake timeout for the radio's
+  ACK or NAK; an answer later than that (or a host stalled past it) was delivered as the reply
+  to the application's next command, an `FB` where a frequency was expected, and every reply
+  after it could be one behind. The first ACK or NAK after the unkey is now taken as its answer
+  and dropped whenever it arrives, since CI-V radios answer in order. If the radio never answers
+  the unkey, the cost is one timed-out command instead of a wrong reply. Seen as a CI flake
+  (run 51191406566). Mock-tested only.
 - **Safety: rigctld no longer clamps an out-of-range level to full scale.** A 0..1 level
   (`RFPOWER`, `AF`, `RF`, `SQL`, `NR`, `NB`, `MICGAIN`, `COMP`, ...) whose nearest code on the
   0..255 scale is off 0...255 now gets `RPRT -1`, and nothing is sent. This applies on every
