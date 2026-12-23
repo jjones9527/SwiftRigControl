@@ -39,6 +39,44 @@ struct IcomLANTiming: Sendable {
     /// (`..._RECONNECT_MIN_MS`, `..._RECONNECT_MAX_MS`).
     var reconnectInitial: Duration = .seconds(1)
     var reconnectMaximum: Duration = .seconds(30)
+    /// How long after a reconnect unkey an ACK or NAK is still taken as its
+    /// answer and kept from the application (see ``PendingUnkeyAnswer``).
+    ///
+    /// One second: twice the 500 ms Hamlib allows any handshake reply on this
+    /// link (`ICOM_NETWORK_SESSION_HANDSHAKE_TIMEOUT_MS`), and long enough for
+    /// the CI-V stream's own loss recovery (a gap is asked for again every
+    /// 100 ms, four tries) to bring a lost unkey or answer through. Not a
+    /// Hamlib value: Hamlib sends no unkey on reconnect. Kept short because a
+    /// radio that never answers the unkey would otherwise cost the
+    /// application's next ACK, and that ACK may be its PTT.
+    var unkeyAnswerWindow: Duration = .seconds(1)
+}
+
+/// A reconnect unkey still waiting for its ACK or NAK.
+///
+/// CI-V answers carry no tag, but the radio answers in order and the unkey
+/// went first, so the first ACK or NAK from the radio to us after it is
+/// normally its answer. If the radio never answers (the unkey or the answer
+/// lost for good), the first ACK or NAK is instead the answer to the
+/// application's next command, and nothing on the wire tells the two apart.
+/// So the claim lasts only ``IcomLANTiming/unkeyAnswerWindow``: inside it a
+/// late answer is dropped rather than read as the next reply; after it every
+/// ACK and NAK goes to the application.
+struct PendingUnkeyAnswer: Sendable, Equatable {
+    var radio: UInt8
+    var controller: UInt8
+    /// After this, the claim no longer holds.
+    var expires: ContinuousClock.Instant
+
+    /// Whether the claim has lapsed at `now`.
+    func hasExpired(at now: ContinuousClock.Instant) -> Bool { now >= expires }
+
+    /// Whether `frame` is an ACK or NAK from the radio to the controller that
+    /// sent the unkey.
+    func isAnswer(_ frame: [UInt8]) -> Bool {
+        frame.count == 6 && frame[2] == controller && frame[3] == radio
+            && (frame[4] == CIVFrame.ack || frame[4] == CIVFrame.nak)
+    }
 }
 
 /// What the session knows about the radio it selected.
@@ -124,13 +162,15 @@ actor IcomLANSession {
     var lastHeardBeforeLoss: ContinuousClock.Instant?
     /// Unkeys sent by a reconnect (see ``unkeyAfterReconnectIfNeeded()``).
     var unkeysAfterReconnect = 0
-    /// The CI-V addresses of a reconnect unkey whose ACK or NAK has not
-    /// arrived yet. While set, the first such answer is taken as the unkey's
-    /// and never delivered as a reply (see `receiveCIV`).
-    var pendingUnkeyAnswer: (radio: UInt8, controller: UInt8)?
+    /// A reconnect unkey whose ACK or NAK has not arrived yet. Until it
+    /// expires, the first such answer is taken as the unkey's and not
+    /// delivered as a reply (see `receiveCIV`).
+    var pendingUnkeyAnswer: PendingUnkeyAnswer?
     /// Answers to a reconnect unkey that arrived after the reconnect had
     /// finished and were dropped, for tests and diagnostics.
     var lateUnkeyAnswersDropped = 0
+    /// Unkey answer claims that lapsed unanswered, for tests and diagnostics.
+    var unkeyAnswerClaimsExpired = 0
     /// Per-socket receive statistics, for tests and diagnostics.
     var statistics: [IcomLAN.SocketRole: Statistics] = [:]
     private(set) var radio: IcomLANRadioInfo?

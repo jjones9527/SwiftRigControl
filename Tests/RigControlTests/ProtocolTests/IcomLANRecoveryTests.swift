@@ -25,12 +25,17 @@ import Testing
     }
 
     private func transport(
-        to radio: FakeIcomRadio, liveness: Duration? = .seconds(5), autoReconnect: Bool = false
+        to radio: FakeIcomRadio, liveness: Duration? = .seconds(5), autoReconnect: Bool = false,
+        unkeyAnswerWindow: Duration = .seconds(10)
     ) throws -> IcomLANTransport {
         let configuration = try IcomLANConfiguration(
             host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: "secret",
             livenessTimeout: liveness, autoReconnect: autoReconnect)
-        return try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: Self.fast)
+        var timing = Self.fast
+        // Wide by default, so a loaded runner cannot lapse the claim in the
+        // tests that rely on it; the expiry test narrows it.
+        timing.unkeyAnswerWindow = unkeyAnswerWindow
+        return try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: timing)
     }
 
     /// Reads the frequency and returns the reply's BCD digits.
@@ -332,6 +337,51 @@ import Testing
         #expect(await lan.session.lateUnkeyAnswersDropped == 1)
         #expect(await lan.session.pendingUnkeyAnswer == nil)
         await lan.close()
+    }
+
+    /// A radio that never answers the reconnect unkey must not cost the
+    /// application a later ACK: once `unkeyAnswerWindow` has passed, the
+    /// claim lapses and the application's PTT ON gets its own ACK. The
+    /// window (50 ms) is shorter than the reconnect's unanswered wait
+    /// (`handshakeTimeout`, 150 ms), so it has always lapsed by the time the
+    /// application can send, whatever the load.
+    @Test func anUnansweredUnkeyDoesNotSwallowTheNextACKAfterTheWindow() async throws {
+        let unkey = Self.unkey
+        let radio = try makeRadio {
+            $0.responder = { frame, radio in frame == unkey ? [] : radio.defaultResponse(to: frame) }
+        }
+        defer { radio.stop() }
+        let lan = try transport(
+            to: radio, liveness: .milliseconds(300), autoReconnect: true, unkeyAnswerWindow: .milliseconds(50))
+        try await lan.open()
+        try await lan.write(Data(Self.key))
+        _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+
+        radio.silent = true
+        #expect(await eventually { await lan.lossReason == .linkTimeout })
+        radio.silent = false
+        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await lan.session.unkeysAfterReconnect == 1)
+
+        try await lan.write(Data(Self.key))
+        let reply = Array(try await lan.readUntil(terminator: 0xfd, timeout: 2))
+        #expect(reply == [0xfe, 0xfe, 0xe0, 0xa2, 0xfb, 0xfd])
+        #expect(await lan.session.lateUnkeyAnswersDropped == 0)
+        #expect(await lan.session.unkeyAnswerClaimsExpired == 1)
+        #expect(await lan.session.pendingUnkeyAnswer == nil)
+        await lan.close()
+    }
+
+    /// The claim's rule on its own, with the clock injected.
+    @Test func anUnkeyAnswerClaimMatchesOnlyAnACKOrNAKToUsInsideItsWindow() {
+        let start = ContinuousClock.now
+        let pending = PendingUnkeyAnswer(radio: 0xa2, controller: 0xe0, expires: start + .seconds(1))
+        #expect(pending.isAnswer([0xfe, 0xfe, 0xe0, 0xa2, 0xfb, 0xfd]))
+        #expect(pending.isAnswer([0xfe, 0xfe, 0xe0, 0xa2, 0xfa, 0xfd]))
+        #expect(!pending.isAnswer([0xfe, 0xfe, 0xe0, 0x94, 0xfb, 0xfd]))
+        #expect(!pending.isAnswer([0xfe, 0xfe, 0xe0, 0xa2, 0x03, 0x00, 0x00, 0x30, 0x14, 0x01, 0xfd]))
+        #expect(!pending.hasExpired(at: start + .milliseconds(999)))
+        #expect(pending.hasExpired(at: start + .seconds(1)))
     }
 
     /// Unkeyed and acknowledged before the loss, with nothing refused while it

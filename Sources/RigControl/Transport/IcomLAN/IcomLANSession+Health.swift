@@ -171,9 +171,11 @@ extension IcomLANSession {
     /// down, and nothing else re-sends it. Key again to resume transmitting.
     ///
     /// The radio's answer must not be taken as the reply to the application's
-    /// next command, however late it comes. The reconnect waits a while for it
-    /// (``awaitUnkeyAnswer()``) before the stale-frame drain, and until it
-    /// arrives `pendingUnkeyAnswer` makes `receiveCIV` drop it on arrival.
+    /// next command. The reconnect waits a while for it
+    /// (``awaitUnkeyAnswer()``) before the stale-frame drain, and a later
+    /// answer is still dropped on arrival for up to
+    /// ``IcomLANTiming/unkeyAnswerWindow`` after the unkey
+    /// (``PendingUnkeyAnswer``).
     /// Whether the radio unkeys by itself when its control link is lost is
     /// not verified; this does not rely on it.
     ///
@@ -184,7 +186,9 @@ extension IcomLANSession {
         let unheard = lastHeardBeforeLoss.map { ptt.at >= $0 } ?? true
         guard ptt.keyed || unheard else { return nil }
         try sendFrameUnchecked(ptt.unkeyFrame)
-        pendingUnkeyAnswer = (radio: ptt.unkeyFrame[2], controller: ptt.unkeyFrame[3])
+        pendingUnkeyAnswer = PendingUnkeyAnswer(
+            radio: ptt.unkeyFrame[2], controller: ptt.unkeyFrame[3],
+            expires: .now + timing.unkeyAnswerWindow)
         lastPTT = (keyed: false, unkeyFrame: ptt.unkeyFrame, at: .now)
         unkeysAfterReconnect += 1
         return ptt.unkeyFrame
@@ -196,10 +200,10 @@ extension IcomLANSession {
     /// The stale-frame drain alone stops after `civDrainQuiet` without a
     /// frame, and a radio may take longer to answer the unkey. Waiting here
     /// keeps the usual case inside the reconnect. An answer later than this
-    /// wait is still not delivered: `receiveCIV` drops it while
-    /// `pendingUnkeyAnswer` is set. Before that, a late answer was read as
-    /// the reply to the application's next command (an `FB` where a frequency
-    /// was expected; CI run 51191406566).
+    /// wait, but inside ``IcomLANTiming/unkeyAnswerWindow``, is still not
+    /// delivered: `receiveCIV` drops it. Before that, a late answer was read
+    /// as the reply to the application's next command (an `FB` where a
+    /// frequency was expected; CI run 51191406566).
     func awaitUnkeyAnswer() async {
         let deadline = ContinuousClock.now.advanced(by: timing.handshakeTimeout)
         while pendingUnkeyAnswer != nil {

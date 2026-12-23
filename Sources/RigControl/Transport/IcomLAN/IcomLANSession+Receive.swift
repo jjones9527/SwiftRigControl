@@ -200,6 +200,20 @@ extension IcomLANSession {
         }
     }
 
+    /// Whether `frame` is claimed as the answer to the reconnect unkey at
+    /// `now`. Clears the claim when it is answered or has lapsed.
+    func takesUnkeyAnswer(_ frame: [UInt8], now: ContinuousClock.Instant) -> Bool {
+        guard let pending = pendingUnkeyAnswer else { return false }
+        if pending.hasExpired(at: now) {
+            pendingUnkeyAnswer = nil
+            unkeyAnswerClaimsExpired += 1
+            return false
+        }
+        guard pending.isAnswer(frame) else { return false }
+        pendingUnkeyAnswer = nil
+        return true
+    }
+
     private func receiveCIV(_ packet: [UInt8]) {
         guard let civ = try? IcomLANPacket.parseCIV(packet) else { return }
         var frame = civ.frame
@@ -211,16 +225,13 @@ extension IcomLANSession {
         // frames reach the transaction layer.
         if frame.count >= 3, let radio, frame[2] == radio.civAddress { return }
 
-        // The first ACK or NAK after the reconnect unkey answers it: CI-V
-        // radios answer in order, and the unkey went first. It is never a
-        // reply to the application, however late it comes; only the
+        // The first ACK or NAK after the reconnect unkey normally answers it
+        // (CI-V radios answer in order, and the unkey went first). Inside the
+        // claim's window it is not a reply to the application; only the
         // reconnect's own wait (`awaitUnkeyAnswer`) sees it, to stop waiting.
-        // If the radio never answered the unkey, this costs the application
-        // one timed-out command instead of a wrong reply.
-        if let pending = pendingUnkeyAnswer, frame.count == 6,
-           frame[2] == pending.controller, frame[3] == pending.radio,
-           frame[4] == CIVFrame.ack || frame[4] == CIVFrame.nak {
-            pendingUnkeyAnswer = nil
+        // After the window the claim is dropped unused, so a radio that never
+        // answered cannot cost the application an ACK (its PTT, say) later.
+        if takesUnkeyAnswer(frame, now: .now) {
             guard draining, let waiter = frameWaiter else {
                 if !draining { lateUnkeyAnswersDropped += 1 }
                 return
