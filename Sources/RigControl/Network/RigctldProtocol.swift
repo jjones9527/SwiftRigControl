@@ -352,6 +352,29 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Client identification (`\client_version`); accepted and ignored.
     case clientVersion(String)
 
+    /// The radio's modes and the nominal passband of each (`\get_modes`,
+    /// rigctl_parse.c:3563 at 814b01163).
+    case getModes
+
+    /// Normal, narrow and wide passband of one mode
+    /// (`\get_mode_bandwidths <Mode>`, rigctl_parse.c:3614 at 814b01163).
+    case getModeBandwidths(mode: String)
+
+    /// Raw bytes to the radio, and what it answers: `w` / `\send_cmd`
+    /// (`reply` nil) and `W` / `\send_cmd_rx` (`reply` is a byte count or a
+    /// `\0xNN` terminator), as Hamlib rigctld's `send_cmd`
+    /// (rigctl_parse.c:6089 at 814b01163).
+    ///
+    /// On Icom radios the command is hex (`w xFE xFE x94 xE0 x03 xFD`); on
+    /// Kenwood, Elecraft and Yaesu it is sent as typed (`w FA;`).
+    ///
+    /// - Warning: The bytes reach the radio unchecked. They can key the
+    ///   transmitter (`w TX;`), change any setting or overwrite memories,
+    ///   and the library's PTT tracking and state cache do not see them.
+    ///   The bridge answers `RPRT -11` unless the server was created with
+    ///   ``RigControlServer/allowsRawCommands`` set to `true`.
+    case sendCommand(command: String, reply: String?)
+
     /// A Hamlib command recognised by name but not implemented by this
     /// bridge; answered with `RPRT -11` instead of an unknown-command error.
     case unsupported(name: String)
@@ -444,7 +467,9 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getSplitFreqMode: return "get_split_freq_mode"
         case .transceive(let set): return set ? "set_trn" : "get_trn"
         case .clientVersion: return "client_version"
-        case .unsupported(let name): return name
+        case .getModes: return "get_modes"
+        case .getModeBandwidths: return "get_mode_bandwidths"
+        case .sendCommand(_, let reply): return reply == nil ? "send_cmd" : "send_cmd_rx"        case .unsupported(let name): return name
         case .setExtendedResponse: return "set_ext_response"
         case .quit: return "quit"
         }

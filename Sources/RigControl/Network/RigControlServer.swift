@@ -65,6 +65,26 @@ public actor RigControlServer {
     /// (upstream `2870074`, `doc/man1/rigctld.1`).
     public static let defaultMaxClients = 32
 
+    /// How long a reply may wait for a client to read it before the server
+    /// closes that client's connection: 2 seconds, Hamlib `rigctld`'s
+    /// `RIGCTLD_SEND_TIMEOUT_SECONDS` (`tests/rigctld_client.h:18` at
+    /// `814b01163`).
+    ///
+    /// A client that stops reading (a hung or suspended app) would
+    /// otherwise hold its connection open forever. Other clients are not
+    /// affected while it stalls: a reply is written after the command has
+    /// released the radio, as in Hamlib.
+    public static let clientSendTimeout: Duration = .seconds(2)
+
+    /// The send timeout new sessions use. Tests shorten it.
+    var sessionSendTimeout: Duration = RigControlServer.clientSendTimeout
+
+    /// Sets ``sessionSendTimeout`` (test hook).
+    func setSessionSendTimeout(_ timeout: Duration) { sessionSendTimeout = timeout }
+
+    /// Number of client connections being served.
+    var sessionCount: Int { sessions.count }
+
     /// Most clients served at once. A connection that arrives while
     /// this many are open is closed immediately; the open ones are not
     /// disturbed. Matches Hamlib `rigctld -N`.
@@ -112,14 +132,45 @@ public actor RigControlServer {
     ///     every interface, as before. An address that is not numeric, or
     ///     not on this Mac, makes ``start(port:)`` throw
     ///     ``RigControlServerError/cannotBind(port:)``.
+    ///   - allowsRawCommands: Serve `w` / `W`, which send arbitrary bytes
+    ///     to the radio (default `false`, unlike Hamlib `rigctld`). See
+    ///     ``allowsRawCommands``.
     public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients,
-                vfoMode: Bool = false, listenAddress: String? = nil) {
+                vfoMode: Bool = false, listenAddress: String? = nil, allowsRawCommands: Bool = false) {
         precondition(maxClients > 0, "maxClients must be at least 1")
-        self.commandHandler = RigctldCommandHandler(rigController: rigController)
+        self.commandHandler = RigctldCommandHandler(rigController: rigController,
+                                                    allowsRawCommands: allowsRawCommands)
         self.maxClients = maxClients
         self.vfoMode = vfoMode
         self.listenAddress = listenAddress
+        self.allowsRawCommands = allowsRawCommands
     }
+
+    /// Whether clients may send raw CAT bytes with `w` / `\send_cmd` and
+    /// `W` / `\send_cmd_rx`.
+    ///
+    /// Off by default: `w` / `W` answer `RPRT -11` and nothing reaches the
+    /// radio. This deliberately differs from Hamlib `rigctld`, which serves
+    /// them to every client with no option to turn them off
+    /// (`rigctl_parse.c:434-435` at `814b01163`). The bytes reach the radio
+    /// unchecked: a client can key the transmitter (`w TX;`) without the
+    /// library's PTT tracking seeing it, change any setting or overwrite
+    /// memories. And the server listens on every interface unless
+    /// `listenAddress` says otherwise. WSJT-X, fldigi and JS8Call need only
+    /// the typed commands.
+    ///
+    /// When enabled, the bytes are sent inside the protocol's transaction
+    /// lock and the state cache is cleared afterwards. Opt in only for
+    /// clients you trust, ideally on the loopback address:
+    ///
+    /// ```swift
+    /// let server = RigControlServer(rigController: rig,
+    ///                               listenAddress: RigControlServer.loopbackAddress,
+    ///                               allowsRawCommands: true)
+    /// try await server.start(port: 4532)
+    /// // A client may now send `w FA;` (Kenwood) or `w xFE xFE x94 xE0 x03` (Icom).
+    /// ```
+    public nonisolated let allowsRawCommands: Bool
 
     /// Start the server
     ///
@@ -241,7 +292,8 @@ public actor RigControlServer {
         let session = ClientSession(
             connection: connection,
             handler: commandHandler,
-            vfoMode: vfoMode
+            vfoMode: vfoMode,
+            sendTimeout: sessionSendTimeout
         )
 
         sessions.append(session)
@@ -373,222 +425,6 @@ struct LineBuffer {
     /// Byte count of unconsumed data. Test-visible for
     /// invariant checks.
     var count: Int { data.count }
-}
-
-// MARK: - Client Session
-
-/// Represents a single client connection to the rigctld server
-private actor ClientSession {
-    /// TCP connection
-    private let connection: NWConnection
-
-    /// Command handler
-    private let handler: RigctldCommandHandler
-
-    /// Command parser
-    private let parser = RigctldCommandParser()
-
-    /// Response mode (default or extended)
-    private var responseMode: RigctldProtocol.ResponseMode = .default
-
-    /// This connection's `vfo_opt` (rigctld keeps it per client).
-    private var vfoMode: Bool
-
-    /// Whether the session is active
-    private var isActive = false
-
-    /// Byte buffer holding data read from the socket but not yet
-    /// dispatched as a complete command line. See `LineBuffer`
-    /// for the fragmentation/coalescing rationale.
-    private var lineBuffer = LineBuffer()
-
-    /// Set once the peer's end of stream has been delivered. It can arrive in
-    /// the same read as the last bytes, and no read may follow it.
-    private var peerFinished = false
-
-    init(connection: NWConnection, handler: RigctldCommandHandler, vfoMode: Bool) {
-        self.connection = connection
-        self.handler = handler
-        self.vfoMode = vfoMode
-    }
-
-    func start() async {
-        isActive = true
-
-        connection.stateUpdateHandler = { [weak self] newState in
-            Task {
-                await self?.handleConnectionStateChange(newState)
-            }
-        }
-
-        connection.start(queue: .main)
-
-        // Start receiving commands
-        await receiveCommands()
-    }
-
-    func close() async {
-        isActive = false
-        connection.cancel()
-    }
-
-    // MARK: - Command Processing
-
-    private func receiveCommands() async {
-        while isActive {
-            do {
-                let line = try await receiveLine()
-
-                guard !line.isEmpty else { continue }
-
-                // Parse and execute command
-                let reply = await processCommand(line)
-
-                // Send response
-                try await send(reply)
-
-                // Check for quit command
-                if case .quit = try? parser.parse(line) {
-                    await close()
-                    break
-                }
-            } catch {
-                // Connection error, close session
-                await close()
-                break
-            }
-        }
-    }
-
-    private func processCommand(_ line: String) async -> String {
-        var request: RigctldRequest
-        do {
-            request = try RigctldRequest.parse(line, parser: parser)
-            // `H <channel>` is followed by one line per field the channel
-            // declares (rigctl_parse.c:1159); read them before dispatching.
-            if case .setChannel(let target, _) = request.command,
-               let fields = await handler.channelBodyFields(target: target) {
-                var body: [String] = []
-                while body.count < fields.count {
-                    body.append(try await receiveLine().trimmingCharacters(in: .whitespaces))
-                }
-                request = RigctldRequest(command: .setChannel(target: target, body: body),
-                                         extended: request.extended, separator: request.separator,
-                                         vfo: request.vfo, arguments: request.arguments)
-            }
-        } catch is RigctldCommandParser.ParseError {
-            return RigctldResponse.error(.invalidParam).formatDefault()
-        } catch {
-            return RigctldResponse.error(.internalError).formatDefault()
-        }
-        // A session in extended mode (`\set_ext_response 1`) answers every
-        // command as if it carried Hamlib's `+` prefix.
-        let effective = responseMode == .extended && !request.extended
-            ? RigctldRequest(command: request.command, extended: true, separator: "\n",
-                             vfo: request.vfo, arguments: request.arguments)
-            : request
-
-        let response: RigctldResponse
-        switch request.command {
-        case .setExtendedResponse(let enabled):
-            responseMode = enabled ? .extended : .default
-            response = .ok(command: request.command)
-        case .checkVFO:
-            response = RigctldResponse(value: vfoMode ? "1" : "0", command: request.command)
-        case .setVFOOpt(let enabled):
-            vfoMode = enabled
-            response = .ok(command: request.command)
-        default:
-            response = await handler.handle(request)
-        }
-        return response.format(request: effective, vfoMode: vfoMode)
-    }
-
-    // MARK: - I/O
-
-    private func receiveLine() async throws -> String {
-        // If the buffer already holds a complete line from a
-        // previous coalesced read, return it immediately without
-        // touching the socket. This is what makes pipelined sends
-        // (case 2 in LineBuffer's doc) work.
-        while true {
-            if let line = lineBuffer.nextLine() {
-                return line
-            }
-            // No complete line yet — pull the next chunk off the
-            // wire and append. Loop back to try again.
-            let chunk: Data
-            do {
-                chunk = try await receiveChunk()
-            } catch RigControlServerError.connectionClosed {
-                // Peer closed: answer a final command that had no newline.
-                if let rest = lineBuffer.takeRemainder() { return rest }
-                throw RigControlServerError.connectionClosed
-            }
-            lineBuffer.append(chunk)
-        }
-    }
-
-    /// Read one chunk of bytes off the socket. Throws
-    /// `.connectionClosed` when the peer closes with no more data.
-    private func receiveChunk() async throws -> Data {
-        if peerFinished { throw RigControlServerError.connectionClosed }
-        let (chunk, finished): (Data, Bool) = try await withCheckedThrowingContinuation { continuation in
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 1024) { data, _, isComplete, error in
-                if let data = data, !data.isEmpty {
-                    continuation.resume(returning: (data, isComplete))
-                } else if isComplete || error == .posix(.ENODATA) {
-                    // ENODATA: a read after the end of stream, which some
-                    // macOS versions report instead of `isComplete`.
-                    continuation.resume(throwing: RigControlServerError.connectionClosed)
-                } else if let error = error {
-                    continuation.resume(throwing: error)
-                } else {
-                    // NWConnection can call the completion with no
-                    // data and no isComplete when a receive was
-                    // satisfied by an empty flush (rare). Return
-                    // an empty chunk so the caller loops and tries
-                    // again.
-                    continuation.resume(returning: (Data(), false))
-                }
-            }
-        }
-        peerFinished = finished
-        return chunk
-    }
-
-    private func send(_ formatted: String) async throws {
-        guard let data = formatted.data(using: .utf8) else {
-            throw RigControlServerError.encodingError
-        }
-
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            connection.send(content: data, completion: .contentProcessed { error in
-                if let error = error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume()
-                }
-            })
-        }
-    }
-
-    private func handleConnectionStateChange(_ newState: NWConnection.State) async {
-        switch newState {
-        case .ready:
-            break  // Connection is ready
-        case .waiting:
-            break  // Waiting for network
-        case .preparing:
-            break  // Preparing connection
-        case .setup:
-            break  // Setting up connection
-        case .failed, .cancelled:
-            await close()
-        @unknown default:
-            break
-        }
-    }
 }
 
 // MARK: - Errors

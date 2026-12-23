@@ -49,6 +49,78 @@ import Testing
         #expect(await mock.recordedWrites.allSatisfy { $0[4] == 0x1C })
     }
 
+    /// Reads until the text received so far equals `expected` (or times out).
+    private func receive(_ client: TestClient, _ expected: String) async throws -> String {
+        var text = ""
+        while text.count < expected.count, let chunk = try await client.readAvailable() {
+            text += chunk
+        }
+        return text
+    }
+
+    // Prompts match `rigctld -m 1` at SHA=814b01163 (`+H 0` answers
+    // "set_channel: 0\nBank Num: "), rigctl_parse.c:1237-1505.
+
+    @Test func extendedModeSendsTheHeaderThenAPromptPerField() async throws {
+        let (server, port, mock) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        await mock.setResponse(for: frame([0x08, 0x05]), response: reply([0xFB]))
+        await mock.setResponse(for: frame([0x07, 0x00]), response: reply([0xFB]))
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+
+        try await client.sendRaw("+H 5\n")
+        #expect(try await receive(client, "set_channel: 5\nFrequency: ") == "set_channel: 5\nFrequency: ")
+        try await client.sendRaw("14074000\n")
+        #expect(try await receive(client, "mode (FM,LSB,etc...): ") == "mode (FM,LSB,etc...): ")
+        try await client.sendRaw("USB\n")
+        #expect(try await receive(client, "width: ") == "width: ")
+        try await client.sendRaw("2400\n")
+        #expect(try await receive(client, "RPRT 0\n") == "RPRT 0\n")
+    }
+
+    @Test func separatorEndsTheHeader() async throws {
+        let (server, port, mock) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        await mock.setResponse(for: frame([0x08, 0x05]), response: reply([0xFB]))
+        await mock.setResponse(for: frame([0x07, 0x00]), response: reply([0xFB]))
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        try await client.sendRaw(";H 5\n14074000 USB 2400\n")
+        let expected = "set_channel: 5;Frequency: mode (FM,LSB,etc...): width: RPRT 0\n"
+        #expect(try await receive(client, expected) == expected)
+    }
+
+    @Test func defaultModeHasNoPromptsAndValuesMayShareALine() async throws {
+        let (server, port, mock) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        await mock.setResponse(for: frame([0x08, 0x05]), response: reply([0xFB]))
+        await mock.setResponse(for: frame([0x07, 0x00]), response: reply([0xFB]))
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        #expect(try await client.request("H 5\n14074000 USB\n2400") == "RPRT 0\n")
+    }
+
+    @Test func extendedBadValueStopsPrompting() async throws {
+        let (server, port, mock) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        try await client.sendRaw("+H 5\n")
+        #expect(try await receive(client, "set_channel: 5\nFrequency: ") == "set_channel: 5\nFrequency: ")
+        try await client.sendRaw("abc\n")
+        #expect(try await receive(client, "RPRT -1\n") == "RPRT -1\n")
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func extendedVFOTargetIsRefusedWithoutPrompts() async throws {
+        let (server, port, _) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        #expect(try await client.request("+H VFOA") == "set_channel: VFOA\nRPRT -2\n")
+    }
+
     @Test func aBadBodyValueIsInvalid() async throws {
         let (server, port, mock) = try await start(.Icom.ic735())
         defer { Task { await server.stop() } }

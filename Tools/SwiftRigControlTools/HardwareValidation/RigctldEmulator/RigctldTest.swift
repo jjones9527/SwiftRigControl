@@ -23,6 +23,7 @@ struct RigctldTest {
         var baudRate: UInt32 = 19200
         var radioModel: String = "IC-7600"
         var vfoMode = false
+        var allowsRawCommands = false
         var icomLANHost: String?
         var autoReconnect = false
         var stopBitsOverride: Int?
@@ -76,6 +77,9 @@ struct RigctldTest {
             case "-o", "--vfo":
                 // Like rigctld -o: clients send a VFO with each command.
                 vfoMode = true
+            case "--allow-raw":
+                // Serve w / W (raw CAT bytes); off by default in the library.
+                allowsRawCommands = true
             case "-h", "--help":
                 printUsage()
                 return
@@ -205,7 +209,8 @@ struct RigctldTest {
         }
 
         // Start rigctld server
-        let server = RigControlServer(rigController: rig, vfoMode: vfoMode)
+        let server = RigControlServer(rigController: rig, vfoMode: vfoMode,
+                                      allowsRawCommands: allowsRawCommands)
 
         do {
             try await server.start(port: port)
@@ -303,6 +308,7 @@ struct RigctldTest {
           -C, --set-conf stop_bits=<1|2>
                                    Override the radio's serial stop bits, as rigctld -C
           -o, --vfo                VFO-argument mode, as rigctld -o
+          --allow-raw              Serve w / W raw CAT commands (rigctld always does; off by default here)
           -r, --radio <model>      Radio model (default: IC-7600)
                                    Supported: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760, IC-905, K2, DUMMY (in-memory)
           -h, --help               Show this help message

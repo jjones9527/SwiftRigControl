@@ -4,7 +4,7 @@ import Foundation
 //
 // `newcat_set_level` (newcat.c:4174-4183 at 814b01163) writes
 // `PC%03d` of `(int)((val.f / level_gran[RFPOWER].step.f) + 0.5f)`: the
-// nearest step, computed in `float`. Until v1.5.1 the bridge truncated
+// nearest step, computed in `float`. Until v1.6.0 the bridge truncated
 // `fraction * maxPower` watts, so `L RFPOWER 0.505` sent PC050 where Hamlib
 // sends PC051.
 //

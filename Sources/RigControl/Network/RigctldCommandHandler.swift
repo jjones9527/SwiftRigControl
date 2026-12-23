@@ -21,11 +21,25 @@ public actor RigctldCommandHandler {
     /// handler like Hamlib rigctld's static `lock_mode`. Starts unlocked.
     private var lockMode = 0
 
+    /// Whether `w` / `W` (raw bytes to the radio) are served; see
+    /// ``RigControlServer/allowsRawCommands``.
+    public nonisolated let allowsRawCommands: Bool
+
     /// Initialize with a rig controller
     ///
-    /// - Parameter rigController: The rig controller to execute commands on
-    public init(rigController: RigController) {
+    /// ```swift
+    /// // Serve w/W (raw CAT bytes) to trusted clients; refused by default.
+    /// let handler = RigctldCommandHandler(rigController: rig, allowsRawCommands: true)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - rigController: The rig controller to execute commands on
+    ///   - allowsRawCommands: Serve `w` / `W`, which send arbitrary bytes to
+    ///     the radio (default `false`, unlike Hamlib `rigctld`, which always
+    ///     serves them). When `false` they answer `RPRT -11`.
+    public init(rigController: RigController, allowsRawCommands: Bool = false) {
         self.rigController = rigController
+        self.allowsRawCommands = allowsRawCommands
     }
 
     /// Handle a rigctld command
@@ -400,6 +414,12 @@ public actor RigctldCommandHandler {
         case .getInfo, .getVFOInfo, .getVFOList, .setSplitFreqMode, .getSplitFreqMode,
              .transceive, .clientVersion, .unsupported:
             return try await executeSessionCommand(command)
+
+        case .getModes, .getModeBandwidths:
+            return await executeModeCommand(command)
+
+        case .sendCommand:
+            return await sendRawCommand(command)
 
         // Protocol control
         case .setExtendedResponse:

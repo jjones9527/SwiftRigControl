@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare rigctld response framing: Hamlib rigctld vs SwiftRigControl's server.
 
-Runs Hamlib's `rigctld -m 1` (dummy rig) and `RigctldEmulator -r DUMMY`, sends
+Runs Hamlib's `rigctld -m 1` (dummy rig) and `RigctldEmulator -r DUMMY --allow-raw`, sends
 each command in default mode and with the per-command `+` extended prefix, and
 compares the *shape* of each reply: line count, `RPRT` lines, and the labels
 before `:` in extended mode. Values differ between the two dummy rigs and are
@@ -38,6 +38,7 @@ COMMANDS = [
     "\\get_dcs_sql", "\\set_dcs_sql 23", "\\send_morse CQ", "\\stop_morse",
     "\\power2mW 0.5 14074000 USB", "\\mW2power 50000 14074000 USB",
     "\\get_vfo_info VFOA", "\\get_vfo_list", "\\get_rig_info", "\\get_modes",
+    "\\get_mode_bandwidths USB", "w FE", "W FE 1",
     "\\hamlib_version", "\\get_trn", "\\get_split_freq_mode", "_", "1", "3",
 ]
 
@@ -73,10 +74,26 @@ def exchange(port, line, timeout=1.5):
 
 
 def shape(reply, extended):
-    """Mask values; keep framing. Returns a list of line shapes."""
+    """Mask values; keep framing. Returns a list of line shapes.
+
+    Blank lines are framing too: a client reading line by line sees an extra
+    `\n` as the next reply, so each one is kept as `<blank>`. Only the empty
+    string after the final terminator is dropped. (Before 2026-12-22 blank
+    lines were skipped, which scored the old `get_vfo_list` `\n\n` as a
+    match.) A `Mode list:` line keeps its modes, sorted, because the order
+    of a mode mask is not part of the reply's meaning.
+    """
     out = []
-    for line in reply.split("\n"):
+    lines = reply.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    for line in lines:
         if line == "":
+            out.append("<blank>")
+            continue
+        if line.lstrip("\t").startswith("Mode list:"):
+            label, modes = line.split(":", 1)
+            out.append(label + ": " + " ".join(sorted(modes.split())))
             continue
         if line.startswith("RPRT "):
             out.append(line)
@@ -100,7 +117,9 @@ def main():
     hport, sport = 45340, 45341
     hamlib = subprocess.Popen([str(build / "tests/rigctld"), "-m", "1", "-t", str(hport)],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    swift = subprocess.Popen([str(EMULATOR), "-p", str(sport), "-r", "DUMMY"],
+    # --allow-raw: the library refuses w/W by default (a deliberate divergence
+    # from rigctld); opt in so those rows still compare.
+    swift = subprocess.Popen([str(EMULATOR), "-p", str(sport), "-r", "DUMMY", "--allow-raw"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         if not (wait_port(hport) and wait_port(sport)):

@@ -1,4 +1,4 @@
-# Hamlib parity status for v1.5.1 (2026-12-22)
+# Hamlib parity status for v1.6.0 (2026-12-22)
 
 Supersedes [PARITY_STATUS_2026-12-14](PARITY_STATUS_2026-12-14.md), which covered the digest
 `75706af`..`c615128f2`. This page covers the next upstream digest, `c615128f2`..`814b01163`
@@ -244,7 +244,7 @@ MATCH row changed bytes. The new rows are 24 MATCH, 3 BOTH-REFUSE and 10 DIFF. T
 | TS-480SAT, TS-2000, TX-500 `RFPOWER 0.5 / 0.507` (6) | Hamlib's scale (`priv->power_max`, `kenwood.c:4044-4060`) is 0 against simkenwood, so it sends `PC000;`; it probes only when `rig_get_mode` succeeds with a new mode. Not traced further |
 | TS-990S, PowerSDR `RFPOWER 0.5 / 0.507` (4) | Hamlib probes the range by writing `PC000;` and `PC255;` and reading back (`kenwood.c:3731-3880`); the simulator accepts 255, so the scale is the simulator's, not the radio's |
 
-## Bench checks before v1.5.1
+## Bench checks before v1.6.0
 
 In addition to the checks listed in [PARITY_STATUS_2026-12-14](PARITY_STATUS_2026-12-14.md):
 

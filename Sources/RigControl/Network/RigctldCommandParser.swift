@@ -165,8 +165,10 @@ public struct RigctldCommandParser {
 
         // Check if this is a long command (starts with backslash)
         if trimmed.hasPrefix("\\") {
+            if let command = try parseRawCommand(long: String(trimmed.dropFirst())) { return command }
             return try parseLongCommand(String(trimmed.dropFirst()))
         } else {
+            if let command = try parseRawCommand(short: trimmed) { return command }
             return try parseShortCommand(trimmed)
         }
     }

@@ -10,19 +10,19 @@ extension RigctldCommandParser {
     static let sessionShortForms: [Character: String] = [
         "_": "get_info", "1": "dump_caps", "K": "set_split_freq_mode", "k": "get_split_freq_mode",
         "A": "set_trn", "a": "get_trn",
-        // set_bank is recognised and answered RPRT -11; raw passthrough is not exposed.
+        // set_bank is recognised and answered RPRT -11. `w`/`W` are parsed in +RawCommand.
         "E": "set_mem", "e": "get_mem", "H": "set_channel", "h": "get_channel", "B": "set_bank",
-        "P": "set_parm", "p": "get_parm", "w": "send_cmd", "W": "send_cmd_rx", "*": "reset", "3": "dump_conf",
+        "P": "set_parm", "p": "get_parm", "*": "reset", "3": "dump_conf",
     ]
 
     /// Hamlib commands this bridge recognises but does not implement.
     static let unsupportedHamlibCommands: Set<String> = [
         "set_bank",
         "set_conf", "get_conf", "dump_conf", "set_gpio", "get_gpio",
-        "send_cmd", "send_cmd_rx", "send_raw", "send_dtmf", "recv_dtmf", "send_voice_mem",
+        "send_raw", "send_dtmf", "recv_dtmf", "send_voice_mem",
         "stop_voice_mem", "wait_morse", "reset", "uplink", "halt", "pause", "test", "password",
         "set_password", "set_cache", "get_cache", "set_twiddle", "get_twiddle", "set_separator",
-        "get_separator", "get_modes", "get_mode_bandwidths", "get_rig_info", "hamlib_version",
+        "get_separator", "get_rig_info", "hamlib_version",
         "stream_caps", "stream_open", "stream_close", "stream_status", "stream_pause",
         "stream_resume", "stream_mute", "stream_unmute", "stream_metadata_read", "stream_drain",
         "stream_list",
@@ -41,6 +41,12 @@ extension RigctldCommandParser {
             return .getVFOInfo(vfo: args[0])
         case "get_vfo_list":
             return .getVFOList
+        case "get_modes":
+            return .getModes
+        case "get_mode_bandwidths":
+            // ARG_IN | ARG_NOVFO (rigctl_parse.c:470 at 814b01163).
+            guard let mode = args.first else { throw ParseError.missingParameter("mode") }
+            return .getModeBandwidths(mode: mode)
         case "set_split_freq_mode":
             // [VFO] TX-frequency TX-mode TX-passband (rigctl_parse.c:334).
             if args.count == 4, Self.vfoNames.contains(args[0]) { args.removeFirst() }
