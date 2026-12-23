@@ -12,7 +12,6 @@ import os
 from pathlib import Path
 import re
 import select
-import subprocess
 import sys
 
 sys.dont_write_bytecode = True
@@ -44,7 +43,8 @@ class ReceiverRadio(matrix.AckRadio):
 
     def run(self):
         if self.framing != "binary":
-            return super().run()
+            super().run()
+            return None
         while self.running:
             ready, _, _ = select.select([self.master], [], [], 0.1)
             if not ready:

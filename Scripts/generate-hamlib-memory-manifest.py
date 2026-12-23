@@ -65,7 +65,8 @@ def flags(out):
 
 
 def main():
-    catalog = json.load(open(sys.argv[1]))
+    with open(sys.argv[1]) as f:
+        catalog = json.load(f)
     rows = []
     chans = {}
     for radio in sorted(catalog["radios"], key=lambda r: r["radio"]):

@@ -276,7 +276,7 @@ class Relay(threading.Thread):
             try:
                 os.close(fd)
             except OSError:
-                pass
+                pass  # fd already closed; teardown is best-effort
 
 
 # MARK: - Hamlib side
@@ -485,7 +485,6 @@ def classify(exchanges, framing):
             replies.append(later)
         shown = show(frame, framing)
         if framing == "civ":
-            body = frame[frame.find(b"\xfe\xfe"):] if b"\xfe\xfe" in frame else frame
             answers = [r for r in replies if r != frame]   # drop echoes
             acked = any(r.endswith(b"\xfb\xfd") or r.endswith(b"\xfa\xfd") for r in answers)
             data = any(len(r) > 6 and not r.endswith(b"\xfb\xfd") for r in answers)

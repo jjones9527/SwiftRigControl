@@ -10,7 +10,6 @@ A reference-side one-second pause also expires Kenwood's separate 500ms IF cache
 import argparse
 import importlib.util
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys

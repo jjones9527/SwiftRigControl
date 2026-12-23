@@ -8,7 +8,6 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
-import subprocess
 import sys
 
 sys.dont_write_bytecode = True

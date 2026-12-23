@@ -45,7 +45,8 @@ MODELS = {
 def sources():
     text = ""
     for path in glob.glob(os.path.join(YAESU, "**", "*.[ch]"), recursive=True):
-        text += open(path, errors="replace").read() + "\n"
+        with open(path, errors="replace") as f:
+            text += f.read() + "\n"
     return text
 
 
@@ -94,7 +95,8 @@ def main():
     out.append(",\n".join(defaults))
     out.append("        )")
     for file, (preset, models) in MODELS.items():
-        caps = open(os.path.join(YAESU, file), errors="replace").read()
+        with open(os.path.join(YAESU, file), errors="replace") as f:
+            caps = f.read()
         assigned = dict(re.findall(r"\.(\w+)_cal\s*=\s*(\w+)", caps))
         out += ["", f"        /// {models} (Hamlib `{file}`)."]
         out.append(f"        public static let {preset} = MeterCalibration(")
