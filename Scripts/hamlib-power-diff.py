@@ -24,7 +24,6 @@ Build first: (cd Tools/SwiftRigControlTools && swift build --product HamlibDiffC
 import argparse
 import importlib.util
 import json
-import os
 import re
 import subprocess
 import sys
