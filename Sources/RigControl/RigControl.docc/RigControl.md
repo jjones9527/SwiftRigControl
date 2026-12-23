@@ -8,7 +8,7 @@ Transceiver) control on macOS.
 SwiftRigControl gives macOS app developers a modern, type-safe,
 actor-based API for talking to amateur-radio transceivers over
 serial CAT protocols (Icom CI-V, Elecraft, Yaesu, Kenwood,
-Ten-Tec, Xiegu).
+Ten-Tec, Xiegu), plus Icom LAN and Flex SmartSDR over the network.
 
 The library's design is anchored against
 [Hamlib](https://hamlib.github.io/) — the industry-standard C
@@ -20,10 +20,12 @@ themselves at the type level instead of failing at runtime.
 
 ### What you get
 
-- **~97 radio definitions** across 7 manufacturers. Four are
-  field-verified against real hardware; the rest are
-  definition-only (Hamlib- and manual-derived) until someone
-  exercises them. See <doc:VerificationStatus>.
+- **138 radio definitions** (as of v1.5.0) across 11 manufacturers.
+  Six radios (seven catalog entries) are verified on real hardware:
+  the IC-7100, IC-7600, IC-9700, ID-51A Plus, Elecraft K2 and
+  Kenwood TH-D72A. The rest are definition-only (Hamlib- and
+  manual-derived) until someone exercises them. See
+  <doc:VerificationStatus>.
 - **Reactive state.** `RigController.events` is an
   `AsyncStream<RigStateEvent>` that pushes frequency, mode,
   PTT, signal-strength, and connection-state changes — no
@@ -32,8 +34,8 @@ themselves at the type level instead of failing at runtime.
   SwiftUI previews, demos, and tutorials run with zero hardware.
 - **Compound VFO operations** (v1.1) — one-call A↔B swap, copy,
   memory write/recall, ATU tune. See <doc:VFOOperations>.
-- **Function toggles** (v1.1) — 21 on/off radio bits with type-
-  safe enum dispatch. See <doc:FunctionToggles>.
+- **Function toggles** (v1.1) — on/off radio functions with type-
+  safe enum dispatch (``RigFunction``). See <doc:FunctionToggles>.
 - **Secondary level controls** (v1.1) — mic gain, compressor
   level, monitor gain, VOX gain/delay, IF shift. See
   <doc:SecondaryLevels>.
@@ -170,6 +172,16 @@ architecture overview.
 - ``SupportsVOXGain``
 - ``SupportsVOXDelay``
 - ``SupportsIFShift``
+- ``SupportsNoiseReductionLevel``
+- ``SupportsAntennaRouting``
+- ``SupportsClock``
+- ``SupportsDCD``
+- ``SupportsReceiverSettings``
+- ``SupportsMemorySelection``
+- ``SupportsNativeChannelRead``
+- ``SupportsNativeChannelWrite``
+- ``SupportsHamlibLevels``
+- ``SupportsHamlibParameters``
 
 ### Network
 

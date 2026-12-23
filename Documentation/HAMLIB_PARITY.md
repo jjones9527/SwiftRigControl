@@ -1,5 +1,12 @@
 # Hamlib Parity Audit
 
+> **Historical record (2026-05-24, v1.1).** This audit predates the
+> catalog-wide parity work that shipped in v1.4.0 and v1.5.0. For current
+> measurements see [HAMLIB_COVERAGE_2026-12-07](HAMLIB_COVERAGE_2026-12-07.md),
+> [BRIDGE_PARITY_2026-12-22](BRIDGE_PARITY_2026-12-22.md) and
+> [PARITY_STATUS_2026-12-22](PARITY_STATUS_2026-12-22.md); for how they are
+> measured, [HAMLIB_PARITY_WORKFLOW](HAMLIB_PARITY_WORKFLOW.md).
+
 **Generated:** 2026-05-23 (Phase 5 + Phase 6 planning)
 **Last updated:** 2026-05-24 (v1.1 parity work complete)
 **Reference Hamlib version:** clone at `~/Developer/hamlib`, shallow @ master

@@ -1,5 +1,13 @@
 # Parity completion plan (approved 2026-12-01)
 
+> **Completed.** Milestones 0–9 shipped together as **v1.5.0** (2026-12-10).
+> The Milestone 7 live IC-9700 LAN check passed on the 2026-12-09/10 bench
+> ([results](RADIO_VERIFICATION_STATUS.md)). Work after the release is tracked
+> in `ROADMAP.md` and the upstream-digest triage in
+> [PARITY_STATUS_2026-12-14](PARITY_STATUS_2026-12-14.md) and
+> [PARITY_STATUS_2026-12-22](PARITY_STATUS_2026-12-22.md). The plan below is
+> kept as the record of what the release covered.
+
 Sources: `ROADMAP.md` (87 open items), `PARITY_EXECUTION_PLAN.md` (P01–P21),
 `HAMLIB_COVERAGE_2026-11-30.md` (gap matrix), and open Hamlib digest issues
 #58, #62, #66, #68, #70. This document orders the remaining work. The P-number

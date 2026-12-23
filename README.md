@@ -7,7 +7,9 @@
 
 A native Swift library for controlling amateur radio transceivers on macOS.
 
-**Current release:** v1.5.0
+**Current release:** v1.5.0 (2026-12-10). Changes on `main` since then are
+listed under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) (planned v1.6.0,
+not yet released).
 
 Ongoing development targets parity across the full catalog and newly released
 CAT-capable radios. See the [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md)
@@ -88,7 +90,7 @@ and `RigControlServer` still listens on every interface unless you pass the new
   replies can no longer be confused after a timeout, and the FTX-1 Sub
   IF filter can be set.
 
-See the [current parity status](Documentation/PARITY_STATUS_2026-12-08.md),
+See the [parity status at release](Documentation/PARITY_STATUS_2026-12-08.md),
 the [catalog and operation audit](Documentation/HAMLIB_COVERAGE_2026-12-07.md)
 and `CHANGELOG.md` for the full list, evidence and limits. Parity is measured
 against Hamlib upstream master.
@@ -202,7 +204,7 @@ IC-7600, IC-9700, K2, TH-D72A, ID-51); zero runtime dependencies.
 - ✅ **Polled state broadcaster**: opt-in `startPolling()` for S-meter monitoring and front-panel-driven changes; per-field intervals; events fan into the same stream
 - ✅ **Connection-health monitor**: opt-in `startHealthMonitor()` with heartbeat probing and optional exponential-backoff auto-reconnect; degraded and reconnecting states fan into the same stream
 - ✅ **Compound VFO operations** *(v1.1)*: one-call A↔B swap, copy, memory write/recall, ATU tune cycle via `performVFOOperation(.exchange)` etc.
-- ✅ **Function toggles** *(v1.1)*: 21 on/off radio bits — compressor, VOX, CTCSS, lock, ATU enable, satellite mode, scope, … via `setFunction(.compressor, enabled: true)`
+- ✅ **Function toggles** *(v1.1)*: 28 on/off radio bits — compressor, VOX, CTCSS, lock, ATU enable, satellite mode, scope, … via `setFunction(.compressor, enabled: true)`
 - ✅ **Secondary level controls** *(v1.1)*: mic gain, compressor level, monitor gain, VOX gain/delay, IF shift — the second-tier knobs every SSB/CW operator touches
 - ✅ **rigctld TCP bridge**: drive a SwiftRigControl-backed app from WSJT-X, fldigi, JS8Call, or any Hamlib-compatible client via `RigControlServer`
 - ⚠️ **XPC helper for sandboxed apps (experimental, unsupported)**: `RigControlXPC` / `RigControlHelper` sketch the pattern; see [its status](#mac-app-store--sandboxed-apps) before shipping it
@@ -220,8 +222,9 @@ IC-7600, IC-9700, K2, TH-D72A, ID-51); zero runtime dependencies.
 
 ## Hardware verification status
 
-SwiftRigControl ships with **139 radio definitions**, but only a subset
-has been validated against real hardware. Status categories:
+SwiftRigControl v1.5.0 ships with **138 radio definitions** (`main` adds a
+139th, the QRP Labs QCX/QDX, unreleased), but only a subset has been
+validated against real hardware. Status categories:
 
 - **Hardware** — exercised against the real radio via the matching
   validator in `Tools/SwiftRigControlTools/HardwareValidation/`.
@@ -263,24 +266,26 @@ hardware-verified set are recorded in
 
 ## Supported Radios
 
-**139 radio definitions across 11 manufacturers.** Models tagged
-**[Hardware]** below — and listed in the Hardware verification status
-table above — are field-tested; all others are definition-only.
+**138 radio definitions across 11 manufacturers in v1.5.0** (139 on `main`
+with the unreleased QCX/QDX). Models tagged **[Hardware]** below — and
+listed in the Hardware verification status table above — are field-tested;
+all others are definition-only. The authoritative list is
+`RadioDefinition.allSupportedRadios` (or each vendor's `allRadios`).
 
-### Icom (CI-V Protocol) — 44 models
+### Icom (CI-V Protocol) — 52 models
 
 **Flagship & High-End HF:**
 - **IC-7851** - HF/6m flagship with spectrum scope (200W, CI-V: 0x8E)
 - **IC-7850** - HF/6m flagship (200W, CI-V: 0x8E)
 - **IC-7800** - HF/6m flagship dual receiver (200W, CI-V: 0x6A)
-- **IC-7760** - HF/6m next-gen flagship (200W, CI-V: 0xB0)
+- **IC-7760** - HF/6m next-gen flagship (200W, CI-V: 0xB2)
 - **IC-7700** - HF/6m high-end (200W, CI-V: 0x74)
 - **IC-7610** - HF/6m SDR with dual receiver (100W, CI-V: 0x98)
 - **IC-7600** **[Hardware]** - HF/6m high-performance dual receiver (100W, CI-V: 0x7A)
 
 **Popular HF Transceivers:**
 - **IC-7300** - HF/6m all-mode SDR (100W, CI-V: 0x94)
-- **IC-7300MK2** - HF/6m all-mode SDR successor (100W, CI-V: 0x94)
+- **IC-7300MK2** - HF/6m all-mode SDR successor (100W, CI-V: 0xB6)
 - **IC-7410** - HF/6m all-mode (100W, CI-V: 0x80)
 - **IC-7400** - HF/6m + 2m (100W, CI-V: 0x66)
 - **IC-7200** - HF/6m mid-range (100W, CI-V: 0x76)
@@ -294,6 +299,7 @@ table above — are field-tested; all others are definition-only.
 - **IC-756** - HF/6m dual receiver (100W, CI-V: 0x50)
 - **IC-746PRO** - HF/6m + 2m receive (100W, CI-V: 0x66)
 - **IC-746** - HF/6m + 2m receive (100W, CI-V: 0x56)
+- **IC-F8101** - HF SSB transceiver (100W, CI-V: 0x8A)
 
 **HF + VHF/UHF Multi-Band:**
 - **IC-9100** - HF/VHF/UHF dual receiver with satellite (100W, CI-V: 0x7C)
@@ -313,11 +319,13 @@ table above — are field-tested; all others are definition-only.
 - **IC-2730** - VHF/UHF dual-band FM mobile (50W, CI-V: 0x90)
 - **ID-5100** - VHF/UHF D-STAR mobile (50W, CI-V: 0x8C)
 - **ID-4100** - VHF/UHF D-STAR mobile (50W, CI-V: 0x9A)
+- **ID-1** - 1.2 GHz D-STAR mobile (10W, CI-V: 0x01)
 
 **D-STAR Handhelds:**
 - **ID-31A/E** - Single-band UHF D-STAR HT (5W, CI-V: 0xA0)
 - **ID-51A/E / ID-51A Plus2** **[Hardware]** - Dual-band V/U D-STAR HT (5W, CI-V: 0x86; ID-51A Plus verified)
-- **ID-52A/E / ID-52A Plus2** - Dual-band V/U D-STAR HT (5W, CI-V: 0xB4)
+- **ID-52A/E** - Dual-band V/U D-STAR HT (5W, CI-V: 0xA6)
+- **ID-52A/E PLUS** - Dual-band V/U D-STAR HT (5W, CI-V: 0xB4)
 - **IC-92AD / IC-E92D** - Dual-band D-STAR HT (5W, CI-V: 0x01)
 
 **Receivers:**
@@ -325,8 +333,12 @@ table above — are field-tested; all others are definition-only.
 - **IC-R8600** - Wideband receiver (10kHz-3GHz, CI-V: 0x96)
 - **IC-R75** - HF receiver (30kHz-60MHz, CI-V: 0x5A)
 - **IC-R30** - Wideband digital handheld receiver (100kHz-3.3GHz, CI-V: 0x9C)
+- **IC-R20** - Handheld wideband receiver (150kHz-3.3GHz, CI-V: 0x6C)
+- **IC-R6** - Compact handheld receiver (100kHz-1.3GHz, CI-V: 0x7E)
+- **IC-RX7** - Compact handheld receiver (150kHz-1.3GHz, CI-V: 0x78)
+- **IC-R7100** - VHF/UHF communications receiver (25MHz-2GHz, 1200 baud, CI-V: 0x34)
 
-### Yaesu (CAT Protocol) — 25 models
+### Yaesu (CAT Protocol) — 30 models
 
 **Flagship HF:**
 - **FTDX-9000** - HF/6m 200W/400W flagship (38400 baud)
@@ -348,18 +360,23 @@ table above — are field-tested; all others are definition-only.
 - **FT-450D** - HF/6m budget with DSP (38400 baud)
 - **FT-2000** - HF/6m 100W (38400 baud)
 - **FT-1000MP** - HF/6m flagship legacy (4800 baud)
+- **FT-1000MP MARK-V** - HF 200W legacy flagship (4800 baud)
+- **FT-1000MP MARK-V Field** - HF 100W legacy (4800 baud)
 
 **HF + VHF/UHF Mobile:**
-- **FT-897** - HF/VHF/UHF base/mobile (38400 baud)
+- **FT-897** - HF/VHF/UHF base/mobile (4800 baud)
 - **FT-897D** - HF/VHF/UHF base/mobile with DSP (38400 baud)
-- **FT-857** - HF/VHF/UHF mobile (38400 baud)
-- **FT-857D** - HF/VHF/UHF mobile with DSP (38400 baud)
+- **FT-857** - HF/VHF/UHF mobile (4800 baud)
+- **FT-857D** - HF/VHF/UHF mobile with DSP (4800 baud)
 - **FT-847** - HF/VHF/UHF all-band (38400 baud)
+- **FT-847UNI** - FT-847 with the unidirectional CAT mod: setters only, no read-back (38400 baud)
 - **FT-100** - HF/VHF/UHF mobile (4800 baud)
 
 **Portable/QRP:**
 - **FT-818** - HF/VHF/UHF portable (38400 baud)
 - **FT-817** - HF/VHF/UHF portable QRP (38400 baud)
+- **FTX-1** - HF/6m/2m/70cm transceiver, 8-N-1 (38400 baud)
+- **mcHF QRP** - Open-source HF QRP kit speaking FT-847 CAT (38400 baud)
 
 ### Elecraft (Text-Based Protocol) — 6 models
 
@@ -380,7 +397,7 @@ table above — are field-tested; all others are definition-only.
 - **X6100** - HF/6m 10W portable SDR (19200 baud, CI-V: 0xA4)
 - **X6200** - HF/6m 8W portable SDR (19200 baud, CI-V: 0xA4)
 
-### Kenwood (Text-Based Protocol) — 15 models
+### Kenwood (Text-Based Protocol) — 24 models
 
 **HF Flagships:**
 - **TS-990S** - HF/6m flagship with dual receiver (200W, 115200 baud)
@@ -389,10 +406,14 @@ table above — are field-tested; all others are definition-only.
 **HF Transceivers:**
 - **TS-590SG** - HF/6m all-mode (100W, 115200 baud)
 - **TS-590S** - HF/6m all-mode (100W, 115200 baud)
-- **TS-870S** - HF/6m all-mode (100W, 115200 baud)
+- **TS-870S** - HF/6m all-mode (100W, 9600 baud)
 - **TS-850S** - HF 100W transceiver (legacy, 4800 baud)
-- **TS-570D** - HF/6m with DSP (100W, 57600 baud)
-- **TS-570S** - HF/6m with DSP (100W, 57600 baud)
+- **TS-950S / TS-950SDX** - HF legacy flagships (150W, 4800 baud)
+- **TS-940S** - HF legacy (100W, 4800 baud)
+- **TS-690S** - HF/6m legacy (100W, 4800 baud)
+- **TS-450S** - HF legacy (100W, 4800 baud)
+- **TS-570D** - HF/6m with DSP (100W, 4800 baud)
+- **TS-570S** - HF/6m with DSP (100W, 4800 baud)
 - **TS-480SAT** - HF/6m with antenna tuner (100W, 57600 baud)
 - **TS-480HX** - HF/6m high power (200W, 57600 baud)
 
@@ -401,17 +422,25 @@ table above — are field-tested; all others are definition-only.
 
 **VHF/UHF:**
 - **TH-D75** - Tri-band handheld with D-STAR and APRS (5W, 9600 baud)
-- **TH-D74** - VHF/UHF handheld with D-STAR (5W, 57600 baud)
+- **TH-D74** - VHF/UHF handheld with D-STAR (5W, 9600 baud)
 - **TH-D72A** **[Hardware]** - VHF/UHF handheld with APRS (5W, 9600 baud, CR-terminated)
 - **TH-D72** **[Hardware]** - VHF/UHF handheld with APRS (5W, 9600 baud, CR-terminated)
+- **TH-F6A / TH-F7E** - Handhelds (5W, 9600 baud, CR-terminated)
+- **TM-D710(G) / TM-V71(A)** - Dual-band mobiles (50W, 57600 baud, CR-terminated)
+
+### Ten-Tec — 6 models
+
+- **Orion (TT-565) / Orion II (TT-566)** - HF dual-receiver transceivers (100W, 57600 baud)
+- **Eagle (TT-599)**, **Jupiter (TT-538)**, **Pegasus (TT-550)** - HF transceivers (100W, 57600 baud)
+- **RX-320** - HF receiver (1200 baud)
 
 ### Lab599 — 1 model
 
-- **TX-500** - Portable HF transceiver (10W, Kenwood-compatible CAT)
+- **TX-500** - Portable HF transceiver (10W, 9600 baud, Kenwood-compatible CAT)
 
-### QRP Labs — 2 models
+### QRP Labs — 1 model (2 on `main`)
 
-- **QCX/QDX** (`.QRPLabs.qcxQDX`) - Definition-only, follows Hamlib model 2052:
+- **QCX/QDX** (`.QRPLabs.qcxQDX`) - *Unreleased (planned v1.6.0).* Definition-only, follows Hamlib model 2052:
   a TS-480 command subset (frequency, mode, PTT, split, RIT/XIT, levels, meters,
   CW text) including the QDX's short `IF` reply. Use `preferredDataMode` (`USB`)
   for digital audio. The radio clock (`TM`) is not implemented.
@@ -571,7 +600,7 @@ import RigControl
 // Create a rig controller
 let rig = try RigController(
     radio: .Icom.ic9700(),
-    connection: .serial(path: "/dev/cu.usbserial-A1B2C3", baudRate: 115200)
+    connection: .serial(path: "/dev/cu.usbserial-A1B2C3", baudRate: 19200)
 )
 
 // Connect to the radio
@@ -611,9 +640,9 @@ let isTransmitting = try await rig.isPTTEnabled()
 print("Transmitting: \(isTransmitting)")
 
 // Get RF power level (if supported)
-if rig.capabilities.powerControl {
-    let power = try await rig.power()
-    print("Power: \(power) watts")
+if await rig.capabilities.powerControl {
+    let power = try await rig.power()   // native units: percent on Icom/Xiegu, watts elsewhere
+    print("Power: \(power) \(await rig.capabilities.powerUnits.displayUnit)")
 }
 
 // NEW in v1.1.0: Read signal strength
@@ -669,7 +698,7 @@ See `VFOOperation` for the full set of 11 cases.
 
 On/off radio bits — speech compressor, VOX, CTCSS, lock, ATU
 enable, satellite mode, scope, etc. — via a single curated enum
-covering 21 of Hamlib's most-used `RIG_FUNC_*` bits:
+covering 28 of Hamlib's most-used `RIG_FUNC_*` bits:
 
 ```swift
 // Engage the speech compressor.
@@ -722,7 +751,7 @@ SwiftRigControl includes comprehensive frequency validation to prevent invalid c
 
 ```swift
 // Access radio capabilities
-let capabilities = rig.capabilities
+let capabilities = await rig.capabilities
 
 // Check if a frequency is valid for the radio
 if capabilities.isFrequencyValid(14_200_000) {
@@ -878,6 +907,10 @@ Common patterns:
 
 ### Radio Specifications
 
+Values below come from each model's `RadioDefinition` (`defaultBaudRate`)
+and `RigCapabilities` (`maxPower`, `frequencyRange`, `hasDualReceiver`,
+`hasATU`, `hasSplit`); read those at run time rather than relying on this table.
+
 #### Icom Radios (CI-V Protocol)
 
 | Model | Baud Rate | Max Power | Frequency Range | Dual RX | ATU | Split |
@@ -885,56 +918,56 @@ Common patterns:
 | IC-7851 | 19200 | 200W | 30 kHz - 60 MHz | Yes | Yes | Yes |
 | IC-7800 | 19200 | 200W | 30 kHz - 60 MHz | Yes | Yes | Yes |
 | IC-7700 | 19200 | 200W | 30 kHz - 60 MHz | No | Yes | Yes |
-| IC-7610 | 115200 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
+| IC-7610 | 115200 | 100W | 30 kHz - 74.8 MHz | Yes | Yes | Yes |
 | IC-7600 | 19200 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
-| IC-7300 | 115200 | 100W | 30 kHz - 60 MHz | No | Yes | Yes |
+| IC-7300 | 115200 | 100W | 30 kHz - 74.8 MHz | No | Yes | Yes |
 | IC-7410 | 19200 | 100W | 30 kHz - 60 MHz | No | Yes | Yes |
 | IC-7200 | 19200 | 100W | 30 kHz - 60 MHz | No | Yes | Yes |
-| IC-7100 | 19200 | 100W | 30 kHz - 500 MHz | No | Yes | Yes |
-| IC-7000 | 19200 | 100W | 30 kHz - 500 MHz | No | Yes | Yes |
-| IC-9700 | 115200 | 100W | 144 MHz - 1.3 GHz | Yes | No | Yes |
-| IC-9100 | 19200 | 100W | 30 kHz - 1.3 GHz | Yes | Yes | Yes |
-| IC-705 | 19200 | 10W | 30 kHz - 500 MHz | No | Yes | Yes |
-| IC-756PRO III | 19200 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
-| IC-756PRO II | 19200 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
-| IC-756PRO | 19200 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
+| IC-7100 | 19200 | 100W | 30 kHz - 470 MHz | No | Yes | Yes |
+| IC-7000 | 19200 | 100W | 30 kHz - 470 MHz | No | Yes | Yes |
+| IC-9700 | 19200 | 100W | 30 kHz - 1.3 GHz | Yes | No | Yes |
+| IC-9100 | 19200 | 100W | 30 kHz - 1.3 GHz | Yes | No | Yes |
+| IC-705 | 19200 | 10W | 30 kHz - 470 MHz | No | Yes | Yes |
+| IC-756PROIII | 19200 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
+| IC-756PROII | 19200 | 100W | 30 kHz - 60 MHz | No | No | Yes |
+| IC-756PRO | 19200 | 100W | 30 kHz - 60 MHz | No | No | Yes |
 | IC-756 | 19200 | 100W | 30 kHz - 60 MHz | Yes | No | Yes |
-| IC-746PRO | 19200 | 100W | 30 kHz - 148 MHz | No | Yes | Yes |
-| IC-746 | 19200 | 100W | 30 kHz - 148 MHz | No | Yes | Yes |
-| IC-706MKIIG | 19200 | 100W | 30 kHz - 450 MHz | No | No | Yes |
-| IC-706MKII | 19200 | 100W | 30 kHz - 148 MHz | No | No | Yes |
-| IC-706 | 19200 | 100W | 30 kHz - 148 MHz | No | No | Yes |
-| IC-910H | 19200 | 100W | 144-1300 MHz | Yes | No | Yes |
-| ID-5100 | 19200 | 50W | 118-524 MHz | Yes | No | No |
-| ID-4100 | 19200 | 50W | 118-524 MHz | Yes | No | No |
-| ID-52A/E | 9600 | 5W | 108-550 MHz | Yes | No | No |
-| ID-51A/E | 9600 | 5W | 118-550 MHz | Yes | No | No |
-| ID-31A/E | 9600 | 5W | 400-479 MHz | No | No | No |
-| IC-92D | 38400 | 5W | 495 kHz-1 GHz | Yes | No | No |
-| IC-R8600 | 19200 | N/A | 10 kHz - 3 GHz | No | No | No |
-| IC-R30 | 9600 | N/A | 100 kHz - 3.3 GHz | Yes | No | No |
+| IC-746PRO | 19200 | 100W | 30 kHz - 174 MHz | No | No | Yes |
+| IC-746 | 19200 | 100W | 30 kHz - 174 MHz | No | No | Yes |
+| IC-706MKIIG | 19200 | 100W | 30 kHz - 470 MHz | No | No | Yes |
+| IC-706MKII | 19200 | 100W | 30 kHz - 200 MHz | No | No | Yes |
+| IC-706 | 19200 | 100W | 30 kHz - 200 MHz | No | No | Yes |
+| IC-910H | 19200 | 100W | 144 MHz - 1.3 GHz | Yes | No | Yes |
+| ID-5100 | 19200 | 50W | 118 MHz - 470 MHz | Yes | No | Yes |
+| ID-4100 | 19200 | 65W | 118 MHz - 470 MHz | Yes | No | Yes |
+| ID-52 | 9600 | 5W | 108 MHz - 550 MHz | Yes | No | No |
+| ID-51 | 9600 | 5W | 118 MHz - 550 MHz | Yes | No | No |
+| ID-31 | 9600 | 5W | 400 MHz - 479 MHz | No | No | No |
+| IC-92D | 38400 | 5W | 495 kHz - 999.99 MHz | Yes | No | No |
+| IC-R8600 | 115200 | N/A | 10 kHz - 3 GHz | No | No | No |
+| IC-R30 | 9600 | N/A | 100 kHz - 3.305 GHz | Yes | No | No |
 
 #### Elecraft Radios (Text Protocol)
 
 | Model | Baud Rate | Max Power | Frequency Range | Dual RX | ATU | Split |
 |-------|-----------|-----------|-----------------|---------|-----|-------|
-| K4 | 38400 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
-| K3S | 38400 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
-| K3 | 38400 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
-| KX3 | 38400 | 15W | 30 kHz - 60 MHz | No | Yes | Yes |
-| KX2 | 38400 | 12W | 30 kHz - 60 MHz | No | Yes | Yes |
-| K2 | 4800 | 15W | 30 kHz - 30 MHz | No | Yes | Yes |
+| K4 | 38400 | 100W | 500 kHz - 54 MHz | Yes | Yes | Yes |
+| K3S | 38400 | 100W | 500 kHz - 54 MHz | Yes | Yes | Yes |
+| K3 | 38400 | 100W | 500 kHz - 54 MHz | Yes | Yes | Yes |
+| KX3 | 38400 | 15W | 500 kHz - 54 MHz | Yes | Yes | Yes |
+| KX2 | 38400 | 12W | 500 kHz - 30 MHz | No | Yes | Yes |
+| K2 | 4800 | 15W | 500 kHz - 30 MHz | No | Yes | Yes |
 
 #### Yaesu Radios (CAT Protocol)
 
 | Model | Baud Rate | Max Power | Frequency Range | Dual RX | ATU | Split |
 |-------|-----------|-----------|-----------------|---------|-----|-------|
-| FTDX-101D | 38400 | 100W | 30 kHz - 60 MHz | Yes | Yes | Yes |
-| FTDX-10 | 38400 | 100W | 30 kHz - 60 MHz | No | Yes | Yes |
-| FT-991A | 38400 | 100W | 30 kHz - 500 MHz | No | Yes | Yes |
-| FT-710 | 38400 | 100W | 30 kHz - 60 MHz | No | Yes | Yes |
-| FT-891 | 38400 | 100W | 30 kHz - 60 MHz | No | Yes | Yes |
-| FT-817 | 38400 | 5W | 30 kHz - 500 MHz | No | No | Yes |
+| FTDX-101D | 38400 | 100W | 30 kHz - 56 MHz | Yes | Yes | Yes |
+| FTDX-10 | 38400 | 100W | 30 kHz - 56 MHz | No | Yes | Yes |
+| FT-991A | 38400 | 100W | 30 kHz - 470 MHz | No | Yes | Yes |
+| FT-710 | 38400 | 100W | 30 kHz - 56 MHz | No | Yes | Yes |
+| FT-891 | 38400 | 100W | 30 kHz - 56 MHz | No | Yes | Yes |
+| FT-817 | 38400 | 5W | 100 kHz - 470 MHz | No | No | Yes |
 
 #### Kenwood Radios (Text Protocol)
 
@@ -945,44 +978,39 @@ Common patterns:
 | TS-590SG | 115200 | 100W | 30 kHz - 60 MHz | No | Yes | Yes |
 | TS-2000 | 57600 | 100W | 30 kHz - 1.3 GHz | No | Yes | Yes |
 | TS-480SAT | 57600 | 100W | 30 kHz - 60 MHz | No | Yes | Yes |
-| TH-D75 | 9600 | 5W | 118-524 MHz | Yes | No | No |
+| TH-D75 | 9600 | 5W | 100 kHz - 524 MHz | Yes | No | No |
 
 #### Lab599 Radios (Kenwood-Compatible CAT)
 
 | Model | Baud Rate | Max Power | Frequency Range | Dual RX | ATU | Split |
 |-------|-----------|-----------|-----------------|---------|-----|-------|
-| TX-500 | 115200 | 10W | 300 kHz - 30 MHz | No | No | Yes |
+| TX-500 | 9600 | 10W | 300 kHz - 30 MHz | No | No | Yes |
 
 ### Protocol Command Comparison
 
-| Feature | Icom CI-V | Elecraft | Yaesu CAT | Kenwood |
-|---------|-----------|----------|-----------|---------|
+Typical wire commands for the main protocol families. Individual models
+differ (older Yaesu radios use binary 5-byte CAT, Kenwood TH/TM radios end
+commands with CR, and several radios route split or VFO selection with
+model-specific commands); the per-protocol sources are authoritative.
+
+| Feature | Icom CI-V | Elecraft | Yaesu CAT (newcat) | Kenwood |
+|---------|-----------|----------|--------------------|---------|
 | **Protocol Type** | Binary | Text (ASCII) | Text (ASCII) | Text (ASCII) |
 | **Terminator** | 0xFD | ; (semicolon) | ; (semicolon) | ; (semicolon) |
-| **Set Frequency** | Binary BCD | `FA14230000;` | `FA14230000;` | `FA14230000;` |
+| **Set Frequency** | Cmd 0x05 + BCD | `FA00014230000;` | `FA014230000;` (9 digits on most models) | `FA00014230000;` |
 | **Get Frequency** | Cmd 0x03 | `FA;` | `FA;` | `FA;` |
-| **Set Mode** | Cmd 0x06 | `MD2;` (USB) | `MD2;` (USB) | `MD2;` (USB) |
-| **PTT On** | Cmd 0x1C 0x00 0x01 | `TX;` | `TX1;` | `TX1;` |
-| **PTT Off** | Cmd 0x1C 0x00 0x00 | `RX;` | `TX0;` | `TX0;` |
-| **VFO Select** | Cmd 0x07 | `FT0;`/`FT1;` | `FT0;`/`FT1;` | `FR0;`/`FR1;` |
-| **Split On** | Cmd 0x0F 0x01 | `FT1;` | `FT1;` | `FT1;` |
-| **S-Meter** | Cmd 0x15 0x02 | `SM0;` | `RM5;` | `SM0;` |
-| **Response** | Echo + ACK/NAK | Echo command | Echo command | Echo command |
+| **Set Mode** | Cmd 0x06 | `MD2;` (USB) | `MD02;` (USB) | `MD2;` (USB) |
+| **PTT On** | Cmd 0x1C 0x00 0x01 | `TX;` | `TX1;` | `TX;` |
+| **PTT Off** | Cmd 0x1C 0x00 0x00 | `RX;` | `TX0;` | `RX;` |
+| **Split On** | Cmd 0x0F 0x01 | `FT1;` | `ST1;` or `FT` (model-dependent) | `FT1;` |
+| **S-Meter** | Cmd 0x15 0x02 | `SM;` | `SM0;` | `SM0;` |
+| **Set-command reply** | ACK/NAK (`FB`/`FA`); some radios also echo the command | None | None | None |
 
-### Supported Modes by Manufacturer
+### Supported Modes
 
-| Mode | Icom | Elecraft | Yaesu | Kenwood |
-|------|------|----------|-------|---------|
-| LSB | ✅ | ✅ | ✅ | ✅ |
-| USB | ✅ | ✅ | ✅ | ✅ |
-| CW | ✅ | ✅ | ✅ | ✅ |
-| CW-R | ✅ | ✅ | ✅ | ✅ |
-| AM | ✅ | ✅ | ✅ | ✅ |
-| FM | ✅ | ✅ | ✅ | ✅ |
-| FM-N | ✅ | ❌ | ✅ | ❌ |
-| RTTY | ✅ | ❌ | ✅ | ✅ |
-| DATA-LSB | ✅ | ❌ | ✅ | ✅ |
-| DATA-USB | ✅ | ✅ | ✅ | ❌ |
+Mode support is per model, not per manufacturer. Check
+`capabilities.supportedModes` (or `supportedModes(for:)` for a frequency)
+before calling `setMode`; an unsupported mode throws a `RigError`.
 
 ### Common Use Cases
 
@@ -1000,122 +1028,80 @@ Common patterns:
 ### Module Structure
 
 ```
-SwiftRigControl/
+Sources/
 ├── RigControl/              # Core library
-│   ├── Core/                # RigController, protocols
-│   ├── Transport/           # Serial communication
-│   ├── Protocols/           # Radio protocol implementations
-│   │   └── Icom/           # CI-V protocol
-│   ├── Models/              # VFO, Mode, errors
-│   └── Utilities/           # BCD encoding
+│   ├── Core/                # CATProtocol + capability traits, RadioDefinition, catalog
+│   ├── RigController/       # Public facade actor, one extension per feature
+│   ├── Protocols/           # Icom, Elecraft, Yaesu, Kenwood (+ derived vendors),
+│   │                        # TenTec, Xiegu, FlexSmartSDR, Dummy
+│   ├── Transport/           # IOKit serial, TCP, Icom LAN, mock
+│   ├── Network/             # rigctld-compatible server and command handler
+│   ├── Discovery/           # Serial-port and Flex network discovery
+│   ├── Events/              # RigStateEvent stream
+│   ├── Cache/               # RadioStateCache
+│   ├── Models/              # Mode, VFO, RigCapabilities, RigError, capability databases
+│   └── Utilities/           # BCD encoding, calibration tables
 │
-├── RigControlXPC/           # XPC helper (Mac App Store)
-└── RigControlHelper/        # XPC service executable
+├── RigControlXPC/           # XPC client/server (experimental)
+└── RigControlHelper/        # XPC helper executable (experimental)
 ```
 
 ### Protocol Abstraction
 
-All radio protocols implement the `CATProtocol`:
+Every radio protocol is an actor conforming to `CATProtocol`, a narrow core
+covering connection, frequency, mode, PTT and VFO selection:
 
 ```swift
 public protocol CATProtocol: Actor {
+    var transport: any SerialTransport { get }
+    var capabilities: RigCapabilities { get }
+    func connect() async throws
+    func disconnect() async
     func setFrequency(_ hz: UInt64, vfo: VFO) async throws
     func getFrequency(vfo: VFO) async throws -> UInt64
     func setMode(_ mode: Mode, vfo: VFO) async throws
     func getMode(vfo: VFO) async throws -> Mode
     func setPTT(_ enabled: Bool) async throws
     func getPTT() async throws -> Bool
-    // ... and more
+    func selectVFO(_ vfo: VFO) async throws
 }
 ```
 
-Current implementations:
-- ✅ **IcomCIVProtocol** - Icom CI-V binary protocol
-- ✅ **ElecraftProtocol** - Elecraft text-based protocol
-- ✅ **YaesuCATProtocol** - Yaesu CAT text-based protocol
-- ✅ **KenwoodProtocol** - Kenwood text-based protocol
+Everything else (split, power, levels, RIT/XIT, memory, scan, …) lives in
+`Supports*` capability traits that a protocol adopts only when the radio can do
+it; `RigController` throws `RigError.unsupportedOperation` otherwise. See the
+DocC article *Capability traits and vendor dispatch*.
 
-## Development Status
-
-### Week 1 ✅ COMPLETE
-
-- [x] Directory structure
-- [x] Core protocol definitions (CATProtocol, SerialTransport)
-- [x] IOKit serial port implementation
-- [x] Type-safe models (VFO, Mode, RigCapabilities)
-- [x] Icom CI-V protocol implementation
-- [x] BCD encoding utilities
-- [x] Radio registry (6 Icom radios)
-- [x] RigController API
-- [x] Unit tests (BCD encoding, CI-V frames, protocol)
-
-### Week 2 & 3 ✅ COMPLETE
-
-- [x] Split operation support
-- [x] Integration tests for real hardware
-- [x] Elecraft protocol implementation
-- [x] 6 Elecraft radio definitions (K2, K3, K3S, K4, KX2, KX3)
-- [x] Unit tests for Elecraft protocol
-
-### Week 4 & 5 ✅ COMPLETE
-
-- [x] XPC protocol definition
-- [x] XPCClient (async/await interface)
-- [x] XPCServer (bridges to RigControl)
-- [x] RigControlHelper executable
-- [x] XPC Helper documentation
-
-### Week 6 & 7 ✅ COMPLETE
-
-- [x] Yaesu CAT protocol implementation
-- [x] 6 Yaesu radio definitions (FTDX-10, FT-991A, FT-710, FT-891, FT-817, FTDX-101D)
-- [x] Kenwood protocol implementation
-- [x] 6 Kenwood radio definitions (TS-890S, TS-990S, TS-590SG, TM-D710, TS-480SAT, TS-2000)
-- [x] Unit tests for Yaesu protocol
-- [x] Unit tests for Kenwood protocol
-- [x] XPC server support for all new radios
-
-### Week 8 ✅ COMPLETE
-
-- [x] Comprehensive usage examples (615 lines)
-- [x] Troubleshooting guide (580 lines)
-- [x] Serial port configuration guide (645 lines)
-- [x] Hamlib migration guide (570 lines)
-- [x] Quick reference tables in README
-- [x] Error message clarity review
-- [x] Code consistency review
-
-### Week 9 - v1.0.0 Release 🚀
-
-- [x] Release notes complete
-- [x] CHANGELOG.md complete
-- [x] CONTRIBUTING.md complete
-- [ ] Final testing verification
-- [x] Version 1.0.0 tag
-- [ ] GitHub release
+Current implementations: `IcomCIVProtocol` (Icom and Xiegu), `ElecraftProtocol`,
+`YaesuCATProtocol`, `YaesuFT100CAT`, `YaesuFT847CAT`, `YaesuFT1000MPCAT`,
+`YaesuPortableCAT`, `KenwoodProtocol`, `THD72Protocol`, `THFamilyCAT`,
+`TMFamilyCAT`, `QRPLabsQMXProtocol`, `HamgeekUSDXProtocol`, `TRUSDXProtocol`,
+`TenTecOrionProtocol`, `TenTecLegacyProtocol`, `FlexSmartSDRProtocol` and
+`DummyCATProtocol`.
 
 ## Testing
 
-### Unit Tests
+### Unit and protocol tests
 
 ```bash
 swift test
 ```
 
-Tests include:
-- BCD encoding/decoding
-- CI-V frame construction and parsing
-- Protocol implementation with mock transport
-- Error handling
+Tests use Swift Testing and cover encoding, frame construction and parsing,
+every protocol against `MockTransport`, the rigctld bridge, and error handling.
 
-### Integration Tests (Requires Hardware)
+### Hardware tests (requires a radio)
+
+Hardware tests in `Tests/RigControlTests/HardwareTests/` are skipped unless the
+radio's port is set:
 
 ```bash
-# Set your radio's serial port
-export RIG_SERIAL_PORT="/dev/cu.IC9700"
-
-swift test --filter IntegrationTests
+IC7600_SERIAL_PORT="/dev/cu.usbserial-XXXX" swift test --filter IC7600HardwareTests
 ```
+
+The variables are `IC7100_SERIAL_PORT`, `IC7600_SERIAL_PORT`,
+`IC9700_SERIAL_PORT` and `K2_SERIAL_PORT`. Full per-radio validators live in
+`Tools/SwiftRigControlTools/HardwareValidation/` (see above).
 
 ## Documentation
 
@@ -1139,7 +1125,7 @@ migration.
 
 - **[Contributing Guide](CONTRIBUTING.md)** - How to contribute
 - **[Adding Radio Support](Documentation/ADDING_RADIOS.md)** - Step-by-step guide for adding new radios
-- **[Icom Radio Architectures](ICOM_RADIO_ARCHITECTURES.md)** - Detailed Icom VFO models and quirks
+- **[Icom Radio Architectures](Documentation/Development/Icom/ICOM_RADIO_ARCHITECTURES.md)** - Detailed Icom VFO models and quirks
 
 ## Contributing
 
@@ -1160,13 +1146,14 @@ See our comprehensive [Adding Radio Support Guide](Documentation/ADDING_RADIOS.m
 7. Submit PR
 
 **We currently support:**
-- Icom CI-V protocol (51 radios)
+- Icom CI-V protocol (52 radios)
 - Yaesu CAT protocol (30 radios)
 - Kenwood protocol families (24 radios)
 - Elecraft text protocol (6 radios)
 - Ten-Tec protocol (6 radios — Orion family + Legacy)
 - Xiegu (CI-V compatible) (3 radios)
-- Lab599 (Kenwood-compatible) (1 radio)
+- Kenwood-derived QRP radios: Lab599 TX-500, QRP Labs QMX, Hamgeek uSDX,
+  DL2MAN (tr)uSDX (1 each; the QRP Labs QCX/QDX is unreleased)
 - Flex/software-radio protocols (13 definitions, including native SmartSDR slices A–H)
 
 Adding a radio using an existing protocol typically takes 30-60 minutes!
@@ -1185,7 +1172,8 @@ GNU Lesser General Public License v3.0 or later - see [COPYING.LESSER](COPYING.L
 This follows the same licensing model as [Hamlib](https://hamlib.github.io/), the industry-standard radio control library.
 
 **Closed-source apps** (including Mac App Store apps) should link the
-`RigControlDynamic` product rather than `RigControl`. SwiftPM links
+`RigControlDynamic` product rather than `RigControl` (the product is on `main`
+and unreleased; it ships in the planned v1.6.0). SwiftPM links
 `RigControl` statically, while `RigControlDynamic` builds the same code as a
 framework embedded in the app's `Contents/Frameworks`, which a user can
 replace with a modified build, as the LGPL requires. Also ship the licence
@@ -1207,12 +1195,11 @@ with the app, for example in its About window or acknowledgements.
 ## Support
 
 - Issues: https://github.com/jjones9527/SwiftRigControl/issues
-- Discussions: https://github.com/jjones9527/SwiftRigControl/discussions
 - Email: va3ztf@gmail.com
 
 ## Roadmap
 
-See [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) for the complete 9-week implementation roadmap.
+See [ROADMAP.md](ROADMAP.md) for planned and completed work, and [CHANGELOG.md](CHANGELOG.md) for the release history.
 
 ---
 

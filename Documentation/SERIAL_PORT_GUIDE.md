@@ -98,7 +98,9 @@ ioreg -c IOSerialBSDClient -r -t
 #### IC-9700, IC-7610, IC-7300
 
 **Default Settings:**
-- Baud Rate: 115200
+- Baud Rate: 115200 (the library's default for the IC-7610 and IC-7300;
+  the IC-9700 definition defaults to 19200, its factory setting, so pass
+  `baudRate:` when the radio is set higher)
 - Data Bits: 8
 - Stop Bits: 1
 - Parity: None
@@ -129,8 +131,8 @@ ls /dev/cu.IC*
 
 **SwiftRigControl Setup:**
 ```swift
-let rig = RigController(
-    radio: .icomIC9700,
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic9700(),
     connection: .serial(path: "/dev/cu.SLAB_USBtoUART", baudRate: 115200)
 )
 ```
@@ -147,8 +149,8 @@ Same menu path but check:
 
 **SwiftRigControl Setup:**
 ```swift
-let rig = RigController(
-    radio: .icomIC7100,
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic7100(),
     connection: .serial(path: "/dev/cu.SLAB_USBtoUART", baudRate: 19200)
 )
 ```
@@ -160,9 +162,11 @@ let rig = RigController(
 **Default Settings:**
 - Baud Rate: 38400
 - Data Bits: 8
-- Stop Bits: 1 (FT-991A) or 2 (FTDX-10)
+- Stop Bits: 2 (FTDX-10, FT-991A, FT-891) or 1 (FT-710)
 - Parity: None
-- Flow Control: None
+- Flow Control: RTS/CTS on the FTDX-10, FT-991A and FT-891
+  (`SerialDefaults.yaesuHFDesktop`, as Hamlib); none on the FT-710
+  (`.standard`)
 
 **Radio Configuration:**
 1. Press **MENU**
@@ -185,8 +189,8 @@ ls /dev/cu.*FTDX* or ls /dev/cu.*FT991*
 
 **SwiftRigControl Setup:**
 ```swift
-let rig = RigController(
-    radio: .yaesuFTDX10,
+let rig = try RigController(
+    radio: RadioDefinition.Yaesu.ftdx10,
     connection: .serial(path: "/dev/cu.usbserial-FTDX10", baudRate: 38400)
 )
 ```
@@ -195,6 +199,7 @@ let rig = RigController(
 
 **Default Settings:**
 - Baud Rate: 38400
+- 8-N-2, no flow control (`SerialDefaults.yaesuHFPortable`)
 - Connection via mini-DIN or USB (with adapter)
 
 **Radio Configuration:**
@@ -212,7 +217,9 @@ let rig = RigController(
 - Data Bits: 8
 - Stop Bits: 1
 - Parity: None
-- Flow Control: None
+- Flow Control: RTS/CTS on the TS-990S and TS-590SG
+  (`SerialDefaults.kenwoodDesktop`, as Hamlib); none on the TS-890S
+  (`.standard`)
 
 **Radio Configuration:**
 1. Press **MENU**
@@ -226,8 +233,8 @@ let rig = RigController(
 
 **SwiftRigControl Setup:**
 ```swift
-let rig = RigController(
-    radio: .kenwoodTS890S,
+let rig = try RigController(
+    radio: RadioDefinition.Kenwood.ts890S,
     connection: .serial(path: "/dev/cu.usbserial-TS890", baudRate: 115200)
 )
 ```
@@ -235,7 +242,9 @@ let rig = RigController(
 #### TS-480SAT, TS-2000, TM-D710
 
 **Default Settings:**
-- Baud Rate: 57600 or 9600 (older)
+- Baud Rate: 57600 or 9600 (older); the library defaults to 57600
+- Flow Control: RTS/CTS on the TS-2000 and TM-D710
+  (`SerialDefaults.kenwoodDesktop`); none on the TS-480SAT
 
 **Radio Configuration:**
 Menu path similar, but check:
@@ -243,8 +252,8 @@ Menu path similar, but check:
 
 **SwiftRigControl Setup:**
 ```swift
-let rig = RigController(
-    radio: .kenwoodTS2000,
+let rig = try RigController(
+    radio: RadioDefinition.Kenwood.ts2000,
     connection: .serial(path: "/dev/cu.usbserial-TS2000", baudRate: 57600)
 )
 ```
@@ -256,24 +265,24 @@ let rig = RigController(
 **Default Settings:**
 - Baud Rate: 38400
 - Data Bits: 8
-- Stop Bits: 2
+- Stop Bits: 1 (`SerialDefaults.standard`, as Hamlib `k3.c`)
 - Parity: None
-- Flow Control: None (Xon/Xoff optional)
+- Flow Control: None
 
 **Radio Configuration:**
 1. Press **CONFIG**
 2. Navigate to: **RS-232**
 3. Settings:
    - **BAUD**: 38400
-   - **STOP BITS**: 2
+   - **STOP BITS**: 1
    - **DATA**: 8
    - **PARITY**: NONE
    - **MODE**: CMD (command mode)
 
 **SwiftRigControl Setup:**
 ```swift
-let rig = RigController(
-    radio: .elecraftK3,
+let rig = try RigController(
+    radio: RadioDefinition.Elecraft.k3,
     connection: .serial(path: "/dev/cu.usbserial-K3", baudRate: 38400)
 )
 ```
@@ -282,7 +291,8 @@ let rig = RigController(
 
 **Default Settings:**
 - Baud Rate: 4800 (lower for older hardware)
-- Otherwise same as K3
+- 8-N-2, no flow control (`SerialDefaults.elecraftK2`, as Hamlib `k2.c`);
+  the K3 and later use 8-N-1
 
 **Radio Configuration:**
 1. **MENU** > **RS232**
@@ -415,8 +425,8 @@ ser.close()
 import Foundation
 import RigControl
 
-let rig = RigController(
-    radio: .icomIC9700,
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic9700(),
     connection: .serial(path: "/dev/cu.SLAB_USBtoUART", baudRate: 115200)
 )
 
@@ -520,8 +530,8 @@ Some radios support non-standard baud rates:
 
 ```swift
 // Icom supports: 300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200
-let rig = RigController(
-    radio: .icomIC7300,
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic7300(),
     connection: .serial(path: "/dev/cu.IC7300", baudRate: 57600)  // Custom
 )
 
@@ -537,14 +547,14 @@ Running multiple radios simultaneously:
 
 ```swift
 // Radio 1: IC-9700 for VHF/UHF
-let vhfRig = RigController(
-    radio: .icomIC9700,
+let vhfRig = try RigController(
+    radio: RadioDefinition.Icom.ic9700(),
     connection: .serial(path: "/dev/cu.SLAB_USBtoUART", baudRate: 115200)
 )
 
 // Radio 2: IC-7300 for HF
-let hfRig = RigController(
-    radio: .icomIC7300,
+let hfRig = try RigController(
+    radio: RadioDefinition.Icom.ic7300(),
     connection: .serial(path: "/dev/cu.SLAB_USBtoUART1", baudRate: 115200)
 )
 
@@ -561,15 +571,22 @@ Most amateur radios don't use hardware flow control, but some do:
 - Generally: OFF/DISABLE for most radios
 - Icom: Not used
 - Yaesu: Usually RTS=DISABLE in menu
-- Kenwood: Usually not applicable
+- Kenwood: RTS/CTS on desktop TS-590S/SG, TS-990S, TS-2000 and TM-D710; not on TS-480 or TS-890S
 - Elecraft: Optional, usually off
 
 **XON/XOFF (Software Flow Control):**
 - Rarely used in amateur radio
-- Elecraft K3: Optional for slow systems
+- Kenwood TH-D74: XON/XOFF (`SerialDefaults.kenwoodTHD74`); no other catalog radio uses it
 - Generally: OFF
 
-The library uses no flow control by default, which works for 99% of setups.
+The library does not use one setting for every radio: each
+`RadioDefinition` carries `serialDefaults` (stop bits, parity, RTS/CTS,
+XON/XOFF) taken from Hamlib's per-model `serial_stop_bits` and
+`serial_handshake`. Icom, Elecraft K3/K4/KX and the TS-890S use 8-N-1 with
+no flow control (`.standard`); Yaesu HF desktops use 8-N-2 with RTS/CTS
+(`.yaesuHFDesktop`); desktop Kenwoods use RTS/CTS (`.kenwoodDesktop`).
+Override them with `withSerialDefaults(_:)` if your cable or interface
+differs.
 
 ### Serial Port Aliases
 
@@ -586,8 +603,8 @@ sudo ln -s /dev/cu.SLAB_USBtoUART /dev/cu.my-ic7300
 
 Then in code:
 ```swift
-let rig = RigController(
-    radio: .icomIC7300,
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic7300(),
     connection: .serial(path: "/dev/cu.my-ic7300", baudRate: 115200)
 )
 ```
@@ -596,7 +613,7 @@ let rig = RigController(
 
 ### Icom
 - **Port**: `/dev/cu.SLAB_USBtoUART`
-- **Baud**: 115200 (modern) or 19200 (older)
+- **Baud**: library default 115200 (IC-7300, IC-7610, IC-7760) or 19200 (IC-7600, IC-7100, IC-9700, IC-705 and older); always match the radio's menu
 - **Driver**: Silicon Labs CP210x
 - **Menu**: SET > Connectors > USB > CI-V
 
@@ -622,6 +639,6 @@ let rig = RigController(
 
 - See [USAGE_EXAMPLES.md](USAGE_EXAMPLES.md) for code examples
 - See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for common issues
-- See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for complete API reference
+- See [API_REFERENCE.md](API_REFERENCE.md) for complete API reference
 
 **73 de VA3ZTF**

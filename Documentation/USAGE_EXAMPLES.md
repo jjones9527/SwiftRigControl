@@ -4,16 +4,19 @@ This document provides comprehensive examples for common amateur radio control s
 
 > **Version-label note:** Inline `(vX.Y.Z)` tags below mark when a
 > feature was *implemented*, not which git tag it shipped under. All
-> examples below work against the current release, `v1.0.6`. See
+> examples below work against the current release, `v1.5.0`. See
 > `CHANGELOG.md`'s top-of-file note for the reconciliation.
 
 > **API style note:** Radio definitions live under vendor namespaces:
 > `.Icom.ic9700()`, `.Yaesu.ftdx10`, `.Kenwood.ts890S`,
 > `.Elecraft.k3`, `.Xiegu.g90`, `.Lab599.tx500`. Icom factories
 > accept an optional CI-V address (`.Icom.ic7600(civAddress: 0x7B)`).
-> If an example below still shows the pre-namespace flat form
-> (`.icomIC9700`, `.yaesuFTDX10`), read it as the namespaced
-> equivalent.
+> The pre-namespace flat forms (`.icomIC9700`, `.yaesuFTDX10`) no
+> longer exist.
+>
+> `RigController` is an actor: its initializers `throw`, and its
+> `capabilities` and `radioName` properties are read with `await`
+> from outside the actor.
 
 ## Table of Contents
 
@@ -181,8 +184,8 @@ import AVFoundation
 class SSTVController {
     let rig: RigController
 
-    init(radio: RadioDefinition, port: String) {
-        self.rig = RigController(
+    init(radio: RadioDefinition, port: String) throws {
+        self.rig = try RigController(
             radio: radio,
             connection: .serial(path: port, baudRate: nil)
         )
@@ -197,8 +200,8 @@ class SSTVController {
         try await rig.setMode(.usb, vfo: .a)              // USB for digital modes
 
         // Reduce power for digital mode (optional)
-        if rig.capabilities.powerControl {
-            try await rig.setPower(25)  // 25 watts
+        if await rig.capabilities.powerControl {
+            try await rig.setPower(25)  // 25 W, or 25% on Icom/Xiegu (see capabilities.powerUnits)
         }
 
         // Enable PTT
@@ -241,7 +244,7 @@ class FT8Controller {
         try await rig.setMode(.dataUSB, vfo: .a)  // Use DATA mode if available
 
         // Set appropriate power (FT8 typically uses 5-25W)
-        if rig.capabilities.powerControl {
+        if await rig.capabilities.powerControl {
             try await rig.setPower(10)
         }
     }
@@ -277,7 +280,7 @@ func setupForPSK31() async throws {
     try await rig.setMode(.usb, vfo: .a)
 
     // Low power for PSK31 (5-10W typical)
-    if rig.capabilities.powerControl {
+    if await rig.capabilities.powerControl {
         try await rig.setPower(10)
     }
 }
@@ -298,7 +301,7 @@ func transmitPSKMessage(_ message: String) async throws {
 
 ```swift
 func setupForDXSplit() async throws {
-    guard rig.capabilities.hasSplit else {
+    guard await rig.capabilities.hasSplit else {
         throw RigError.unsupportedOperation("Radio doesn't support split operation")
     }
 
@@ -336,7 +339,7 @@ class SatelliteController {
         try await rig.connect()
 
         // Use dual receiver radios for full duplex
-        if rig.capabilities.hasDualReceiver {
+        if await rig.capabilities.hasDualReceiver {
             // Main receiver on downlink
             try await rig.setFrequency(downlinkFreq, vfo: .main)
             try await rig.setMode(.fm, vfo: .main)
@@ -381,7 +384,7 @@ class CWController {
     /// Adjust RIT to zero-beat a CW signal
     func zeroBeatSignal(offsetHz: Int) async throws {
         // Check if radio supports RIT
-        guard rig.capabilities.supportsRIT else {
+        guard await rig.capabilities.supportsRIT else {
             print("Radio doesn't support RIT")
             return
         }
@@ -443,13 +446,13 @@ class ContestSplitController {
     func setupPileupSplit(listenFreq: UInt64, txOffset: Int) async throws {
         // Set main VFO to listening frequency
         try await rig.setFrequency(listenFreq, vfo: .a)
-        try await rig.setMode(.ssb, vfo: .a)
+        try await rig.setMode(.usb, vfo: .a)
 
         // Enable split operation
-        try await rig.enableSplit(true)
+        try await rig.setSplit(true)
 
         // Use XIT to shift transmit frequency (if supported)
-        if rig.capabilities.supportsXIT {
+        if await rig.capabilities.supportsXIT {
             try await rig.setXIT(RITXITState(enabled: true, offset: txOffset))
             print("Split enabled: RX=\(listenFreq), TX offset=\(txOffset) Hz")
         } else {
@@ -552,7 +555,7 @@ class DataModeController {
 import RigControl
 
 func checkRITXITSupport(for radio: RigController) async {
-    let caps = radio.capabilities
+    let caps = await radio.capabilities
 
     if caps.supportsRIT {
         print("✓ Radio supports RIT")
@@ -583,7 +586,7 @@ func checkRITXITSupport(for radio: RigController) async {
 }
 
 // Check capabilities
-try await checkRITXITSupport(for: rig)
+await checkRITXITSupport(for: rig)
 ```
 
 ## Memory Channel Operations (v1.2.0)
@@ -908,7 +911,7 @@ class AdaptivePowerController {
     let rig: RigController
 
     func setOptimalPower(distance: Double, mode: Mode) async throws {
-        guard rig.capabilities.powerControl else {
+        guard await rig.capabilities.powerControl else {
             print("Radio doesn't support power control")
             return
         }
@@ -919,7 +922,7 @@ class AdaptivePowerController {
         case .cw, .rtty, .dataUSB, .dataLSB:
             // Digital modes - lower power
             basePower = 25
-        case .ssb, .usb, .lsb:
+        case .usb, .lsb:
             // Voice modes - moderate power
             basePower = 50
         case .am:
@@ -936,11 +939,12 @@ class AdaptivePowerController {
         } else if distance < 2000 {
             adjustedPower = basePower
         } else {
-            adjustedPower = min(basePower * 2, rig.capabilities.maxPower)
+            adjustedPower = min(basePower * 2, await rig.capabilities.maxPower)
         }
 
+        // Watts on most radios; percent of rated output on Icom/Xiegu.
         try await rig.setPower(adjustedPower)
-        print("Power set to \(adjustedPower)W for \(Int(distance))km contact")
+        print("Power set to \(adjustedPower) for \(Int(distance))km contact")
     }
 }
 ```
@@ -955,10 +959,10 @@ func setupForQRP() async throws {
     try await rig.setFrequency(7_030_000, vfo: .a)  // 40m CW QRP frequency
     try await rig.setMode(.cw, vfo: .a)
 
-    if rig.capabilities.powerControl {
-        try await rig.setPower(5)  // 5 watts QRP
+    if await rig.capabilities.powerControl {
+        try await rig.setPower(5)  // 5 W (on Icom/Xiegu this is 5% of rated output)
         let actualPower = try await rig.power()
-        print("QRP power set to \(actualPower)W")
+        print("QRP power set to \(actualPower)")
     }
 }
 ```
@@ -1024,7 +1028,7 @@ func compareFrequencies(freqA: UInt64, freqB: UInt64) async throws {
 ### Comprehensive Error Handling
 
 ```swift
-func robustRadioControl() async {
+func robustRadioControl() async throws {
     let rig = try RigController(
         radio: .Icom.ic7300(),
         connection: .serial(path: "/dev/cu.IC7300", baudRate: nil)
@@ -1034,7 +1038,7 @@ func robustRadioControl() async {
         try await rig.connect()
 
         // Verify connection
-        guard rig.isConnected else {
+        guard await rig.isConnected else {
             print("Failed to connect to radio")
             return
         }
@@ -1347,12 +1351,13 @@ class RadioViewModel: ObservableObject {
     private var rig: RigController?
 
     func initialize(radio: RadioDefinition, port: String) async {
-        rig = RigController(radio: radio, connection: .serial(path: port, baudRate: nil))
-
         do {
-            try await rig?.connect()
-            supportsPowerControl = rig?.capabilities.powerControl ?? false
-            maxPower = rig?.capabilities.maxPower ?? 100
+            let rig = try RigController(radio: radio, connection: .serial(path: port, baudRate: nil))
+            self.rig = rig
+            try await rig.connect()
+            let caps = await rig.capabilities
+            supportsPowerControl = caps.powerControl
+            maxPower = caps.maxPower
         } catch {
             print("Failed to initialize: \(error)")
         }
@@ -1404,8 +1409,8 @@ class LoggingRigController {
     let rig: RigController
     private let logger: Logger
 
-    init(radio: RadioDefinition, port: String) {
-        self.rig = RigController(
+    init(radio: RadioDefinition, port: String) throws {
+        self.rig = try RigController(
             radio: radio,
             connection: .serial(path: port, baudRate: nil)
         )
@@ -1426,11 +1431,12 @@ class LoggingRigController {
         }
     }
 
-    func logRadioCapabilities() {
-        let caps = rig.capabilities
+    func logRadioCapabilities() async {
+        let caps = await rig.capabilities
+        let name = await rig.radioName
         logger.info("""
             Radio Capabilities:
-              Model: \(rig.radioName)
+              Model: \(name)
               VFO B: \(caps.hasVFOB)
               Split: \(caps.hasSplit)
               Power Control: \(caps.powerControl)
@@ -1533,8 +1539,9 @@ doesn't claim throws `RigError.unsupportedOperation`. Always
 check before enabling a UI button:
 
 ```swift
-let canSwap = rig.capabilities.supportedVFOOperations.contains(.exchange)
-let canTune = rig.capabilities.supportedVFOOperations.contains(.tune)
+let caps = await rig.capabilities
+let canSwap = caps.supportedVFOOperations.contains(.exchange)
+let canTune = caps.supportedVFOOperations.contains(.tune)
 
 // Disable the "Tune" button if the radio has no ATU.
 tuneButton.isEnabled = canTune
@@ -1560,7 +1567,7 @@ tuneButton.isEnabled = canTune
 
 ## Function Toggles (v1.1)
 
-Twenty-one on/off radio bits — speech compressor, VOX, CTCSS,
+Twenty-eight on/off radio bits — speech compressor, VOX, CTCSS,
 lock, ATU enable, satellite mode, scope, etc. — exposed through
 a single API that mirrors Hamlib's `RIG_FUNC_*` namespace.
 
@@ -1619,7 +1626,7 @@ print("Compressor: \(compressorOn ? "on" : "off")")
 ### Capability gating
 
 ```swift
-let supportedFns = rig.capabilities.supportedFunctions
+let supportedFns = await rig.capabilities.supportedFunctions
 
 // Show only the toggles this radio supports.
 let availableToggles = RigFunction.allCases.filter { supportedFns.contains($0) }
@@ -1723,10 +1730,12 @@ let rig = try RigController(
 )
 try await rig.connect()
 
-// Start the rigctld TCP bridge on localhost:4532
-// (the standard rigctld port).
-let server = RigControlServer(rigController: rig, port: 4532)
-try await server.start()
+// Start the rigctld TCP bridge on port 4532 (the standard rigctld
+// port). Loopback only, like `rigctld -T 127.0.0.1`; omit
+// listenAddress to listen on every interface.
+let server = RigControlServer(rigController: rig,
+                              listenAddress: RigControlServer.loopbackAddress)
+try await server.start(port: 4532)
 
 print("rigctld bridge listening on 127.0.0.1:4532")
 ```
@@ -1800,7 +1809,7 @@ reference and per-command response formats.
 
 ## Additional Resources
 
-- [API Documentation](API_DOCUMENTATION.md)
+- [API Reference](API_REFERENCE.md)
 - [Troubleshooting Guide](TROUBLESHOOTING.md)
 - [Serial Port Configuration](SERIAL_PORT_GUIDE.md)
 - [XPC Helper Guide](XPC_HELPER_GUIDE.md)

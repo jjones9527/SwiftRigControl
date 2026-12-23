@@ -313,7 +313,7 @@ This is the initial v1.0.0 release. No breaking changes from previous versions a
 
 ## Migration from Hamlib
 
-For projects currently using Hamlib (C library), see [HAMLIB_MIGRATION.md](Documentation/HAMLIB_MIGRATION.md) for a complete migration guide including:
+For projects currently using Hamlib (C library), see [HAMLIB_MIGRATION.md](../../HAMLIB_MIGRATION.md) for a complete migration guide including:
 
 - Architecture comparison
 - Side-by-side code examples
@@ -350,7 +350,7 @@ We welcome contributions! Areas for contribution:
    - Protocol validation
    - Edge case coverage
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](../../../CONTRIBUTING.md) for guidelines.
 
 ## Credits and Acknowledgments
 
@@ -375,11 +375,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## License
 
-MIT License - See [LICENSE](LICENSE) file for details.
+MIT License at the time of v1.0.0. The project is now licensed under the LGPL v3.0; see [COPYING.LESSER](../../../COPYING.LESSER).
 
 ## Support
 
-- **Documentation**: [Complete guide collection](Documentation/)
+- **Documentation**: [Complete guide collection](../../)
 - **Issues**: https://github.com/jjones9527/SwiftRigControl/issues
 - **Discussions**: https://github.com/jjones9527/SwiftRigControl/discussions
 - **Email**: va3ztf@gmail.com

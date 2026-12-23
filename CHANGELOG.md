@@ -6205,4 +6205,4 @@ Both changes are compile-time safe - your code will not compile until fixed.
 
 ---
 
-For detailed information about the v1.0.0 release, see [RELEASE_NOTES_v1.0.0.md](RELEASE_NOTES_v1.0.0.md).
+For detailed information about the v1.0.0 release, see [RELEASE_NOTES_v1.0.0.md](Documentation/Development/General/RELEASE_NOTES_v1.0.0.md).

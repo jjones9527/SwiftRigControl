@@ -45,7 +45,9 @@ This guide helps developers migrate amateur radio control applications from Haml
 ### When to Stay with Hamlib
 
 - Cross-platform requirements (Linux, Windows)
-- Need for exotic/rare radio support
+- Need for a radio outside SwiftRigControl's catalog, or one that is only
+  definition-only here (hardware-verified: IC-7100, IC-7600, IC-9700,
+  ID-51A Plus, Elecraft K2, Kenwood TH-D72A)
 - Integration with existing Hamlib-based tools
 - C/C++ codebase
 
@@ -72,8 +74,8 @@ rig_cleanup(rig);
 
 ```swift
 // Swift-based with async/await and actors
-let rig = RigController(
-    radio: .icomIC9700,
+let rig = try RigController(
+    radio: .Icom.ic9700(),
     connection: .serial(path: "/dev/cu.IC9700", baudRate: 115200)
 )
 try await rig.connect()
@@ -121,8 +123,8 @@ if (ret != RIG_OK) {
 import RigControl
 
 // Initialize and connect
-let rig = RigController(
-    radio: .icomIC9700,
+let rig = try RigController(
+    radio: .Icom.ic9700(),
     connection: .serial(path: "/dev/cu.IC9700", baudRate: 115200)
 )
 
@@ -201,7 +203,7 @@ if (ret != RIG_OK) {
 try await rig.setMode(.usb, vfo: .a)
 ```
 
-**Note:** SwiftRigControl doesn't expose passband width (uses radio defaults)
+**Note:** `setMode` takes no passband width (the radio keeps its own filter). Where supported, select the IF filter with `setIFFilter(_:)`; the rigctld bridge accepts a passband argument for Hamlib clients.
 
 ### Hamlib - Get Mode
 
@@ -233,10 +235,13 @@ print("Mode: \(mode.rawValue)")  // e.g., "USB"
 | `RIG_MODE_CWR` | `.cwR` |
 | `RIG_MODE_AM` | `.am` |
 | `RIG_MODE_FM` | `.fm` |
-| `RIG_MODE_WFM` | `.fmN` (FM narrow) |
+| `RIG_MODE_FMN` | `.fmN` (FM narrow) |
+| `RIG_MODE_WFM` | `.wfm` |
 | `RIG_MODE_RTTY` | `.rtty` |
+| `RIG_MODE_RTTYR` | `.rttyR` |
 | `RIG_MODE_PKTLSB` | `.dataLSB` |
 | `RIG_MODE_PKTUSB` | `.dataUSB` |
+| `RIG_MODE_PKTFM` | `.dataFM` |
 
 ## PTT Control
 
@@ -364,7 +369,7 @@ do {
 } catch RigError.notConnected {
     print("Radio not connected")
 } catch RigError.timeout {
-    print("I/O error - radio didn't respond")
+    print("Timed out - radio didn't respond")
 } catch RigError.invalidParameter(let message) {
     print("Invalid parameter: \(message)")
 } catch RigError.unsupportedOperation(let message) {
@@ -380,11 +385,14 @@ do {
 |--------|-----------------|
 | `RIG_OK` | Success (no error) |
 | `-RIG_EINVAL` | `RigError.invalidParameter` |
-| `-RIG_ECONF` | `RigError.invalidResponse` |
 | `-RIG_ENAVAIL` | `RigError.unsupportedOperation` |
-| `-RIG_EIO` | `RigError.timeout` |
+| `-RIG_ETIMEOUT` | `RigError.timeout` |
+| `-RIG_EIO` | `RigError.notConnected`, `RigError.serialPortError` |
 | `-RIG_EPROTO` | `RigError.invalidResponse` |
-| `-RIG_ERJCTED` | `RigError.commandFailed` |
+| `-RIG_ERJCTED` | `RigError.commandFailed`, `RigError.busy` |
+
+This is the mapping the rigctld bridge uses (`RigctldCommandHandler`).
+`-RIG_ECONF` has no direct `RigError` equivalent.
 
 ## Complete Migration Example
 
@@ -461,12 +469,12 @@ import Foundation
 @main
 struct RadioApp {
     static func main() async {
-        let rig = RigController(
-            radio: .icomIC9700,
-            connection: .serial(path: "/dev/cu.IC9700", baudRate: 115200)
-        )
-
         do {
+            let rig = try RigController(
+                radio: .Icom.ic9700(),
+                connection: .serial(path: "/dev/cu.IC9700", baudRate: 115200)
+            )
+
             // Connect
             try await rig.connect()
 
@@ -478,7 +486,7 @@ struct RadioApp {
             try await rig.setPTT(true)
 
             // Transmit for 2 seconds
-            try await Task.sleep(nanoseconds: 2_000_000_000)
+            try await Task.sleep(for: .seconds(2))
 
             // Disable PTT
             try await rig.setPTT(false)
@@ -495,7 +503,7 @@ struct RadioApp {
 
 **Line Count:**
 - Hamlib: ~60 lines
-- SwiftRigControl: ~30 lines (50% reduction)
+- SwiftRigControl: ~40 lines
 
 ## Feature Comparison
 
@@ -507,7 +515,7 @@ struct RadioApp {
 | Get frequency | ✅ | ✅ |
 | Frequency range check | ✅ Manual | ✅ Automatic |
 | VFO A/B | ✅ | ✅ |
-| Main/Sub RX | ✅ | ✅ (maps to A/B) |
+| Main/Sub RX | ✅ | ✅ (`.main` / `.sub`) |
 
 ### Mode Control
 
@@ -515,7 +523,7 @@ struct RadioApp {
 |---------|--------|-----------------|
 | Set mode | ✅ | ✅ |
 | Get mode | ✅ | ✅ |
-| Passband width | ✅ | ❌ (uses defaults) |
+| Passband width | ✅ | ❌ (IF filter via `setIFFilter` where supported) |
 | Mode validation | ✅ Manual | ✅ Automatic |
 
 ### PTT Control
@@ -524,15 +532,15 @@ struct RadioApp {
 |---------|--------|-----------------|
 | Set PTT | ✅ | ✅ |
 | Get PTT | ✅ | ✅ |
-| PTT via RTS/DTR | ✅ | ❌ (CAT only) |
+| PTT via RTS/DTR | ✅ | ❌ (`setPTT` is CAT only; a `SerialTransport` can drive `setDTR`/`setRTS` directly) |
 
 ### VFO Operations
 
 | Feature | Hamlib | SwiftRigControl |
 |---------|--------|-----------------|
 | Select VFO | ✅ | ✅ |
-| Copy VFO A→B | ✅ | ❌ |
-| Exchange A↔B | ✅ | ❌ |
+| Copy VFO A→B | ✅ | ✅ (`performVFOOperation(.copyVFO)`, where supported) |
+| Exchange A↔B | ✅ | ✅ (`performVFOOperation(.exchange)`, where supported) |
 | Split operation | ✅ | ✅ |
 | Set split freq | ✅ | ✅ (via setFrequency) |
 
@@ -542,8 +550,8 @@ struct RadioApp {
 |---------|--------|-----------------|
 | Set power level | ✅ | ✅ |
 | Get power level | ✅ | ✅ |
-| Power in watts | ✅ | ✅ |
-| Power in % | ✅ | ✅ (auto-convert) |
+| Power in watts | ✅ | ✅ (`setPower(watts:)`) |
+| Power in % | ✅ | ✅ (`setPower(_:)` takes the unit in `capabilities.powerUnits`) |
 
 ### Radio Information
 
@@ -552,24 +560,24 @@ struct RadioApp {
 | Get capabilities | ✅ | ✅ |
 | Get radio info | ✅ | ✅ |
 | Get model name | ✅ | ✅ |
-| S-meter reading | ✅ | ❌ (future) |
-| TX meter reading | ✅ | ❌ (future) |
+| S-meter reading | ✅ | ✅ (`signalStrength()`) |
+| TX meter reading | ✅ | ✅ (`swr()`, `alc()`, `rfPowerOut()`, where supported) |
 
 ### Advanced Features
 
 | Feature | Hamlib | SwiftRigControl |
 |---------|--------|-----------------|
-| Scanning | ✅ | Manual impl |
-| Channel memory | ✅ | ❌ (future) |
-| Tuning steps | ✅ | ❌ (future) |
-| RIT/XIT | ✅ | ❌ (future) |
-| Antenna selection | ✅ | ❌ (future) |
-| Preamp/Attenuator | ✅ | ❌ (future) |
+| Scanning | ✅ | ✅ (`startScan(_:)` / `stopScan()`, where supported) |
+| Channel memory | ✅ | ✅ (`getMemoryChannel` / `setMemoryChannel`, where supported) |
+| Tuning steps | ✅ | ✅ (`setReceiverSetting(.tuningStep, value:)`, where supported) |
+| RIT/XIT | ✅ | ✅ (`setRIT` / `setXIT`, where supported) |
+| Antenna selection | ✅ | ✅ (`selectAntenna(_:)`, where supported) |
+| Preamp/Attenuator | ✅ | ✅ (`setPreamp` / `setAttenuator`, where supported) |
 
 ## Migration Checklist
 
 - [ ] Replace Hamlib headers with `import RigControl`
-- [ ] Convert `rig_init()` to `RigController(radio:connection:)`
+- [ ] Convert `rig_init()` to `try RigController(radio:connection:)`
 - [ ] Remove manual memory management (`rig_cleanup`)
 - [ ] Convert function calls to async/await
 - [ ] Replace return code checks with do/try/catch
@@ -635,7 +643,8 @@ RIG *rig = rig_init(RIG_MODEL_IC9700);  // Could be wrong at runtime
 **SwiftRigControl (Compile-time):**
 ```swift
 // Type-safe enum at compile time
-let rig = RigController(radio: .icomIC9700)  // Compiler checks validity
+let rig = try RigController(radio: .Icom.ic9700(),  // Compiler checks validity
+                            connection: .serial(path: "/dev/cu.IC9700"))
 ```
 
 ### 4. Cleanup
@@ -657,7 +666,7 @@ await rig.disconnect()  // Optional explicit cleanup
 ## Additional Resources
 
 - [SwiftRigControl Usage Examples](USAGE_EXAMPLES.md)
-- [API Documentation](API_DOCUMENTATION.md)
+- [API Reference](API_REFERENCE.md)
 - [Troubleshooting Guide](TROUBLESHOOTING.md)
 - [Serial Port Configuration](SERIAL_PORT_GUIDE.md)
 

@@ -19,10 +19,14 @@ All other catalog entries are explicitly classified as `.definition`: their
 protocols and capabilities are mock-tested and generally cross-referenced with
 Hamlib or manufacturer documentation, but have not been validated by this
 project on real hardware. This includes popular models such as the IC-7300,
-FTX-1, Flex 6000 series, TS-890S, TH-D75, ID-52 PLUS, ID-5100, QMX, QRP Labs QCX/QDX, Hamgeek uSDX and DL2MAN (tr)uSDX.
+FTX-1, Flex 6000 series, TS-890S, TH-D75, ID-52 PLUS, ID-5100, QMX, QRP Labs QCX/QDX
+(unreleased, planned v1.6.0), Hamgeek uSDX and DL2MAN (tr)uSDX.
+
+Counts: v1.5.0 shipped 138 catalog entries (7 `.hardware`, 131 `.definition`);
+main adds the QCX/QDX as the 139th (132 `.definition`).
 
 `VerificationStatusTests.everyCatalogRadioHasTheExpectedVerificationClassification`
-locks this boundary in CI. Adding a radio increases the definition-only count
+locks this boundary (and the 139-entry count) in CI. Adding a radio increases the definition-only count
 unless the change also supplies documented hardware-validation evidence.
 
 ## Bench run 2026-12-09/10 (v1.5.0 candidate)

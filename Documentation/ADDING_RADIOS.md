@@ -18,20 +18,22 @@ Complete guide for adding new radio models to SwiftRigControl.
 ### Prerequisites
 
 1. **Radio Documentation**: Obtain the official CAT/CI-V command reference manual
-2. **Hardware Access**: Physical access to the radio for testing
+2. **Hardware Access**: Physical access to the radio for testing (without it, the radio ships as definition-only, `verificationStatus: .definition`)
 3. **Reference Implementation**: Check Hamlib source code for reference
-4. **Development Environment**: macOS 13+, Xcode 15+, Swift 5.9+
+4. **Development Environment**: macOS 14+, Swift 6.2+ toolchain (Swift 6 language mode)
 
 ### Determine Protocol Type
 
-SwiftRigControl supports four protocol families:
+SwiftRigControl's main protocol families (under `Sources/RigControl/Protocols/`):
 
 | Protocol | Manufacturers | Characteristics |
 |----------|--------------|-----------------|
-| **CI-V** | Icom | Binary protocol, BCD encoding, 0xFD terminator |
-| **Elecraft** | Elecraft | Text protocol, semicolon terminator |
-| **Yaesu CAT** | Yaesu | Text protocol, semicolon terminator |
-| **Kenwood** | Kenwood | Text protocol, semicolon terminator |
+| **CI-V** (`Icom/`, `Xiegu/`) | Icom, Xiegu | Binary protocol, BCD encoding, 0xFD terminator |
+| **Elecraft** (`Elecraft/`) | Elecraft | Text protocol, semicolon terminator |
+| **Yaesu CAT** (`Yaesu/`) | Yaesu | Text protocol (newcat), semicolon terminator; older radios use 5-byte binary frames |
+| **Kenwood** (`Kenwood/`) | Kenwood, Lab599, QRP Labs, Hamgeek, DL2MAN, Flex and others | Text protocol, semicolon terminator |
+| **Ten-Tec** (`TenTec/`) | Ten-Tec | Orion and legacy protocols |
+| **Flex SmartSDR** (`FlexSmartSDR/`) | FlexRadio | SmartSDR CAT over TCP |
 
 If your radio uses one of these protocols, you can add it easily. Otherwise, you'll need to implement a new protocol.
 
@@ -69,73 +71,102 @@ Collect these details from the radio manual:
 
 Navigate to the appropriate models file based on manufacturer:
 
-- Icom: `Sources/RigControl/Protocols/Icom/IcomModels.swift`
+- Icom: `Sources/RigControl/Protocols/Icom/IcomModels.swift` (plus `IcomModels+HF.swift`, `IcomModels+VHF.swift`)
 - Elecraft: `Sources/RigControl/Protocols/Elecraft/ElecraftModels.swift`
 - Yaesu: `Sources/RigControl/Protocols/Yaesu/YaesuModels.swift`
 - Kenwood: `Sources/RigControl/Protocols/Kenwood/KenwoodModels.swift`
 
-#### Example: Adding IC-705 (Icom)
+#### Example: the IC-705 (Icom)
+
+Radio definitions are namespaced by manufacturer (`RadioDefinition.Icom`,
+`RadioDefinition.Yaesu`, ...). This is how the IC-705 is defined in
+`IcomModels.swift`:
 
 ```swift
-/// Icom IC-705 portable HF/VHF/UHF transceiver
-public static let icomIC705 = RadioDefinition(
-    manufacturer: .icom,
-    model: "IC-705",
-    defaultBaudRate: 19200,
-    capabilities: RadioCapabilitiesDatabase.icomIC705,
-    protocolFactory: { transport in
-        IcomCIVProtocol(
-            transport: transport,
-            commandSet: .ic705,  // See Step 3
-            capabilities: RadioCapabilitiesDatabase.icomIC705
+extension RadioDefinition.Icom {
+    /// Icom IC-705 portable HF/VHF/UHF transceiver
+    public static func ic705(civAddress: UInt8? = nil) -> RadioDefinition {
+        RadioDefinition(
+            manufacturer: .icom,
+            model: "IC-705",
+            defaultBaudRate: 19200,
+            capabilities: RadioCapabilitiesDatabase.Icom.ic705,
+            civAddress: civAddress ?? IcomRadioModel.ic705.defaultCIVAddress,
+            protocolFactory: { transport in
+                IcomCIVProtocol(
+                    transport: transport,
+                    civAddress: civAddress,
+                    radioModel: .ic705,
+                    commandSet: IC7100CommandSet.ic705,  // See Step 4
+                    capabilities: RadioCapabilitiesDatabase.Icom.ic705
+                )
+            },
+            civAddressRebuilder: { RadioDefinition.Icom.ic705(civAddress: $0) }
         )
     }
-)
+}
 ```
+
+Every definition also takes `verificationStatus:` (default `.definition`)
+and `serialDefaults:` (default `.standard`, 8-N-1, no flow control). The
+default is right for Icom CI-V, Elecraft K3/KX and modern Kenwood
+TS-480/890S, but wrong for Yaesu HF (`.yaesuHFDesktop` or
+`.yaesuHFPortable`, 8-N-2), desktop Kenwood TS-590/990S/2000
+(`.kenwoodDesktop`) and the Elecraft K2 (`.elecraftK2`). Cross-check Hamlib's
+`.serial_stop_bits` and `.serial_handshake` in `rigs/<vendor>/<model>.c`.
 
 ### Step 3: Define Capabilities
 
-Add capabilities in `Sources/RigControl/Models/RadioCapabilitiesDatabase.swift`:
+Add capabilities in the matching `Sources/RigControl/Models/RadioCapabilitiesDatabase+<Vendor>.swift`
+file (for example `RadioCapabilitiesDatabase+Icom.swift`, inside the
+`RadioCapabilitiesDatabase.Icom` namespace). An abridged version of the IC-705 entry:
 
 ```swift
-public static let icomIC705 = RigCapabilities(
+public static let ic705 = RigCapabilities(
     hasVFOB: true,                    // Has VFO B
     hasSplit: true,                   // Supports split operation
     powerControl: true,               // Can control RF power
     maxPower: 10,                     // 10 watts max
     supportedModes: [                 // All supported modes
-        .lsb, .usb, .cw, .cwR,
-        .am, .fm, .fmN,
-        .rtty, .rttyR,
-        .dataLSB, .dataUSB, .dataFM
+        .lsb, .usb, .cw, .cwR, .rtty, .rttyR,
+        .am, .dataAM, .fm, .fmN, .wfm,
+        .dataUSB, .dataLSB, .dataFM, .dstar
     ],
-    frequencyRange: (30_000, 500_000_000),  // 30 kHz to 500 MHz
+    frequencyRange: FrequencyRange(min: 30_000, max: 470_000_000),
     hasDualReceiver: false,           // Single receiver
     hasATU: true,                     // Has antenna tuner
-    requiresVFOSelection: false,      // Operates on current VFO
-    requiresModeFilter: false,        // NO filter byte (like IC-7100)
-    region: .region2                  // Default to Region 2 (Americas)
+    supportsSignalStrength: true,     // S-meter readable
+    powerUnits: .percentage,          // CI-V power is a percentage
+    supportsCTCSS: true,              // ... meters, scanning, tuning steps follow
+    supportsDCS: true,
+    supportsDuplex: true
+    // region defaults to .region2 (Americas)
 )
 ```
 
+Every `RigCapabilities` parameter has a default; see `RigCapabilities.init`
+for the full list (meters, scanning, VFO operations, functions, preamp
+levels and so on).
+
 ### Step 4: Define Command Set (Icom Only)
 
-For Icom radios, define the command set in `Sources/RigControl/Protocols/Icom/CommandSets/StandardIcomCommandSet.swift`:
+For Icom radios, most models are a preset in `Sources/RigControl/Protocols/Icom/CommandSets/StandardIcomCommandSet.swift`;
+radios with quirks get their own `CIVCommandSet` conformer in the same
+folder (`IC7100CommandSet.swift`, which also drives the IC-705,
+`IC9700CommandSet.swift`, `IC706CommandSet.swift`, ...). A standard preset:
 
 ```swift
-/// IC-705 portable HF/VHF/UHF transceiver
-/// - VFO Model: Current Only (operates on current VFO)
-/// - 19200 baud, 10W portable, NO mode filter byte
-/// - IMPORTANT: Echoes commands over USB connection (like IC-7100)
-public static var ic705: StandardIcomCommandSet {
-    StandardIcomCommandSet(
-        civAddress: 0xA4,               // From manual
-        vfoModel: .currentOnly,         // Operates on current VFO only
-        requiresModeFilter: false,      // NO filter byte
-        echoesCommands: true            // Echoes over USB
-    )
+/// IC-7600 HF/50MHz transceiver with dual receiver
+/// - VFO Model: Main/Sub
+/// - IMPORTANT: Echoes commands over USB connection (Hamlib issue #583)
+public static var ic7600: StandardIcomCommandSet {
+    StandardIcomCommandSet(civAddress: 0x7A, vfoModel: .mainSub, echoesCommands: true)
 }
 ```
+
+`StandardIcomCommandSet.init` also takes `requiresModeFilter` (default
+`true`), `supportsDataMode` (default `true`) and
+`acceptsSelectedVFOModeCommand` (default `false`).
 
 #### Icom VFO Models
 
@@ -143,25 +174,27 @@ Choose the correct VFO model:
 
 ```swift
 public enum VFOOperationModel {
-    case targetable    // Can target VFO A or B directly (IC-7300, IC-7700, etc.)
-    case mainSub       // Uses Main/Sub receivers (IC-9700, IC-7610, IC-7600)
-    case currentOnly   // Operates on current VFO (IC-7100, IC-705, IC-7200)
-    case none          // No VFO selection (IC-R75 receiver)
+    case targetable      // Can target VFO A or B directly (IC-7300, IC-7700, etc.)
+    case currentOnly     // Operates on current VFO (IC-7100, IC-705, IC-7200)
+    case mainSub         // Uses Main/Sub receivers (IC-7600, IC-7610, IC-7800, IC-7851)
+    case mainSubDualVFO  // Main/Sub, each with VFO A/B (IC-9700, via IC9700CommandSet)
+    case none            // No VFO selection (reserved; no preset uses it yet)
 }
 ```
 
 **How to determine:**
 - Check manual: Does it say "Main/Sub" or "VFO A/B"?
 - Look at Hamlib: Check `rigs/icom/ic<model>.c` for VFO handling
-- Review `ICOM_RADIO_ARCHITECTURES.md` for similar models
+- Review [`ICOM_RADIO_ARCHITECTURES.md`](Development/Icom/ICOM_RADIO_ARCHITECTURES.md) for similar models
 
 #### Icom Echo Behavior
 
 Some Icom radios echo commands over USB before sending responses:
 
-- **IC-7100, IC-705**: YES - echo commands (`echoesCommands: true`)
+- **IC-7100, IC-705**: YES - echo commands (`IC7100CommandSet`)
 - **IC-7600**: YES - echo over USB (`echoesCommands: true`)
-- **IC-7300, IC-7610, IC-9700**: NO - no echo (`echoesCommands: false`)
+- **IC-9700**: YES - echo over USB (`IC9700CommandSet`)
+- **IC-7300, IC-7610**: NO - no echo (`echoesCommands: false`)
 
 **How to determine:**
 - Check Hamlib issues (search for model + "echo")
@@ -173,12 +206,12 @@ Some Icom radios echo commands over USB before sending responses:
 If supporting sandboxed apps, add to `Sources/RigControlXPC/XPCServer.swift`:
 
 ```swift
-private func radioDefinitionFromString(_ radio: String) throws -> RadioDefinition {
-    switch radio {
+private func radioDefinitionFromString(_ model: String) -> RadioDefinition? {
+    switch model.uppercased() {
     // ... existing radios ...
 
-    case "IC-705", "IC705", "ic705":
-        return .icomIC705
+    case "IC-705", "IC705", "705":
+        return RadioDefinition.Icom.ic705()
 
     // ... rest of cases ...
     }
@@ -187,86 +220,83 @@ private func radioDefinitionFromString(_ radio: String) throws -> RadioDefinitio
 
 ### Step 6: Create Unit Tests
 
-Add tests in `Tests/RigControlTests/<Manufacturer>ProtocolTests.swift`:
+New tests use Swift Testing (`import Testing`). Capability and definition
+tests go in `Tests/RigControlTests/UnitTests/`; protocol behavior against
+`MockTransport` goes in `Tests/RigControlTests/ProtocolTests/`:
 
 ```swift
-func testIC705Capabilities() {
-    let radio = RadioDefinition.icomIC705
+import Testing
+@testable import RigControl
 
-    // Verify basic properties
-    XCTAssertEqual(radio.manufacturer, .icom)
-    XCTAssertEqual(radio.model, "IC-705")
-    XCTAssertEqual(radio.defaultBaudRate, 19200)
+@Suite struct IC705DefinitionTests {
+    @Test func capabilities() {
+        let radio = RadioDefinition.Icom.ic705()
 
-    // Verify capabilities
-    XCTAssertTrue(radio.capabilities.hasVFOB)
-    XCTAssertTrue(radio.capabilities.hasSplit)
-    XCTAssertTrue(radio.capabilities.powerControl)
-    XCTAssertEqual(radio.capabilities.maxPower, 10)
-    XCTAssertFalse(radio.capabilities.hasDualReceiver)
+        // Verify basic properties
+        #expect(radio.manufacturer == .icom)
+        #expect(radio.model == "IC-705")
+        #expect(radio.defaultBaudRate == 19200)
+        #expect(radio.verificationStatus == .definition)
 
-    // Verify frequency range
-    XCTAssertTrue(radio.capabilities.isFrequencyValid(14_230_000))
-    XCTAssertTrue(radio.capabilities.isFrequencyValid(435_000_000))
-}
+        // Verify capabilities
+        #expect(radio.capabilities.hasVFOB)
+        #expect(radio.capabilities.hasSplit)
+        #expect(radio.capabilities.maxPower == 10)
+        #expect(!radio.capabilities.hasDualReceiver)
+    }
 
-func testIC705CommandSet() {
-    let commandSet = StandardIcomCommandSet.ic705
-
-    // Verify CI-V address
-    XCTAssertEqual(commandSet.civAddress, 0xA4)
-
-    // Verify VFO model
-    XCTAssertEqual(commandSet.vfoModel, .currentOnly)
-
-    // Verify NO mode filter
-    XCTAssertFalse(commandSet.requiresModeFilter)
-
-    // Verify echo behavior
-    XCTAssertTrue(commandSet.echoesCommands)
+    @Test func commandSet() {
+        let commandSet = IC7100CommandSet.ic705
+        #expect(commandSet.civAddress == 0xA4)
+        #expect(commandSet.echoesCommands)
+    }
 }
 ```
 
-### Step 7: Integration Testing
+Adding a radio also changes the catalog count locked by
+`VerificationStatusTests.everyCatalogRadioHasTheExpectedVerificationClassification`;
+update it.
 
-Create an integration test for hardware validation:
+### Step 7: Hardware Testing
+
+Hardware tests live in `Tests/RigControlTests/HardwareTests/` and are skipped
+unless their environment variable is set (`IC7600_SERIAL_PORT`,
+`K2_SERIAL_PORT`, ...):
 
 ```swift
-func testIC705RealHardware() async throws {
-    guard let port = ProcessInfo.processInfo.environment["RIG_SERIAL_PORT"] else {
-        throw XCTSkip("Set RIG_SERIAL_PORT=/dev/cu.IC705 to run")
+import Testing
+import Foundation
+@testable import RigControl
+
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["IC705_SERIAL_PORT"] != nil))
+struct IC705HardwareTests {
+    @Test func frequencyAndMode() async throws {
+        let port = try #require(ProcessInfo.processInfo.environment["IC705_SERIAL_PORT"])
+        let rig = try RigController(radio: .Icom.ic705(), connection: .serial(path: port))
+        try await rig.connect()
+
+        try await rig.setFrequency(14_230_000, vfo: .a)
+        #expect(try await rig.frequency(vfo: .a, cached: false) == 14_230_000)
+
+        try await rig.setMode(.usb, vfo: .a)
+        #expect(try await rig.mode(vfo: .a, cached: false) == .usb)
+
+        await rig.disconnect()
     }
-
-    let rig = RigController(
-        radio: .icomIC705,
-        connection: .serial(path: port, baudRate: nil)
-    )
-
-    try await rig.connect()
-
-    // Test frequency setting
-    try await rig.setFrequency(14_230_000, vfo: .a)
-    let freq = try await rig.frequency(vfo: .a, cached: false)
-    XCTAssertEqual(freq, 14_230_000, accuracy: 10)
-
-    // Test mode setting (IC-705 uses NO filter byte!)
-    try await rig.setMode(.usb, vfo: .a)
-    let mode = try await rig.mode(vfo: .a, cached: false)
-    XCTAssertEqual(mode, .usb)
-
-    // Test power control (10W max)
-    try await rig.setPower(5)
-    let power = try await rig.power(cached: false)
-    XCTAssertEqual(power, 5, accuracy: 1)
-
-    await rig.disconnect()
 }
 ```
 
 Run with:
 ```bash
-RIG_SERIAL_PORT=/dev/cu.IC705 swift test --filter testIC705RealHardware
+IC705_SERIAL_PORT=/dev/cu.usbmodem1101 swift test --filter IC705HardwareTests
 ```
+
+A radio counts as hardware-verified only when frequency, mode, PTT and
+signal strength have each been exercised on the real radio and the run is
+captured in a validator under
+`Tools/SwiftRigControlTools/HardwareValidation/<Radio>Validator/`
+(registered in `Tools/SwiftRigControlTools/Package.swift`). Only then set
+`verificationStatus: .hardware`.
 
 ### Step 8: Update Documentation
 
@@ -275,10 +305,7 @@ RIG_SERIAL_PORT=/dev/cu.IC705 swift test --filter testIC705RealHardware
 Add to the supported radios list:
 
 ```markdown
-### Icom (CI-V Protocol) ✅
-
-- **IC-9700** - VHF/UHF/1.2GHz all-mode transceiver (115200 baud, CI-V: 0xA2)
-- **IC-705** - Portable HF/VHF/UHF transceiver (19200 baud, CI-V: 0xA4)  ← NEW
+- **IC-705** - Portable HF/VHF/UHF transceiver (19200 baud, CI-V: 0xA4), definition-only  ← NEW
 ```
 
 #### CHANGELOG.md
@@ -287,10 +314,10 @@ Add to the supported radios list:
 ## [1.X.X] - YYYY-MM-DD
 
 ### Added
-- IC-705 portable HF/VHF/UHF transceiver support
+- IC-705 portable HF/VHF/UHF transceiver support. Definition-only, not verified on hardware.
 ```
 
-#### ICOM_RADIO_ARCHITECTURES.md (Icom only)
+#### [ICOM_RADIO_ARCHITECTURES.md](Development/Icom/ICOM_RADIO_ARCHITECTURES.md) (Icom only)
 
 Add to appropriate VFO model section:
 
@@ -318,6 +345,8 @@ mkdir -p Sources/RigControl/Protocols/YourManufacturer
 Create two files:
 - `YourProtocol.swift` - Protocol implementation
 - `YourModels.swift` - Radio definitions
+
+Capabilities go in `Sources/RigControl/Models/RadioCapabilitiesDatabase+YourManufacturer.swift`.
 
 ### Step 2: Implement CATProtocol
 
@@ -548,16 +577,21 @@ public actor YourProtocol: CATProtocol {
 import Foundation
 
 extension RadioDefinition {
+    public enum YourManufacturer {}  // Namespace, as RadioDefinition.Icom etc.
+}
+
+extension RadioDefinition.YourManufacturer {
     /// Your Manufacturer Model X
-    public static let yourManufacturerModelX = RadioDefinition(
+    public static let modelX = RadioDefinition(
         manufacturer: .yourManufacturer,  // Add to RadioDefinition.Manufacturer enum
         model: "Model X",
         defaultBaudRate: 9600,
-        capabilities: RadioCapabilitiesDatabase.yourManufacturerModelX,
+        capabilities: RadioCapabilitiesDatabase.YourManufacturer.modelX,
+        serialDefaults: .standard,        // Check Hamlib's stop bits / handshake
         protocolFactory: { transport in
             YourProtocol(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.yourManufacturerModelX
+                capabilities: RadioCapabilitiesDatabase.YourManufacturer.modelX
             )
         }
     )
@@ -569,20 +603,24 @@ extension RadioDefinition {
 Create extensive unit tests with mock transport:
 
 ```swift
-final class YourProtocolTests: XCTestCase {
-    func testSetFrequency() async throws {
-        let mock = MockTransport()
-        let protocol = YourProtocol(transport: mock, capabilities: testCapabilities)
+import Testing
+import Foundation
+@testable import RigControl
 
-        // Configure mock responses
-        mock.mockResponses = ["FA14230000;"]
+@Suite struct YourProtocolTests {
+    @Test func setFrequency() async throws {
+        let mock = MockTransport()  // Tests/RigControlTests/Support/MockTransport.swift
+        let rig = YourProtocol(transport: mock, capabilities: testCapabilities)
+
+        // Configure the reply for the command
+        await mock.setResponse(for: Data("FA00014230000;".utf8), response: Data("FA00014230000;".utf8))
 
         // Test command
-        try await protocol.setFrequency(14_230_000, vfo: .a)
+        try await rig.setFrequency(14_230_000, vfo: .a)
 
         // Verify sent command
-        XCTAssertEqual(mock.recordedWrites.count, 1)
-        XCTAssertTrue(mock.recordedWrites[0].contains("FA14230000"))
+        let writes = await mock.recordedWrites
+        #expect(writes == [Data("FA00014230000;".utf8)])
     }
 
     // Test all protocol methods...
@@ -594,7 +632,7 @@ final class YourProtocolTests: XCTestCase {
 Test with real hardware extensively:
 
 ```bash
-RIG_SERIAL_PORT=/dev/cu.YourRadio swift test --filter YourProtocolIntegrationTests
+YOURRADIO_SERIAL_PORT=/dev/cu.YourRadio swift test --filter YourRadioHardwareTests
 ```
 
 ---
@@ -617,15 +655,18 @@ Test each capability with real hardware:
 - [ ] Power control (if supported)
 - [ ] Signal strength reading
 
-### Test with IcomInteractiveTest (Icom radios)
+### Hardware validators
 
-For Icom radios, use the comprehensive interactive test:
+The separate `Tools/SwiftRigControlTools` package holds per-radio
+validators (`HardwareValidation/IC7600Validator`, `K2Validator`,
+`THD72Validator`, ...) and stdin-driven `InteractiveValidators`. Add one for
+your radio, modelled on an existing validator, and run it from that
+directory:
 
 ```bash
-swift run IcomInteractiveTest
+cd Tools/SwiftRigControlTools
+swift run IC7600Validator
 ```
-
-Select your radio and run through all test categories.
 
 ### Edge Cases to Test
 
@@ -653,7 +694,7 @@ Select your radio and run through all test categories.
    - Document new protocol
    - Document radio definitions
 
-4. **ICOM_RADIO_ARCHITECTURES.md** (Icom only)
+4. **[ICOM_RADIO_ARCHITECTURES.md](Development/Icom/ICOM_RADIO_ARCHITECTURES.md)** (Icom only)
    - Add to appropriate VFO model section
    - Document any special characteristics
 
@@ -670,7 +711,7 @@ Before submitting your PR:
 - [ ] Capabilities defined
 - [ ] Command set configured (Icom)
 - [ ] Unit tests added and passing
-- [ ] Integration test with real hardware passes
+- [ ] Hardware validator run captured (otherwise mark the radio definition-only)
 - [ ] Documentation updated (README, CHANGELOG, etc.)
 - [ ] Code follows style guidelines
 - [ ] All existing tests still pass
@@ -686,7 +727,7 @@ Add support for [Manufacturer] [Model]
 ## Radio Specifications
 - **Manufacturer**: [Manufacturer]
 - **Model**: [Model]
-- **Protocol**: [CI-V/Elecraft/Yaesu/Kenwood/New]
+- **Protocol**: [CI-V/Elecraft/Yaesu/Kenwood/Ten-Tec/New]
 - **Baud Rate**: [Rate]
 - **Frequency Range**: [Min - Max]
 - **Max Power**: [Watts]
@@ -733,7 +774,6 @@ Study similar radios:
 - **Kenwood**: See `KenwoodModels.swift`
 
 ### Community Resources
-- SwiftRigControl GitHub Discussions
 - Amateur Radio Stack Exchange
 - Manufacturer-specific forums
 
@@ -744,8 +784,7 @@ Study similar radios:
 If you encounter issues:
 
 1. **Check Existing Issues**: https://github.com/jjones9527/SwiftRigControl/issues
-2. **Ask in Discussions**: https://github.com/jjones9527/SwiftRigControl/discussions
-3. **Email**: va3ztf@gmail.com
+2. **Email**: va3ztf@gmail.com
 
 Include:
 - Radio model and firmware version
@@ -758,11 +797,10 @@ Include:
 
 ## Examples of Recent Additions
 
-See these commits for examples:
-
-- IC-705 addition: [commit hash]
-- IC-7600 echo handling: [commit hash]
-- Kenwood TH-D74 addition: [commit hash]
+The QRP Labs QCX/QDX (unreleased, planned v1.6.0) is a recent
+definition-only addition on an existing protocol: see its `CHANGELOG.md`
+entry, `QRPLabsQCXQDXModels.swift` and
+`RadioCapabilitiesDatabase+QRPLabsQCXQDX.swift`.
 
 ---
 

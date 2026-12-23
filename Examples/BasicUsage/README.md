@@ -108,7 +108,7 @@ Example completed successfully!
 **Error: Timeout**
 - Verify radio is powered on
 - Check CI-V address matches (IC-9700 = 0xA2)
-- Verify baud rate (IC-9700 default = 115200)
+- Verify baud rate (the library's IC-9700 default is 19200; match the radio's CI-V USB baud setting)
 - Check CI-V transceive settings on radio
 
 **Error: Command failed**
@@ -121,7 +121,7 @@ Example completed successfully!
 For IC-7300:
 ```swift
 let rig = try RigController(
-    radio: .icomIC7300(),
+    radio: .Icom.ic7300(),
     connection: .serial(path: "/dev/cu.IC7300", baudRate: 115200)
 )
 ```
@@ -129,7 +129,7 @@ let rig = try RigController(
 For IC-705:
 ```swift
 let rig = try RigController(
-    radio: .icomIC705(),
+    radio: .Icom.ic705(),
     connection: .serial(path: "/dev/cu.IC705", baudRate: 19200)
 )
 ```

@@ -5,8 +5,9 @@ against real hardware versus which are paper-only definitions.
 
 ## Overview
 
-SwiftRigControl ships **~80 radio definitions** across six
-manufacturers, but only a handful have been validated against
+SwiftRigControl ships **138 radio definitions** (v1.5.0; the
+unreleased QRP Labs QCX/QDX is the 139th) across 11 manufacturers,
+but only six radios have been validated against
 the corresponding real transceiver. The library is honest about
 this distinction — apps built on top can surface it to users.
 
@@ -33,7 +34,7 @@ let rig = try RigController(
     connection: .serial(path: "/dev/cu.IC7300", baudRate: 115200)
 )
 
-switch rig.verificationStatus {
+switch await rig.verificationStatus {
 case .hardware:
     // Confident this radio works.
 case .definition:
@@ -52,7 +53,9 @@ only").
 | Icom IC-7100 | `Tools/SwiftRigControlTools/HardwareValidation/IC7100Validator` |
 | Icom IC-7600 | `Tools/SwiftRigControlTools/HardwareValidation/IC7600Validator` |
 | Icom IC-9700 | `Tools/SwiftRigControlTools/HardwareValidation/IC9700Validator` |
+| Icom ID-51 (verified on an ID-51A Plus) | `Tools/SwiftRigControlTools/HardwareValidation/ID51Validator` |
 | Elecraft K2  | `Tools/SwiftRigControlTools/HardwareValidation/K2Validator` |
+| Kenwood TH-D72 / TH-D72A (one radio, two catalog entries) | `Tools/SwiftRigControlTools/HardwareValidation/THD72Validator` |
 
 Every other shipped definition is `.definition`.
 

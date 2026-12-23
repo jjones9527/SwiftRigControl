@@ -4,16 +4,15 @@ Complete API documentation for SwiftRigControl library.
 
 > **Version-label note:** Inline `(vX.Y.Z)` tags throughout this file
 > mark when a feature was *implemented*, not which git tag it shipped
-> under. All features below ship under the current release, `v1.0.6`.
+> under. All features below ship in the current release, `v1.5.0`.
 > See `CHANGELOG.md`'s top-of-file note for the reconciliation.
 
 > **API style note:** Radio definitions live under vendor namespaces:
 > `.Icom.ic9700()`, `.Yaesu.ftdx10`, `.Kenwood.ts890S`,
 > `.Elecraft.k3`, `.Xiegu.g90`, `.Lab599.tx500`,
 > `.Flex.flex6000`. Icom factories accept an optional CI-V address
-> (`.Icom.ic7600(civAddress: 0x7B)`). If an example below still shows
-> the pre-namespace flat form (`.icomIC9700`, `.yaesuFTDX10`), read
-> it as the namespaced equivalent.
+> (`.Icom.ic7600(civAddress: 0x7B)`). The pre-namespace flat forms
+> (`.icomIC9700`, `.yaesuFTDX10`) no longer exist.
 
 ## Table of Contents
 
@@ -40,17 +39,19 @@ public actor RigController
 #### Initialization
 
 ```swift
-public init(radio: RadioDefinition, connection: ConnectionType)
+public init(radio: RadioDefinition, connection: ConnectionType) throws
+public init(radio: RadioDefinition, transport: any SerialTransport) throws
 ```
 
 **Parameters:**
-- `radio`: The radio definition (e.g., `.icomIC9700`, `.yaesuFTDX10`, `.kenwoodTS890S`)
+- `radio`: The radio definition (e.g., `.Icom.ic9700()`, `.Yaesu.ftdx10`, `.Kenwood.ts890S`)
 - `connection`: How to connect to the radio
+- `transport`: A transport you supply instead of a `ConnectionType` (for example `IcomLANTransport` for Icom radios over the network, or a scripted transport in tests)
 
 **Example:**
 ```swift
-let rig = RigController(
-    radio: .icomIC9700,
+let rig = try RigController(
+    radio: .Icom.ic9700(),
     connection: .serial(path: "/dev/cu.IC9700", baudRate: 115200)
 )
 ```
@@ -244,26 +245,24 @@ Sets the RF power level, in the unit given by `capabilities.powerUnits`.
 
 **Example:**
 ```swift
-if rig.capabilities.powerControl {
-    switch rig.capabilities.powerUnits {
+let caps = await rig.capabilities
+if caps.powerControl {
+    switch caps.powerUnits {
     case .percentage:     try await rig.setPower(50)       // 50% (5 W on an IC-705)
     case .watts(let max): try await rig.setPower(max / 2)  // watts
     }
 }
 ```
 
-##### power(cached:)
+##### power()
 
 ```swift
-public func power(cached: Bool = true) async throws -> Int
+public func power() async throws -> Int
 ```
 
 Reads the current power level.
 
-**Parameters:**
-- `cached`: Use cached value if available (defaults to `true`)
-
-**Returns:** Power level in watts
+**Returns:** Power level in the radio's native units (see `capabilities.powerUnits`: percent on Icom/Xiegu, watts elsewhere)
 
 **Example:**
 ```swift
@@ -310,7 +309,7 @@ Enables or disables split operation.
 
 **Example:**
 ```swift
-if rig.capabilities.hasSplit {
+if await rig.capabilities.hasSplit {
     try await rig.setFrequency(14_195_000, vfo: .a)  // RX frequency
     try await rig.setFrequency(14_225_000, vfo: .b)  // TX frequency
     try await rig.setSplit(true)
@@ -329,13 +328,13 @@ Reads the current split operation state.
 
 #### Signal Strength (v1.1.0)
 
-##### signalStrength()
+##### signalStrength(cached:)
 
 ```swift
-public func signalStrength() async throws -> SignalStrength
+public func signalStrength(cached: Bool = true) async throws -> SignalStrength
 ```
 
-Reads the current signal strength.
+Reads the current signal strength. Readings are cached for 500 ms; pass `cached: false` for a fresh read.
 
 **Returns:** Signal strength measurement
 
@@ -572,13 +571,13 @@ Reads the current preamp state (0 = off, 1 = preamp 1, 2 = preamp 2).
 ##### setAttenuator(_:)
 
 ```swift
-public func setAttenuator(_ level: Int) async throws
+public func setAttenuator(_ dB: Int) async throws
 ```
 
 Sets the attenuator level.
 
 **Parameters:**
-- `level`: Attenuation level — protocol-specific. Elecraft K2: 0/10/20 dB; K3/K4: 0/6/12/18 dB; Yaesu/Kenwood: 0/6/12/18 dB.
+- `dB`: Attenuation level — protocol-specific. Elecraft K2: 0/10/20 dB; K3/K4: 0/6/12/18 dB; Yaesu/Kenwood: 0/6/12/18 dB.
 
 **Throws:**
 - `RigError.unsupportedOperation` - Radio doesn't support attenuator control
@@ -824,7 +823,7 @@ Gets the total number of memory channels supported by the radio.
 **Example:**
 ```swift
 let count = try await rig.memoryChannelCount()
-print("\(rig.radioName) supports \(count) memory channels")
+print("\(await rig.radioName) supports \(count) memory channels")
 // Output: "Icom IC-7600 supports 100 memory channels"
 ```
 
@@ -892,14 +891,14 @@ try await rig.storeCurrentToMemory(5, name: "Contest")
 
 #### Batch Configuration (v1.1.0)
 
-##### configure(frequency:mode:power:vfo:)
+##### configure(frequency:mode:vfo:power:)
 
 ```swift
 public func configure(
     frequency: UInt64? = nil,
     mode: Mode? = nil,
-    power: Int? = nil,
-    vfo: VFO = .a
+    vfo: VFO = .a,
+    power: Int? = nil
 ) async throws
 ```
 
@@ -908,8 +907,8 @@ Configures multiple radio parameters in one call.
 **Parameters:**
 - `frequency`: Frequency in Hertz (optional)
 - `mode`: Operating mode (optional)
-- `power`: Power in watts (optional)
 - `vfo`: Target VFO (defaults to `.a`)
+- `power`: Power in the radio's native units (optional; see `setPower(_:)`)
 
 **Example:**
 ```swift
@@ -951,11 +950,11 @@ let freshFreq = try await rig.frequency()  // Forces fresh read
 public var radioName: String { get }
 ```
 
-Returns the full name of the radio (manufacturer + model).
+Returns the full name of the radio (manufacturer + model). Actor-isolated, so read it with `await` from outside the actor.
 
 **Example:**
 ```swift
-print("Connected to: \(rig.radioName)")  // "Icom IC-9700"
+print("Connected to: \(await rig.radioName)")  // "Icom IC-9700"
 ```
 
 ##### capabilities
@@ -968,7 +967,7 @@ Returns the capabilities of the radio.
 
 **Example:**
 ```swift
-let caps = rig.capabilities
+let caps = await rig.capabilities
 print("Max power: \(caps.maxPower)W")
 print("Has split: \(caps.hasSplit)")
 print("Dual receiver: \(caps.hasDualReceiver)")
@@ -978,108 +977,142 @@ print("Dual receiver: \(caps.hasDualReceiver)")
 
 ## Radio Definitions
 
-All supported radios are available as static properties on `RadioDefinition`.
+Radios are exposed under vendor namespaces on `RadioDefinition`. Icom
+entries are factory functions (so they accept an optional
+`civAddress:`); every other vendor uses static properties. v1.5.0 ships
+138 definitions; iterate `RadioDefinition.allSupportedRadios`, or a
+vendor's `allRadios` (e.g. `RadioDefinition.Icom.allRadios`), rather than
+hard-coding a list. Each definition carries a `verificationStatus`.
 
-### Icom Radios (27 models)
+Hardware-verified: IC-7100, IC-7600, IC-9700, ID-51 (ID-51A Plus),
+Elecraft K2 and Kenwood TH-D72(A). Every other definition is
+definition-only (built from the manual and Hamlib, not field-tested).
+
+The lists below show the common models, not every entry.
+
+### Icom Radios (52 definitions)
 
 ```swift
 // Flagship & High-End HF
-.icomIC7851         // HF/6m flagship with spectrum scope, 200W
-.icomIC7800         // HF/6m flagship dual receiver, 200W
-.icomIC7760         // HF/6m flagship SDR, 200W (new in v1.3.0)
-.icomIC7700         // HF/6m high-end, 200W
-.icomIC7610         // HF/6m SDR with dual receiver, 100W
-.icomIC7600         // HF/6m high-performance dual receiver, 100W
+.Icom.ic7851()        // HF/6m flagship with spectrum scope, 200W
+.Icom.ic7800()        // HF/6m flagship dual receiver, 200W
+.Icom.ic7760()        // HF/6m flagship SDR, 200W
+.Icom.ic7700()        // HF/6m high-end, 200W
+.Icom.ic7610()        // HF/6m SDR with dual receiver, 100W
+.Icom.ic7600()        // HF/6m high-performance dual receiver, 100W (hardware-verified)
 
 // Popular HF Transceivers
-.icomIC7300         // HF/6m all-mode SDR, 100W
-.icomIC7300mk2      // HF/6m all-mode SDR (revised), 100W (new in v1.3.0)
-.icomIC7410         // HF/6m all-mode, 100W
-.icomIC7200         // HF/6m mid-range, 100W
-.icomIC756PROIII    // HF/6m dual receiver, 100W
-.icomIC756PROII     // HF/6m dual receiver, 100W
-.icomIC756PRO       // HF/6m dual receiver, 100W
-.icomIC756          // HF/6m dual receiver, 100W
-.icomIC746PRO       // HF/6m + 2m receive, 100W
-.icomIC746          // HF/6m + 2m receive, 100W
+.Icom.ic7300()        // HF/6m all-mode SDR, 100W
+.Icom.ic7300MK2()     // HF/6m all-mode SDR (revised), 100W
+.Icom.ic7410()        // HF/6m all-mode, 100W
+.Icom.ic7200()        // HF/6m mid-range, 100W
+.Icom.ic756PROIII()   // HF/6m dual receiver, 100W
+.Icom.ic756PROII()    // HF/6m dual receiver, 100W
+.Icom.ic756PRO()      // HF/6m dual receiver, 100W
+.Icom.ic756()         // HF/6m dual receiver, 100W
+.Icom.ic746PRO()      // HF/6m + 2m, 100W
+.Icom.ic746()         // HF/6m + 2m, 100W
 
 // HF + VHF/UHF Multi-Band
-.icomIC9100         // HF/VHF/UHF dual receiver with satellite, 100W
-.icomIC7100         // HF/VHF/UHF all-mode, 100W
-.icomIC705          // HF/VHF/UHF portable, 10W
-.icomIC7000         // HF/VHF/UHF mobile, 100W
-.icomIC706MKIIG     // HF/VHF/UHF mobile, 100W
-.icomIC706MKII      // HF/VHF mobile, 100W
-.icomIC706          // HF/VHF mobile, 100W
+.Icom.ic9100()        // HF/VHF/UHF dual receiver with satellite, 100W
+.Icom.ic7100()        // HF/VHF/UHF all-mode, 100W (hardware-verified)
+.Icom.ic705()         // HF/VHF/UHF portable, 10W
+.Icom.ic7000()        // HF/VHF/UHF mobile, 100W
+.Icom.ic706MKIIG()    // HF/VHF/UHF mobile, 100W
+.Icom.ic706MKII()     // HF/VHF mobile, 100W
+.Icom.ic706()         // HF/VHF mobile, 100W
 
 // VHF/UHF
-.icomIC9700         // VHF/UHF/1.2GHz all-mode dual receiver, 100W
-.icomIC910H         // VHF/UHF satellite transceiver, 100W
-.icomIC2730         // VHF/UHF dual-band FM mobile, 50W
-.icomID5100         // VHF/UHF D-STAR mobile, 50W
-.icomID4100         // VHF/UHF D-STAR mobile, 50W
+.Icom.ic9700()        // VHF/UHF/1.2GHz all-mode dual receiver, 100W (hardware-verified)
+.Icom.ic910H()        // VHF/UHF satellite transceiver, 100W
+.Icom.ic2730()        // VHF/UHF dual-band FM mobile, 50W
+.Icom.id5100()        // VHF/UHF D-STAR mobile, 50W
+.Icom.id4100()        // VHF/UHF D-STAR mobile, 50W
+.Icom.id51()          // VHF/UHF D-STAR handheld (hardware-verified on an ID-51A Plus)
 
 // Receivers
-.icomICR9500        // Professional wideband receiver, 1.2kHz-3.3GHz
-.icomICR8600        // Wideband receiver, 10kHz-3GHz
-.icomICR75          // HF receiver, 30kHz-60MHz
+.Icom.icR9500()       // Professional wideband receiver
+.Icom.icR8600()       // Wideband receiver, 10kHz-3GHz
+.Icom.icR75()         // HF receiver, 30kHz-60MHz
 ```
 
-### Elecraft Radios (6 models)
+Also: `ic703()`, `ic718()`, `ic735()`, `ic7400()`, `ic751()`,
+`ic7850()`, `ic820H()`, `ic905()`, `ic92D()`, `ic970()`, `icF8101()`,
+`icR20()`, `icR30()`, `icR6()`, `icR7100()`, `icRX7()`, `id1()`,
+`id31()`, `id52()`, `id52Plus()`.
+
+### Elecraft Radios (6 definitions)
 
 ```swift
-.elecraftK2         // HF, 15W
-.elecraftK3         // HF/6m, 100W
-.elecraftK3S        // HF/6m, 100W enhanced
-.elecraftK4         // HF/6m SDR, 100W
-.elecraftKX2        // HF portable, 12W
-.elecraftKX3        // HF/6m portable, 15W
+.Elecraft.k2          // HF, 15W (hardware-verified)
+.Elecraft.k3          // HF/6m, 100W
+.Elecraft.k3S         // HF/6m, 100W enhanced
+.Elecraft.k4          // HF/6m SDR, 100W
+.Elecraft.kx2         // HF portable, 12W
+.Elecraft.kx3         // HF/6m portable, 15W
 ```
 
-### Yaesu Radios (14 models)
-
-```swift
-// Modern (2010+)
-.yaesuFTDX10        // HF/6m, 100W
-.yaesuFT991A        // HF/VHF/UHF, 100W
-.yaesuFT710         // HF/6m AESS, 100W
-.yaesuFT891         // HF/6m field, 100W
-.yaesuFT817         // HF/VHF/UHF portable, 5W
-.yaesuFTDX101D      // HF/6m, 100W
-.yaesuFTDX101MP     // HF/6m flagship, 200W
-.yaesuFT857D        // HF/VHF/UHF mobile, 100W
-.yaesuFT897D        // HF/VHF/UHF base/mobile, 100W
-.yaesuFT450D        // HF/6m budget, 100W
-
-// Legacy (Pre-2005) — new in v1.3.0
-.yaesuFT1000MP      // HF flagship, 200W, dual receiver
-.yaesuFT857         // HF/VHF/UHF mobile, 100W
-.yaesuFT897         // HF/VHF/UHF portable, 100W
-.yaesuFT450         // HF/6m, 100W
-```
-
-### Kenwood Radios (15 models)
+### Yaesu Radios (30 definitions)
 
 ```swift
 // Modern
-.kenwoodTS890S      // HF/6m, 100W, dual RX
-.kenwoodTS990S      // HF/6m flagship, 200W, dual RX
-.kenwoodTS590SG     // HF/6m, 100W
-.kenwoodTMD710      // VHF/UHF, 50W
-.kenwoodTS480SAT    // HF/6m, 100W
-.kenwoodTS2000      // HF/VHF/UHF, 100W
-.kenwoodTS590S      // HF/6m, 100W
-.kenwoodTS870S      // HF/6m, 100W
-.kenwoodTS480HX     // HF/6m, 200W
-.kenwoodTMV71       // VHF/UHF, 50W
-.kenwoodTHD74       // VHF/UHF handheld, 5W
-.kenwoodTHD72A      // VHF/UHF handheld, 5W
+.Yaesu.ftdx10         // HF/6m, 100W
+.Yaesu.ft991A         // HF/VHF/UHF, 100W
+.Yaesu.ft710          // HF/6m AESS, 100W
+.Yaesu.ft891          // HF/6m field, 100W
+.Yaesu.ft817          // HF/VHF/UHF portable, 5W
+.Yaesu.ftdx101D       // HF/6m, 100W
+.Yaesu.ftdx101MP      // HF/6m flagship, 200W
+.Yaesu.ft857D         // HF/VHF/UHF mobile, 100W
+.Yaesu.ft897D         // HF/VHF/UHF base/mobile, 100W
+.Yaesu.ft450D         // HF/6m budget, 100W
 
-// Legacy HF — new in v1.3.0
-.kenwoodTS850S      // HF, 100W, ATU
-.kenwoodTS570D      // HF/6m, 100W, ATU
-.kenwoodTS570S      // HF, 100W
+// Legacy
+.Yaesu.ft1000MP       // HF flagship, 200W, dual receiver
+.Yaesu.ft857          // HF/VHF/UHF mobile, 100W
+.Yaesu.ft897          // HF/VHF/UHF portable, 100W
+.Yaesu.ft450          // HF/6m, 100W
 ```
+
+Also: `ft100`, `ft1000MPMkV`, `ft1000MPMkVField`, `ft2000`, `ft818`,
+`ft847`, `ft847UNI`, `ft920`, `ft950`, `ft991`, `ftdx1200`,
+`ftdx3000`, `ftdx5000`, `ftdx9000`, `ftx1`, `mchfQRP`.
+
+### Kenwood Radios (24 definitions)
+
+```swift
+// Modern
+.Kenwood.ts890S       // HF/6m, 100W, dual RX
+.Kenwood.ts990S       // HF/6m flagship, 200W, dual RX
+.Kenwood.ts590SG      // HF/6m, 100W
+.Kenwood.tmD710       // VHF/UHF, 50W
+.Kenwood.ts480SAT     // HF/6m, 100W
+.Kenwood.ts2000       // HF/VHF/UHF, 100W
+.Kenwood.ts590S       // HF/6m, 100W
+.Kenwood.ts870S       // HF/6m, 100W
+.Kenwood.ts480HX      // HF/6m, 200W
+.Kenwood.tmV71        // VHF/UHF, 50W
+.Kenwood.thd74        // VHF/UHF handheld, 5W
+.Kenwood.thd72A       // VHF/UHF handheld, 5W (hardware-verified)
+
+// Legacy HF
+.Kenwood.ts850S       // HF, 100W, ATU
+.Kenwood.ts570D       // HF/6m, 100W, ATU
+.Kenwood.ts570S       // HF, 100W
+```
+
+Also: `thd72`, `thd75`, `thF6A`, `thF7E`, `ts450S`, `ts690S`,
+`ts940S`, `ts950S`, `ts950SDX`.
+
+### Other Vendors
+
+- `RadioDefinition.Xiegu` (3): `g90`, `x6100`, `x6200`
+- `RadioDefinition.Flex` (13): `flex6000`, `smartSDRA`…`smartSDRH`, `powerSDR`, `thetis`, `sdrConsole`, `pihpsdr`
+- `RadioDefinition.TenTec` (6): `eagle`, `jupiter`, `orion`, `orionII`, `pegasus`, `rx320`
+- `RadioDefinition.Lab599` (1): `tx500`
+- `RadioDefinition.QRPLabs` (1): `qmx` (`qcxQDX` is unreleased, planned v1.6.0)
+- `RadioDefinition.Hamgeek` (1): `usdx`
+- `RadioDefinition.DL2MAN` (1): `truSDX`
 
 ---
 
@@ -1090,6 +1123,7 @@ All supported radios are available as static properties on `RadioDefinition`.
 ```swift
 public enum ConnectionType {
     case serial(path: String, baudRate: Int? = nil)
+    case tcp(host: String, port: UInt16)
     case mock
 }
 ```
@@ -1102,6 +1136,9 @@ public enum ConnectionType {
 // Explicit baud rate
 .serial(path: "/dev/cu.IC7300", baudRate: 115200)
 
+// TCP CAT endpoint (Flex SmartSDR on 4992, or a remote rigctld bridge)
+.tcp(host: "192.168.1.50", port: 4992)
+
 // Mock connection for testing
 .mock
 ```
@@ -1109,7 +1146,7 @@ public enum ConnectionType {
 ### VFO
 
 ```swift
-public enum VFO: String, Sendable {
+public enum VFO: String, Sendable, Codable {
     case a      // VFO A
     case b      // VFO B
     case main   // Main receiver (dual RX radios)
@@ -1126,7 +1163,7 @@ try await rig.setFrequency(14_230_000, vfo: .main)  // IC-9700, IC-7610, etc.
 ### Mode
 
 ```swift
-public enum Mode: String, Sendable, CaseIterable {
+public enum Mode: String, Sendable, Codable, CaseIterable {
     case lsb        // Lower Sideband
     case usb        // Upper Sideband
     case cw         // Morse Code
@@ -1145,6 +1182,10 @@ public enum Mode: String, Sendable, CaseIterable {
     case dataAM     // Digital modes (AM; Hamlib PKTAM / AM-D)
     case c4fm       // Yaesu System Fusion digital voice
     case dstar      // D-STAR digital voice
+    case psk, pskR  // Radio's built-in PSK decoder (IC-7600/7610/7760/7800/785x)
+    case amSync     // Synchronous AM (IC-R75, IC-R9500)
+    case p25, dpmr, nxdnVN, nxdnN, dcr   // Digital voice, receive only (IC-R30, IC-R8600)
+    case dataUSB2, dataUSB3, dataLSB2, dataLSB3  // IC-F8101 extra DATA profiles
 }
 ```
 
@@ -1158,12 +1199,18 @@ try await rig.setMode(.dataUSB, vfo: .a) // FT8, RTTY, etc.
 ### SignalStrength (v1.1.0)
 
 ```swift
-public struct SignalStrength: Sendable {
+public struct SignalStrength: Sendable, Equatable, CustomStringConvertible {
     public let sUnits: Int        // 0-9
     public let overS9: Int        // dB over S9 (0-60)
     public let raw: Int           // Raw S-meter value
+    public let calibratedDBRelativeToS9: Int?  // Calibrated dB re S9, when the radio provides it
 
+    public init(sUnits: Int, overS9: Int = 0, raw: Int)
+    public init(dBRelativeToS9: Int, raw: Int)
+
+    public var decibels: Int         // dB relative to S9
     public var isStrongSignal: Bool  // S9 or better
+    public var isWeakSignal: Bool
     public var description: String   // "S7", "S9+20", etc.
 }
 ```
@@ -1323,7 +1370,7 @@ try await rig.setMemoryChannel(splitChannel)
 **Validation:**
 The `validate(for:)` method checks the configuration against radio capabilities:
 ```swift
-try channel.validate(for: rig.capabilities)  // Throws if invalid
+try channel.validate(for: await rig.capabilities)  // Throws if invalid
 ```
 
 **Channel Number Ranges:**
@@ -1339,6 +1386,7 @@ Different radios support different channel counts:
 ```swift
 public enum AGCSpeed: String, Sendable, Codable, CaseIterable {
     case off    // AGC disabled (manual RF gain control)
+    case superfast
     case fast   // Fast AGC — CW, digital modes, contest
     case medium // Medium AGC — general SSB, AM
     case slow   // Slow AGC — weak signal DX, QRP
@@ -1360,8 +1408,8 @@ public enum NoiseBlanker: Sendable, Equatable {
     case off
     case enabled(level: Int? = nil)  // level: 0-10 on supported radios
 
-    var isEnabled: Bool
-    var level: Int?
+    public var isEnabled: Bool
+    public var level: Int?
 }
 ```
 
@@ -1380,8 +1428,8 @@ public enum NoiseReduction: Sendable, Equatable {
     case off
     case enabled(level: Int)  // level: 0-15 typical, some radios 0-255
 
-    var isEnabled: Bool
-    var level: Int?
+    public var isEnabled: Bool
+    public var level: Int?
 }
 ```
 
@@ -1417,10 +1465,10 @@ try await rig.setNoiseReduction(NoiseControlConfig.medium.reduction)
 ### IFFilter (v1.3.0)
 
 ```swift
-public enum IFFilter: Int, Sendable, CaseIterable {
-    case filter1 = 1  // Widest (≈2700 Hz SSB)
-    case filter2 = 2  // Medium (≈2100 Hz)
-    case filter3 = 3  // Narrowest (≈500 Hz CW)
+public enum IFFilter: UInt8, Sendable, Codable, CaseIterable, CustomStringConvertible {
+    case filter1 = 0x01  // Widest (≈2700 Hz SSB)
+    case filter2 = 0x02  // Medium (≈2100 Hz)
+    case filter3 = 0x03  // Narrowest (≈500 Hz CW)
 }
 ```
 
@@ -1444,20 +1492,25 @@ let current = try await rig.ifFilter()
 ### RigCapabilities
 
 ```swift
-public struct RigCapabilities: Sendable {
+public struct RigCapabilities: Sendable, Codable {
     public let hasVFOB: Bool              // Has VFO B
     public let hasSplit: Bool             // Supports split operation
     public let powerControl: Bool         // Can set RF power
     public let maxPower: Int              // Maximum power in watts
-    public let supportedModes: [Mode]     // Available modes
-    public let frequencyRange: (UInt64, UInt64)  // Min/max frequency
+    public let supportedModes: Set<Mode>  // Available modes
+    public let frequencyRange: FrequencyRange?  // Overall min/max frequency
+    public let detailedFrequencyRanges: [DetailedFrequencyRange]
     public let hasDualReceiver: Bool      // Has main/sub receivers
     public let hasATU: Bool               // Has antenna tuner
+    public let supportsSignalStrength: Bool
     public let requiresVFOSelection: Bool // Needs VFO select before ops
     public let requiresModeFilter: Bool   // Mode commands need filter byte
+    public let powerUnits: PowerUnits     // .percentage or .watts(max:)
     public let region: AmateurRadioRegion // ITU region for band validation
     public let supportsRIT: Bool          // Supports RIT (v1.1.0)
     public let supportsXIT: Bool          // Supports XIT (v1.1.0)
+    // ... plus tone/duplex, TX-meter, CW-keyer, scan, antenna,
+    // VFO-operation and function capability fields; see RigCapabilities.swift
 }
 ```
 
@@ -1482,7 +1535,7 @@ Checks if radio can transmit on frequency (not receive-only).
 ##### supportedModes(for:)
 
 ```swift
-public func supportedModes(for frequency: UInt64) -> [Mode]
+public func supportedModes(for frequency: UInt64) -> Set<Mode>
 ```
 
 Returns modes available for the given frequency.
@@ -1513,7 +1566,7 @@ Returns amateur band name based on radio's configured region.
 
 **Usage:**
 ```swift
-let caps = rig.capabilities
+let caps = await rig.capabilities
 
 // Check capabilities
 if caps.hasSplit {
@@ -1532,13 +1585,13 @@ if caps.canTransmit(on: 14_230_000) {
 
 // Get available modes
 let modes = caps.supportedModes(for: 14_230_000)
-print("Available: \(modes)")  // [.usb, .cw, .rtty, .dataUSB]
+print("Available: \(modes)")  // e.g. [.usb, .cw, .rtty, .dataUSB]
 ```
 
 ### AmateurRadioRegion
 
 ```swift
-public enum AmateurRadioRegion: String, Sendable {
+public enum AmateurRadioRegion: String, Sendable, Codable, CaseIterable {
     case region1  // Europe, Africa, Middle East
     case region2  // Americas (default)
     case region3  // Asia-Pacific
@@ -1583,26 +1636,36 @@ if let band = Region2AmateurBand.band(for: 14_200_000) {
 ### RigError
 
 ```swift
-public enum RigError: Error {
+public enum RigError: Error, LocalizedError, Sendable {
     case notConnected
-    case timeout
+    case unsupportedRadio(String)
     case commandFailed(String)
+    case timeout
+    case invalidResponse
+    case serialPortError(String)
+    case busy
     case unsupportedOperation(String)
     case invalidParameter(String)
-    case invalidResponse
-    case frequencyOutOfRange(UInt64, String)
+    case frequencyOutOfRange(UInt64, model: String)
+    case transmitNotAllowed(UInt64, reason: String)
+    case modeNotSupported(Mode, frequency: UInt64)
 }
 ```
 
 #### Error Cases
 
 - **notConnected**: Radio is not connected. Call `connect()` first.
-- **timeout**: Radio did not respond. Check cables, baud rate, radio settings.
+- **unsupportedRadio(model)**: Radio model not supported.
 - **commandFailed(reason)**: Radio rejected command. Reason provided.
+- **timeout**: Radio did not respond. Check cables, baud rate, radio settings.
+- **invalidResponse**: Radio sent unexpected response.
+- **serialPortError(message)**: Serial port could not be opened, read, or written.
+- **busy**: Radio is busy and cannot accept the command.
 - **unsupportedOperation(message)**: Operation not supported by this radio.
 - **invalidParameter(message)**: Invalid parameter value.
-- **invalidResponse**: Radio sent unexpected response.
-- **frequencyOutOfRange(freq, model)**: Frequency outside radio's capabilities.
+- **frequencyOutOfRange(freq, model:)**: Frequency outside radio's capabilities.
+- **transmitNotAllowed(freq, reason:)**: Transmit refused on that frequency.
+- **modeNotSupported(mode, frequency:)**: Mode not available at that frequency.
 
 #### Usage
 
@@ -1628,7 +1691,7 @@ do {
 
 ### CATProtocol
 
-The base protocol that all radio protocols implement. All methods beyond the core set have default implementations that throw `.unsupportedOperation`, so protocols only need to implement what the hardware supports.
+The base protocol every radio protocol implements. It is intentionally narrow: only the operations every transceiver supports (frequency, mode, PTT, VFO selection). Optional features are declared as **capability trait protocols** (`CATProtocolTraits.swift`); a radio's conformance list is its contract. `RigController` dispatches each optional call with `as? any SupportsX` and throws `RigError.unsupportedOperation` when the trait is missing.
 
 ```swift
 public protocol CATProtocol: Actor {
@@ -1653,61 +1716,41 @@ public protocol CATProtocol: Actor {
 
     // VFO
     func selectVFO(_ vfo: VFO) async throws
+}
 
-    // Split
+// Capability traits (selection)
+public protocol SupportsPower: CATProtocol {
+    func setPower(_ level: Int) async throws
+    func getPower() async throws -> Int
+}
+public protocol SupportsSplit: CATProtocol {
     func setSplit(_ enabled: Bool) async throws
     func getSplit() async throws -> Bool
-
-    // RF Power
-    func setPower(_ value: Int) async throws
-    func getPower() async throws -> Int
-
-    // S-Meter
+}
+public protocol SupportsSignalStrength: CATProtocol {
     func getSignalStrength() async throws -> SignalStrength
-
-    // RIT/XIT (v1.1.0)
+}
+public protocol SupportsRIT: CATProtocol {        // SupportsXIT is the same shape
     func setRIT(_ state: RITXITState) async throws
     func getRIT() async throws -> RITXITState
-    func setXIT(_ state: RITXITState) async throws
-    func getXIT() async throws -> RITXITState
-
-    // Memory Channels (v1.2.0)
+}
+public protocol SupportsMemoryChannels: CATProtocol {
     func setMemoryChannel(_ channel: MemoryChannel) async throws
     func getMemoryChannel(_ number: Int) async throws -> MemoryChannel
     func getMemoryChannelCount() async throws -> Int
     func clearMemoryChannel(_ number: Int) async throws
-
-    // Level Controls (v1.3.0)
-    func setAFGain(_ level: Int) async throws
-    func getAFGain() async throws -> Int
-    func setRFGain(_ level: Int) async throws
-    func getRFGain() async throws -> Int
-    func setSquelch(_ level: Int) async throws
-    func getSquelch() async throws -> Int
-    func setPreamp(_ level: Int) async throws
-    func getPreamp() async throws -> Int
-    func setAttenuator(_ level: Int) async throws
-    func getAttenuator() async throws -> Int
-    func setPowerState(_ on: Bool) async throws
-    func getPowerState() async throws -> Bool
-
-    // DSP Controls (v1.3.0)
-    func setAGC(_ speed: AGCSpeed) async throws
-    func getAGC() async throws -> AGCSpeed
-    func setNoiseBlanker(_ config: NoiseBlanker) async throws
-    func getNoiseBlanker() async throws -> NoiseBlanker
-    func setNoiseReduction(_ config: NoiseReduction) async throws
-    func getNoiseReduction() async throws -> NoiseReduction
-    func setIFFilter(_ filter: IFFilter) async throws
-    func getIFFilter() async throws -> IFFilter
 }
 ```
 
-**Implementations:**
-- `IcomCIVProtocol` - Icom CI-V binary protocol
+Other traits follow the same pattern: `SupportsAGC`, `SupportsNoiseBlanker`, `SupportsNoiseReduction`, `SupportsNoiseReductionLevel`, `SupportsIFFilter`, `SupportsAFGain`, `SupportsRFGain`, `SupportsSquelch`, `SupportsPreamp`, `SupportsAttenuator`, `SupportsRemotePowerState`, `SupportsMemorySelection`, `SupportsTXMeters`, `SupportsCWKeyer`, `SupportsSendCW`, `SupportsScanning`, `SupportsAntenna`, `SupportsVFOOperations`, `SupportsFunctions`, `SupportsMicGain`, `SupportsCompressorLevel`, `SupportsMonitorGain`, `SupportsVOXGain`, `SupportsVOXDelay`, `SupportsIFShift`, `SupportsHamlibLevels`, `SupportsHamlibParameters`, `SupportsClock`, `SupportsNativeChannelRead`, `SupportsNativeChannelWrite`, `SupportsReceiverSettings`, `SupportsDCD`.
+
+**Implementations (main families):**
+- `IcomCIVProtocol` - Icom CI-V binary protocol (also Xiegu)
 - `ElecraftProtocol` - Elecraft text protocol
-- `YaesuCATProtocol` - Yaesu CAT text protocol
-- `KenwoodProtocol` - Kenwood text protocol
+- `YaesuCATProtocol` - Yaesu newcat text protocol (plus `YaesuPortableCAT`, `YaesuFT847CAT`, `YaesuFT100CAT`, `YaesuFT1000MPCAT` for binary-CAT models)
+- `KenwoodProtocol` - Kenwood text protocol (plus `THFamilyCAT`, `TMFamilyCAT`, and the Kenwood-derived `FlexSmartSDRProtocol`, `QRPLabsQMXProtocol`, `HamgeekUSDXProtocol`, `TRUSDXProtocol`)
+- `TenTecOrionProtocol`, `TenTecLegacyProtocol` - Ten-Tec
+- `DummyCATProtocol` - in-memory dummy radio
 
 ### SerialTransport
 
@@ -1718,14 +1761,21 @@ public protocol SerialTransport: Actor {
     func open() async throws
     func close() async
     func write(_ data: Data) async throws
-    func read(count: Int, timeout: TimeInterval) async throws -> Data
+    func read(timeout: TimeInterval) async throws -> Data
     func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data
+    func readExact(count: Int, timeout: TimeInterval) async throws -> Data  // default implementation provided
+    var isOpen: Bool { get async }
     func flush() async throws
+    func setDTR(_ enabled: Bool) async throws
+    func setRTS(_ enabled: Bool) async throws
 }
 ```
 
-**Implementation:**
+**Implementations:**
 - `IOKitSerialPort` - macOS IOKit-based serial port
+- `TCPSerialTransport` - CAT over TCP (`ConnectionType.tcp`)
+- `IcomLANTransport` - Icom network (LAN) remote control
+- `MockSerialTransport` - scripted transport for tests (`ConnectionType.mock`)
 
 ---
 
@@ -1736,28 +1786,34 @@ For sandboxed Mac App Store applications.
 ### XPCClient
 
 ```swift
-public class XPCClient {
+public actor XPCClient {
     public static let shared: XPCClient
 
     public func connect() async throws
     public func disconnect() async
 
-    public func connectToRadio(radio: String, port: String, baudRate: Int?) async throws
+    public func connectToRadio(radio: String, port: String, baudRate: Int? = nil) async throws
     public func disconnectRadio() async
+    public func isRadioConnected() async -> Bool
 
-    // Same API as RigController
-    public func setFrequency(_ hz: UInt64, vfo: VFO) async throws
-    public func frequency(vfo: VFO) async throws -> UInt64
+    public func setFrequency(_ hz: UInt64, vfo: VFO = .a) async throws
+    public func frequency(vfo: VFO = .a) async throws -> UInt64
 
-    public func setMode(_ mode: Mode, vfo: VFO) async throws
-    public func mode(vfo: VFO) async throws -> Mode
+    public func setMode(_ mode: Mode, vfo: VFO = .a) async throws
+    public func mode(vfo: VFO = .a) async throws -> Mode
 
     public func setPTT(_ enabled: Bool) async throws
     public func isPTTEnabled() async throws -> Bool
 
-    // ... all other RigController methods
+    public func selectVFO(_ vfo: VFO) async throws
+    public func setPower(_ watts: Int) async throws
+    public func power() async throws -> Int
+    public func setSplit(_ enabled: Bool) async throws
+    public func isSplitEnabled() async throws -> Bool
 }
 ```
+
+The XPC client covers only the operations above, not the full `RigController` API.
 
 **Usage:**
 ```swift
@@ -1784,11 +1840,15 @@ Binary Coded Decimal encoding/decoding for Icom radios.
 
 ```swift
 public enum BCDEncoding {
-    public static func encodeFrequency(_ frequency: UInt64) -> [UInt8]
-    public static func decodeFrequency(_ data: [UInt8]) -> UInt64
+    public static func encodeFrequency(_ hz: UInt64) -> [UInt8]
+    public static func decodeFrequency(_ bcd: [UInt8]) throws -> UInt64
 
-    public static func encodePower(_ power: Int) -> [UInt8]
-    public static func decodePower(_ data: [UInt8]) -> Int
+    public static func encodePower(_ level: Int) -> [UInt8]
+    public static func decodePower(_ bcd: [UInt8]) -> Int
+
+    public static func decodeLevel(_ bcd: [UInt8]) -> UInt8
+    public static func encodeRITXITOffset(_ hz: Int) -> [UInt8]
+    public static func decodeRITXITOffset(_ bcd: [UInt8]) throws -> Int
 }
 ```
 
@@ -1797,30 +1857,36 @@ public enum BCDEncoding {
 let bytes = BCDEncoding.encodeFrequency(14_230_000)
 // [0x00, 0x00, 0x23, 0x14, 0x00] (little-endian BCD)
 
-let freq = BCDEncoding.decodeFrequency(bytes)
+let freq = try BCDEncoding.decodeFrequency(bytes)
 // 14230000
 ```
 
 ### RadioStateCache
 
-Internal caching mechanism for performance optimization.
+TTL-based cache used by `RigController` for read results. Apps normally use `rig.invalidateCache()` and `rig.cacheStatistics()` rather than the cache directly.
 
 ```swift
-actor RadioStateCache {
-    func get<T>(_ key: CacheKey) -> T?
-    func set<T>(_ key: CacheKey, value: T)
-    func invalidate()
-    func invalidate(_ key: CacheKey)
+public actor RadioStateCache {
+    public func get<T: Sendable>(_ key: String, maxAge: TimeInterval? = nil,
+                                 fetch: @Sendable () async throws -> T) async throws -> T
+    public func getIfValid<T>(_ key: String, maxAge: TimeInterval? = nil) -> T?
+    public func store<T>(_ value: T, forKey key: String)
+    public func invalidate(_ key: String? = nil)   // nil clears everything
+    public func statistics() -> CacheStatistics
+    public func contains(_ key: String) -> Bool
+    public func age(of key: String) -> TimeInterval?
 }
 ```
 
-Cache entries expire after 500ms by default. Used internally by `RigController`.
+Cache entries expire after 500ms by default.
 
 ---
 
 ## Version History
 
-### v1.3.0 (Current)
+The current release is **v1.5.0**; see `CHANGELOG.md` for v1.1.0 (2026-05-29) through v1.5.0. The batches below are historical: the v1.1.0, v1.2.0 and v1.3.0 headings here describe work bundled into the `v1.0.6` tag, not the later releases of the same number.
+
+### v1.3.0
 - ✅ Level controls: AF gain, RF gain, squelch, preamp, attenuator
 - ✅ DSP controls: AGC, noise blanker, noise reduction, IF filter
 - ✅ Power state control (remote on/off)

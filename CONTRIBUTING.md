@@ -64,8 +64,8 @@ Setting frequency above 50 MHz on IC-7300 throws RigError.commandFailed
 
 **Environment:**
 - macOS 14.1
-- Swift 5.9
-- SwiftRigControl 1.0.0
+- Swift 6.2
+- SwiftRigControl 1.5.0
 - IC-7300 firmware 1.40
 ```
 
@@ -86,10 +86,10 @@ Areas where contributions are particularly welcome:
    - Support for additional manufacturers
 
 2. **New Features**
-   - S-meter reading
-   - Channel memory operations
-   - RIT/XIT support
-   - Antenna selection
+   - Hamlib operations not yet ported (see `ROADMAP.md` and the latest
+     `Documentation/PARITY_STATUS_*.md`)
+   - Hardware verification of definition-only radios (see
+     `Documentation/RADIO_VERIFICATION_STATUS.md`)
 
 3. **Bug Fixes**
    - Protocol edge cases
@@ -102,7 +102,7 @@ Areas where contributions are particularly welcome:
    - Translation (if applicable)
 
 5. **Testing**
-   - Integration tests with real radios
+   - Hardware validation runs on real radios
    - Edge case coverage
    - Protocol validation
 
@@ -138,8 +138,17 @@ GitHub Actions runs the same gate that CI enforces. Reproduce it
 locally before pushing:
 
 ```bash
+# Public-API documentation check
+python3 Scripts/check-public-docs.py
+
+# Parity-script unit tests (offline)
+python3 -m unittest discover -s Scripts -p 'test_*.py'
+
 # Library must build with warnings treated as errors
 swift build --target RigControl -Xswiftc -warnings-as-errors
+
+# DocC catalog must build without warnings
+swift package generate-documentation --target RigControl --warnings-as-errors
 
 # Everything else builds without -warnings-as-errors
 swift build
@@ -151,7 +160,9 @@ swift test --parallel
 ( cd Tools/SwiftRigControlTools && swift build )
 ```
 
-A green local run of these four commands is what CI checks.
+A green local run of these commands covers what `ci.yml` checks.
+`lint.yml` additionally runs actionlint on the workflows and reports Swift
+files over the 500-line soft cap.
 
 ### Repository layout
 
@@ -194,16 +205,22 @@ IC9700_SERIAL_PORT="/dev/cu.usbserial-XXXX" swift run IC9700InteractiveValidator
 SwiftRigControl/
 ├── Sources/
 │   ├── RigControl/           # Core library
-│   │   ├── Core/            # Protocols and controllers
-│   │   ├── Transport/       # Serial communication
-│   │   ├── Protocols/       # Radio protocol implementations
-│   │   ├── Models/          # Data models
-│   │   └── Utilities/       # Helper utilities
-│   ├── RigControlXPC/        # XPC helper
-│   └── RigControlHelper/     # XPC executable
+│   │   ├── Core/            # CATProtocol, capability traits, RadioDefinition
+│   │   ├── RigController/   # Public facade actor, one extension per feature
+│   │   ├── Protocols/       # Radio protocol implementations, per vendor
+│   │   ├── Transport/       # Serial, TCP, Icom LAN, mock
+│   │   ├── Network/         # rigctld-compatible server
+│   │   ├── Discovery/       # Serial and Flex discovery
+│   │   ├── Events/          # RigStateEvent stream
+│   │   ├── Cache/           # RadioStateCache
+│   │   ├── Models/          # Data models and capability databases
+│   │   └── Utilities/       # BCD encoding, calibration tables
+│   ├── RigControlXPC/        # XPC client/server (experimental)
+│   └── RigControlHelper/     # XPC helper executable (experimental)
 ├── Tests/
-│   └── RigControlTests/      # Unit and integration tests
-├── Documentation/            # Documentation files
+│   └── RigControlTests/      # UnitTests, ProtocolTests, HardwareTests
+├── Scripts/                  # Hamlib parity harnesses and doc checks
+├── Documentation/            # Guides and dated parity evidence
 └── Package.swift            # Swift Package Manager manifest
 ```
 
@@ -321,24 +338,23 @@ func someOperation() async throws {
 
 ### Unit Tests Required
 
-All new code must include unit tests:
+All new code must include tests, written with Swift Testing
+(`import Testing`, `@Test`, `#expect`):
 
 ```swift
-import XCTest
+import Testing
 @testable import RigControl
 
-final class MyFeatureTests: XCTestCase {
-    func testFeature() async throws {
-        // Arrange
-        let mockTransport = MockTransport()
-        let protocol = MyProtocol(transport: mockTransport)
+@Test func myFeatureSendsOneCommand() async throws {
+    // Arrange
+    let mockTransport = MockTransport()
+    let proto = MyProtocol(transport: mockTransport)
 
-        // Act
-        try await protocol.someOperation()
+    // Act
+    try await proto.someOperation()
 
-        // Assert
-        XCTAssertEqual(mockTransport.recordedWrites.count, 1)
-    }
+    // Assert
+    #expect(await mockTransport.recordedWrites.count == 1)
 }
 ```
 
@@ -349,19 +365,18 @@ final class MyFeatureTests: XCTestCase {
 - Test edge cases and boundary conditions
 - Use MockTransport for protocol testing
 
-### Integration Tests
+### Hardware Tests
 
-If adding new radio support, include integration test template:
+Hardware suites live in `Tests/RigControlTests/HardwareTests/` and are
+skipped unless the radio's port variable (`<RADIO>_SERIAL_PORT`, e.g.
+`IC7600_SERIAL_PORT`) is set:
 
 ```swift
-func testWithRealHardware() async throws {
-    // Only runs when RIG_SERIAL_PORT is set
-    guard let port = ProcessInfo.processInfo.environment["RIG_SERIAL_PORT"] else {
-        throw XCTSkip("Set RIG_SERIAL_PORT to run integration tests")
-    }
-
-    let rig = RigController(
-        radio: .yourRadio,
+@Test(.enabled(if: ProcessInfo.processInfo.environment["MYRADIO_SERIAL_PORT"] != nil))
+func myRadioRoundTrip() async throws {
+    let port = ProcessInfo.processInfo.environment["MYRADIO_SERIAL_PORT"]!
+    let rig = try RigController(
+        radio: .Vendor.myRadio,
         connection: .serial(path: port, baudRate: nil)
     )
 
@@ -370,6 +385,10 @@ func testWithRealHardware() async throws {
     await rig.disconnect()
 }
 ```
+
+A radio is only "verified" once a validator in
+`Tools/SwiftRigControlTools/HardwareValidation/` has exercised it (see
+`CLAUDE.md`, "Hardware verification policy").
 
 ### Running Tests
 
@@ -383,8 +402,8 @@ swift test --enable-code-coverage
 # Run specific test
 swift test --filter MyFeatureTests
 
-# Run integration tests (requires hardware)
-RIG_SERIAL_PORT=/dev/cu.IC9700 swift test --filter IntegrationTests
+# Run a hardware suite (requires the radio)
+IC9700_SERIAL_PORT=/dev/cu.usbserial-XXXX swift test --filter IC9700HardwareTests
 ```
 
 ## Pull Request Process
@@ -506,8 +525,9 @@ The guide covers:
 **For Existing Protocol (Most Common):**
 
 1. Gather radio specifications from manual
-2. Add radio definition to appropriate `*Models.swift` file
-3. Define capabilities in `RadioCapabilitiesDatabase.swift`
+2. Add radio definition to appropriate `*Models.swift` file, set its
+   `serialDefaults`, and add it to the vendor's `allRadios` list
+3. Define capabilities in the matching `RadioCapabilitiesDatabase+<Vendor>.swift` file
 4. Configure command set (Icom radios)
 5. Add unit tests
 6. Test with real hardware
@@ -526,7 +546,7 @@ The guide covers:
 ### Resources
 
 - **[Adding Radio Support Guide](Documentation/ADDING_RADIOS.md)** - Complete step-by-step guide
-- **[Icom Radio Architectures](ICOM_RADIO_ARCHITECTURES.md)** - Icom-specific VFO models and quirks
+- **[Icom Radio Architectures](Documentation/Development/Icom/ICOM_RADIO_ARCHITECTURES.md)** - Icom-specific VFO models and quirks
 - **[API Reference](Documentation/API_REFERENCE.md)** - Protocol interfaces and requirements
 - **Hamlib Source** - https://github.com/Hamlib/Hamlib (excellent reference)
 
@@ -535,7 +555,7 @@ The guide covers:
 Study these files for examples:
 
 **Icom Radios:**
-- `Sources/RigControl/Protocols/Icom/IcomModels.swift` - 21 radio examples
+- `Sources/RigControl/Protocols/Icom/IcomModels.swift`, `IcomModels+HF.swift`, `IcomModels+VHF.swift` - Icom radio factories
 - `Sources/RigControl/Protocols/Icom/CommandSets/StandardIcomCommandSet.swift` - Command set configurations
 
 **Other Manufacturers:**
@@ -589,8 +609,7 @@ When adding features:
 
 ## Questions?
 
-- **GitHub Issues**: For bugs and features
-- **GitHub Discussions**: For questions and discussions
+- **GitHub Issues**: For bugs, features and questions
 - **Email**: va3ztf@gmail.com
 
 ## Recognition

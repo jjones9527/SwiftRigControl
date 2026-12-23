@@ -1,6 +1,6 @@
 # Hardware Validation Tools
 
-Professional-grade standalone validation tools for testing Icom radios with SwiftRigControl.
+Standalone validation tools for testing the hardware-verified radios with SwiftRigControl.
 
 > **Location note:** these tools live in the
 > `Tools/SwiftRigControlTools/` SwiftPM project, not the main
@@ -26,6 +26,8 @@ Each validator is a standalone executable that tests all major radio functions u
 | IC-7600 | `IC7600Validator` | HF/6m | 15 | ~85% | High-performance dual receiver |
 | IC-9700 | `IC9700Validator` | VHF/UHF/1.2GHz | 15 | ~80% | Satellite mode, dual receiver |
 | K2 | `K2Validator` | HF (160m-10m) | 13 | ~90% | QRP transceiver (0-15W) |
+| TH-D72(A) | `THD72Validator` (`THD72_SERIAL_PORT`) | VHF/UHF | 6 | — | Handheld, CR-terminated CAT |
+| ID-51(A Plus) | `ID51Validator` (`ID51_SERIAL_PORT`) | VHF/UHF | 4 | — | D-STAR handheld |
 | IC-7100 / IC-7600 / IC-9700 | `IcomReleaseValidator` | per radio | 6 groups | v1.2.16–v1.2.19 changes | DATA modes, AGC, `TIOCEXCL`, PTT; see `Documentation/HARDWARE_CHECK_v1.2.19.md` |
 
 ## Quick Start
@@ -369,6 +371,10 @@ HardwareValidation/
 │   └── main.swift                 # 15 tests, ~560 lines
 ├── K2Validator/
 │   └── main.swift                 # 13 tests, ~490 lines
+├── THD72Validator/                # Kenwood TH-D72(A)
+├── ID51Validator/                 # Icom ID-51(A Plus)
+├── IcomReleaseValidator/          # v1.2.16–v1.2.19 Icom regression checks
+├── RadioDiscoveryValidator/       # Serial-port auto-detection
 ├── RigctldEmulator/
 │   └── main.swift                 # rigctld compatibility server
 └── README.md                      # This file

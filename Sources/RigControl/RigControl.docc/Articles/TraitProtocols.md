@@ -60,7 +60,7 @@ stringly-typed checks at the call site.
   conformance. (Some HF radios don't have an internal ATU; those
   don't conform to a hypothetical `SupportsInternalTuner`.)
 - **The radio supports the feature on some instances and not
-  others** (e.g. an optional KAT-2 tuner on a Kenwood K2) —
+  others** (e.g. an optional KAT2 tuner on an Elecraft K2) —
   that's a runtime `RigCapabilities` flag, not a trait. The
   trait is "this protocol can speak the wire command at all";
   the flag is "did the user actually buy the option."
@@ -81,7 +81,7 @@ the radio's vendor:
 ```swift
 switch await rig.vendorExtensions {
 case .icom(let icom):
-    try await icom.setAttenuatorIC9700(.dB12)
+    try await icom.setAttenuatorIC9700(0x10)  // 10 dB
 case .elecraft(let k):
     try await k.getTXStatus()
 case .yaesu, .kenwood, .thd72, .tentecOrion, .tentecLegacy, .dummy, .unknown:
@@ -112,8 +112,9 @@ production code.
 
 ## Adding a new trait
 
-If you're contributing a new feature trait (say,
-`SupportsTuningStep`):
+If you're contributing a new feature trait (say, a hypothetical
+`SupportsTuningStep`; tuning steps actually ship through
+``SupportsReceiverSettings``):
 
 1. Add the protocol in `Sources/RigControl/Core/CATProtocolTraits.swift`
    following the `Supports<Feature>` naming convention.
