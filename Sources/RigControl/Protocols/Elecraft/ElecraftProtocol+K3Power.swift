@@ -78,6 +78,13 @@ extension ElecraftProtocol {
         }
     }
 
+    /// `k3_get_maxpower` for rigctld `power2mW` (`k3_power2mW`,
+    /// k3.c:2443-2453) on the K3, K3S, KX2 and KX3. Nil on the K2 and K4.
+    func k3PowerScaleWatts() async throws -> Int? {
+        guard usesK3PowerForm else { return nil }
+        return try await withCATTransaction { try await k3MaxPowerWatts() }
+    }
+
     /// Reads RFPOWER as a fraction of `k3_get_maxpower` on the K3, K3S, KX2
     /// and KX3: `PC` first, then the maximum, as `k3_get_level` orders them.
     /// Nil on the K2 and K4.

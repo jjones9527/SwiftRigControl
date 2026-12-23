@@ -43,4 +43,25 @@ extension YaesuCATProtocol {
         try await sendSetCommand(String(format: "PC%03d", watts))
         return watts
     }
+
+    /// `newcat_get_rigid` (newcat.c:10187-10214): `atoi` of the `ID` reply
+    /// after `ID`, which `newcat_power2mW` / `newcat_mW2power` switch on.
+    /// Hamlib reads it once and caches it; we read it per call.
+    ///
+    /// - Returns: The radio's ID number, or nil (`NC_RIGID_NONE`) when the
+    ///   reply can't be read, which Hamlib's switch treats as 100 W.
+    func newcatRigID() async throws -> Int? {
+        try await withCATTransaction { () async throws -> Int? in
+            do {
+                try await sendCommand("ID")
+                let reply = try await receiveResponse()
+                guard reply.hasPrefix("ID") else { return nil }
+                let digits = reply.dropFirst(2).prefix { $0.isASCII && $0.isNumber }
+                return Int(digits)
+            } catch let error as RigError {
+                if case .notConnected = error { throw error }
+                return nil
+            }
+        }
+    }
 }
