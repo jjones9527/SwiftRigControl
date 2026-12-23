@@ -28,6 +28,14 @@ Also in v1.6.0: QRP Labs QCX/QDX added as a definition-only radio
 (Hamlib model 2052 at `c615128f2`; catalog 138 → 139). Its `TM` clock and a QDX bench
 check are still open.
 
+Also in v1.6.0 (see CHANGELOG `[Unreleased]`): rigctld bridge `w`/`W` raw passthrough (off by
+default; `allowsRawCommands: true` opts in), `\get_modes` / `\get_mode_bandwidths` and a 2 s
+client send timeout ([BRIDGE_PARITY_2026-12-22](Documentation/BRIDGE_PARITY_2026-12-22.md));
+per-model `power2mW` / `mW2power`; the IC-7600 and IC-7300MK2 `1A 00` memory layouts
+(`IcomMemoryContentLayout`); the `RigControlDynamic` library product; and the
+`hamlib-parity.yml`, `codeql.yml`, `lint.yml` and `rerun-on-runner-shortage.yml` workflows.
+All mock- or harness-tested only.
+
 Previous release **v1.4.1** (cut 2026-11-07 — CW input validation,
 nonblocking Flex discovery, FTX-1 reply validation and head-specific
 rigctld power scaling. Xcode: 1,346 passed, 57 hardware tests skipped.
@@ -345,7 +353,7 @@ safer, and more ergonomic API.
 
 ## Current state — honest assessment
 
-> **Snapshot from May 2026, kept for the record.** Several gaps below have since closed (CI exists, the test count is 1,346, a DocC catalog and mock transport shipped). The header of this file and `CHANGELOG.md` are current.
+> **Snapshot from May 2026, kept for the record.** Most gaps below have since closed (CI exists, a DocC catalog, mock transport and event stream shipped, the catalog has 138 entries in v1.5.0, and the ID-51A Plus joined the hardware-verified radios). The header of this file, `CHANGELOG.md` and `Documentation/RADIO_VERIFICATION_STATUS.md` are current.
 
 ### What exists and works
 
@@ -1985,10 +1993,10 @@ them when a concrete app need surfaces.
 approved 2026-12-01. Icom LAN control is in scope; Phase 6 follows parity;
 hardware validation is opportunistic and does not block milestones.
 
-**Release target:** no interim releases. The Unreleased work and all
-milestones ship together as the parity release, planned as **v1.5.0**. New
-public enum cases (`AGCSpeed.superfast`, targeted `RigctldCommand` antenna
-cases) break exhaustive switches, so it cannot ship as a patch.
+**Release:** no interim releases. The Unreleased work and all milestones
+shipped together as the parity release, **v1.5.0** (2026-12-10). New public
+enum cases (`AGCSpeed.superfast`, targeted `RigctldCommand` antenna cases)
+broke exhaustive switches, so it was a minor release, not a patch.
 
 **Milestone 1 (2026-12-02):** the 18 upstream commits `3fd5b99`..`49d0aeb`
 are ported or recorded as not applicable: K4 CAT boundary recovery and
@@ -2023,7 +2031,9 @@ collision retry, TX meters, a SmartSDR TCP harness and serial and bridge
 audits (6); Icom LAN control with a differential against Hamlib's `rigctl`
 (7). Summary of what is differential-checked, mock-tested and still needs a
 radio: [PARITY_STATUS_2026-12-07](Documentation/PARITY_STATUS_2026-12-07.md).
-A live IC-9700 LAN check is open. Milestone 8 (new radios) is started.
+The live IC-9700 LAN check passed on the 2026-12-09/10 bench
+([results](Documentation/RADIO_VERIFICATION_STATUS.md)). Milestone 8 (new
+radios) is started.
 
 **Milestones 3 part 3 and 9 (2026-12-07):** a model-by-direction audit of
 130 models ([refused rows](Documentation/HAMLIB_REFUSED_ROWS_2026-12-07.md))
@@ -2108,7 +2118,8 @@ steps needing the owner's approval) is listed in
 **Hamlib reference:** parity is measured against Hamlib upstream master,
 not a pinned revision (policy in `CLAUDE.md`). Re-run the differential
 harnesses after pulling upstream when a backend we depend on changes.
-The latest evidence was measured at `8fbfedd` (2026-12-07).
+The latest evidence was measured at `814b01163` (2026-12-22; see
+[PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md)).
 
 Scope now includes every catalog radio and new CAT-capable releases. The
 [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md) is the
@@ -2181,7 +2192,8 @@ separate review task for products without a Hamlib backend.
 The remaining parity work is ordered so that mock-testable protocol
 changes land before hardware sessions:
 
-1. **Refresh measured coverage.** Re-run the catalog-to-Hamlib mapping and
+1. **Refresh measured coverage.** *(Done for v1.5.0:
+   [HAMLIB_COVERAGE_2026-12-07](Documentation/HAMLIB_COVERAGE_2026-12-07.md).)* Re-run the catalog-to-Hamlib mapping and
    model/operation matrix now that all current physical engines have CAT
    transaction boundaries. Use the refreshed gaps to prioritize remaining
    targeting, capability and controller-composition fixes; require equivalent
@@ -2285,7 +2297,8 @@ Follow-ups from this digest:
    Seven AGC tables now have verified mappings, including R75 superfast
    and X6200. X6100 OFF/FAST are implemented; its conflicting code 2/3
    documentation still needs a firmware-specific trace or correction.
-3. **Add the missing common APIs.** Implement tuning-step access,
+3. **Add the missing common APIs.** *(Done in v1.5.0: receiver settings,
+   DCD and rigctld memory channels; see CHANGELOG `[1.5.0]`.)* Implement tuning-step access,
    repeater shift and offset, CTCSS/DCS values, DCD, and rigctld memory
    operations behind capability traits. Each vendor slice gets wire
    fixtures before it is added to the catalog's advertised support.

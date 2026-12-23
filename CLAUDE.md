@@ -78,6 +78,7 @@ IC-7100, IC-7600, IC-9700 (USB and LAN), K2, TH-D72A and ID-51A Plus. Everything
 v1.2.17 is mock-, fixture- or simulator-tested only. For what shipped when, see
 `CHANGELOG.md` (the release record) and `Documentation/Development/RELEASE_HISTORY_NOTES.md`
 (per-release narrative and lessons). Don't read either whole: grep, or ask the `scout` agent.
+Work merged to `main` since the tag is under `[Unreleased]` in `CHANGELOG.md` (planned v1.6.0).
 
 Rule: **`CHANGELOG.md` heading versions must match the git tag they ship under.**
 
@@ -103,22 +104,31 @@ comes, ship a v2.0.0-alpha first.
 
 ```
 Sources/RigControl/
-  Core/                CATProtocol, RadioDefinition, ConnectionType
+  Core/                CATProtocol + Supports* capability traits, RadioDefinition
+                       (incl. ConnectionType), vendor catalogs (allRadios)
   Models/              Mode, VFO, RigCapabilities, RigError, capability DBs
   Protocols/
     Icom/              IcomCIVProtocol + CIVCommandSet implementations
     Elecraft/          ElecraftProtocol (text-based)
-    Yaesu/             YaesuCATProtocol (text-based)
-    Kenwood/           KenwoodProtocol + THD72Protocol
+    Yaesu/             YaesuCATProtocol (newcat text) + binary-CAT adapters
+                       (FT-100, FT-847, FT-1000MP, portable FT-817 family)
+    Kenwood/           KenwoodProtocol, THD72Protocol, TH/TM families, and the
+                       Kenwood-derived Flex, QRP Labs, Hamgeek, DL2MAN models
     Xiegu/             Xiegu models (CI-V compatible)
     TenTec/            Orion + Legacy
+    FlexSmartSDR/      Native SmartSDR TCP API
+    Dummy/             In-memory dummy radio (Hamlib Model 1 equivalent)
   RigController/       Public facade actor + per-feature extensions
-  Transport/           SerialTransport protocol + IOKitSerialPort
+  Transport/           SerialTransport protocol + IOKitSerialPort, TCP,
+                       Icom LAN (IcomLAN/), MockSerialTransport
   Network/             rigctld-compatible TCP server + command handler
+  Discovery/           Serial-port and Flex network discovery
+  Events/              RigStateEvent stream
   Cache/               RadioStateCache (TTL-based)
-  Utilities/           BCDEncoding, etc.
+  Utilities/           BCDEncoding, calibration tables, etc.
 
 Sources/RigControlXPC/  XPC client/server for Mac App Store sandboxed apps
+                        (experimental, unsupported; see README)
 Sources/RigControlHelper/ XPC helper executable
 
 Tests/RigControlTests/ Unit, protocol (MockTransport), and hardware suites
@@ -242,7 +252,9 @@ status honestly. Do not claim "supported" without a validator run.
   hard-won knowledge about vendor bugs.
 - **Manufacturer manuals are authoritative.** The PDFs in the repo
   root (`IC-7100 CIV.pdf`, `KIO2 Pgmrs Ref rev E.pdf`) and
-  `Icom CI-V Manuals/` are the primary source.
+  `Icom CI-V Manuals/` are the primary source. They are gitignored
+  (copyrighted), so they exist only in a local checkout, not in
+  worktrees or clones.
 - **Per-radio command sets.** Icom CI-V quirks live in
   `Protocols/Icom/CommandSets/<Model>CommandSet.swift`, conforming
   to `CIVCommandSet`. Add new radios by composing a command set,
