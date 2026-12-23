@@ -29,6 +29,15 @@
      "FE FE 70 E0 14 0A 00 00 FD"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 70 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE 70 E0 14 0A 01 29 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -281,6 +290,15 @@
     ],
     "ours": [
      "FE FE A4 E0 14 0A 00 00 FD"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0A 01 29 FD"
     ]
    },
    "L VOXDELAY 5": {
@@ -537,6 +555,15 @@
      "FE FE 88 E0 14 0A 00 00 FD"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0A 01 29 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -789,6 +816,15 @@
     ],
     "ours": [
      "FE FE 94 E0 14 0A 00 00 FD"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 94 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE 94 E0 14 0A 01 29 FD"
     ]
    },
    "L VOXDELAY 5": {
@@ -1045,6 +1081,15 @@
      "FE FE 6E E0 14 0A 00 00 FD"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 6E E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE 6E E0 14 0A 01 29 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -1297,6 +1342,15 @@
     ],
     "ours": [
      "FE FE 7A E0 14 0A 00 00 FD"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 7A E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE 7A E0 14 0A 01 29 FD"
     ]
    },
    "L VOXDELAY 5": {
@@ -1553,6 +1607,15 @@
      "FE FE 98 E0 14 0A 00 00 FD"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 98 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE 98 E0 14 0A 01 29 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -1805,6 +1868,15 @@
     ],
     "ours": [
      "FE FE B2 E0 14 0A 00 00 FD"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE B2 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE B2 E0 14 0A 01 29 FD"
     ]
    },
    "L VOXDELAY 5": {
@@ -2061,6 +2133,15 @@
      "FE FE AC E0 14 0A 00 00 FD"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE AC E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE AC E0 14 0A 01 29 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -2315,6 +2396,15 @@
      "FE FE A2 E0 14 0A 00 00 FD"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A2 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE A2 E0 14 0A 01 29 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -2561,6 +2651,15 @@
     ]
    },
    "L RFPOWER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L RFPOWER 0.507": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
@@ -2823,6 +2922,15 @@
      "FE FE 88 E0 14 0A 00 00 FD"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE 88 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE 88 E0 14 0A 01 29 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -3077,6 +3185,15 @@
      "FE FE A4 E0 14 0A 00 00 FD"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "FE FE A4 E0 14 0A 01 29 FD"
+    ],
+    "ours": [
+     "FE FE A4 E0 14 0A 01 29 FD"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -3307,7 +3424,7 @@
    "L RFPOWER 0.5": {
     "verdict": "DIFF",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC127;"
     ],
     "ours": [
      "PC050;"
@@ -3316,7 +3433,7 @@
    "L RFPOWER 0.02": {
     "verdict": "DIFF",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC005;"
     ],
     "ours": [
      "PC002;"
@@ -3329,6 +3446,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC129;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -3559,9 +3685,9 @@
   },
   "Yaesu FT-891": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC050;"
     ],
     "ours": [
      "PC050;"
@@ -3583,6 +3709,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC051;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -3631,18 +3766,18 @@
     ]
    },
    "L ANTIVOX 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145050;"
+     "EX1619050;"
     ],
     "ours": [
      "EX1619050;"
     ]
    },
    "L ANTIVOX 1": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145100;"
+     "EX1619100;"
     ],
     "ours": [
      "EX1619100;"
@@ -3813,9 +3948,9 @@
   },
   "Yaesu FT-950": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC050;"
     ],
     "ours": [
      "PC050;"
@@ -3837,6 +3972,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC051;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -3885,18 +4029,18 @@
     ]
    },
    "L ANTIVOX 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145050;"
+     "EX117050;"
     ],
     "ours": [
      "EX117050;"
     ]
    },
    "L ANTIVOX 1": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145100;"
+     "EX117100;"
     ],
     "ours": [
      "EX117100;"
@@ -4069,7 +4213,7 @@
    "L RFPOWER 0.5": {
     "verdict": "DIFF",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC127;"
     ],
     "ours": [
      "PC050;"
@@ -4078,7 +4222,7 @@
    "L RFPOWER 0.02": {
     "verdict": "DIFF",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC005;"
     ],
     "ours": [
      "PC002;"
@@ -4091,6 +4235,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC129;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -4139,18 +4292,18 @@
     ]
    },
    "L ANTIVOX 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145050;"
+     "EX042050;"
     ],
     "ours": [
      "EX042050;"
     ]
    },
    "L ANTIVOX 1": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145100;"
+     "EX042100;"
     ],
     "ours": [
      "EX042100;"
@@ -4321,9 +4474,9 @@
   },
   "Yaesu FT-991": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC050;"
     ],
     "ours": [
      "PC050;"
@@ -4345,6 +4498,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC051;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -4601,6 +4763,15 @@
      "ERROR RPRT -1"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC051;"
+    ],
+    "ours": [
+     "PC051;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -4829,9 +5000,9 @@
   },
   "Yaesu FTDX-10": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC050;"
     ],
     "ours": [
      "PC050;"
@@ -4853,6 +5024,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC051;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -5083,9 +5263,9 @@
   },
   "Yaesu FTDX-101D": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC050;"
     ],
     "ours": [
      "PC050;"
@@ -5107,6 +5287,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC051;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -5337,9 +5526,9 @@
   },
   "Yaesu FTDX-1200": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC050;"
     ],
     "ours": [
      "PC050;"
@@ -5361,6 +5550,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC051;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -5409,18 +5607,18 @@
     ]
    },
    "L ANTIVOX 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145050;"
+     "EX183050;"
     ],
     "ours": [
      "EX183050;"
     ]
    },
    "L ANTIVOX 1": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145100;"
+     "EX183100;"
     ],
     "ours": [
      "EX183100;"
@@ -5591,9 +5789,9 @@
   },
   "Yaesu FTDX-3000": {
    "L RFPOWER 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC050;"
     ],
     "ours": [
      "PC050;"
@@ -5615,6 +5813,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC051;"
+    ],
+    "ours": [
+     "PC051;"
     ]
    },
    "L VOXDELAY 5": {
@@ -5663,18 +5870,18 @@
     ]
    },
    "L ANTIVOX 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145050;"
+     "EX183050;"
     ],
     "ours": [
      "EX183050;"
     ]
    },
    "L ANTIVOX 1": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145100;"
+     "EX183100;"
     ],
     "ours": [
      "EX183100;"
@@ -5847,7 +6054,7 @@
    "L RFPOWER 0.5": {
     "verdict": "DIFF",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC127;"
     ],
     "ours": [
      "PC100;"
@@ -5856,7 +6063,7 @@
    "L RFPOWER 0.02": {
     "verdict": "DIFF",
     "hamlib": [
-     "ERROR Protocol error"
+     "PC005;"
     ],
     "ours": [
      "PC004;"
@@ -5869,6 +6076,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC129;"
+    ],
+    "ours": [
+     "PC101;"
     ]
    },
    "L VOXDELAY 5": {
@@ -5917,18 +6133,18 @@
     ]
    },
    "L ANTIVOX 0.5": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145050;"
+     "EX176050;"
     ],
     "ours": [
      "EX176050;"
     ]
    },
    "L ANTIVOX 1": {
-    "verdict": "DIFF",
+    "verdict": "MATCH",
     "hamlib": [
-     "EX145100;"
+     "EX176100;"
     ],
     "ours": [
      "EX176100;"
@@ -6117,6 +6333,15 @@
     ]
    },
    "L RFPOWER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L RFPOWER 0.507": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
@@ -6379,6 +6604,15 @@
      "ERROR RPRT -1"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC000;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -6631,6 +6865,15 @@
     ],
     "ours": [
      "PC000;"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC050;"
+    ],
+    "ours": [
+     "PC050;"
     ]
    },
    "L VOXDELAY 5": {
@@ -6887,6 +7130,15 @@
      "ERROR RPRT -1"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -7141,6 +7393,15 @@
      "ERROR RPRT -1"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "ERROR Protocol error"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -7387,6 +7648,15 @@
     ]
    },
    "L RFPOWER 0": {
+    "verdict": "BOTH-REFUSE",
+    "hamlib": [
+     "ERROR Feature not available"
+    ],
+    "ours": [
+     "ERROR RPRT -11"
+    ]
+   },
+   "L RFPOWER 0.507": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
      "ERROR Feature not available"
@@ -7649,6 +7919,15 @@
      "PC000;"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC050;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -7901,6 +8180,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC050;"
+    ],
+    "ours": [
+     "PC050;"
     ]
    },
    "L VOXDELAY 5": {
@@ -8162,6 +8450,20 @@
      "ERROR RPRT -1"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC;",
+     "PC000;",
+     "PC;",
+     "PC255;",
+     "PC;",
+     "PC129;"
+    ],
+    "ours": [
+     "PC101;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -8416,6 +8718,15 @@
      "ERROR RPRT -1"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC000;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "MATCH",
     "hamlib": [
@@ -8668,6 +8979,15 @@
     ],
     "ours": [
      "PC0000;"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "MATCH",
+    "hamlib": [
+     "PC0561;"
+    ],
+    "ours": [
+     "PC0561;"
     ]
    },
    "L VOXDELAY 5": {
@@ -8929,6 +9249,20 @@
      "ERROR RPRT -1"
     ]
    },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC;",
+     "PC000;",
+     "PC;",
+     "PC255;",
+     "PC;",
+     "PC100;"
+    ],
+    "ours": [
+     "PC050;"
+    ]
+   },
    "L VOXDELAY 5": {
     "verdict": "BOTH-REFUSE",
     "hamlib": [
@@ -9181,6 +9515,15 @@
     ],
     "ours": [
      "ERROR RPRT -1"
+    ]
+   },
+   "L RFPOWER 0.507": {
+    "verdict": "DIFF",
+    "hamlib": [
+     "PC000;"
+    ],
+    "ours": [
+     "PC005;"
     ]
    },
    "L VOXDELAY 5": {

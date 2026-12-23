@@ -92,6 +92,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     assuming 100 W.
 
   FTX-1 only; other Yaesu radios are unchanged. Mock-tested only.
+- **Differential harness: the Yaesu simulator relay can stand in for the model under test.**
+  A `simulator@quirks` entry in `hamlib-level-diff.py` lets the relay rewrite the simulator's
+  `ID` reply to the model's own (simyaesu always answers `ID0570;`, the FT-991,
+  `simulators/simyaesu.c:140`, so Hamlib chose the FT-991 `ANTIVOX` menu for every model,
+  `newcat.c:243-271`), zero-pad simftdx101's `PC50;` to `PC050;` (`simftdx101.c:202`; newcat
+  compares the read-back exactly and gave "Protocol error"), and answer `PC;` for simulators
+  without a `PC` handler. With them, the Yaesu `ANTIVOX` rows and the FTDX-101D/FTDX-10
+  `RFPOWER` rows match: our bytes were already Hamlib's. No library change. The remaining level
+  DIFFs (FT-991 `BKIN_DLYMS`, TS-590S/SG `SLOPE_*` with a cold mode cache) are explained in
+  [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md).
 
 ### Fixed
 - **Icom LAN: a late answer to the reconnect unkey is no longer read as the next reply.** After
@@ -159,6 +169,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   disconnect restores it before `AI`, as `elecraft_open`/`elecraft_close` do
   (`elecraft.c:170-190`, `411-415`); `setPower(_:)` in watts uses the `PCnnnr` form too
   (`PC0501` for 50 W). The K2 and K4 are unchanged. Mock-tested only.
+- **rigctld `L RFPOWER` on Yaesu newcat radios rounds to the nearest step**, as
+  `newcat_set_level` does (`(int)((val.f / step.f) + 0.5f)`, `newcat.c:4180` at `814b01163`).
+  It truncated watts, so `L RFPOWER 0.507` sent `PC050;` where Hamlib sends `PC051;`. The step
+  is one watt (1/200 on the FTDX-101MP). Reads are unchanged. The FT-450, FT-2000, FTDX-5000 and
+  FTDX-9000 still use watts where Hamlib's caps use a 1/255 step (`level_gran_yaesu.h:47`);
+  their CAT manuals take `PC` in watts. Mock-tested and checked against Hamlib with
+  `hamlib-level-diff.py`.
+- **rigctld `power2mW` and `mW2power` follow Hamlib per model.** They used the catalog wattage,
+  ignored the frequency and mode, and truncated to whole watts. 50% AM on an IC-7300 at
+  7.074 MHz gave 50000 mW; Hamlib gives 12500 (the 25 W AM range). Now:
+  - Generic `rig_power2mW`/`rig_mW2power` (`rig.c:7462-7587`): the TX range for the frequency
+    and mode, `%.0f` rounding, `RPRT -1` off every range. `mW2power` above the range answers
+    `RPRT 10` (Hamlib returns `RIG_ETRUNC` positive).
+  - `icom_power2mW`/`icom_mW2power` on the IC-705, IC-905, IC-9700, IC-7300 and IC-7300MK2
+    (`icom.c:9369-9421`), `newcat_*` by the radio's `ID` (`newcat.c:3546-3716`), `k3_power2mW`
+    over `k3_get_maxpower`, `k4_mW2power`'s `RPRT 10`, and `ft817_*` (6 W).
+  - `mW2power 0` is `RPRT -1` on every radio, as in `rig_mW2power`.
+
+  The per-radio TX ranges are generated from Hamlib by `Scripts/generate-hamlib-power-table.py`
+  and checked with the new `Scripts/hamlib-power-diff.py`, which compares values and return
+  codes. Divergence: Hamlib's rigctld drops the client after that `RPRT 10`; we keep the
+  connection. Mock- and harness-tested only.
+- **Icom `setPower(_:)` sends the nearest code and `power()` reads the nearest percentage.**
+  50% went out as `14 0A 01 27` and read back as 49%. It now sends `01 28`, as Hamlib sends
+  `L RFPOWER 0.5` (`icom_level_code`, `icom.c:3405-3418`), and every whole percentage reads
+  back unchanged. Mock-tested only.
 - **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
   `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
   replay it into a new session. The new session's first reply was then dropped as a copy, and
