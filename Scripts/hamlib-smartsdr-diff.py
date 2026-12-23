@@ -37,7 +37,6 @@ import json
 import os
 import socketserver
 import subprocess
-import sys
 import threading
 import time
 

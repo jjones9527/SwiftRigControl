@@ -209,7 +209,8 @@ def merge(rows, current, allow_removals):
 # MARK: - Source rewriting
 
 def init_order():
-    text = open(INIT_FILE).read()
+    with open(INIT_FILE) as f:
+        text = f.read()
     body = text[text.index("    public init(\n        hasVFOB"):]
     body = body[:body.index(") {")]
     return re.findall(r"^\s+(\w+):", body, re.M)
@@ -219,7 +220,8 @@ def record_locations():
     """{(namespace, identifier): (path, start offset of 'RigCapabilities(')}"""
     found = {}
     for path in glob.glob(os.path.join(ROOT, "Sources/RigControl/Models/RadioCapabilitiesDatabase+*.swift")):
-        text = open(path).read()
+        with open(path) as f:
+            text = f.read()
         for m in re.finditer(r"static let (\w+) = RigCapabilities\(", text):
             namespace = enclosing_namespace(text, m.start())
             found[(namespace, m.group(1))] = (path, m.end() - 1)
@@ -236,10 +238,12 @@ def enclosing_namespace(text, offset):
 def radio_records():
     """{radio full name: (namespace, identifier)} from the RadioDefinition factories."""
     mapping = {}
-    enum = open(os.path.join(ROOT, "Sources/RigControl/Core/RadioDefinition.swift")).read()
+    with open(os.path.join(ROOT, "Sources/RigControl/Core/RadioDefinition.swift")) as f:
+        enum = f.read()
     manufacturer_names = dict(re.findall(r'case (\w+) = "([^"]+)"', enum))
     for path in glob.glob(os.path.join(ROOT, "Sources/RigControl/Protocols/**/*.swift"), recursive=True):
-        text = open(path).read()
+        with open(path) as f:
+            text = f.read()
         for m in re.finditer(r"RadioDefinition\(\s*manufacturer: \.(\w+),\s*model: \"([^\"]+)\"(.*?)"
                              r"capabilities: RadioCapabilitiesDatabase\.(\w+)\.(\w+)", text, re.S):
             if "RadioDefinition(" in m.group(3):
@@ -309,7 +313,8 @@ def rewrite(path, open_index, target, current):
     """Set the changed fields in the RigCapabilities(...) call at
     open_index, keeping every other argument and its comments, and emit
     the arguments in the init's declared order."""
-    text = open(path).read()
+    with open(path) as f:
+        text = f.read()
     args, close = split_args(text, open_index)
     order = init_order()
     unknown = [a[0] for a in args if a[0] not in order]
@@ -339,7 +344,8 @@ def rewrite(path, open_index, target, current):
     closing = text[open_index + 1:close]
     closing_ws = closing[len(closing.rstrip()):]
     text = text[:open_index + 1] + out + closing_ws + text[close:]
-    open(path, "w").write(text)
+    with open(path, "w") as f:
+        f.write(text)
     return changed
 
 
