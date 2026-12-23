@@ -352,6 +352,14 @@ public enum RigctldCommand: Sendable, Equatable {
     /// Client identification (`\client_version`); accepted and ignored.
     case clientVersion(String)
 
+    /// The radio's modes and the nominal passband of each (`\get_modes`,
+    /// rigctl_parse.c:3563 at 814b01163).
+    case getModes
+
+    /// Normal, narrow and wide passband of one mode
+    /// (`\get_mode_bandwidths <Mode>`, rigctl_parse.c:3614 at 814b01163).
+    case getModeBandwidths(mode: String)
+
     /// A Hamlib command recognised by name but not implemented by this
     /// bridge; answered with `RPRT -11` instead of an unknown-command error.
     case unsupported(name: String)
@@ -444,7 +452,8 @@ public enum RigctldCommand: Sendable, Equatable {
         case .getSplitFreqMode: return "get_split_freq_mode"
         case .transceive(let set): return set ? "set_trn" : "get_trn"
         case .clientVersion: return "client_version"
-        case .unsupported(let name): return name
+        case .getModes: return "get_modes"
+        case .getModeBandwidths: return "get_mode_bandwidths"        case .unsupported(let name): return name
         case .setExtendedResponse: return "set_ext_response"
         case .quit: return "quit"
         }

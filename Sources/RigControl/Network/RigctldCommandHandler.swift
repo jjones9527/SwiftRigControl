@@ -421,6 +421,9 @@ public actor RigctldCommandHandler {
              .transceive, .clientVersion, .unsupported:
             return try await executeSessionCommand(command)
 
+        case .getModes, .getModeBandwidths:
+            return await executeModeCommand(command)
+
         // Protocol control
         case .setExtendedResponse:
             // This is handled at the session level, not here
