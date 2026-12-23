@@ -124,9 +124,15 @@ MODES = ["USB", "LSB", "CW", "CWR", "AM", "FM", "RTTY", "PKTUSB", "PKTLSB", "PKT
 # MARK: - Simulator and relay
 
 class Simulator:
-    """A Hamlib simulator on a pty."""
+    """A Hamlib simulator on a pty.
+
+    `name` may carry relay quirks after `@` (`simyaesu@id=0135,pcecho`),
+    kept in `quirks` for Relay: see Relay.
+    """
 
     def __init__(self, name):
+        name, _, quirks = name.partition("@")
+        self.quirks = [q for q in quirks.split(",") if q]
         path = os.path.join(BUILD, "simulators", name)
         master, slave = pty.openpty()
         self.proc = subprocess.Popen([path], stdout=slave, stderr=slave, stdin=subprocess.DEVNULL)
@@ -151,11 +157,29 @@ class Simulator:
 
 
 class Relay(threading.Thread):
-    """Forwards a client pty to the simulator and records the bytes."""
+    """Forwards a client pty to the simulator and records the bytes.
 
-    def __init__(self, sim_port, civ=False):
+    Quirks stand in for a text-protocol radio where a borrowed simulator
+    differs from it, so a difference measured is the code's, not the
+    simulator's:
+      id=NNNN  answer `ID;` as `IDNNNN;` (simyaesu always reports the FT-991,
+               simulators/simyaesu.c:140, and newcat picks per-model commands
+               from the ID, newcat.c:243-271)
+      pc3      zero-pad a `PCnn;` reply to three digits, as the radio sends it
+               (simftdx101.c:202 prints `PC%d`; newcat_set_cmd_validate
+               compares the readback with strcmp, newcat.c:10805)
+      pcecho   answer `PC;` with the last `PCnnn;` written (simyaesu and
+               simft991 have no PC handler)
+    """
+
+    def __init__(self, sim_port, civ=False, quirks=()):
         super().__init__(daemon=True)
         self.civ = civ
+        self.id_reply = next((q[3:].encode() for q in quirks if q.startswith("id=")), None)
+        self.pc3 = "pc3" in quirks
+        self.pcecho = "pcecho" in quirks
+        self.last_pc = None
+        self.tx_text = b""
         self.rx_buffer = b""
         self.last_tx = b""
         self.sim = os.open(sim_port, os.O_RDWR | os.O_NOCTTY)
@@ -181,6 +205,13 @@ class Relay(threading.Thread):
                 target, direction = (self.sim, "TX") if fd == self.master else (self.master, "RX")
                 if direction == "TX":
                     self.last_tx = data
+                    if self.pcecho and self.answer_pc(data):
+                        continue
+                elif self.id_reply or self.pc3:
+                    if self.id_reply:
+                        data = re.sub(rb"ID\d+;", b"ID" + self.id_reply + b";", data)
+                    if self.pc3:
+                        data = re.sub(rb"PC(\d{1,2});", lambda m: b"PC%03d;" % int(m.group(1)), data)
                 elif self.civ:
                     data = self.fix_civ_addresses(data)
                     if not data:
@@ -188,6 +219,22 @@ class Relay(threading.Thread):
                 os.write(target, data)
                 with self.lock:
                     self.log.append((self.label, direction, data))
+
+    def answer_pc(self, data):
+        """pcecho: remember `PCnnn;` settings and answer a `PC;` read with
+        the last one. True when this wrote the reply itself."""
+        for match in re.finditer(rb"PC\d{3};", data):
+            self.last_pc = match.group(0)
+        if b"PC;" not in data or self.last_pc is None:
+            return False
+        rest = data.replace(b"PC;", b"")
+        if rest:
+            os.write(self.sim, rest)
+        os.write(self.master, self.last_pc)
+        with self.lock:
+            self.log.append((self.label, "TX", data))
+            self.log.append((self.label, "RX", self.last_pc))
+        return True
 
     def fix_civ_addresses(self, data):
         """Swap to/from on simulator replies that come back unswapped.

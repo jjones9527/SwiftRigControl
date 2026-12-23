@@ -198,7 +198,7 @@ def ours(name, commands, framing, tx=False, sim_name="ack", values=False):
         radio = FAKES[sim_name](framing)
     else:
         sim = audit.Simulator(sim_name)
-        radio = audit.Relay(sim.port, civ=(framing == "civ"))
+        radio = audit.Relay(sim.port, civ=(framing == "civ"), quirks=sim.quirks)
     radio.start()
     row = {}
     try:
@@ -262,7 +262,7 @@ def main():
             except RuntimeError as error:
                 print(f"{label:<12} SKIPPED: {error}", flush=True)
                 continue
-            relay = audit.Relay(sim.port, civ=(args.framing == "civ"))
+            relay = audit.Relay(sim.port, civ=(args.framing == "civ"), quirks=sim.quirks)
             relay.start()
         row = {}
         try:
