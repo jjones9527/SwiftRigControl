@@ -6,7 +6,7 @@ import Foundation
 // before it runs the command's action (rigctl_parse.c:2680-2723 at 814b01163),
 // and an argument that does not scan fails inside the action (`CHKSCN1ARG`,
 // rigctl_parse.c:233). So `+F abc` answers `set_freq: abc\nRPRT -1\n` and
-// `;F abc` answers `set_freq: abc;RPRT -1\n`. Before v1.5.1 the bridge answered
+// `;F abc` answers `set_freq: abc;RPRT -1\n`. Before v1.6.0 the bridge answered
 // a bare `RPRT -1\n` in both cases, which a client reading the extended
 // framing takes as a missing header.
 //

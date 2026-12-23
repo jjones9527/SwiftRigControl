@@ -10,21 +10,21 @@ bench). See
 [PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
 and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
 
-**Unreleased (planned v1.5.1):** the Hamlib upstream digest `75706af`..`c615128f2`
+**Unreleased (planned v1.6.0):** the Hamlib upstream digest `75706af`..`c615128f2`
 (2026-12-14, branch `parity/hamlib-digest-2026-12-14`). It covers Icom single-`FE` CI-V
 replies, K4 power scale, transverter and receiver-scope fixes, the QMX `qmx.c` alignment, FTX-1
 exchange integrity, and two rigctld bridge framing fixes. All of it is mock-tested only. See
 [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md). The release needs a
 regression bench check on the IC-7100, IC-7600 and IC-9700.
 
-Also in v1.5.1: the next digest, `c615128f2`..`814b01163` (2026-12-22, branch
+Also in v1.6.0: the next digest, `c615128f2`..`814b01163` (2026-12-22, branch
 `parity/hamlib-digest-2026-12-22`). It covers Icom nearest-code levels, the rigctld refusal of
 out-of-range levels on every vendor (a safety fix: `L RFPOWER 50` used to ask for full power),
 Icom LAN packets for another client, IC-7760 attenuator steps, Elecraft K3S dB attenuation,
 `AI` restore, K3 `IC` squelch and the K4 noise blanker on the selected receiver. All of it is
 mock-tested only. See [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md).
 
-Also in v1.5.1: QRP Labs QCX/QDX added as a definition-only radio
+Also in v1.6.0: QRP Labs QCX/QDX added as a definition-only radio
 (Hamlib model 2052 at `c615128f2`; catalog 138 → 139). Its `TM` clock and a QDX bench
 check are still open.
 
@@ -2212,8 +2212,8 @@ Decisions still open from the digest:
       - a send timeout for clients that stop reading (Hamlib 2 s);
       - the extended-mode header on parse errors;
       - `set_channel` prompts;
-      - `w`/`W` raw passthrough (`765904d4a`), on by default as in rigctld,
-        `allowsRawCommands: false` to refuse;
+      - `w`/`W` raw passthrough (`765904d4a`), off by default (rigctld always serves it),
+        `allowsRawCommands: true` to opt in;
       - `get_modes` / `get_mode_bandwidths` (`11a3d065b`).
 - [x] Harness: `hamlib-bridge-diff.py` counts blank lines and sorts the `dump_caps` mode list.
       82/128 match, 42 capability, 4 DIFF (`dump_caps`, `get_modes` mode count).

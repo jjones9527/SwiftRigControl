@@ -19,7 +19,7 @@ import Testing
 /// Since the 2026-12-22 digest, `L RFPOWER` on CI-V goes through the
 /// Hamlib-unit level path and sends Hamlib's nearest code
 /// (`icom_level_code`, icom.c:3405-3418 and 3781 at 814b01163): 0.5 is
-/// `01 28`. Since v1.5.1 the whole-percent ``RigController/setPower(_:)``
+/// `01 28`. Since v1.6.0 the whole-percent ``RigController/setPower(_:)``
 /// path sends the same nearest code (50% = `01 28`, was `01 27`). `l RFPOWER` prints `(float) code / 255`
 /// (icom.c:4942).
 @Suite struct PowerUnitsTests {
