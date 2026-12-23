@@ -260,6 +260,8 @@ In addition to the checks listed in [PARITY_STATUS_2026-12-14](PARITY_STATUS_202
 | K3 / KX3 (any owner) | Connect, `L RFPOWER 0.5`, `l RFPOWER`, disconnect | Connect sends `K2;` and `K22;`; the set is `PCnnnr` (`PC0551` with a KPA3); disconnect restores the `K2` level. Not hardware-verified |
 | IC-9700 (LAN) | Open, close and reopen several times in a row | The receive tracker now drops packets addressed to another client |
 | K2 | Connect and disconnect; `get_dcd` unchanged | Connect now reads `AI;` and disconnect writes it back |
+| IC-7600, IC-7100, IC-9700 | Program a channel from the front panel (name, tone), then `getMemoryChannel(n)` through the library; read a blank channel too | IC-7600: `1A 00 00 0n` must decode frequency, mode, filter, tone and name (blank: `commandFailed`). IC-7100 / IC-9700: emulated read (`08`, `08`, `03`/`04`, `07`) of the selected bank or band; the radio is left in VFO mode on the channel |
+| IC-7300MK2 (any owner) | Same as above, plus a split channel | `1A 00` record from the CI-V guide p. 17; the transmit frequency must come back as `txFrequency`. Not hardware-verified |
 
 The K3, K3S and K4 changes are on radios that aren't hardware-verified. A K3/K3S owner should
 confirm `IC` squelch and the `RA` dB values, and a K4 owner `NB$` with VFO B selected.

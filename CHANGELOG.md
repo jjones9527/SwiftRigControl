@@ -104,6 +104,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md).
 
 ### Fixed
+- **Icom memory channels: the IC-7300MK2 now reads and writes the whole channel with `1A 00`**,
+  in the layout of its CI-V Reference Guide, "Memory channel content" (p. 17, 47 bytes):
+  channel, split and select-memory digit, receive block, transmit block, 16-character name.
+  `getMemoryChannel` returns frequency, mode with DATA, filter, TONE or TSQL frequency, name,
+  and split with the transmit frequency, without disturbing the radio; `setMemoryChannel` writes
+  them (the transmit block repeats the receive block with the transmit frequency, as the manual
+  recommends). Channels are 1...99 plus 100/101 (scan edges P1/P2, never split); a blank
+  channel (`1A 00 <ch> FF`) throws `commandFailed`. DCS, duplex offset, scan skip, lockout and
+  power are not in the record and are refused with `unsupportedOperation`. Before, the
+  IC-7300MK2 went through Hamlib's emulation (`08`/`09` through the VFO), which stores frequency
+  and mode only. The IC-7600's `1A 00` layout (p. 159) moved to the same per-model
+  `IcomMemoryContentLayout`, and both now refuse a channel number outside the manual's range
+  (IC-7600 0...101) with `invalidParameter` before sending. Hamlib (upstream master `814b011`)
+  has no `get_channel`/`set_channel` for either radio, so the layouts follow the manuals alone.
+  The IC-7100 and IC-9700 keep the emulated path: their `1A 00` records lead with a memory bank
+  or frequency band that `MemoryChannel.number` cannot carry. Clear is unchanged. Not read or
+  kept on a rewrite: the select-memory group, IC-7600 D2/D3 (read as DATA, written as D1), and
+  an IC-7300MK2 transmit block whose mode or tones differ from the receive block. Mock-tested
+  only, not hardware-verified.
 - **Icom LAN: a late answer to the reconnect unkey is no longer read as the next reply.** After
   a reconnect that unkeys the radio, the session waited one handshake timeout for the radio's
   ACK or NAK; an answer later than that (or a host stalled past it) was delivered as the reply
