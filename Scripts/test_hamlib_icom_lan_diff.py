@@ -30,7 +30,7 @@ class ClassificationTests(unittest.TestCase):
     def test_timing_noise_is_named_so_it_can_be_ignored(self):
         self.assertEqual(lan.classify(packet(0x15, 7), "civ"), "ping")
         self.assertEqual(lan.classify(packet(0x10, 1), "civ"), "retransmit")
-        self.assertTrue({"idle", "ping", "retransmit"} <= lan.NOISE)
+        self.assertLessEqual({"idle", "ping", "retransmit"}, lan.NOISE)
 
     def test_handshake_packets_by_length(self):
         self.assertEqual(lan.classify(packet(0x80), "control"), "login")

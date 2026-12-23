@@ -37,7 +37,6 @@ import pty
 import select
 import sys
 import threading
-import time
 import tty
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -126,7 +125,7 @@ class AckRadio(threading.Thread):
             try:
                 os.close(fd)
             except OSError:
-                pass
+                pass  # fd already closed; teardown is best-effort
 
 
 class RegisterRadio(AckRadio):

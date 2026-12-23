@@ -24,7 +24,8 @@ CASES = {
 
 
 def main():
-    catalog = json.load(open(sys.argv[1]))
+    with open(sys.argv[1]) as f:
+        catalog = json.load(f)
     entries = []
     for radio in sorted(catalog["radios"], key=lambda r: r["radio"]):
         sets = sorted({CASES[o[1]] for o in radio["operations"] if o[0] == "level" and o[1] in CASES})
