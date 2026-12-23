@@ -16,8 +16,8 @@ Before you write any code, decide which path applies:
    per-radio command set (Icom CI-V case — see
    `Sources/RigControl/Protocols/Icom/CommandSets/`).
 3. **New vendor protocol entirely?** Implement a new
-   ``CATProtocol`` conformer. Ten-Tec was the most recent
-   example — see `Sources/RigControl/Protocols/TenTec/`.
+   ``CATProtocol`` conformer. Flex SmartSDR was the most recent
+   example — see `Sources/RigControl/Protocols/FlexSmartSDR/`.
 
 ## The standard recipe (case 1)
 
@@ -31,8 +31,9 @@ file.
 A complete example, paraphrased from how IC-7600 is defined:
 
 ```swift
-// In RadioCapabilitiesDatabase+IcomFlagships.swift
-static let icomIC9999 = RigCapabilities(
+// In RadioCapabilitiesDatabase+IcomFlagships.swift,
+// inside `extension RadioCapabilitiesDatabase.Icom`
+public static let ic9999 = RigCapabilities(
     hasSplit: true,
     powerControl: true,
     maxPower: 200,
@@ -46,8 +47,9 @@ static let icomIC9999 = RigCapabilities(
     supportsXIT: true
 )
 
-// In IcomModels+HF.swift (or wherever the model logically fits)
-public static func icomIC9999(civAddress: UInt8? = nil) -> RadioDefinition {
+// In IcomModels+HF.swift (or wherever the model logically fits),
+// inside `extension RadioDefinition.Icom`
+public static func ic9999(civAddress: UInt8? = nil) -> RadioDefinition {
     RadioDefinition(
         manufacturer: .icom,
         model: "IC-9999",
@@ -56,7 +58,10 @@ public static func icomIC9999(civAddress: UInt8? = nil) -> RadioDefinition {
         civAddress: civAddress ?? 0xB0,
         // verificationStatus defaults to .definition — leave that
         // unless you're going to validate against real hardware
-        // in this same commit.
+        // in this same commit. serialDefaults defaults to .standard
+        // (8-N-1, no flow control): right for Icom CI-V, wrong for
+        // Yaesu HF (.yaesuHFDesktop / .yaesuHFPortable) and desktop
+        // Kenwood TS-590/990S/2000 (.kenwoodDesktop).
         protocolFactory: { transport in
             IcomCIVProtocol(
                 transport: transport,
@@ -65,10 +70,15 @@ public static func icomIC9999(civAddress: UInt8? = nil) -> RadioDefinition {
                 commandSet: StandardIcomCommandSet(civAddress: 0xB0),
                 capabilities: RadioCapabilitiesDatabase.Icom.ic9999
             )
-        }
+        },
+        civAddressRebuilder: { RadioDefinition.Icom.ic9999(civAddress: $0) }
     )
 }
 ```
+
+Then add the radio to the vendor's `allRadios` array in
+`Sources/RigControl/Core/RadioDefinition+Catalog.swift` and update the
+catalog count in `VerificationStatusTests`.
 
 ## The Hamlib cross-check
 
@@ -102,8 +112,9 @@ Every new radio needs at minimum:
   `Tests/RigControlTests/UnitTests/RadioCapabilitiesTests.swift`
   case (verifies the static `RigCapabilities` is sane).
 - If you implemented a new command set: a protocol test in
-  `Tests/RigControlTests/ProtocolTests/` against
-  ``MockSerialTransport`` verifying the byte format on the wire.
+  `Tests/RigControlTests/ProtocolTests/` against the test
+  target's `MockTransport` (or the public ``MockSerialTransport``)
+  verifying the byte format on the wire.
 
 If you're promoting to `.hardware`-verified: add an entry in
 `Tools/SwiftRigControlTools/HardwareValidation/` matching the

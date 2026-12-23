@@ -2,7 +2,7 @@
 
 SwiftRigControl provides a rigctld-compatible server for its implemented radio operations over TCP/IP networks. Command availability depends on the model, direction and transport; the catalog-wide parity work is ongoing.
 
-Unreleased receiver-setting commands include tuning steps (`N/n`), repeater
+Receiver-setting commands (since v1.5.0) include tuning steps (`N/n`), repeater
 direction/offset (`R/r`, `O/o`), CTCSS/DCS values (`C/c`, `D/d`, and long SQL
 commands) and DCD (`\get_dcd`). Explicit setting VFO tokens are retained.
 See [receiver-setting units, availability and exceptions](RECEIVER_SETTINGS_PARITY_2026-11-30.md)
@@ -33,9 +33,9 @@ The rigctld protocol is Hamlib's standard network protocol for remote rig contro
 > interface, and it has no authentication or allow-list. Anyone who can reach
 > the port can key the transmitter (`T 1`), change frequency and mode, write
 > memory channels (`H`), change radio parameters, menu items and the
-> clock. Raw CAT bytes (`w`/`W`) are refused unless the app passes
-> `allowsRawCommands: true`; once enabled, any client can send the radio
-> anything (see [Raw Commands](#raw-commands)).
+> clock. Raw CAT bytes (`w`/`W`, unreleased, planned for v1.6.0) are
+> refused unless the app passes `allowsRawCommands: true`; once enabled,
+> any client can send the radio anything (see [Raw Commands](#raw-commands)).
 > Hamlib's `rigctld` also listens on every interface by default; its
 > `-T` option restricts the address, as `listenAddress:` does here (pass
 > `RigControlServer.loopbackAddress` when only apps on this Mac need it; see
@@ -67,8 +67,8 @@ The rigctld protocol is Hamlib's standard network protocol for remote rig contro
 import RigControl
 
 // Create rig controller
-let rig = RigController(
-    radio: RadioDefinition.icomIC7600(),
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic7600(),
     connection: .serial(path: "/dev/cu.usbserial-0", baudRate: 19200)
 )
 
@@ -88,7 +88,10 @@ await server.stop()
 
 ### Using the Test Tool
 
-SwiftRigControl includes a ready-to-use test tool:
+SwiftRigControl includes a ready-to-use test tool, `RigctldEmulator`, in the
+separate `Tools/SwiftRigControlTools` package (build it there with
+`swift build --product RigctldEmulator`; the paths below are relative to
+that directory). With no `-r`, it uses the IC-7600 definition.
 
 ```bash
 # Run with the in-memory dummy radio (no serial connection)
@@ -105,7 +108,7 @@ rigctl -m 2 -r localhost:4532 f VFOA
 .build/debug/RigctldEmulator -s /dev/cu.usbserial-0 -b 19200 -r IC-7600
 
 # Use custom port
-.build/debug/RigctldEmulator -p 4533
+.build/debug/RigctldEmulator -r DUMMY -p 4533
 ```
 
 ### Connecting Clients
@@ -125,8 +128,10 @@ nc localhost 4532
 
 ## Protocol Modes
 
-Replies follow Hamlib rigctld byte for byte (verified against Hamlib
-`49d0aeb`; see [bridge parity](BRIDGE_PARITY_2026-12-02.md)).
+Replies follow Hamlib rigctld's framing. Hamlib is tracked at upstream
+master; the last measurement was against `814b01163` (82 of 128 framings
+match, 42 differ only by a feature the Swift dummy lacks, 4 differ; see
+[bridge parity](BRIDGE_PARITY_2026-12-22.md)).
 
 ### Default Protocol
 
@@ -167,17 +172,19 @@ Server: get_mode:;Mode: USB;Passband: 2400;RPRT 0\n
 `\set_ext_response 1` (a SwiftRigControl extension) answers every later
 command on the connection as if it carried `+`.
 
-A line that fails to parse still gets the extended header when it carried a
-prefix (`+F abc` answers `set_freq: abc`, then `RPRT -1`), as rigctld does.
+*Unreleased (planned v1.6.0):* a line that fails to parse still gets the
+extended header when it carried a prefix (`+F abc` answers `set_freq: abc`,
+then `RPRT -1`), as rigctld does.
 
 `H` (`\set_channel`) reads its channel fields from the following lines. In
-extended mode the header comes first and each field is prompted for
-(`Bank Num: `, `Freq: `, ...), as in Hamlib's `rigctl_prepare_channel`;
-in default mode nothing is printed until the final `RPRT`. The first value
-that does not parse ends the command with `RPRT -1`.
+default mode nothing is printed until the final `RPRT`. *Unreleased (planned
+v1.6.0):* in extended mode the header comes first and each field is prompted
+for (`Bank Num: `, `Freq: `, ...), as in Hamlib's `rigctl_prepare_channel`,
+and the first value that does not parse ends the command with `RPRT -1`.
 
-A client that stops reading replies is disconnected once a reply has waited
-2 seconds to be sent (`RigControlServer.clientSendTimeout`, Hamlib's
+*Unreleased (planned v1.6.0):* a client that stops reading replies is
+disconnected once a reply has waited 2 seconds to be sent
+(`RigControlServer.clientSendTimeout`, Hamlib's
 `RIGCTLD_SEND_TIMEOUT_SECONDS`), so one stalled client cannot hold the radio.
 
 ### VFO Mode
@@ -216,7 +223,7 @@ F 14230000          # Set to 14.230 MHz
 | Get Mode | `m` | `\get_mode` | None | Returns mode and passband |
 | Set Mode | `M` | `\set_mode` | `<mode> [passband]` | Sets operating mode |
 
-**Supported Modes:** LSB, USB, CW, CWR, AM, FM, FMN, WFM, RTTY, RTTYR, PKTLSB (DATA-LSB), PKTUSB (DATA-USB), PKTFM (DATA-FM)
+**Supported Modes:** LSB, USB, CW, CWR, AM, AMN, AMS, FM, FMN, WFM, RTTY, RTTYR, PKTLSB (DATA-LSB), PKTUSB (DATA-USB), PKTFM (DATA-FM), PKTFMN, PKTAM, PSK, PSKR, C4FM, D-STAR, P25, DPMR, NXDN-VN, NXDN-N, DCR. Hamlib's dashed spellings (`CW-R`, `RTTY-R`, `USB-D`, `LSB-D`, `FM-D`, `AM-D`) are accepted too. Whether a mode can be set depends on the radio.
 
 **Examples:**
 ```
@@ -232,7 +239,7 @@ M USB 2400          # Set USB with 2400 Hz passband
 | Get VFO | `v` | `\get_vfo` | None | Returns current VFO |
 | Set VFO | `V` | `\set_vfo` | `<vfo>` | Selects VFO |
 
-**VFO Names:** VFOA, VFOB, MAIN, SUB
+**VFO Names:** VFOA, VFOB, Main, Sub (`V` accepts them case-insensitively; replies print `Main`/`Sub` as Hamlib does)
 
 **Examples:**
 ```
@@ -272,18 +279,26 @@ T 1                 # Enable PTT
     its conflicting published codes 2/3 remain unavailable.
 
 - **NB**: Noise Blanker (impulse noise suppression)
-  - Values: 0=OFF, 1-255=enabled with level
-  - Level control available on IC-9700, IC-7100, IC-705
-  - IC-7600, IC-7300, IC-7610 support on/off only (level ignored)
+  - Hamlib float 0.0-1.0: 0 turns the blanker off, any other value enables it
+    at that fraction of full scale (the library's 0-255 level)
+  - An enabled blanker whose radio reports no level reads as 1.000000
 
 - **NR**: Noise Reduction (continuous noise suppression)
-  - Values: 0=OFF, 1-255=enabled with level
-  - Level control available on all modern Icom radios
+  - Hamlib float 0.0-1.0, written as the level alone where the radio has a
+    separate NR level (Icom: nearest code on the 0-255 scale, so 0.5 is 128)
 
-- **IF**: IF (Intermediate Frequency) Filter selection
+- **IFFILTER**: IF filter selection (a SwiftRigControl token; Hamlib's `IF`
+  level is IF shift in Hz and is passed through as such where the model
+  declares it)
   - Values: 1=FIL1 (wide), 2=FIL2 (medium), 3=FIL3 (narrow)
-  - Available on IC-7600, IC-7300, IC-7610, IC-9700, and other modern radios
-  - Each mode has independent filter settings
+  - Requires a radio with IF filter selection (for example the IC-7600)
+
+Other named levels include `AF`, `RF`, `SQL`, `PREAMP`, `ATT`, `RFPOWER`,
+`MICGAIN`, `COMP`, `MONITOR_GAIN`, `VOXGAIN`, `KEYSPD`, `CWPITCH`, `IF_SHIFT`
+(a SwiftRigControl token) and the read-only meters `STRENGTH`, `RAWSTR`,
+`SWR`, `ALC`, `RFPOWER_METER`, `RFPOWER_METER_WATTS`, `COMP_METER`,
+`VD_METER` and `ID_METER`. 0..1 levels whose nearest 0-255 code is out of
+range get `RPRT -1` and nothing is sent.
 
 **Examples:**
 ```
@@ -292,21 +307,18 @@ L AGC 2             # Set fast AGC
 L AGC 5             # Set medium AGC, if supported
 \get_level AGC      # Get AGC (long form)
 
-l NB                # Get NB state: 0 (off) or 1-255 (level)
+l NB                # Get NB: 0.000000 (off) up to 1.000000
 L NB 0              # Disable noise blanker
-L NB 5              # Enable NB with level 5
-\set_level NB 10    # Enable NB with level 10 (long form)
+L NB 0.5            # Enable NB at half scale
+\set_level NB 0.25  # Long form
 
-l NR                # Get NR state: 0 (off) or 1-255 (level)
-L NR 0              # Disable noise reduction
-L NR 8              # Enable NR with level 8
-\set_level NR 15    # Enable NR with level 15 (long form)
+l NR                # Get NR level: 0.000000 to 1.000000
+L NR 0.3            # Set NR level
 
-l IF                # Get IF filter: 1, 2, or 3
-L IF 1              # Select FIL1 (wide filter)
-L IF 2              # Select FIL2 (medium filter)
-L IF 3              # Select FIL3 (narrow filter for weak signals)
-\set_level IF 3     # Select narrow filter (long form)
+l IFFILTER          # Get IF filter: 1, 2, or 3
+L IFFILTER 1        # Select FIL1 (wide filter)
+L IFFILTER 3        # Select FIL3 (narrow filter for weak signals)
+\set_level IFFILTER 3  # Long form
 ```
 
 ### Split Operation Commands
@@ -350,25 +362,29 @@ X LSB 2400          # Set TX mode to LSB
 
 | Command | Short | Long | Parameters | Description |
 |---------|-------|------|------------|-------------|
-| Dump Caps | N/A | `\dump_caps` | None | Returns radio capabilities |
+| Dump Caps | `1` | `\dump_caps` | None | Returns radio capabilities |
 | Dump State | N/A | `\dump_state` | None | Returns radio state info |
 | Check VFO | N/A | `\chk_vfo` | None | Checks if VFO mode is on |
 | Set Lock Mode | N/A | `\set_lock_mode` | `<n>` | Sets the server-wide mode lock (shared by all clients, never sent to the radio) |
 | Get Lock Mode | N/A | `\get_lock_mode` | None | Returns the mode lock (0 = unlocked). Hamlib clients query it before every mode change |
 | Set VFO Option | N/A | `\set_vfo_opt` | `<0|1>` | Turns VFO-argument mode on or off for this connection |
 | Get Info | `_` | `\get_info` | None | Radio description |
-| Dump Caps | `1` | `\dump_caps` | None | Short form of `\dump_caps` |
 | Get VFO Info | N/A | `\get_vfo_info` | `<vfo>` | Frequency, mode, passband, split and satellite mode of one VFO |
 | Get VFO List | N/A | `\get_vfo_list` | None | The radio's VFO names |
-| Get Modes | N/A | `\get_modes` | None | Supported modes, then each mode's Normal/Narrow/Wide passband |
-| Mode Bandwidths | N/A | `\get_mode_bandwidths` | `<mode>` | Normal/Narrow/Wide passband of one mode |
+| Get Modes | N/A | `\get_modes` | None | Unreleased (planned v1.6.0). Supported modes, then each mode's Normal/Narrow/Wide passband (Narrow and Wide print 0) |
+| Mode Bandwidths | N/A | `\get_mode_bandwidths` | `<mode>` | Unreleased (planned v1.6.0). Normal/Narrow/Wide passband of one mode |
 | Client Version | N/A | `\client_version` | `<text>` | Accepted and ignored |
 | Transceive | `A` / `a` | `\set_trn` / `\get_trn` | — | Deprecated in Hamlib; answers `RPRT -18` |
 
-Other Hamlib commands the bridge does not implement (for example DTMF,
+The tables in this reference are not exhaustive: the bridge also serves RIT/XIT
+(`J/j`, `Z/z`), functions (`U/u`), parameters (`P/p`), memory (`E/e`, `H/h`),
+VFO operations and scan (`G`, `g`), Morse (`b`), antennas, clock and power
+status. Other Hamlib commands the bridge does not implement (for example DTMF,
 voice memory, streaming, password) are recognised and answered `RPRT -11`.
 
 ### Raw Commands
+
+*Unreleased (planned v1.6.0); not in v1.5.0.*
 
 | Command | Short | Long | Parameters | Description |
 |---------|-------|------|------------|-------------|
@@ -429,12 +445,16 @@ public actor RigControlServer {
     /// Initialize with a rig controller.
     /// listenAddress: a numeric IPv4/IPv6 address to listen on, like
     /// `rigctld -T`; nil (the default) listens on every interface.
+    /// allowsRawCommands: unreleased (planned v1.6.0).
     public init(rigController: RigController, maxClients: Int = 32,
                 vfoMode: Bool = false, listenAddress: String? = nil,
                 allowsRawCommands: Bool = false)
 
     /// "127.0.0.1": only apps on this Mac can connect
     public static let loopbackAddress: String
+
+    /// 2 s; unreleased (planned v1.6.0)
+    public static let clientSendTimeout: Duration
 
     /// Start the server on specified port
     /// - Parameter port: TCP port (default: 4532)
@@ -484,25 +504,27 @@ public enum RigControlServerError: Error {
 
 ### Return Codes
 
-The server returns standard rigctld return codes in extended mode:
+Errors print `RPRT <code>` in both modes, with Hamlib's values
+(`RigctldProtocol.ReturnCode`):
 
-| Code | Name | Description |
-|------|------|-------------|
-| 0 | OK | Command succeeded |
-| -1 | INVALID_PARAM | Invalid parameter |
-| -2 | INVALID_CONFIG | Invalid configuration |
-| -3 | OUT_OF_MEMORY | Out of memory |
-| -4 | NOT_IMPLEMENTED | Feature not implemented |
-| -5 | COMMUNICATION_ERROR | Radio communication error |
-| -6 | TIMEOUT | Operation timed out |
-| -7 | IO_ERROR | I/O error |
-| -8 | INTERNAL_ERROR | Internal server error |
-| -9 | PROTOCOL_ERROR | Protocol error |
-| -10 | REJECTED | Command rejected by radio |
-| -11 | ARGUMENT_ERROR | Argument error |
-| -12 | NOT_SUPPORTED | Operation not supported |
-| -13 | VFO_NOT_TARGETABLE | VFO cannot be targeted |
-| -14 | ERROR | Generic error |
+| Code | Hamlib | Description |
+|------|--------|-------------|
+| 0 | RIG_OK | Command succeeded |
+| -1 | RIG_EINVAL | Invalid parameter |
+| -2 | RIG_ECONF | Invalid configuration |
+| -3 | RIG_ENOMEM | Out of memory |
+| -4 | RIG_ENIMPL | Function not implemented |
+| -5 | RIG_ETIMEOUT | Communication timed out |
+| -6 | RIG_EIO | I/O error (including not connected) |
+| -7 | RIG_EINTERNAL | Internal error |
+| -8 | RIG_EPROTO | Protocol error (unexpected reply) |
+| -9 | RIG_ERJCTED | Command rejected by the radio |
+| -10 | RIG_ETRUNC | Argument truncated (never sent by the bridge) |
+| -11 | RIG_ENAVAIL | Not available on this radio |
+| -12 | RIG_ENTARGET | VFO not targetable |
+| -13 | RIG_BUSERROR | Bus error |
+| -14 | RIG_BUSBUSY | Bus collision |
+| -18 | RIG_EDEPRECATED | Deprecated command (`set_trn` / `get_trn`) |
 
 ## Client Examples
 
@@ -531,7 +553,7 @@ sock.recv(1024)
 # Get mode with extended response
 sock.send(b'\\get_mode\n')
 response = sock.recv(1024).decode()
-print(response)  # get_mode: USB 2400\nRPRT 0\n
+print(response)  # get_mode:\nMode: USB\nPassband: 2400\nRPRT 0\n
 
 sock.close()
 ```
@@ -584,9 +606,9 @@ rigctl -m 2 -r localhost:4532 m
 
 ### Manual Testing
 
-1. **Start the test server:**
+1. **Start the test server** (from `Tools/SwiftRigControlTools`):
    ```bash
-   .build/debug/RigctldEmulator -p 4532
+   .build/debug/RigctldEmulator -r DUMMY -p 4532
    ```
 
 2. **Connect with netcat:**
@@ -624,36 +646,31 @@ chmod +x test_rigctld.sh
 ### Unit Testing
 
 ```swift
-import XCTest
+import Testing
 @testable import RigControl
 
-final class RigctldProtocolTests: XCTestCase {
-    func testCommandParsing() async throws {
+@Suite struct RigctldProtocolExamples {
+    @Test func commandParsing() throws {
         let parser = RigctldCommandParser()
 
         // Test frequency commands
-        let setFreq = try parser.parse("F 14230000")
-        XCTAssertEqual(setFreq, .setFrequency(hz: 14230000))
-
-        let getFreq = try parser.parse("f")
-        XCTAssertEqual(getFreq, .getFrequency)
+        #expect(try parser.parse("F 14230000") == .setFrequency(hz: 14230000))
+        #expect(try parser.parse("f") == .getFrequency)
 
         // Test long commands
-        let longFreq = try parser.parse("\\set_freq 14230000")
-        XCTAssertEqual(longFreq, .setFrequency(hz: 14230000))
+        #expect(try parser.parse("\\set_freq 14230000") == .setFrequency(hz: 14230000))
     }
 
-    func testResponseFormatting() {
+    @Test func responseFormatting() {
         // Test default protocol
         let freq = RigctldResponse.frequency(14230000)
-        XCTAssertEqual(freq.formatDefault(), "14230000\n")
+        #expect(freq.formatDefault() == "14230000\n")
 
         // Test extended protocol
-        let mode = RigctldResponse.mode("USB", passband: 2400,
-                                       command: .getMode)
+        let mode = RigctldResponse.mode("USB", passband: 2400, command: .getMode)
         let extended = mode.formatExtended()
-        XCTAssertTrue(extended.contains("get_mode:"))
-        XCTAssertTrue(extended.contains("RPRT 0"))
+        #expect(extended.contains("get_mode:"))
+        #expect(extended.contains("RPRT 0"))
     }
 }
 ```
@@ -674,9 +691,9 @@ final class RigctldProtocolTests: XCTestCase {
 - Check firewall settings
 - Try connecting with verbose netcat: `nc -v localhost 4532`
 
-### Commands Return RPRT -5
+### Commands Return RPRT -5 or RPRT -6
 
-**Communication Error** - Usually means:
+**Timeout (-5) or I/O error (-6)** - Usually means:
 - Radio is not connected
 - Serial port path is incorrect
 - Baud rate mismatch
@@ -689,9 +706,9 @@ let freq = try await rig.frequency(vfo: .a, cached: false)
 print("Radio is responding: \(freq) Hz")
 ```
 
-### Commands Return RPRT -12
+### Commands Return RPRT -11
 
-**Not Supported** - The radio doesn't support this operation:
+**Not Available** - The radio doesn't support this operation:
 - Check radio capabilities: `\dump_caps`
 - Verify feature is available for your radio model
 
@@ -740,15 +757,16 @@ The server can handle:
 ### Custom Radio Models
 
 ```swift
-// Define custom radio
+// Define custom radio (see ADDING_RADIOS.md)
 let customRadio = RadioDefinition(
-    name: "Custom Radio",
-    manufacturer: "Custom",
-    protocol: createCustomProtocol(),
-    capabilities: customCapabilities()
+    manufacturer: .icom,
+    model: "Custom Radio",
+    defaultBaudRate: 115200,
+    capabilities: customCapabilities(),
+    protocolFactory: { transport in createCustomProtocol(transport) }
 )
 
-let rig = RigController(
+let rig = try RigController(
     radio: customRadio,
     connection: .serial(path: "/dev/cu.custom", baudRate: 115200)
 )
@@ -763,16 +781,16 @@ Run separate servers for multiple radios:
 
 ```swift
 // Radio 1
-let rig1 = RigController(
-    radio: RadioDefinition.icomIC7600(),
+let rig1 = try RigController(
+    radio: RadioDefinition.Icom.ic7600(),
     connection: .serial(path: "/dev/cu.IC7600", baudRate: 19200)
 )
 let server1 = RigControlServer(rigController: rig1)
 try await server1.start(port: 4532)
 
 // Radio 2
-let rig2 = RigController(
-    radio: RadioDefinition.icomIC9700(),
+let rig2 = try RigController(
+    radio: RadioDefinition.Icom.ic9700(),
     connection: .serial(path: "/dev/cu.IC9700", baudRate: 115200)
 )
 let server2 = RigControlServer(rigController: rig2)
@@ -801,14 +819,13 @@ func routes(_ app: Application) throws {
 
 - [Hamlib rigctld Documentation](https://github.com/Hamlib/Hamlib/wiki/rigctld)
 - [SwiftRigControl API Documentation](../README.md)
-- [Icom CI-V Protocol](../ICOM_PROTOCOL.md)
+- [Bridge parity evidence](BRIDGE_PARITY_2026-12-22.md)
 - [Contributing Guidelines](../CONTRIBUTING.md)
 
 ## Support
 
 For issues, questions, or contributions:
-- GitHub Issues: https://github.com/your-repo/SwiftRigControl/issues
-- Discussions: https://github.com/your-repo/SwiftRigControl/discussions
+- GitHub Issues: https://github.com/jjones9527/SwiftRigControl/issues
 
 ## License
 

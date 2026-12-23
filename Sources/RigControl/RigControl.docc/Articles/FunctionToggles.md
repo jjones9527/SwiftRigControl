@@ -1,7 +1,7 @@
 # Function toggles
 
 On/off radio function bits — speech compressor, VOX, CTCSS,
-lock, ATU enable, satellite mode, scope. Twenty-one curated bits
+lock, ATU enable, satellite mode, scope. Twenty-eight curated bits
 from Hamlib's `RIG_FUNC_*` universe, surfaced through a single
 type-safe API.
 
@@ -23,7 +23,7 @@ already live on their own trait (e.g. ``SupportsSplit``,
 returns more than a bool. ``RigFunction`` is for bits that are
 truly boolean.
 
-## The 21 function bits
+## The 28 function bits
 
 | Case                  | Hamlib bit             | Notes                                       |
 | --------------------- | ---------------------- | ------------------------------------------- |
@@ -31,6 +31,9 @@ truly boolean.
 | `.vox`                | `RIG_FUNC_VOX`         | Voice-operated transmit.                    |
 | `.ctcssTone`          | `RIG_FUNC_TONE`        | CTCSS tone encode (FM repeater access).     |
 | `.ctcssSquelch`       | `RIG_FUNC_TSQL`        | CTCSS squelch (FM repeater RX).             |
+| `.dcsSquelch`         | `RIG_FUNC_CSQL`        | Digital-coded squelch.                      |
+| `.automaticRepeaterOffset` | `RIG_FUNC_ARO`    | Automatic repeater offset.                  |
+| `.advancedInterceptionPoint` | `RIG_FUNC_AIP`  | Advanced interception point / input protection. |
 | `.lock`               | `RIG_FUNC_LOCK`        | Front-panel lock.                           |
 | `.tuner`              | `RIG_FUNC_TUNER`       | Internal ATU enable. (Distinct from triggering a tune cycle — see ``VFOOperation/tune``.) |
 | `.autoNotch`          | `RIG_FUNC_ANF`         | Automatic notch filter (DSP).               |
@@ -39,6 +42,7 @@ truly boolean.
 | `.monitor`            | `RIG_FUNC_MON`         | Sidetone monitor — hear your TX audio.      |
 | `.autoFrequencyControl` | `RIG_FUNC_AFC`       | Auto frequency control (FM).                |
 | `.beatCancel`         | `RIG_FUNC_BC`          | Beat canceller. Kenwood-specific.           |
+| `.beatCancel2`        | `RIG_FUNC_BC2`         | Second beat-cancel mode.                    |
 | `.noiseBlanker2`      | `RIG_FUNC_NB2`         | Second-stage noise blanker.                 |
 | `.audioPeakFilter`    | `RIG_FUNC_APF`         | Audio peak filter (CW).                     |
 | `.reverseSplit`       | `RIG_FUNC_REV`         | Reverse split / duplex on V/UHF.            |
@@ -48,6 +52,9 @@ truly boolean.
 | `.scope`              | `RIG_FUNC_SCOPE`       | Spectrum scope on/off.                      |
 | `.scanResume`         | `RIG_FUNC_RESUME`      | Scan auto-resume.                           |
 | `.voiceSquelch`       | `RIG_FUNC_VSC`         | Voice-controlled squelch. Icom-specific.    |
+| `.rttyFilter`         | `RIG_FUNC_RF`          | RTTY filter.                                |
+| `.vfoSync`            | `RIG_FUNC_SYNC`        | Sub receiver tracks main (IC-7610, IC-7760, FTDX-101). |
+| `.civTransceive`      | `RIG_FUNC_TRANSCEIVE`  | Icom CI-V transceive menu setting.          |
 
 ## Usage
 
@@ -88,7 +95,7 @@ try await rig.setFunction(.dualWatch, enabled: true)
 ## Capability gating
 
 ```swift
-let supported = rig.capabilities.supportedFunctions
+let supported = await rig.capabilities.supportedFunctions
 
 // Show only the toggles this radio supports in your UI.
 let availableToggles = RigFunction.allCases.filter { supported.contains($0) }

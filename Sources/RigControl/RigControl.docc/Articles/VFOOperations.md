@@ -62,7 +62,7 @@ Build your UI around the capability set so buttons match the
 radio:
 
 ```swift
-let ops = rig.capabilities.supportedVFOOperations
+let ops = await rig.capabilities.supportedVFOOperations
 
 swapButton.isEnabled  = ops.contains(.exchange)
 copyButton.isEnabled  = ops.contains(.copyVFO)
@@ -84,7 +84,7 @@ but they're useful when debugging against a Hamlib trace:
 | Icom     | `0x07 0xB0`     | `0x07 0xA0`    | `0x1C 0x01` + `0x02`  |
 | Kenwood  | n/a (sequence)  | n/a (sequence) | `AC111`               |
 | Yaesu    | `SV`            | `AB`           | `AC002`               |
-| Elecraft | n/a in this protocol | n/a       | model-specific `SWT`  |
+| Elecraft | n/a in this protocol | n/a       | model-specific switch: K2 `SW20`, K3/K3S `SWT19`, KX2 `SWT20`, KX3 `SWT44`, K4 `SW40` |
 
 Operations a vendor's protocol doesn't natively support throw
 ``RigError/unsupportedOperation(_:)``. Cross-checked against

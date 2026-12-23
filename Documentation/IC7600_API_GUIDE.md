@@ -18,19 +18,19 @@ Complete guide for controlling the Icom IC-7600 using SwiftRigControl.
 import RigControl
 
 // Create controller for IC-7600
-let rig = RigController(
-    radio: .icomIC7600,
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic7600(),
     connection: .serial(path: "/dev/cu.usbserial-2120", baudRate: 19200)
 )
 
-// Connect and configure
+// Connect and configure (power is a percentage on Icom radios)
 try await rig.connect()
 try await rig.configure(frequency: 14_230_000, mode: .usb, power: 50)
 
-// Use IC-7600 specific features
-try await rig.setAttenuator(6)        // 6dB attenuation
-try await rig.setNoiseBlanker(true)   // Enable NB
-try await rig.setDualWatch(true)      // Monitor Main + Sub
+// Use IC-7600 features
+try await rig.setAttenuator(6)                         // 6 dB attenuation
+try await rig.setNoiseBlanker(.enabled())              // Enable NB
+try await rig.setFunction(.dualWatch, enabled: true)   // Monitor Main + Sub
 
 await rig.disconnect()
 ```
@@ -40,8 +40,8 @@ await rig.disconnect()
 ### Serial Connection
 
 ```swift
-let rig = RigController(
-    radio: .icomIC7600,
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic7600(),
     connection: .serial(
         path: "/dev/cu.usbserial-2120",  // Your USB-serial adapter
         baudRate: 19200                   // IC-7600 default
@@ -54,8 +54,8 @@ try await rig.connect()
 ### Check Connection Status
 
 ```swift
-if rig.isConnected {
-    print("Connected to \(rig.radioName)")
+if await rig.isConnected {
+    print("Connected to \(await rig.radioName)")
 }
 ```
 
@@ -86,22 +86,25 @@ try await rig.setMode(.usb, vfo: .main)
 try await rig.setMode(.lsb, vfo: .sub)
 
 // Available modes:
-// .lsb, .usb, .am, .cw, .cwR, .rtty, .rttyR, .fm
+// .lsb, .usb, .am, .cw, .cwR, .rtty, .rttyR, .fm, .psk, .pskR,
+// .dataUSB, .dataLSB, .dataAM
 ```
 
 #### DATA Mode (USB-D/LSB-D)
 
 The IC-7600 handles DATA modes differently from basic modes. Instead of separate mode codes, DATA modes use a two-step process:
 
-1. Set the base mode (USB or LSB)
-2. Enable DATA mode via command 1A 06
+1. Set the base mode (USB or LSB) with command 06
+2. Set the DATA flag with command 1A 06
+
+`setMode(.dataUSB)` / `setMode(.dataLSB)` do both steps for you (DATA D1).
+To choose D2 or D3, or a specific filter, use the IC-7600 protocol methods:
 
 ```swift
 import RigControl
 
 // Get access to IC-7600 protocol methods
-let proto = await rig.protocol
-guard let icomProtocol = proto as? IcomCIVProtocol else {
+guard case .icom(let icomProtocol) = await rig.vendorExtensions else {
     fatalError("Not an Icom protocol")
 }
 
@@ -142,9 +145,9 @@ try await icomProtocol.setDataModeIC7600(dataMode: 0x00, filter: 0x00)
 // Set transmit power: Icom takes 0-100 percent of rated output
 try await rig.setPower(50)  // 50%, i.e. 50 W on the 100 W IC-7600
 
-// Read current power
+// Read current power (percent on Icom)
 let power = try await rig.power()
-print("Power: \(power)W")
+print("Power: \(power)%")
 ```
 
 ### PTT Control
@@ -152,7 +155,7 @@ print("Power: \(power)W")
 ```swift
 // Transmit
 try await rig.setPTT(true)
-sleep(2)  // Transmit for 2 seconds
+try await Task.sleep(for: .seconds(2))  // Transmit for 2 seconds
 try await rig.setPTT(false)
 
 // Check PTT status
@@ -173,7 +176,9 @@ try await rig.setSplit(false)
 
 ## IC-7600 Specific Features
 
-All of these features are available through convenient methods on `RigController`.
+These features are available through methods on `RigController`. Methods
+with an `IC7600` suffix live on `IcomCIVProtocol`, reached through
+`rig.vendorExtensions` (see [Direct Protocol Access](#direct-protocol-access)).
 
 ### Attenuator Control
 
@@ -184,7 +189,7 @@ try await rig.setAttenuator(12)  // 12dB
 try await rig.setAttenuator(0)   // OFF
 
 // Read current setting
-let att = try await rig.getAttenuator()
+let att = try await rig.attenuator()
 print("Attenuator: \(att) dB")
 ```
 
@@ -197,72 +202,72 @@ try await rig.setPreamp(2)   // Preamp 2
 try await rig.setPreamp(0)   // OFF
 
 // Read current setting
-let preamp = try await rig.getPreamp()
+let preamp = try await rig.preamp()
 ```
 
 ### AGC Control
 
 ```swift
-// Set AGC mode (1=FAST, 2=MID, 3=SLOW)
-try await rig.setAGC(1)  // FAST
-try await rig.setAGC(2)  // MID
-try await rig.setAGC(3)  // SLOW
+// Set AGC speed (the IC-7600 has FAST, MID and SLOW)
+try await rig.setAGC(.fast)
+try await rig.setAGC(.medium)  // MID
+try await rig.setAGC(.slow)
 
 // Read current AGC
-let agc = try await rig.getAGC()
+let agc = try await rig.agc()
 ```
 
 ### Noise Controls
 
 ```swift
 // Noise Blanker
-try await rig.setNoiseBlanker(true)   // ON
-try await rig.setNoiseBlanker(false)  // OFF
-let nbOn = try await rig.getNoiseBlanker()
+try await rig.setNoiseBlanker(.enabled())   // ON
+try await rig.setNoiseBlanker(.off)         // OFF
+let nb = try await rig.noiseBlanker()
 
-// Noise Reduction
-try await rig.setNoiseReduction(true)
-let nrOn = try await rig.getNoiseReduction()
+// Noise Reduction (level 0-255)
+try await rig.setNoiseReduction(.enabled(level: 128))
+let nr = try await rig.noiseReduction()
 
 // Auto Notch
-try await rig.setAutoNotch(true)
-let anOn = try await rig.getAutoNotch()
+try await rig.setFunction(.autoNotch, enabled: true)
+let anOn = try await rig.getFunction(.autoNotch)
 ```
 
 ### Level Controls
 
-All level controls use 0-255 range:
+RF gain and squelch use a 0-255 range; mic gain uses 0-100:
 
 ```swift
 // RF Gain
 try await rig.setRFGain(255)   // Maximum
 try await rig.setRFGain(128)   // Mid-level
 try await rig.setRFGain(0)     // Minimum
-let rfGain = try await rig.getRFGain()
+let rfGain = try await rig.rfGain()
 
-// Microphone Gain
-try await rig.setMicGain(128)
-let micGain = try await rig.getMicGain()
+// Microphone Gain (0-100)
+try await rig.setMicGain(50)
+let micGain = try await rig.micGain()
 
 // Squelch
 try await rig.setSquelch(64)
-let sql = try await rig.getSquelch()
+let sql = try await rig.squelch()
 ```
 
 ### Function Controls
 
 ```swift
 // Speech Compressor
-try await rig.setSpeechCompressor(true)
-let compOn = try await rig.getSpeechCompressor()
+try await rig.setFunction(.compressor, enabled: true)
+let compOn = try await rig.getFunction(.compressor)
 
 // VOX (Voice Operated Transmit)
-try await rig.setVOX(true)
-let voxOn = try await rig.getVOX()
+try await rig.setFunction(.vox, enabled: true)
+let voxOn = try await rig.getFunction(.vox)
 
 // Monitor
-try await rig.setMonitor(true)
-let monOn = try await rig.getMonitor()
+try await rig.setFunction(.monitor, enabled: true)
+let monOn = try await rig.getFunction(.monitor)
 ```
 
 ### Dual Receiver Features
@@ -275,34 +280,34 @@ try await rig.selectVFO(.main)  // Main receiver
 try await rig.selectVFO(.sub)   // Sub receiver
 
 // Exchange Main/Sub frequencies
-try await rig.exchangeBands()  // Swap Main and Sub
+try await rig.performVFOOperation(.exchange)  // Swap Main and Sub
 
 // Equalize bands (copy Main to Sub)
-try await rig.equalizeBands()
+try await rig.performVFOOperation(.copyVFO)
 
 // Dual Watch (monitor both bands)
-try await rig.setDualWatch(true)   // ON
-try await rig.setDualWatch(false)  // OFF
+try await rig.setFunction(.dualWatch, enabled: true)   // ON
+try await rig.setFunction(.dualWatch, enabled: false)  // OFF
 ```
 
 ### Memory Operations
 
 ```swift
-// Select memory channel (0-99)
-try await rig.selectMemory(1)
+// Select memory channel
+try await rig.selectMemoryChannel(1)
 
 // Transfer memory to VFO
-try await rig.memoryToVFO()
+try await rig.performVFOOperation(.memoryToVFO)
 ```
 
 ### Scan Operations
 
 ```swift
 // Start programmed scan
-try await rig.startProgrammedScan()
+try await rig.startScan(.programmed)
 
 // Start memory scan
-try await rig.startMemoryScan()
+try await rig.startScan(.memory)
 
 // Stop any scan
 try await rig.stopScan()
@@ -315,12 +320,11 @@ try await rig.stopScan()
 For commands not yet wrapped in convenience methods, access the protocol directly:
 
 ```swift
-// Cast to IcomCIVProtocol for advanced commands
-if let icomProto = await rig.protocol as? IcomCIVProtocol {
-    // Access any of the ~150 IC-7600 commands
+// Pattern-match the Icom protocol for advanced commands
+if case .icom(let icomProto) = await rig.vendorExtensions {
     try await icomProto.setNRLevel(128)
-    try await icomProto.setInnerPBT(150)
-    try await icomProto.setCWPitch(600)
+    try await icomProto.setInnerPBTIC7600(150)
+    try await icomProto.setCWPitch(CWPitch(hz: 600))
 
     // Read meters
     let rfPower = try await icomProto.getRFPowerMeter()
@@ -385,13 +389,13 @@ struct IC7600Example {
     static func main() async {
         do {
             // 1. Connect
-            let rig = RigController(
-                radio: .icomIC7600,
+            let rig = try RigController(
+                radio: RadioDefinition.Icom.ic7600(),
                 connection: .serial(path: "/dev/cu.usbserial-2120", baudRate: 19200)
             )
 
             try await rig.connect()
-            print("✅ Connected to \(rig.radioName)")
+            print("✅ Connected to \(await rig.radioName)")
 
             // 2. Configure for 20m SSB
             print("\n📻 Configuring for 20m SSB...")
@@ -403,18 +407,18 @@ struct IC7600Example {
 
             // 3. Optimize reception
             print("\n🎛️ Optimizing reception...")
-            try await rig.setAttenuator(0)        // No attenuation
-            try await rig.setPreamp(1)            // Preamp 1
-            try await rig.setAGC(2)               // AGC MID
-            try await rig.setNoiseBlanker(true)   // NB ON
-            try await rig.setAutoNotch(true)      // Auto notch ON
-            try await rig.setRFGain(255)          // Full RF gain
+            try await rig.setAttenuator(0)                        // No attenuation
+            try await rig.setPreamp(1)                            // Preamp 1
+            try await rig.setAGC(.medium)                         // AGC MID
+            try await rig.setNoiseBlanker(.enabled())             // NB ON
+            try await rig.setFunction(.autoNotch, enabled: true)  // Auto notch ON
+            try await rig.setRFGain(255)                          // Full RF gain
 
             // 4. Set up dual watch
             print("\n👁️ Setting up dual watch...")
             try await rig.setFrequency(7_100_000, vfo: .sub)  // 40m on Sub
             try await rig.setMode(.lsb, vfo: .sub)
-            try await rig.setDualWatch(true)
+            try await rig.setFunction(.dualWatch, enabled: true)
 
             // 5. Read signal strength
             print("\n📊 Checking signal...")
@@ -430,10 +434,10 @@ struct IC7600Example {
 
             // 7. Access advanced features via protocol
             print("\n⚙️ Adjusting advanced settings...")
-            if let icomProto = await rig.protocol as? IcomCIVProtocol {
-                try await icomProto.setNRLevel(100)     // NR level
-                try await icomProto.setMicGain(128)     // Mic gain
-                try await icomProto.setCompLevel(50)    // Compressor
+            if case .icom(let icomProto) = await rig.vendorExtensions {
+                try await icomProto.setNRLevel(100)           // NR level
+                try await icomProto.setMicGain(50)            // Mic gain (0-100)
+                try await icomProto.setCompLevelIC7600(50)    // Compressor
                 print("Advanced settings applied")
             }
 
@@ -464,89 +468,87 @@ struct IC7600Example {
 | `setPTT(_:)` | Enable/disable PTT |
 | `isPTTEnabled()` | Get PTT status |
 | `selectVFO(_:)` | Select Main/Sub |
-| `setPower(_:)` | Set power (watts) |
-| `power()` | Get power (watts) |
+| `setPower(_:)` | Set power (percent on Icom) |
+| `power()` | Get power (percent on Icom) |
 | `setSplit(_:)` | Enable/disable split |
 | `isSplitEnabled()` | Get split status |
 | `signalStrength(cached:)` | Read S-meter |
 | `configure(frequency:mode:vfo:power:)` | Batch configure |
 
-### RigController (IC-7600 Extensions)
+### RigController (receiver, function and dual-receiver controls)
 
 #### Attenuator & Preamp
 | Method | Description |
 |--------|-------------|
 | `setAttenuator(_:)` | Set attenuator (0, 6, 12, 18 dB) |
-| `getAttenuator()` | Get attenuator setting |
+| `attenuator(cached:)` | Get attenuator setting |
 | `setPreamp(_:)` | Set preamp (0, 1, 2) |
-| `getPreamp()` | Get preamp setting |
+| `preamp(cached:)` | Get preamp setting |
 
 #### AGC Control
 | Method | Description |
 |--------|-------------|
-| `setAGC(_:)` | Set AGC (1=FAST, 2=MID, 3=SLOW) |
-| `getAGC()` | Get AGC setting |
+| `setAGC(_:)` | Set AGC (`AGCSpeed`: `.fast`, `.medium` (MID), `.slow`) |
+| `agc(cached:)` | Get AGC setting |
 
 #### Noise Controls
 | Method | Description |
 |--------|-------------|
-| `setNoiseBlanker(_:)` | Enable/disable NB |
-| `getNoiseBlanker()` | Get NB status |
-| `setNoiseReduction(_:)` | Enable/disable NR |
-| `getNoiseReduction()` | Get NR status |
-| `setAutoNotch(_:)` | Enable/disable auto notch |
-| `getAutoNotch()` | Get auto notch status |
+| `setNoiseBlanker(_:)` | `NoiseBlanker.off` / `.enabled(level:)` |
+| `noiseBlanker(cached:)` | Get NB state |
+| `setNoiseReduction(_:)` | `NoiseReduction.off` / `.enabled(level:)` |
+| `noiseReduction(cached:)` | Get NR state |
+| `setFunction(.autoNotch, enabled:)` | Enable/disable auto notch |
+| `getFunction(.autoNotch)` | Get auto notch status |
 
-#### Level Controls (0-255)
+#### Level Controls
 | Method | Description |
 |--------|-------------|
-| `setRFGain(_:)` | Set RF gain level |
-| `getRFGain()` | Get RF gain level |
-| `setMicGain(_:)` | Set mic gain level |
-| `getMicGain()` | Get mic gain level |
-| `setSquelch(_:)` | Set squelch level |
-| `getSquelch()` | Get squelch level |
+| `setRFGain(_:)` | Set RF gain level (0-255) |
+| `rfGain(cached:)` | Get RF gain level |
+| `setMicGain(_:)` | Set mic gain level (0-100) |
+| `micGain()` | Get mic gain level |
+| `setSquelch(_:)` | Set squelch level (0-255) |
+| `squelch(cached:)` | Get squelch level |
 
 #### Function Controls
 | Method | Description |
 |--------|-------------|
-| `setSpeechCompressor(_:)` | Enable/disable compressor |
-| `getSpeechCompressor()` | Get compressor status |
-| `setVOX(_:)` | Enable/disable VOX |
-| `getVOX()` | Get VOX status |
-| `setMonitor(_:)` | Enable/disable monitor |
-| `getMonitor()` | Get monitor status |
+| `setFunction(_:enabled:)` | Enable/disable `.compressor`, `.vox`, `.monitor`, `.dualWatch`, ... |
+| `getFunction(_:)` | Get a function's status |
 
 #### Dual Receiver
 | Method | Description |
 |--------|-------------|
-| `setDualWatch(_:)` | Enable/disable dual watch |
-| `exchangeBands()` | Swap Main/Sub |
-| `equalizeBands()` | Copy Main to Sub |
+| `setFunction(.dualWatch, enabled:)` | Enable/disable dual watch |
+| `performVFOOperation(.exchange)` | Swap Main/Sub |
+| `performVFOOperation(.copyVFO)` | Copy Main to Sub |
 
 #### Memory & Scan
 | Method | Description |
 |--------|-------------|
-| `selectMemory(_:)` | Select memory (0-99) |
-| `memoryToVFO()` | Transfer memory to VFO |
-| `startProgrammedScan()` | Start programmed scan |
-| `startMemoryScan()` | Start memory scan |
+| `selectMemoryChannel(_:vfo:)` | Select memory channel |
+| `performVFOOperation(.memoryToVFO)` | Transfer memory to VFO |
+| `startScan(.programmed)` | Start programmed scan |
+| `startScan(.memory)` | Start memory scan |
 | `stopScan()` | Stop any scan |
 
 ### IcomCIVProtocol (Direct Access)
 
-For the complete list of ~150 IC-7600 commands available via direct protocol access, see `IC7600Protocol.swift`.
+The IC-7600-specific commands are in
+`Sources/RigControl/Protocols/Icom/RadioExtensions/IcomCIVProtocol+IC7600*.swift`;
+shared Icom commands are in the other `IcomCIVProtocol+*.swift` files.
 
 Common commands accessed via protocol:
 - `setDataModeIC7600(dataMode:filter:)` - Set DATA mode (0x00-0x03) and filter (0x00-0x03)
 - `getDataModeIC7600()` - Get current DATA mode and filter settings
 - `setNRLevel(_:)` - Noise reduction level (0-255)
-- `setInnerPBT(_:)`, `setOuterPBT(_:)` - Passband tuning
-- `setCWPitch(_:)` - CW pitch (300-900 Hz)
-- `setCompLevel(_:)` - Speech compressor level
-- `setDriveGain(_:)` - Drive gain
+- `setInnerPBTIC7600(_:)`, `setOuterPBTIC7600(_:)` - Passband tuning (0-255)
+- `setCWPitch(_:)` - CW pitch (`CWPitch`, 300-900 Hz)
+- `setCompLevelIC7600(_:)` - Speech compressor level
+- `setDriveGainIC7600(_:)` - Drive gain
 - `setMonitorGain(_:)` - Monitor level
-- `setVoxGain(_:)` - VOX sensitivity
+- `setVOXGain(_:)` - VOX sensitivity
 - `getRFPowerMeter()` - Forward power (TX)
 - `getSWRMeter()` - SWR reading (TX)
 - `getALCMeter()` - ALC level (TX)
@@ -591,6 +593,7 @@ Some IC-7600 features only work in specific operating modes:
 When using these features via CI-V, ensure the radio is in the correct mode first:
 
 ```swift
+// icomProtocol from `rig.vendorExtensions`, as above
 // For Twin Peak Filter
 try await rig.setMode(.rtty, vfo: .main)
 try await icomProtocol.setTwinPeakFilterIC7600(true)
@@ -625,7 +628,7 @@ try await rig.setRIT(RITXITState(enabled: true, offset: 500))
 
 // ❌ Separate XIT control NOT supported:
 try await rig.setXIT(RITXITState(enabled: true, offset: -300))
-// This will fail - IC-7600 doesn't support independent XIT commands
+// Throws RigError.unsupportedOperation - no independent XIT on the IC-7600
 ```
 
 **Workaround**: Use split operation for independent TX offset:
@@ -654,5 +657,6 @@ try await rig.setSplit(true)
 ## See Also
 
 - [API Reference](API_REFERENCE.md) - Complete API documentation
-- [IC7600Protocol.swift](../Sources/RigControl/Protocols/Icom/IC7600Protocol.swift) - Full command implementation
-- [IC7600ComprehensiveTest](../Sources/IC7600ComprehensiveTest/) - Interactive test suite
+- [IC-7600 protocol extensions](../Sources/RigControl/Protocols/Icom/RadioExtensions/) - `IcomCIVProtocol+IC7600*.swift`, the IC-7600 command implementation
+- [IC7600Validator](../Tools/SwiftRigControlTools/HardwareValidation/IC7600Validator/) - Hardware validator
+- [IC7600ManualValidation](../Tools/SwiftRigControlTools/InteractiveValidators/IC7600ManualValidation/) - Interactive test suite

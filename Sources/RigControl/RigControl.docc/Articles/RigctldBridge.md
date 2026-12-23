@@ -104,14 +104,18 @@ The bridge covers the standard Hamlib client surface:
 | Repeater    | `R`, `r`, `O`, `o` (direction and Hz magnitude are separate)              |
 | Tone values | `C`, `c`, `D`, `d`, `\set_ctcss_sql`, `\get_ctcss_sql`, `\set_dcs_sql`, `\get_dcs_sql` |
 | VFO         | `v`, `V`                                                                  |
-| Split       | `s`, `S`                                                                  |
-| Levels      | `l`, `L` for AF, RF, SQL, PREAMP, ATT, RFPOWER, AGC, NB, NR, KEYSPD, CWPITCH, SWR, ALC, RFPOWER_METER, COMP_METER, VD_METER, ID_METER |
-| Functions   | `u`, `U` for SBKIN, FBKIN                                                 |
+| Split       | `s`, `S`, `k`, `K`                                                        |
+| RIT / XIT   | `j`, `J`, `z`, `Z`                                                        |
+| Levels      | `l`, `L` for AF, RF, SQL, PREAMP, ATT, RFPOWER, AGC, NB, NR, IFFILTER, KEYSPD, CWPITCH, STRENGTH, RAWSTR, SWR, ALC, RFPOWER_METER, RFPOWER_METER_WATTS, COMP_METER, VD_METER, ID_METER |
+| Functions   | `u`, `U` for SBKIN, FBKIN, FAGC, SQL, DSQL, NB, NR, RIT, XIT              |
+| Memory      | `E`, `e`, `H`, `h`                                                        |
+| Parameters  | `P`, `p`, `\set_clock`, `\get_clock`                                      |
+| Power conversion | `2` / `\power2mW`, `4` / `\mW2power`                                |
 | Antenna     | `Y`, `y`                                                                  |
 | Scan        | `g`                                                                       |
 | CW          | `b`, `\stop_morse`                                                        |
 | Power state | `\set_powerstat`, `\get_powerstat`                                        |
-| Info        | `\dump_state`, `\dump_caps`, `\chk_vfo`                                   |
+| Info        | `\dump_state`, `\dump_caps` (`1`), `\chk_vfo`, `\get_info` (`_`), `\get_vfo_info`, `\get_vfo_list` |
 
 ### v1.1 additions
 
@@ -121,9 +125,22 @@ The bridge covers the standard Hamlib client surface:
 | Function toggles   | Extended `u` / `U` for COMP, VOX, TONE, TSQL, LOCK, TUNER, ANF, MN, SATMODE, MON, AFC, BC, NB2, APF, REV, DUAL_WATCH, DIVERSITY, MUTE, SCOPE, RESUME, VSC |
 | Secondary levels   | Extended `l` / `L` for MICGAIN, COMP, MONITOR_GAIN, VOXGAIN, VOXDELAY, IF_SHIFT |
 
-`IF_SHIFT` is a vendor-extension token (Hamlib uses plain `IF`
-for both filter selection and shift; we use `IF_SHIFT` to avoid
-the collision with `IFFILTER`).
+`IFFILTER` (filter selection, 1-3) and `IF_SHIFT` are
+SwiftRigControl tokens. Hamlib's own `IF` level is IF shift in Hz;
+the bridge passes it through as such on radios whose Hamlib backend
+declares it.
+
+### Unreleased (planned v1.6.0)
+
+Not in v1.5.0, on `main` only:
+
+- `\get_modes` and `\get_mode_bandwidths`.
+- `w` / `\send_cmd` and `W` / `\send_cmd_rx` raw passthrough,
+  **off by default**: they answer `RPRT -11` unless the app creates
+  the server with `allowsRawCommands: true`. Raw bytes bypass every
+  check in the library, including PTT tracking.
+- A client that stops reading replies is disconnected after
+  ``RigControlServer/clientSendTimeout`` (2 s), as rigctld does.
 
 ## Capability gating
 

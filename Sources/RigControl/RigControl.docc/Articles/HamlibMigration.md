@@ -110,8 +110,8 @@ If your app drives an external `rigctld`, you can either:
 
 - **Cross-platform support.** Hamlib runs on Linux, Windows,
   BSD. SwiftRigControl is macOS-only by design.
-- **350+ radios.** SwiftRigControl ships ~80, only four
-  hardware-verified.
+- **350+ radios.** SwiftRigControl ships 138 catalog entries
+  (v1.5.0), of which six radios are hardware-verified.
 - **Rotator / amplifier / antenna-switch APIs.** Out of scope
   for this project.
 - **Network-multicast event distribution.** SwiftRigControl

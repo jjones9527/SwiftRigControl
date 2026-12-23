@@ -19,7 +19,7 @@ This guide helps you diagnose and resolve common issues when using SwiftRigContr
 **Symptoms:**
 - Radio doesn't respond to commands
 - Connection hangs or times out
-- Error message: "Radio did not respond"
+- Error message: "Operation timed out. Check cable connection and radio power."
 
 **Possible Causes and Solutions:**
 
@@ -47,9 +47,9 @@ Common port patterns:
 
 Each radio has a default baud rate, but it may have been changed in settings.
 
-**Default baud rates:**
-- Icom modern radios (IC-9700, IC-7610, IC-7300): 115200
-- Icom older radios (IC-7600, IC-7100, IC-705): 19200
+**Default baud rates (the `RadioDefinition` defaults):**
+- Icom IC-7610, IC-7300, IC-7300MK2, IC-7760: 115200
+- Icom IC-9700, IC-7600, IC-7100, IC-705: 19200
 - Yaesu (all models): 38400
 - Kenwood modern (TS-890S, TS-990S, TS-590SG): 115200
 - Kenwood older (TS-480SAT, TS-2000, TM-D710): 57600
@@ -58,8 +58,8 @@ Each radio has a default baud rate, but it may have been changed in settings.
 
 **Solution:** Check your radio's menu settings and match the baud rate:
 ```swift
-RigController(
-    radio: .icomIC7300,
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic7300(),
     connection: .serial(path: "/dev/cu.IC7300", baudRate: 19200)  // Override default
 )
 ```
@@ -113,11 +113,11 @@ Obvious but often overlooked!
 
 **Solution:** Turn on your radio and wait 5-10 seconds for it to fully boot.
 
-###Error: `RigError.notConnected`
+### Error: `RigError.notConnected`
 
 **Symptoms:**
 - Error occurs immediately when trying to send commands
-- `rig.isConnected` returns `false`
+- `await rig.isConnected` returns `false`
 
 **Cause:** Forgot to call `connect()` or connection failed silently.
 
@@ -127,7 +127,7 @@ Obvious but often overlooked!
 try await rig.connect()
 
 // Verify connection succeeded
-guard rig.isConnected else {
+guard await rig.isConnected else {
     print("Failed to connect!")
     return
 }
@@ -151,14 +151,14 @@ Using the wrong radio definition for your actual radio.
 **Solution:** Ensure you're using the correct `RadioDefinition`:
 ```swift
 // Wrong - IC-7300 using IC-9700 definition
-let rig = RigController(
-    radio: .icomIC9700,  // ❌ Wrong!
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic9700(),  // ❌ Wrong!
     connection: .serial(path: "/dev/cu.IC7300", baudRate: 115200)
 )
 
 // Correct
-let rig = RigController(
-    radio: .icomIC7300,  // ✅ Correct
+let rig = try RigController(
+    radio: RadioDefinition.Icom.ic7300(),  // ✅ Correct
     connection: .serial(path: "/dev/cu.IC7300", baudRate: 115200)
 )
 ```
@@ -192,20 +192,24 @@ Some radios have firmware bugs that cause intermittent issues.
 
 **Solution:** Check capabilities before using features:
 ```swift
+// RigController is an actor: read its capabilities with await
+let caps = await rig.capabilities
+
 // Check if radio supports split
-if rig.capabilities.hasSplit {
+if caps.hasSplit {
     try await rig.setSplit(true)
 } else {
     print("Radio doesn't support split operation")
 }
 
-// Check power control
-if rig.capabilities.powerControl {
+// Check power control (50 is 50% on Icom/Xiegu, 50 W elsewhere;
+// see caps.powerUnits)
+if caps.powerControl {
     try await rig.setPower(50)
 }
 
 // Check dual receiver
-if rig.capabilities.hasDualReceiver {
+if caps.hasDualReceiver {
     try await rig.setFrequency(14_230_000, vfo: .main)
     try await rig.setFrequency(7_100_000, vfo: .sub)
 }
@@ -214,26 +218,31 @@ if rig.capabilities.hasDualReceiver {
 ### Error: `RigError.invalidParameter`
 
 **Symptoms:**
-- Error when setting power: "Power must be between 0 and X watts"
+- Error when setting power: "Invalid parameter: Power must be between 0 and X"
 - Invalid frequency or mode
 
 **Cause:** Parameter out of range for the radio.
 
 **Solution:**
 ```swift
-// Power example
-let maxPower = rig.capabilities.maxPower
-let desiredPower = min(yourPower, maxPower)
-try await rig.setPower(desiredPower)
+let caps = await rig.capabilities
 
-// Frequency example - check range
-let (minFreq, maxFreq) = rig.capabilities.frequencyRange
-if frequency >= minFreq && frequency <= maxFreq {
+// Power example: percent (0-100) on Icom/Xiegu, watts (0-maxPower) elsewhere
+let upperBound: Int
+switch caps.powerUnits {
+case .percentage: upperBound = 100
+case .watts: upperBound = caps.maxPower
+}
+try await rig.setPower(min(yourPower, upperBound))
+
+// Frequency example - check range (frequencyRange is optional)
+if let range = caps.frequencyRange,
+   frequency >= range.min && frequency <= range.max {
     try await rig.setFrequency(frequency, vfo: .a)
 }
 
 // Mode example - check supported modes
-if rig.capabilities.supportedModes.contains(.dataUSB) {
+if caps.supportedModes.contains(.dataUSB) {
     try await rig.setMode(.dataUSB, vfo: .a)
 }
 ```
@@ -376,7 +385,7 @@ Some radios go into sleep mode after inactivity.
 ```swift
 // Keep-alive task
 Task {
-    while rig.isConnected {
+    while await rig.isConnected {
         try? await rig.frequency()  // Simple query to keep radio awake
         try await Task.sleep(nanoseconds: 30_000_000_000)  // Every 30 seconds
     }
@@ -391,7 +400,8 @@ Task {
 - XPCClient connection fails
 - "Service not found" error
 
-**Solution:** Install the XPC helper using SMJobBless:
+**Solution:** Install the XPC helper using SMJobBless (deprecated since
+macOS 13 in favour of `SMAppService`; see the XPC guide):
 
 ```swift
 import ServiceManagement
@@ -503,13 +513,11 @@ try await rig.setFrequency(14_230_000, vfo: .a)
 
 ### Elecraft Echo Mode
 
-**Symptoms:**
-- Elecraft radios echo commands back
-- May cause confusion with responses
-
-**Cause:** This is normal Elecraft behavior.
-
-**Solution:** The library handles echo automatically. No action needed.
+Elecraft radios do not echo commands and answer set commands with
+nothing. The library confirms K3/K3S/K4/KX2/KX3 sets with an `ID;` read,
+as Hamlib does, and paces the K2 with a fixed delay. No action needed.
+(Command echo is an Icom CI-V behavior, e.g. the IC-7100 and IC-9700 over
+USB; the radio's command set skips the echo frame.)
 
 ## Performance Issues
 
@@ -539,18 +547,10 @@ try await rig.setFrequency(14_230_000, vfo: .a)
 try await rig.setMode(.usb, vfo: .a)
 try await rig.setPower(50)
 
-// Better - use Task groups for independent operations
-await withTaskGroup(of: Void.self) { group in
-    group.addTask {
-        try? await rig.setMode(.usb, vfo: .a)
-    }
-    group.addTask {
-        if rig.capabilities.powerControl {
-            try? await rig.setPower(50)
-        }
-    }
-    // Note: setFrequency should complete before mode change
-}
+// Running them in a task group does not help: RigController is an
+// actor and the radio has one serial link, so commands still go out one
+// at a time. Prefer cached reads (`frequency(cached: true)`, the default)
+// over repeated uncached queries.
 ```
 
 #### 3. Excessive Polling
@@ -591,9 +591,10 @@ class RadioManager {
     }
 
     deinit {
-        // For sync cleanup
+        // For sync cleanup (don't capture self in deinit)
+        let rig = rig
         Task {
-            await cleanup()
+            await rig?.disconnect()
         }
     }
 }
@@ -634,7 +635,7 @@ swift build
 1. File > Packages > Reset Package Caches
 2. Product > Clean Build Folder (Cmd+Shift+K)
 3. Close and reopen project
-4. Ensure deployment target is macOS 13.0 or later
+4. Ensure deployment target is macOS 14.0 or later
 
 ### IOKit Linking Errors
 
@@ -690,7 +691,7 @@ If you're still experiencing issues:
 3. **Create Minimal Reproduction:**
    ```swift
    // Simplest possible case that demonstrates the issue
-   let rig = RigController(radio: .icomIC7300, connection: .serial(path: "/dev/cu.IC7300", baudRate: nil))
+   let rig = try RigController(radio: RadioDefinition.Icom.ic7300(), connection: .serial(path: "/dev/cu.IC7300", baudRate: nil))
    try await rig.connect()
    try await rig.setFrequency(14_230_000, vfo: .a)
    ```

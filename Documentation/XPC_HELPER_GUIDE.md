@@ -79,6 +79,7 @@ targets: [
     .target(
         name: "YourApp",
         dependencies: [
+            .product(name: "RigControl", package: "SwiftRigControl"),
             .product(name: "RigControlXPC", package: "SwiftRigControl")
         ]
     )
@@ -103,6 +104,7 @@ func installHelper() {
 ### Step 3: Connect to Helper
 
 ```swift
+import RigControl     // Mode, VFO (RigControlXPC does not re-export them)
 import RigControlXPC
 
 let client = XPCClient.shared
@@ -178,6 +180,7 @@ await client.disconnect()
 
 ```swift
 import SwiftUI
+import RigControl
 import RigControlXPC
 
 @main
@@ -386,13 +389,28 @@ func installHelper() throws {
 
 ## Supported Radios
 
-All radios supported by RigControl work through XPC:
+`connectToRadio(radio:port:baudRate:)` accepts only these model names
+(`XPCServer.radioDefinitionFromString`); any other name fails. This is a
+subset of the RigControl catalog.
 
 ### Icom
 - IC-9700, IC-7610, IC-7300, IC-7600, IC-7100, IC-705
 
 ### Elecraft
 - K2, K3, K3S, K4, KX2, KX3
+
+### Yaesu
+- FTDX-10, FT-991A, FT-710, FT-891, FT-817, FTDX-101D
+
+### Kenwood
+- TS-890S, TS-990S, TS-590SG, TS-480SAT, TS-2000
+
+Of these, only the IC-7100, IC-7600, IC-9700 and K2 are hardware-verified
+(directly, not through the helper); the rest are definition-only.
+
+The client exposes frequency, mode, PTT, VFO selection, power and split only.
+`setPower(_:)` passes its value to `RigController.setPower(_:)`, which is a
+percentage on Icom radios despite the parameter name `watts`.
 
 ## Troubleshooting
 
@@ -421,7 +439,8 @@ All radios supported by RigControl work through XPC:
 ### Sandboxing
 - Your app runs in a sandbox (good for security)
 - Helper runs outside sandbox (required for serial access)
-- Communication only via XPC (secure)
+- Communication only via XPC (but the sample helper accepts every
+  connection; see the status note at the top)
 
 ### Permissions
 - Helper requires root/admin to install (one-time)
@@ -446,7 +465,7 @@ XPC adds minimal overhead:
 ### No Direct Hardware Access
 - App cannot directly access serial ports
 - All operations go through helper
-- Helper manages single radio connection at a time
+- Each client connection gets its own `XPCServer`, which drives one radio at a time
 
 ### Installation Required
 - User must install helper (admin password required)
@@ -512,8 +531,8 @@ The XPC helper enables SwiftRigControl to work in Mac App Store applications:
 
 - ✅ Sandboxed app communicates via XPC
 - ✅ Helper runs with serial port access
-- ✅ All RigControl features available
+- ✅ Frequency, mode, PTT, VFO, power and split available (not the full RigControl API)
 - ✅ Minimal performance overhead
-- ✅ Secure architecture
+- ⚠️ Experimental: see the known gaps at the top before shipping
 
 For non-Mac App Store apps, use RigControl directly (simpler, no helper needed).
