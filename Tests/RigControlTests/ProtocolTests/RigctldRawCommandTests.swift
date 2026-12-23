@@ -106,12 +106,15 @@ import Testing
 
     // MARK: - Through the handler
 
-    private func handler(_ radio: RadioDefinition, allowsRaw: Bool = true)
+    /// `allowsRaw` nil uses the initializer's default (refused).
+    private func handler(_ radio: RadioDefinition, allowsRaw: Bool?)
         async throws -> (RigctldCommandHandler, MockSerialTransport) {
         let rig = try RigController(radio: radio, connection: .mock)
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         try await mock.open()
-        return (RigctldCommandHandler(rigController: rig, allowsRawCommands: allowsRaw), mock)
+        let handler = allowsRaw.map { RigctldCommandHandler(rigController: rig, allowsRawCommands: $0) }
+            ?? RigctldCommandHandler(rigController: rig)
+        return (handler, mock)
     }
 
     private func send(_ line: String, to handler: RigctldCommandHandler) async throws -> String {
@@ -122,7 +125,7 @@ import Testing
     @Test func dummyEchoesLikeHamlibsDummy() async throws {
         let rig = try RigController(radio: .dummy(), connection: .mock)
         try await rig.connect()
-        let handler = RigctldCommandHandler(rigController: rig)
+        let handler = RigctldCommandHandler(rigController: rig, allowsRawCommands: true)
         #expect(try await send("w FE", to: handler) == "FE\r\n\n")
         #expect(try await send("+w FE", to: handler) == "send_cmd: FE\nReply: FE\r\n\nRPRT 0\n")
         #expect(try await send("W FE 1", to: handler) == "FE\r\n")
@@ -134,7 +137,7 @@ import Testing
     }
 
     @Test func icomFrameGoesOutAndTheReplyComesBack() async throws {
-        let (handler, mock) = try await handler(.Icom.ic7600())
+        let (handler, mock) = try await handler(.Icom.ic7600(), allowsRaw: true)
         let command = Data([0xFE, 0xFE, 0x7A, 0xE0, 0x03, 0xFD])
         await mock.setResponse(for: command, response: Data([0xFE, 0xFE, 0xE0, 0x7A, 0x03, 0x00, 0x40, 0x07, 0x14, 0x00, 0xFD]))
         #expect(try await send("+w xFE xFE x7A xE0 x03", to: handler)
@@ -143,19 +146,34 @@ import Testing
     }
 
     @Test func kenwoodTextGoesOutAsTyped() async throws {
-        let (handler, mock) = try await handler(.Kenwood.ts590SG)
+        let (handler, mock) = try await handler(.Kenwood.ts590SG, allowsRaw: true)
         await mock.setResponse(for: Data("FA;".utf8), response: Data("FA00014074000;".utf8))
         #expect(try await send("w FA;", to: handler) == "FA00014074000;\u{0}")
         #expect(await mock.recordedWrites == [Data("FA;".utf8)])
     }
 
     @Test func writeFailureIsReportedWithoutAReply() async throws {
-        let (handler, mock) = try await handler(.Kenwood.ts590SG)
+        let (handler, mock) = try await handler(.Kenwood.ts590SG, allowsRaw: true)
         await mock.setShouldThrowOnWrite(true)
         #expect(try await send("+w FA;", to: handler) == "send_cmd: FA;\nRPRT -6\n")
     }
 
-    @Test func serverCanRefuseRawCommands() async throws {
+    /// Deliberate divergence from rigctld (which always serves w/W): refused
+    /// unless the app opts in, and nothing reaches the radio.
+    @Test func rawCommandsAreRefusedByDefault() async throws {
+        let (handler, mock) = try await handler(.Kenwood.ts590SG, allowsRaw: nil)
+        #expect(!handler.allowsRawCommands)
+        #expect(try await send("w TX;", to: handler) == "RPRT -11\n")
+        #expect(try await send("W FA; 14", to: handler) == "RPRT -11\n")
+        #expect(try await send("+w TX;", to: handler) == "send_cmd: TX;\nRPRT -11\n")
+        #expect(try await send("\\send_cmd_rx FA; ;", to: handler) == "RPRT -11\n")
+        #expect(await mock.recordedWrites.isEmpty)
+
+        let rig = try RigController(radio: .Kenwood.ts590SG, connection: .mock)
+        #expect(!RigControlServer(rigController: rig).allowsRawCommands)
+    }
+
+    @Test func rawCommandsCanBeRefusedExplicitly() async throws {
         let (handler, mock) = try await handler(.Kenwood.ts590SG, allowsRaw: false)
         #expect(try await send("w TX;", to: handler) == "RPRT -11\n")
         #expect(await mock.recordedWrites.isEmpty)

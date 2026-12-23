@@ -2,11 +2,13 @@ import Foundation
 
 // MARK: - rigctld `w` / `W` on the radio
 //
-// Hamlib rigctld exposes send_cmd to every client by default; no option
-// turns it off (test_list, rigctl_parse.c:434-435 at 814b01163, and
-// doc/man1/rigctld.1:1678-1700). The bridge does the same, and
-// ``RigControlServer/allowsRawCommands`` lets an app turn it off (answered
-// RPRT -11, RIG_ENAVAIL, as for any command the bridge does not offer).
+// Deliberate divergence: Hamlib rigctld exposes send_cmd to every client and
+// no option turns it off (test_list, rigctl_parse.c:434-435 at 814b01163, and
+// doc/man1/rigctld.1:1678-1700). The bridge refuses it (RPRT -11, RIG_ENAVAIL,
+// as for any command it does not offer) unless the app opts in with
+// ``RigControlServer/allowsRawCommands``: raw bytes can key the transmitter
+// without the library's PTT tracking seeing it, and the listener binds every
+// interface by default.
 //
 // The bytes go out inside the protocol's own transaction gate, so they do
 // not split a frame of the library's own polling. Afterwards the state

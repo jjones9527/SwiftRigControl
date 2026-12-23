@@ -14,7 +14,10 @@ produced by `Scripts/hamlib-bridge-diff.py` (`rigctld -m 1` against
 The harness now keeps interior blank lines (it used to drop them, which
 scored the old `get_vfo_list` `\n\n` as a match) and compares `dump_caps`
 mode lists sorted. Six rows were added: `\get_mode_bandwidths USB`, `w FE`
-and `W FE 1`, each plain and with `+`.
+and `W FE 1`, each plain and with `+`. The emulator now runs with
+`--allow-raw`, because the library refuses `w`/`W` by default (see below);
+without it the four `w`/`W` rows answer `RPRT -11` (`+W FE 1` gives
+`send_cmd_rx: FE 1` then `RPRT -11`) and would score as capability rows.
 
 | Outcome | 2026-12-02 / branch start (122 rows) | After (128 rows) |
 | --- | ---: | ---: |
@@ -61,10 +64,14 @@ The 42 capability rows are features the in-memory Dummy radio does not model
   filter table (Hamlib's `rig_passband_narrow/wide`, `rig.c:3852-3990`, read
   the backend filter list).
 - **`w` / `W` raw passthrough** (`send_cmd`, `rigctl_parse.c:5882-6483`,
-  Hamlib `765904d4a`). Hamlib's `test_list` exposes both by default
+  Hamlib `765904d4a`). **Off by default, a deliberate divergence** (owner
+  decision, 2026-12-23): Hamlib's `test_list` exposes both to every client
   (`rigctl_parse.c:434-435`, `doc/man1/rigctld.1:1678-1700`) with no option
-  to turn them off, so the bridge offers them too;
-  `RigControlServer(allowsRawCommands: false)` answers `RPRT -11`. Ported:
+  to turn them off. The bridge answers `RPRT -11` and writes nothing unless
+  the app passes `RigControlServer(allowsRawCommands: true)`. The reasons:
+  raw bytes can key the transmitter without the library's PTT tracking
+  seeing it, and our listener binds every interface by default. When
+  enabled, the port follows Hamlib:
   Icom hex input with `FD` appended and replies collected for the controller
   address (`icom_collect_replies`, 6026-6083), Kenwood/Yaesu NUL after each
   `;` reply, CR for other text radios, hex output when a reply contains a

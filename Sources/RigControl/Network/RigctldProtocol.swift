@@ -371,8 +371,8 @@ public enum RigctldCommand: Sendable, Equatable {
     /// - Warning: The bytes reach the radio unchecked. They can key the
     ///   transmitter (`w TX;`), change any setting or overwrite memories,
     ///   and the library's PTT tracking and state cache do not see them.
-    ///   Servers that must not allow this set
-    ///   ``RigControlServer/allowsRawCommands`` to `false`.
+    ///   The bridge answers `RPRT -11` unless the server was created with
+    ///   ``RigControlServer/allowsRawCommands`` set to `true`.
     case sendCommand(command: String, reply: String?)
 
     /// A Hamlib command recognised by name but not implemented by this

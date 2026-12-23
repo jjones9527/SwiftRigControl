@@ -33,8 +33,9 @@ The rigctld protocol is Hamlib's standard network protocol for remote rig contro
 > interface, and it has no authentication or allow-list. Anyone who can reach
 > the port can key the transmitter (`T 1`), change frequency and mode, write
 > memory channels (`H`), change radio parameters, menu items and the
-> clock, and send any raw CAT bytes to the radio (`w`/`W`, see
-> [Raw Commands](#raw-commands); `allowsRawCommands: false` turns them off).
+> clock. Raw CAT bytes (`w`/`W`) are refused unless the app passes
+> `allowsRawCommands: true`; once enabled, any client can send the radio
+> anything (see [Raw Commands](#raw-commands)).
 > Hamlib's `rigctld` also listens on every interface by default; its
 > `-T` option restricts the address, as `listenAddress:` does here (pass
 > `RigControlServer.loopbackAddress` when only apps on this Mac need it; see
@@ -381,17 +382,27 @@ These follow Hamlib's `send_cmd` (`rigctl_parse.c`): Icom commands are hex
 radios get a carriage return appended. A command the radio does not answer
 prints nothing and succeeds. In extended mode the reply follows `Reply: `.
 
-Hamlib's `rigctld` offers these to every client, and so does the bridge.
-They can key the transmitter or change any menu setting, bypassing every
-check in the library. The bytes are sent inside the protocol's own
-transaction lock (they never interleave with the library's polling) and the
-state cache is cleared afterwards, but PTT state the library tracks does not
-see a raw `TX;`. To turn them off:
+**Off by default: a deliberate divergence from Hamlib.** Hamlib's `rigctld`
+offers these to every client and has no option to turn them off
+(`rigctl_parse.c:434-435`). The bridge answers `RPRT -11` and sends nothing
+unless the app opts in. Raw commands can key the transmitter without the
+library's PTT tracking seeing it, or change any menu setting, bypassing every
+check in the library. And `RigControlServer` listens on every interface by
+default. WSJT-X, fldigi and JS8Call need only the typed commands.
+
+To serve them to trusted clients, preferably on this Mac only:
 
 ```swift
-let server = RigControlServer(rigController: rig, allowsRawCommands: false)
-// w / W now answer RPRT -11
+let server = RigControlServer(rigController: rig,
+                              listenAddress: RigControlServer.loopbackAddress,
+                              allowsRawCommands: true)
+try await server.start(port: 4532)
+// Clients may now send `w FA;` (Kenwood) or `w xFE xFE x94 xE0 x03` (Icom).
 ```
+
+Once enabled, the bytes are sent inside the protocol's own transaction lock
+(they never interleave with the library's polling) and the state cache is
+cleared afterwards.
 
 ### Power Conversion Commands
 
@@ -420,7 +431,7 @@ public actor RigControlServer {
     /// `rigctld -T`; nil (the default) listens on every interface.
     public init(rigController: RigController, maxClients: Int = 32,
                 vfoMode: Bool = false, listenAddress: String? = nil,
-                allowsRawCommands: Bool = true)
+                allowsRawCommands: Bool = false)
 
     /// "127.0.0.1": only apps on this Mac can connect
     public static let loopbackAddress: String

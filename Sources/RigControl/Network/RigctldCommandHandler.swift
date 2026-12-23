@@ -28,16 +28,16 @@ public actor RigctldCommandHandler {
     /// Initialize with a rig controller
     ///
     /// ```swift
-    /// // Refuse w/W (raw CAT bytes) with RPRT -11.
-    /// let handler = RigctldCommandHandler(rigController: rig, allowsRawCommands: false)
+    /// // Serve w/W (raw CAT bytes) to trusted clients; refused by default.
+    /// let handler = RigctldCommandHandler(rigController: rig, allowsRawCommands: true)
     /// ```
     ///
     /// - Parameters:
     ///   - rigController: The rig controller to execute commands on
     ///   - allowsRawCommands: Serve `w` / `W`, which send arbitrary bytes to
-    ///     the radio, as Hamlib `rigctld` does (default `true`). When `false`
-    ///     they answer `RPRT -11`.
-    public init(rigController: RigController, allowsRawCommands: Bool = true) {
+    ///     the radio (default `false`, unlike Hamlib `rigctld`, which always
+    ///     serves them). When `false` they answer `RPRT -11`.
+    public init(rigController: RigController, allowsRawCommands: Bool = false) {
         self.rigController = rigController
         self.allowsRawCommands = allowsRawCommands
     }

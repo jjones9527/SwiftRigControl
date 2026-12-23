@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare rigctld response framing: Hamlib rigctld vs SwiftRigControl's server.
 
-Runs Hamlib's `rigctld -m 1` (dummy rig) and `RigctldEmulator -r DUMMY`, sends
+Runs Hamlib's `rigctld -m 1` (dummy rig) and `RigctldEmulator -r DUMMY --allow-raw`, sends
 each command in default mode and with the per-command `+` extended prefix, and
 compares the *shape* of each reply: line count, `RPRT` lines, and the labels
 before `:` in extended mode. Values differ between the two dummy rigs and are
@@ -117,7 +117,9 @@ def main():
     hport, sport = 45340, 45341
     hamlib = subprocess.Popen([str(build / "tests/rigctld"), "-m", "1", "-t", str(hport)],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    swift = subprocess.Popen([str(EMULATOR), "-p", str(sport), "-r", "DUMMY"],
+    # --allow-raw: the library refuses w/W by default (a deliberate divergence
+    # from rigctld); opt in so those rows still compare.
+    swift = subprocess.Popen([str(EMULATOR), "-p", str(sport), "-r", "DUMMY", "--allow-raw"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         if not (wait_port(hport) and wait_port(sport)):

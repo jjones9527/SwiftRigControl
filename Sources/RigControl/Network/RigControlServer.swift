@@ -133,10 +133,10 @@ public actor RigControlServer {
     ///     not on this Mac, makes ``start(port:)`` throw
     ///     ``RigControlServerError/cannotBind(port:)``.
     ///   - allowsRawCommands: Serve `w` / `W`, which send arbitrary bytes
-    ///     to the radio, as Hamlib `rigctld` does (default `true`). See
+    ///     to the radio (default `false`, unlike Hamlib `rigctld`). See
     ///     ``allowsRawCommands``.
     public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients,
-                vfoMode: Bool = false, listenAddress: String? = nil, allowsRawCommands: Bool = true) {
+                vfoMode: Bool = false, listenAddress: String? = nil, allowsRawCommands: Bool = false) {
         precondition(maxClients > 0, "maxClients must be at least 1")
         self.commandHandler = RigctldCommandHandler(rigController: rigController,
                                                     allowsRawCommands: allowsRawCommands)
@@ -149,19 +149,26 @@ public actor RigControlServer {
     /// Whether clients may send raw CAT bytes with `w` / `\send_cmd` and
     /// `W` / `\send_cmd_rx`.
     ///
-    /// Hamlib `rigctld` serves these to every client, with no option to turn
-    /// them off, so the default is `true` for compatibility with tools that
-    /// use them. The bytes reach the radio unchecked: a client can key the
-    /// transmitter (`w TX;`), change any setting or overwrite memories, and
-    /// the library's PTT tracking and state cache do not see what it did
-    /// (the cache is cleared afterwards). Anyone who can connect can already
-    /// key the radio with `T 1`; raw commands widen that to every setting.
-    /// Set `false`, especially when listening beyond this Mac, and `w` / `W`
-    /// answer `RPRT -11`.
+    /// Off by default: `w` / `W` answer `RPRT -11` and nothing reaches the
+    /// radio. This deliberately differs from Hamlib `rigctld`, which serves
+    /// them to every client with no option to turn them off
+    /// (`rigctl_parse.c:434-435` at `814b01163`). The bytes reach the radio
+    /// unchecked: a client can key the transmitter (`w TX;`) without the
+    /// library's PTT tracking seeing it, change any setting or overwrite
+    /// memories. And the server listens on every interface unless
+    /// `listenAddress` says otherwise. WSJT-X, fldigi and JS8Call need only
+    /// the typed commands.
+    ///
+    /// When enabled, the bytes are sent inside the protocol's transaction
+    /// lock and the state cache is cleared afterwards. Opt in only for
+    /// clients you trust, ideally on the loopback address:
     ///
     /// ```swift
-    /// // WSJT-X and fldigi need only the typed commands.
-    /// let server = RigControlServer(rigController: rig, allowsRawCommands: false)
+    /// let server = RigControlServer(rigController: rig,
+    ///                               listenAddress: RigControlServer.loopbackAddress,
+    ///                               allowsRawCommands: true)
+    /// try await server.start(port: 4532)
+    /// // A client may now send `w FA;` (Kenwood) or `w xFE xFE x94 xE0 x03` (Icom).
     /// ```
     public nonisolated let allowsRawCommands: Bool
 
