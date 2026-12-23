@@ -62,6 +62,40 @@ extension RigctldCommandHandler {
             case .name: return "NAME"
             }
         }
+
+        /// The prompt rigctld writes before reading the field, in extended
+        /// mode only (rigctl_parse.c:1273-1502 at 814b01163).
+        var prompt: String {
+            switch self {
+            case .bank: return "Bank Num: "
+            case .antenna: return "ant: "
+            case .frequency: return "Frequency: "
+            case .mode: return "mode (FM,LSB,etc...): "
+            case .width: return "width: "
+            case .txFrequency: return "tx freq: "
+            case .txMode: return "tx mode (FM,LSB,etc...): "
+            case .txWidth: return "tx width: "
+            case .split: return "split (0,1): "
+            case .shift: return "rptr shift (+-0): "
+            case .offset: return "rptr offset: "
+            case .step: return "tuning step: "
+            case .rit: return "rit (Hz,0=off): "
+            case .xit: return "xit (Hz,0=off): "
+            case .functions: return "funcs: "
+            case .ctcssTone: return "ctcss tone freq in tenth of Hz (0=off): "
+            case .ctcssSql: return "ctcss sql freq in tenth of Hz (0=off): "
+            case .dcsCode: return "dcs code: "
+            case .dcsSql: return "dcs sql: "
+            case .scanGroup: return "scan group: "
+            case .flags: return "flags: "
+            case .name: return "channel desc: "
+            }
+        }
+
+        /// Whether `token` scans as this field's value (`CHECK_PREPARED_ARG`).
+        func accepts(_ token: String) -> Bool {
+            RigctldCommandHandler.parseChannelBody([self], [token]) != nil
+        }
     }
 
     /// The body fields Hamlib would read for `target`, or nil when it would

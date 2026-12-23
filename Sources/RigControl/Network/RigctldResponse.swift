@@ -40,6 +40,11 @@ public struct RigctldResponse: Sendable {
     /// next command's response.
     public let suppressRPRTTrailer: Bool
 
+    /// Text `send_cmd` printed after the radio was written to, verbatim
+    /// (it may hold NUL bytes and lack a final newline). Extended replies
+    /// put it after `Reply: `.
+    var rawReply: String?
+
     /// The `RPRT` number when it isn't ``returnCode``'s raw value. Hamlib's
     /// `rig_mW2power` and `k4_mW2power` return `RIG_ETRUNC` *positive*
     /// (`src/rig.c:7586`, `rigs/kenwood/k3.c:2478` at 814b01163), so rigctld
@@ -127,6 +132,12 @@ public struct RigctldResponse: Sendable {
     /// - Returns: The wire reply.
     public func format(request: RigctldRequest, vfoMode: Bool) -> String {
         RigctldWireFormat.format(self, request: request, vfoMode: vfoMode)
+    }
+
+    /// As ``format(request:vfoMode:)``, leaving out the extended header when
+    /// it was sent ahead of a command's prompts.
+    func format(request: RigctldRequest, vfoMode: Bool, includeHeader: Bool) -> String {
+        RigctldWireFormat.format(self, request: request, vfoMode: vfoMode, includeHeader: includeHeader)
     }
 
     /// Format response based on protocol mode

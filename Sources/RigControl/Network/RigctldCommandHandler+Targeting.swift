@@ -34,10 +34,16 @@ extension RigctldCommandHandler {
         } catch {
             return .error(.invalidParam, command: request.command)
         }
-        return await Self.$requestedVFO.withValue(target) {
-            await handle(request.command)
+        return await Self.$requestSeparator.withValue(request.separator) {
+            await Self.$requestedVFO.withValue(target) {
+                await handle(request.command)
+            }
         }
     }
+
+    /// The request's reply separator, for the few actions whose text
+    /// depends on it (`get_modes`, rigctl_parse.c:3566 at 814b01163).
+    @TaskLocal static var requestSeparator: Character = "\n"
 
     /// `currVFO`, `RX` and no token mean the current VFO (nil).
     static func resolveToken(_ token: String?) throws -> VFO? {

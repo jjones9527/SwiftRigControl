@@ -9,6 +9,7 @@ Packages/
 Package.resolved
 .swiftpm/configuration/registries.json
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.swiftpm/xcode/xcshareddata/
 
 # Local DocC build output (CI also writes here; outside CI it's churn)
 docs-build/

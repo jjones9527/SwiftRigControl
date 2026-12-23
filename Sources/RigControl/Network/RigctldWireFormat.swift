@@ -59,6 +59,7 @@ struct RigctldWireFormat {
         "get_trn": ["Transceive"],
         "get_info": ["Info"],
         "get_vfo_list": ["VFOs"],
+        "get_modes": ["Modes"],
         "get_vfo_info": ["Freq", "Mode", "Width", "Split", "SatMode"],
     ]
 
@@ -75,10 +76,24 @@ struct RigctldWireFormat {
     ///   - response: Handler result.
     ///   - request: Parsed request (prefix, VFO token and raw arguments).
     ///   - vfoMode: The session's `vfo_opt`.
-    static func format(_ response: RigctldResponse, request: RigctldRequest?, vfoMode: Bool) -> String {
+    ///   - includeHeader: False when the extended header has already been
+    ///     sent, ahead of a command's prompts (`set_channel`).
+    static func format(_ response: RigctldResponse, request: RigctldRequest?, vfoMode: Bool,
+                       includeHeader: Bool = true) -> String {
         let command = response.command ?? request?.command
         let name = command?.longName ?? ""
         let extended = request?.extended ?? false
+
+        // send_cmd prints its own text: `Reply: ` in extended mode, then the
+        // reply; RPRT follows in extended mode or on error (ARG_OUT2,
+        // rigctl_parse.c:6240-6245 at 814b01163).
+        if let raw = response.rawReply {
+            guard extended, let request else {
+                return raw + (response.returnCode == .ok ? "" : response.returnCode.description + "\n")
+            }
+            let header = includeHeader ? header(name: name, request: request, vfoMode: vfoMode) : ""
+            return header + "Reply: " + raw + response.returnCode.description + "\n"
+        }
 
         if command == .checkVFO {
             let value = response.data.first ?? (vfoMode ? "1" : "0")
@@ -100,12 +115,7 @@ struct RigctldWireFormat {
         }
 
         let sep = String(request.separator)
-        var header = name + ":"
-        if vfoMode { header += " " + (request.vfo ?? "currVFO") }
-        for (index, argument) in request.arguments.prefix(3).enumerated() {
-            header += (index == 0 && vfoMode) ? ":" + argument : " " + argument
-        }
-        var output = header + sep
+        var output = includeHeader ? header(name: name, request: request, vfoMode: vfoMode) : ""
         if response.returnCode == .ok {
             let labels = command.flatMap(labels(for:)) ?? labeledWithoutOutputFlag[name]
             for (index, value) in response.data.enumerated() {
@@ -118,6 +128,18 @@ struct RigctldWireFormat {
         }
         output += response.rprtLine + "\n"
         return output
+    }
+
+    /// The extended header, `name:[ VFO][ args]<sep>` (rigctl_parse.c:2680-2723
+    /// at 814b01163): with `vfo_opt` the VFO follows the name and the first
+    /// argument is joined with `:`; at most three arguments are echoed.
+    static func header(name: String, request: RigctldRequest, vfoMode: Bool) -> String {
+        var header = name + ":"
+        if vfoMode { header += " " + (request.vfo ?? "currVFO") }
+        for (index, argument) in request.arguments.prefix(3).enumerated() {
+            header += (index == 0 && vfoMode) ? ":" + argument : " " + argument
+        }
+        return header + String(request.separator)
     }
 }
 
@@ -150,18 +172,15 @@ public struct RigctldRequest: Sendable, Equatable {
         var text = Substring(line.trimmingCharacters(in: .whitespacesAndNewlines))
         var extended = false
         var separator: Character = "\n"
-        // rigctl_parse.c:1556-1590: '+' selects newline separation; any
-        // other punctuation except \ _ # ( ) is the separator itself.
-        if let first = text.first, first == "+" {
+        if let prefix = extendedPrefix(of: text) {
             extended = true
-            text = text.dropFirst()
-        } else if let first = text.first, first.isPunctuationPrefix {
-            extended = true
-            separator = first
+            separator = prefix == "+" ? "\n" : prefix
             text = text.dropFirst()
         }
         let command = try parser.parse(String(text))
         var tokens = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        // `w`'s one argument is the rest of the line (ARG_IN_LINE).
+        if case .sendCommand(let line, nil) = command { tokens = [tokens.first ?? "", line] }
         let commandToken = tokens.isEmpty ? "" : tokens.removeFirst()
         var vfo: String?
         if let first = RigctldCommandParser.leadingVFO(commandToken: commandToken, args: tokens) {
@@ -170,6 +189,15 @@ public struct RigctldRequest: Sendable, Equatable {
         }
         return RigctldRequest(command: command, extended: extended, separator: separator,
                               vfo: vfo, arguments: tokens)
+    }
+
+    /// The extended-response prefix that starts `text`, if any.
+    ///
+    /// rigctl_parse.c:1556-1590: `+` selects newline separation; any other
+    /// punctuation except `\ _ # ( )` is the separator itself.
+    static func extendedPrefix(of text: Substring) -> Character? {
+        guard let first = text.first, first == "+" || first.isPunctuationPrefix else { return nil }
+        return first
     }
 }
 
