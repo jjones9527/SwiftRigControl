@@ -19,8 +19,8 @@ import Testing
 /// Since the 2026-12-22 digest, `L RFPOWER` on CI-V goes through the
 /// Hamlib-unit level path and sends Hamlib's nearest code
 /// (`icom_level_code`, icom.c:3405-3418 and 3781 at 814b01163): 0.5 is
-/// `01 28`, where the whole-percent ``RigController/setPower(_:)`` path
-/// sent 50% = `01 27`. `l RFPOWER` prints `(float) code / 255`
+/// `01 28`. Since v1.5.1 the whole-percent ``RigController/setPower(_:)``
+/// path sends the same nearest code (50% = `01 28`, was `01 27`). `l RFPOWER` prints `(float) code / 255`
 /// (icom.c:4942).
 @Suite struct PowerUnitsTests {
 
@@ -162,7 +162,7 @@ import Testing
 
     @Test func percentageRadiosAcceptZeroToHundred() async throws {
         let (rig, _, mock) = try await makeIcom(.Icom.ic705(), address: 0xA4)
-        let frame = Self.powerFrame(0xA4, [0x01, 0x27])
+        let frame = Self.powerFrame(0xA4, [0x01, 0x28])
         await mock.setResponse(for: frame, response: Self.ack(0xA4))
         try await rig.setPower(50)   // threw "between 0 and 10" through v1.3.1
         #expect(await mock.recordedWrites.contains(frame))
