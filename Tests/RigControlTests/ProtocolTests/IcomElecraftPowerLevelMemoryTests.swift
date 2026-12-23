@@ -98,13 +98,14 @@ import Testing
 
     // MARK: - Icom setPower / getPower (percent of rated output)
 
-    /// `setPower` takes a percentage and sends `percent × 255 / 100` on
-    /// `14 0A` (Hamlib `icom.c:3558` sends the fraction × 255). Values
-    /// outside 0...100 are clamped, so a direct protocol call can never ask
-    /// for more than full power.
+    /// `setPower` takes a percentage and sends the nearest code on `14 0A`,
+    /// as Hamlib sends `L RFPOWER <percent / 100>` (`icom_level_code`,
+    /// `icom.c:3405-3418` at 814b01163): 50% is `01 28`. Values outside
+    /// 0...100 are clamped, so a direct protocol call can never ask for more
+    /// than full power.
     @Test func setPowerSendsAFractionOf255AndClamps() async throws {
         let (proto, mock, address) = try await icom()
-        for (percent, bcd) in [(50, [UInt8(0x01), 0x27]), (100, [0x02, 0x55]), (150, [0x02, 0x55]),
+        for (percent, bcd) in [(50, [UInt8(0x01), 0x28]), (100, [0x02, 0x55]), (150, [0x02, 0x55]),
                                (-10, [0x00, 0x00])] {
             let sent = Self.frame(address, [0x14, 0x0A] + bcd)
             await mock.setResponse(for: sent, response: Self.reply(address, [0xFB]))
@@ -115,20 +116,28 @@ import Testing
 
     @Test func rejectedSetPowerThrowsCommandFailed() async throws {
         let (proto, mock, address) = try await icom()
-        await mock.setResponse(for: Self.frame(address, [0x14, 0x0A, 0x01, 0x27]),
+        await mock.setResponse(for: Self.frame(address, [0x14, 0x0A, 0x01, 0x28]),
                                response: Self.reply(address, [0xFA]))
         let error = await #expect(throws: RigError.self) { try await proto.setPower(50) }
         guard case .commandFailed? = error else { Issue.record("\(String(describing: error))"); return }
     }
 
-    /// Reads convert back to a percentage, rounding down: 127/255 is 49%,
-    /// so a 50% write reads back as 49%.
+    /// Reads convert to the nearest percentage of Hamlib's `code / 255`:
+    /// 128 and 127 are both 50%. Through v1.5.0 they rounded down, so a 50%
+    /// write (then `01 27`) read back as 49%.
     @Test func getPowerReadsAPercentage() async throws {
         let (proto, mock, address) = try await icom()
         let query = Self.frame(address, [0x14, 0x0A])
-        for (bcd, percent) in [([UInt8(0x01), 0x27], 49), ([0x02, 0x55], 100), ([0x00, 0x00], 0)] {
+        for (bcd, percent) in [([UInt8(0x01), 0x27], 50), ([0x01, 0x28], 50), ([0x02, 0x55], 100), ([0x00, 0x00], 0)] {
             await mock.setResponse(for: query, response: Self.reply(address, [0x14, 0x0A] + bcd))
             #expect(try await proto.getPower() == percent)
+        }
+        // Every whole percentage written reads back unchanged.
+        for percent in 0...100 {
+            let code = try #require(HamlibLevelCode.code(for: Double(percent) / 100))
+            let bcd = [UInt8(code / 100), UInt8(((code / 10) % 10) << 4 | code % 10)]
+            await mock.setResponse(for: query, response: Self.reply(address, [0x14, 0x0A] + bcd))
+            #expect(try await proto.getPower() == percent, "\(percent)%")
         }
         // A reply for another level is refused rather than read as power.
         await mock.setResponse(for: query, response: Self.reply(address, [0x14, 0x01, 0x01, 0x27]))

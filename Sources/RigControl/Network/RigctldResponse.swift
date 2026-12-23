@@ -45,6 +45,21 @@ public struct RigctldResponse: Sendable {
     /// put it after `Reply: `.
     var rawReply: String?
 
+    /// The `RPRT` number when it isn't ``returnCode``'s raw value. Hamlib's
+    /// `rig_mW2power` and `k4_mW2power` return `RIG_ETRUNC` *positive*
+    /// (`src/rig.c:7586`, `rigs/kenwood/k3.c:2478` at 814b01163), so rigctld
+    /// prints `RPRT 10`; ``returnCode`` is then `.argTruncated`.
+    private(set) var wireCode: Int?
+
+    /// The `RPRT <n>` line rigctld prints for this response.
+    var rprtLine: String { wireCode.map { "RPRT \($0)" } ?? returnCode.description }
+
+    /// Hamlib's positive `RIG_ETRUNC`: `RPRT 10` and no value.
+    init(positiveTruncationFor command: RigctldCommand?) {
+        self.init(error: .argTruncated, command: command)
+        self.wireCode = 10
+    }
+
     /// Create a successful response
     ///
     /// - Parameters:
@@ -104,7 +119,7 @@ public struct RigctldResponse: Sendable {
     ///
     /// - Returns: Formatted response string
     public func formatExtended() -> String {
-        guard let command else { return returnCode.description + "\n" }
+        guard let command else { return rprtLine + "\n" }
         let request = RigctldRequest(command: command, extended: true, separator: "\n", vfo: nil, arguments: [])
         return RigctldWireFormat.format(self, request: request, vfoMode: false)
     }

@@ -97,7 +97,7 @@ struct RigctldWireFormat {
 
         if command == .checkVFO {
             let value = response.data.first ?? (vfoMode ? "1" : "0")
-            guard response.returnCode == .ok else { return response.returnCode.description + "\n" }
+            guard response.returnCode == .ok else { return response.rprtLine + "\n" }
             return extended ? "ChkVFO: \(value)\n" : "\(value)\n"
         }
 
@@ -109,7 +109,7 @@ struct RigctldWireFormat {
                     output += "RPRT 0\n"
                 }
             } else {
-                output += response.returnCode.description + "\n"
+                output += response.rprtLine + "\n"
             }
             return output
         }
@@ -126,7 +126,7 @@ struct RigctldWireFormat {
                 }
             }
         }
-        output += response.returnCode.description + "\n"
+        output += response.rprtLine + "\n"
         return output
     }
 
