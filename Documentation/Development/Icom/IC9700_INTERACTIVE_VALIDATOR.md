@@ -19,6 +19,7 @@ This fully interactive validation tool tests the IC-9700 4-state VFO implementat
 ## Usage
 
 ```bash
+cd Tools/SwiftRigControlTools
 IC9700_SERIAL_PORT="/dev/cu.usbserial-XXXX" swift run IC9700InteractiveValidator
 ```
 
@@ -161,7 +162,7 @@ IC-9700 4-state VFO implementation validated!
 
 ## Implementation Details
 
-**File**: `Sources/IC9700InteractiveValidator/main.swift`
+**File**: `Tools/SwiftRigControlTools/InteractiveValidators/IC9700InteractiveValidator/IC9700InteractiveValidator.swift`
 
 **Key Features**:
 - Uses `@main` struct (required for `swift run` executables)
@@ -246,10 +247,10 @@ swift run IC9700InteractiveValidator  # ✅ Works with readLine()
 
 ## See Also
 
-- **IC9700_4STATE_VFO_IMPLEMENTATION.md** - Complete implementation details
 - **IC9700_VFO_ARCHITECTURE.md** - 4-state VFO architecture explanation
-- **Tests/RigControlTests/HardwareTests/IC9700HardwareTests.swift** - Automated XCTest tests
-- **Sources/IC9700ManualValidation/main.swift** - Similar pattern for Level commands
+- **ICOM_RADIO_ARCHITECTURES.md** - VFO models across the Icom catalog
+- **Tests/RigControlTests/HardwareTests/IC9700HardwareTests.swift** - Automated hardware tests (Swift Testing)
+- **Tools/SwiftRigControlTools/InteractiveValidators/IC9700ManualValidation/** - Similar pattern for Level commands
 
 ---
 
