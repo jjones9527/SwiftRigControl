@@ -224,6 +224,11 @@ import Testing
     @Test func rigctldSplitModeWritesVFOBAndRestoresTheObservedSplit() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
         try await rig.connect()
+        // Same wide window as `make()`: the real one second covers both FT
+        // confirmation reads and the 50 ms pause between them, and a loaded CI
+        // runner can stall the pause past it (run 51191406566).
+        let k4 = try #require(await rig.rawProtocol as? ElecraftProtocol)
+        await k4.overrideK4ConfirmWindow(10)
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         let handler = RigctldCommandHandler(rigController: rig)

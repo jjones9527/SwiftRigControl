@@ -121,9 +121,16 @@ import Testing
     @Test func discoverReceivesDatagramsAndDeduplicatesBySerial() async throws {
         let port = UInt16.random(in: 40_000...60_000)
         let discovery = FlexRadioDiscovery(port: port)
-        async let found = discovery.discover(timeout: .milliseconds(800))
+        // Send only once the socket is bound. A fixed 200 ms sleep with an
+        // 800 ms window failed on a loaded machine: the packets went out
+        // before the bind, or the window closed first.
+        let (listening, ready) = AsyncStream<Void>.makeStream()
+        async let found = discovery.discover(timeout: .seconds(2)) {
+            ready.yield()
+            ready.finish()
+        }
 
-        try await Task.sleep(for: .milliseconds(200))
+        for await _ in listening { break }
         try Self.sendLoopback(Self.packet("model=FLEX-6600 serial=A ip=10.0.0.1 status=In_Use"), port: port)
         try Self.sendLoopback(Self.packet("model=FLEX-8400 serial=B ip=10.0.0.2"), port: port)
         try Self.sendLoopback(Self.packet("model=FLEX-6600 serial=A ip=10.0.0.1 status=Available"), port: port)
