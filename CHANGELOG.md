@@ -52,6 +52,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `usesQRPLabsModeTable`, `padsCWText`, `acceptsAnyIFReplyLength` and `hasPowerState`, which
   carry those quirks. They are properties rather than new enum cases, so no public `switch`
   breaks in this patch release. Existing radios are unchanged.
+- **rigctld bridge: `w` / `W` raw passthrough** (`\send_cmd`, `\send_cmd_rx`; Hamlib
+  `765904d4a`, `rigctl_parse.c:5882-6483` at `814b01163`). Hamlib rigctld offers these to every
+  client, so the bridge does too: Icom hex frames (`w xFE xFE x94 xE0 x03`), Kenwood/Elecraft/
+  Yaesu text as typed, replies framed byte for byte as rigctld prints them. The bytes are sent
+  inside the protocol's transaction lock and the state cache is cleared afterwards.
+  `RigControlServer(allowsRawCommands: false)` (and the matching `RigctldCommandHandler`
+  parameter, both defaulting to `true`) answers `RPRT -11` instead. Raw commands can key the
+  transmitter or change any menu; see the security note in `NETWORK_CONTROL.md`.
+- **rigctld bridge: `\get_modes` and `\get_mode_bandwidths`** (Hamlib `11a3d065b`,
+  `rigctl_parse.c:3509-3633`). Normal is the radio's default passband; Narrow and Wide print 0
+  because radio definitions carry no filter table.
+- `RigControlServer.clientSendTimeout` (2 s). New cases `RigctldCommand.getModes`,
+  `.getModeBandwidths(mode:)` and `.sendCommand(command:reply:)`; an exhaustive `switch` over
+  `RigctldCommand` outside the library needs a `default`.
 
 ### Changed
 - The license files are now `COPYING.LESSER` (LGPL v3.0), `COPYING` (GPL v3.0, which the
@@ -94,6 +108,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   FTX-1 only; other Yaesu radios are unchanged. Mock-tested only.
 
 ### Fixed
+- **rigctld bridge: a client that stops reading is disconnected after 2 s**, as rigctld does
+  (`RIGCTLD_SEND_TIMEOUT_SECONDS`, `tests/rigctld_client.h:18`; `rigctld.c:1650-1656` at
+  `814b01163`). Before, its session waited forever for the send to finish.
+- **rigctld bridge: a prefixed line that fails to parse keeps its extended header**
+  (`+F abc` → `set_freq: abc` then `RPRT -1`, `rigctl_parse.c:2680-2723`).
+- **rigctld bridge: `H` / `\set_channel` prompts for each field in extended mode**
+  (`Bank Num: `, `Freq: `, ...; `rigctl_prepare_channel`, `rigctl_parse.c:1237-1505`), with the
+  header first, and stops at the first value that does not parse with `RPRT -1`.
+- `Scripts/hamlib-bridge-diff.py` counts blank lines and sorts `dump_caps` mode lists. Rerun
+  against `814b01163`: 82 of 128 framings match, 42 differ only by a feature the Swift dummy
+  lacks, and 4 differ (`dump_caps`, and `get_modes` listing more modes than Hamlib's dummy);
+  see [BRIDGE_PARITY_2026-12-22](Documentation/BRIDGE_PARITY_2026-12-22.md).
+
+  These bridge changes are mock- and harness-tested only.
 - **Icom LAN: a late answer to the reconnect unkey is no longer read as the next reply.** After
   a reconnect that unkeys the radio, the session waited one handshake timeout for the radio's
   ACK or NAK; an answer later than that (or a host stalled past it) was delivered as the reply

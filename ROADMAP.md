@@ -2196,14 +2196,20 @@ Decisions still open from the digest:
 - [ ] **QMX:** SSB filter width (needs a passband API, so a minor release), `preferredDataMode`
       (`.usb` or `.dataUSB` = `MD6`), mode/VFO cache invalidation after split changes, and
       bridge `S` with an explicit RX token of VFOB.
-- [ ] **rigctld bridge:**
+- [x] **rigctld bridge** ([BRIDGE_PARITY_2026-12-22](Documentation/BRIDGE_PARITY_2026-12-22.md)):
       - a send timeout for clients that stop reading (Hamlib 2 s);
       - the extended-mode header on parse errors;
       - `set_channel` prompts;
-      - `w`/`W` raw passthrough (`765904d4a`);
+      - `w`/`W` raw passthrough (`765904d4a`), on by default as in rigctld,
+        `allowsRawCommands: false` to refuse;
       - `get_modes` / `get_mode_bandwidths` (`11a3d065b`).
-- [ ] Harness: `hamlib-bridge-diff.py` masks blank lines, so it scored the old
-      `get_vfo_list` `\n\n` as a match. Count them. Also sort the `dump_caps` mode list.
+- [x] Harness: `hamlib-bridge-diff.py` counts blank lines and sorts the `dump_caps` mode list.
+      82/128 match, 42 capability, 4 DIFF (`dump_caps`, `get_modes` mode count).
+- [ ] Bridge follow-ups: `get_modes` Narrow/Wide need a per-mode filter table (today 0), and
+      should agree with the `dump_state` filter list; `+M FOO 0`/`+X FOO 0`/`+R x` answer
+      `RPRT -1` where rigctld answers `RPRT 0`, `+L FOO 1`/`+U FOO 1` `-4` where it answers
+      `-11`, `+l FOO`/`+u FOO` `-4` where it answers `-1`; `set_channel` drops tokens left on
+      the last field's line; bench `w`/`W` on the IC-7100 and K2.
 
 **Hamlib digest `c615128f2`..`814b01163` (2026-12-22):** 55 upstream commits triaged in
 [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md). Owner decisions:

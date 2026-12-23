@@ -32,8 +32,10 @@ The rigctld protocol is Hamlib's standard network protocol for remote rig contro
 > **Security:** by default `RigControlServer` listens on every network
 > interface, and it has no authentication or allow-list. Anyone who can reach
 > the port can key the transmitter (`T 1`), change frequency and mode, write
-> memory channels (`H`), and change radio parameters, menu items and the
-> clock. Hamlib's `rigctld` also listens on every interface by default; its
+> memory channels (`H`), change radio parameters, menu items and the
+> clock, and send any raw CAT bytes to the radio (`w`/`W`, see
+> [Raw Commands](#raw-commands); `allowsRawCommands: false` turns them off).
+> Hamlib's `rigctld` also listens on every interface by default; its
 > `-T` option restricts the address, as `listenAddress:` does here (pass
 > `RigControlServer.loopbackAddress` when only apps on this Mac need it; see
 > [Server API](#server-api)). Otherwise run it only on a network you trust,
@@ -163,6 +165,19 @@ Server: get_mode:;Mode: USB;Passband: 2400;RPRT 0\n
 
 `\set_ext_response 1` (a SwiftRigControl extension) answers every later
 command on the connection as if it carried `+`.
+
+A line that fails to parse still gets the extended header when it carried a
+prefix (`+F abc` answers `set_freq: abc`, then `RPRT -1`), as rigctld does.
+
+`H` (`\set_channel`) reads its channel fields from the following lines. In
+extended mode the header comes first and each field is prompted for
+(`Bank Num: `, `Freq: `, ...), as in Hamlib's `rigctl_prepare_channel`;
+in default mode nothing is printed until the final `RPRT`. The first value
+that does not parse ends the command with `RPRT -1`.
+
+A client that stops reading replies is disconnected once a reply has waited
+2 seconds to be sent (`RigControlServer.clientSendTimeout`, Hamlib's
+`RIGCTLD_SEND_TIMEOUT_SECONDS`), so one stalled client cannot hold the radio.
 
 ### VFO Mode
 
@@ -344,12 +359,39 @@ X LSB 2400          # Set TX mode to LSB
 | Dump Caps | `1` | `\dump_caps` | None | Short form of `\dump_caps` |
 | Get VFO Info | N/A | `\get_vfo_info` | `<vfo>` | Frequency, mode, passband, split and satellite mode of one VFO |
 | Get VFO List | N/A | `\get_vfo_list` | None | The radio's VFO names |
+| Get Modes | N/A | `\get_modes` | None | Supported modes, then each mode's Normal/Narrow/Wide passband |
+| Mode Bandwidths | N/A | `\get_mode_bandwidths` | `<mode>` | Normal/Narrow/Wide passband of one mode |
 | Client Version | N/A | `\client_version` | `<text>` | Accepted and ignored |
 | Transceive | `A` / `a` | `\set_trn` / `\get_trn` | — | Deprecated in Hamlib; answers `RPRT -18` |
 
-Other Hamlib commands (memory, parameters, clock, DTMF, voice memory, raw
-passthrough, streaming, password) are recognised and answered `RPRT -11`.
-Raw passthrough is deliberately not exposed.
+Other Hamlib commands the bridge does not implement (for example DTMF,
+voice memory, streaming, password) are recognised and answered `RPRT -11`.
+
+### Raw Commands
+
+| Command | Short | Long | Parameters | Description |
+|---------|-------|------|------------|-------------|
+| Send Command | `w` | `\send_cmd` | `<cmd>` (rest of the line) | Sends raw CAT bytes and prints the radio's reply |
+| Send Command, Read | `W` | `\send_cmd_rx` | `<cmd> <n or terminator>` | As `w`, reading `n` bytes or up to the terminator |
+
+These follow Hamlib's `send_cmd` (`rigctl_parse.c`): Icom commands are hex
+(`w xFE xFE x94 xE0 x03`, `FD` appended) and the reply is printed as
+`\0xFE\0xFE... <length>`; Kenwood, Elecraft and Yaesu text is sent as typed
+(`w FA;`) and each `;`-terminated reply is followed by a NUL byte; other text
+radios get a carriage return appended. A command the radio does not answer
+prints nothing and succeeds. In extended mode the reply follows `Reply: `.
+
+Hamlib's `rigctld` offers these to every client, and so does the bridge.
+They can key the transmitter or change any menu setting, bypassing every
+check in the library. The bytes are sent inside the protocol's own
+transaction lock (they never interleave with the library's polling) and the
+state cache is cleared afterwards, but PTT state the library tracks does not
+see a raw `TX;`. To turn them off:
+
+```swift
+let server = RigControlServer(rigController: rig, allowsRawCommands: false)
+// w / W now answer RPRT -11
+```
 
 ### Power Conversion Commands
 
@@ -377,7 +419,8 @@ public actor RigControlServer {
     /// listenAddress: a numeric IPv4/IPv6 address to listen on, like
     /// `rigctld -T`; nil (the default) listens on every interface.
     public init(rigController: RigController, maxClients: Int = 32,
-                vfoMode: Bool = false, listenAddress: String? = nil)
+                vfoMode: Bool = false, listenAddress: String? = nil,
+                allowsRawCommands: Bool = true)
 
     /// "127.0.0.1": only apps on this Mac can connect
     public static let loopbackAddress: String

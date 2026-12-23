@@ -38,6 +38,7 @@ COMMANDS = [
     "\\get_dcs_sql", "\\set_dcs_sql 23", "\\send_morse CQ", "\\stop_morse",
     "\\power2mW 0.5 14074000 USB", "\\mW2power 50000 14074000 USB",
     "\\get_vfo_info VFOA", "\\get_vfo_list", "\\get_rig_info", "\\get_modes",
+    "\\get_mode_bandwidths USB", "w FE", "W FE 1",
     "\\hamlib_version", "\\get_trn", "\\get_split_freq_mode", "_", "1", "3",
 ]
 
