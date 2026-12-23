@@ -73,10 +73,26 @@ def exchange(port, line, timeout=1.5):
 
 
 def shape(reply, extended):
-    """Mask values; keep framing. Returns a list of line shapes."""
+    """Mask values; keep framing. Returns a list of line shapes.
+
+    Blank lines are framing too: a client reading line by line sees an extra
+    `\n` as the next reply, so each one is kept as `<blank>`. Only the empty
+    string after the final terminator is dropped. (Before 2026-12-22 blank
+    lines were skipped, which scored the old `get_vfo_list` `\n\n` as a
+    match.) A `Mode list:` line keeps its modes, sorted, because the order
+    of a mode mask is not part of the reply's meaning.
+    """
     out = []
-    for line in reply.split("\n"):
+    lines = reply.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    for line in lines:
         if line == "":
+            out.append("<blank>")
+            continue
+        if line.lstrip("\t").startswith("Mode list:"):
+            label, modes = line.split(":", 1)
+            out.append(label + ": " + " ".join(sorted(modes.split())))
             continue
         if line.startswith("RPRT "):
             out.append(line)
