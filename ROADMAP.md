@@ -2039,14 +2039,18 @@ steps needing the owner's approval) is listed in
 
 **Project review 2026-12-08 follow-ups (open, found while adding mock tests):**
 
-- [ ] **Icom `getMemoryChannel` can never succeed.** `CIVFrame.parse` keeps
-      `1A` as a one-byte command, so the `[1A, 00]` guard rejects every reply.
-      The `1A 00` layout that `setMemoryChannel` writes and the read expects
-      is the library's own, not checked against a manual or Hamlib. Fixing
-      the parser alone would decode the wrong fields. Decide between
-      per-model layouts from the CI-V manuals and refusing the direct
-      `MemoryChannel` API on Icom. rigctld `h`/`H` use their own paths and
-      are not affected.
+- [x] **Icom `getMemoryChannel` can never succeed.** ~~`CIVFrame.parse` keeps
+      `1A` as a one-byte command, so the `[1A, 00]` guard rejects every reply,
+      and the `1A 00` layout was the library's own.~~ Fixed in v1.5.0
+      (`c8b9f06`): the IC-7600 reads and writes the manual's `1A 00` record
+      (p. 159) and accepts the one-byte `1A` reply; every other Icom uses
+      Hamlib's channel emulation (`src/mem.c`), frequency and mode only.
+      Unreleased: the IC-7300MK2 also uses its manual's `1A 00` record
+      (p. 17, with split), both through `IcomMemoryContentLayout`. The
+      IC-7100 and IC-9700 records lead with a bank / band byte that
+      `MemoryChannel.number` cannot carry, so they stay emulated until an
+      addressing API is decided. Mock-tested; bench row in
+      `Documentation/PARITY_STATUS_2026-12-22.md`.
 - [ ] **Elecraft memory recall.** `setMemoryChannel` sends `MCnnn` and
       refuses channel 0. Hamlib's Elecraft backends have no `set_mem`, the
       KIO2 reference (K2) has no `MC` command, and `PS` is GET-only there.

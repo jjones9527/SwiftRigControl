@@ -57,7 +57,8 @@ public struct MemoryChannel: Sendable, Equatable, Codable {
     /// Optional channel name/label
     ///
     /// Maximum length varies by manufacturer:
-    /// - Icom: 10 characters
+    /// - Icom: 10 characters (IC-7600), 16 (IC-7300MK2); other Icom radios
+    ///   store no name through this API
     /// - Yaesu: 8-16 characters depending on model
     /// - Kenwood: 8 characters
     public let name: String?

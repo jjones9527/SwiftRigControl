@@ -18,10 +18,11 @@ import Foundation
 //
 // Which radio takes which path:
 //
-// - IC-7600: write and read with `1A 00` in the layout of the IC-7600
-//   Instruction Manual, "Memory content setting" (p. 159); see
-//   `IcomCIVProtocol+IC7600MemoryContent.swift`. The read does not disturb the
-//   radio and carries the name and tones.
+// - IC-7600 and IC-7300MK2: write and read with `1A 00` in the layout of the
+//   radio's CI-V manual (IC-7600 p. 159, IC-7300MK2 p. 17); see
+//   `IcomMemoryContentLayout.swift` and `IcomCIVProtocol+MemoryContent.swift`.
+//   The read does not disturb the radio and carries the name and tones (and
+//   split on the IC-7300MK2).
 // - Every other Icom with Hamlib FROM_VFO (``RigCapabilities/supportedVFOOperations``
 //   contains `.vfoToMemory`) writes through the VFO:
 //     08 <ch>   select the channel (the cursor VFO-to-memory writes to)
@@ -32,7 +33,7 @@ import Foundation
 //     put the frequency and mode back (only what changed)
 //   Only frequency and mode are stored; a channel asking for more (name,
 //   tones, offset, split, filter, ...) is refused before anything is sent.
-// - Reads (every Icom but the IC-7600, with memory channels):
+// - Reads (every other Icom with memory channels):
 //     08 <ch>, 08 (memory mode), read frequency and mode, 07 (VFO mode).
 //   A blank channel answers the frequency read with `FF` (`icom.c:1809-1813`).
 // - Clear (every Icom with Hamlib MCL): 08 <ch>, 08, 0B, 07. The IC-7600
@@ -54,11 +55,19 @@ extension IcomCIVProtocol {
 
     /// Stores a configuration to a memory channel.
     ///
-    /// The IC-7600 takes the whole record (`1A 00`). Other Icom radios store
-    /// the frequency and mode through the VFO (`08`, `07`, `09`) and refuse
-    /// channels that set any other field. The displayed VFO's frequency and mode
-    /// are restored afterwards; the radio is left in VFO mode with the channel
-    /// selected.
+    /// The IC-7600 and IC-7300MK2 take the whole record (`1A 00`, in the
+    /// layout of the radio's CI-V manual): frequency, mode, DATA, filter, tone
+    /// or tone squelch, name, and on the IC-7300MK2 split with a transmit
+    /// frequency. Other Icom radios store the frequency and mode through the
+    /// VFO (`08`, `07`, `09`) and refuse channels that set any other field. The
+    /// displayed VFO's frequency and mode are restored afterwards; the radio is
+    /// left in VFO mode with the channel selected.
+    ///
+    /// ```swift
+    /// let repeater = MemoryChannel(number: 12, frequency: 29_620_000, mode: .fm,
+    ///                              name: "10m RPT", toneFrequency: 103.5)
+    /// try await icom.setMemoryChannel(repeater)
+    /// ```
     ///
     /// - Parameter channel: Memory channel configuration to store
     /// - Throws: `RigError.unsupportedOperation` if the radio cannot store the
@@ -74,8 +83,8 @@ extension IcomCIVProtocol {
     func setMemoryChannelInTransaction(_ channel: MemoryChannel) async throws {
         try Self.requireEncodableChannel(channel.number)
         try channel.validate(for: capabilities)
-        if radioModel == .ic7600 {
-            try await writeIC7600MemoryContent(channel)
+        if let layout = IcomMemoryContentLayout.layout(for: radioModel) {
+            try await writeMemoryContent(channel, layout: layout)
         } else {
             try await writeMemoryThroughVFO(channel)
         }
@@ -83,16 +92,24 @@ extension IcomCIVProtocol {
 
     /// Reads a memory channel configuration from the radio.
     ///
-    /// The IC-7600 reads the record with `1A 00` and leaves the radio as it
-    /// was. Other Icom radios select the channel in memory mode, read its
-    /// frequency and mode, and return to VFO mode with the channel selected.
+    /// The IC-7600 and IC-7300MK2 read the record with `1A 00` and leave the
+    /// radio as it was. Other Icom radios select the channel in memory mode,
+    /// read its frequency and mode, and return to VFO mode with the channel
+    /// selected.
     ///
-    /// - Parameter number: Memory channel number to read
+    /// ```swift
+    /// let channel = try await icom.getMemoryChannel(12)
+    /// print(channel.frequency, channel.mode, channel.name ?? "")
+    /// ```
+    ///
+    /// - Parameter number: Memory channel number to read (IC-7600 0...101,
+    ///   IC-7300MK2 1...101; 100 and 101 are the scan edges P1 and P2)
     /// - Returns: Memory channel configuration
     /// - Throws: `RigError.commandFailed` if the channel is empty or the radio
     ///   rejects it, `RigError.unsupportedOperation` if the radio has no memory
     ///   channels reachable over CI-V, `RigError.invalidParameter` for a number
-    ///   the channel field cannot carry.
+    ///   the channel field cannot carry, `RigError.invalidResponse` for a reply
+    ///   that is not the requested channel's record.
     public func getMemoryChannel(_ number: Int) async throws -> MemoryChannel {
         try await withCATTransaction {
             try await getMemoryChannelInTransaction(number)
@@ -101,8 +118,8 @@ extension IcomCIVProtocol {
 
     func getMemoryChannelInTransaction(_ number: Int) async throws -> MemoryChannel {
         try Self.requireEncodableChannel(number)
-        if radioModel == .ic7600 {
-            return try await readIC7600MemoryContent(number)
+        if let layout = IcomMemoryContentLayout.layout(for: radioModel) {
+            return try await readMemoryContent(number, layout: layout)
         }
         return try await readMemoryInMemoryMode(number)
     }

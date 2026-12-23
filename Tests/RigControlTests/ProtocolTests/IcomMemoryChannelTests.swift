@@ -56,6 +56,22 @@ import Testing
         #expect(channel.toneSqelchFrequency == nil)
     }
 
+    /// Reading the bench channel and writing it back sends the record the
+    /// radio gave; numbers outside 0...101 (p. 159) are refused before I/O.
+    @Test func ic7600BenchRecordRoundTripsAndChannelRangeIsTheManuals() async throws {
+        let (proto, mock) = try await ic7600()
+        await mock.setResponse(for: Data(Self.channel1Query), response: Data(Self.channel1Reply))
+        let channel = try await proto.getMemoryChannel(1)
+        let written = try await proto.memoryContentRecord(channel, layout: .ic7600)
+        #expect(written == Array(Self.channel1Reply[6..<(6 + 27)]))
+
+        await mock.reset()
+        await #expect(throws: RigError.invalidParameter("IC-7600 memory channels are 0...101")) {
+            _ = try await proto.getMemoryChannel(102)
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
     /// Channel 99 on the bench: `1A 00 00 99 FF`.
     @Test func ic7600BlankChannelIsCommandFailed() async throws {
         let (proto, mock) = try await ic7600()
@@ -107,12 +123,12 @@ import Testing
         let (proto, _) = try await ic7600()
         let channel = MemoryChannel(number: 12, frequency: 50_313_000, mode: .dataUSB, name: "6m FT8",
                                     toneSqelchFrequency: 100.0, filterSelection: 2)
-        let record = try await proto.ic7600MemoryRecord(channel)
-        #expect(record.count == IcomCIVProtocol.ic7600MemoryRecordLength)
+        let record = try await proto.memoryContentRecord(channel, layout: .ic7600)
+        #expect(record.count == IcomMemoryContentLayout.ic7600.recordLength)
         #expect(Self.hex(Array(record[0...16])) == "00 12 00 00 30 31 50 00 01 02 12 00 08 85 00 10 00")
         #expect(String(decoding: record[17...], as: UTF8.self) == "6m FT8    ")
 
-        let decoded = try await proto.decodeIC7600MemoryRecord(record, number: 12)
+        let decoded = try await proto.decodeMemoryContentRecord(record, number: 12, layout: .ic7600)
         #expect(decoded.frequency == 50_313_000)
         #expect(decoded.mode == .dataUSB)
         #expect(decoded.dataMode == true)
