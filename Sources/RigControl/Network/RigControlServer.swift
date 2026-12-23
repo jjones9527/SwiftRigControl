@@ -477,7 +477,8 @@ private actor ClientSession {
                                          vfo: request.vfo, arguments: request.arguments)
             }
         } catch is RigctldCommandParser.ParseError {
-            return RigctldResponse.error(.invalidParam).formatDefault()
+            return RigctldWireFormat.parseErrorReply(for: line, sessionExtended: responseMode == .extended,
+                                                     vfoMode: vfoMode)
         } catch {
             return RigctldResponse.error(.internalError).formatDefault()
         }

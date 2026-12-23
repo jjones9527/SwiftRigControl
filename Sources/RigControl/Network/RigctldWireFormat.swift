@@ -150,14 +150,9 @@ public struct RigctldRequest: Sendable, Equatable {
         var text = Substring(line.trimmingCharacters(in: .whitespacesAndNewlines))
         var extended = false
         var separator: Character = "\n"
-        // rigctl_parse.c:1556-1590: '+' selects newline separation; any
-        // other punctuation except \ _ # ( ) is the separator itself.
-        if let first = text.first, first == "+" {
+        if let prefix = extendedPrefix(of: text) {
             extended = true
-            text = text.dropFirst()
-        } else if let first = text.first, first.isPunctuationPrefix {
-            extended = true
-            separator = first
+            separator = prefix == "+" ? "\n" : prefix
             text = text.dropFirst()
         }
         let command = try parser.parse(String(text))
@@ -170,6 +165,15 @@ public struct RigctldRequest: Sendable, Equatable {
         }
         return RigctldRequest(command: command, extended: extended, separator: separator,
                               vfo: vfo, arguments: tokens)
+    }
+
+    /// The extended-response prefix that starts `text`, if any.
+    ///
+    /// rigctl_parse.c:1556-1590: `+` selects newline separation; any other
+    /// punctuation except `\ _ # ( )` is the separator itself.
+    static func extendedPrefix(of text: Substring) -> Character? {
+        guard let first = text.first, first == "+" || first.isPunctuationPrefix else { return nil }
+        return first
     }
 }
 
