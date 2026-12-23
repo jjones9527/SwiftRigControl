@@ -132,14 +132,38 @@ public actor RigControlServer {
     ///     every interface, as before. An address that is not numeric, or
     ///     not on this Mac, makes ``start(port:)`` throw
     ///     ``RigControlServerError/cannotBind(port:)``.
+    ///   - allowsRawCommands: Serve `w` / `W`, which send arbitrary bytes
+    ///     to the radio, as Hamlib `rigctld` does (default `true`). See
+    ///     ``allowsRawCommands``.
     public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients,
-                vfoMode: Bool = false, listenAddress: String? = nil) {
+                vfoMode: Bool = false, listenAddress: String? = nil, allowsRawCommands: Bool = true) {
         precondition(maxClients > 0, "maxClients must be at least 1")
-        self.commandHandler = RigctldCommandHandler(rigController: rigController)
+        self.commandHandler = RigctldCommandHandler(rigController: rigController,
+                                                    allowsRawCommands: allowsRawCommands)
         self.maxClients = maxClients
         self.vfoMode = vfoMode
         self.listenAddress = listenAddress
+        self.allowsRawCommands = allowsRawCommands
     }
+
+    /// Whether clients may send raw CAT bytes with `w` / `\send_cmd` and
+    /// `W` / `\send_cmd_rx`.
+    ///
+    /// Hamlib `rigctld` serves these to every client, with no option to turn
+    /// them off, so the default is `true` for compatibility with tools that
+    /// use them. The bytes reach the radio unchecked: a client can key the
+    /// transmitter (`w TX;`), change any setting or overwrite memories, and
+    /// the library's PTT tracking and state cache do not see what it did
+    /// (the cache is cleared afterwards). Anyone who can connect can already
+    /// key the radio with `T 1`; raw commands widen that to every setting.
+    /// Set `false`, especially when listening beyond this Mac, and `w` / `W`
+    /// answer `RPRT -11`.
+    ///
+    /// ```swift
+    /// // WSJT-X and fldigi need only the typed commands.
+    /// let server = RigControlServer(rigController: rig, allowsRawCommands: false)
+    /// ```
+    public nonisolated let allowsRawCommands: Bool
 
     /// Start the server
     ///

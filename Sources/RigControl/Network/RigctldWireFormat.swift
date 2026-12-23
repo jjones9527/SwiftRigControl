@@ -84,6 +84,17 @@ struct RigctldWireFormat {
         let name = command?.longName ?? ""
         let extended = request?.extended ?? false
 
+        // send_cmd prints its own text: `Reply: ` in extended mode, then the
+        // reply; RPRT follows in extended mode or on error (ARG_OUT2,
+        // rigctl_parse.c:6240-6245 at 814b01163).
+        if let raw = response.rawReply {
+            guard extended, let request else {
+                return raw + (response.returnCode == .ok ? "" : response.returnCode.description + "\n")
+            }
+            let header = includeHeader ? header(name: name, request: request, vfoMode: vfoMode) : ""
+            return header + "Reply: " + raw + response.returnCode.description + "\n"
+        }
+
         if command == .checkVFO {
             let value = response.data.first ?? (vfoMode ? "1" : "0")
             guard response.returnCode == .ok else { return response.returnCode.description + "\n" }
@@ -168,6 +179,8 @@ public struct RigctldRequest: Sendable, Equatable {
         }
         let command = try parser.parse(String(text))
         var tokens = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        // `w`'s one argument is the rest of the line (ARG_IN_LINE).
+        if case .sendCommand(let line, nil) = command { tokens = [tokens.first ?? "", line] }
         let commandToken = tokens.isEmpty ? "" : tokens.removeFirst()
         var vfo: String?
         if let first = RigctldCommandParser.leadingVFO(commandToken: commandToken, args: tokens) {

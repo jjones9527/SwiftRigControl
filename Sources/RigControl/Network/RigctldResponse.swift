@@ -40,6 +40,11 @@ public struct RigctldResponse: Sendable {
     /// next command's response.
     public let suppressRPRTTrailer: Bool
 
+    /// Text `send_cmd` printed after the radio was written to, verbatim
+    /// (it may hold NUL bytes and lack a final newline). Extended replies
+    /// put it after `Reply: `.
+    var rawReply: String?
+
     /// Create a successful response
     ///
     /// - Parameters:

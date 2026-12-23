@@ -360,6 +360,21 @@ public enum RigctldCommand: Sendable, Equatable {
     /// (`\get_mode_bandwidths <Mode>`, rigctl_parse.c:3614 at 814b01163).
     case getModeBandwidths(mode: String)
 
+    /// Raw bytes to the radio, and what it answers: `w` / `\send_cmd`
+    /// (`reply` nil) and `W` / `\send_cmd_rx` (`reply` is a byte count or a
+    /// `\0xNN` terminator), as Hamlib rigctld's `send_cmd`
+    /// (rigctl_parse.c:6089 at 814b01163).
+    ///
+    /// On Icom radios the command is hex (`w xFE xFE x94 xE0 x03 xFD`); on
+    /// Kenwood, Elecraft and Yaesu it is sent as typed (`w FA;`).
+    ///
+    /// - Warning: The bytes reach the radio unchecked. They can key the
+    ///   transmitter (`w TX;`), change any setting or overwrite memories,
+    ///   and the library's PTT tracking and state cache do not see them.
+    ///   Servers that must not allow this set
+    ///   ``RigControlServer/allowsRawCommands`` to `false`.
+    case sendCommand(command: String, reply: String?)
+
     /// A Hamlib command recognised by name but not implemented by this
     /// bridge; answered with `RPRT -11` instead of an unknown-command error.
     case unsupported(name: String)
@@ -453,7 +468,8 @@ public enum RigctldCommand: Sendable, Equatable {
         case .transceive(let set): return set ? "set_trn" : "get_trn"
         case .clientVersion: return "client_version"
         case .getModes: return "get_modes"
-        case .getModeBandwidths: return "get_mode_bandwidths"        case .unsupported(let name): return name
+        case .getModeBandwidths: return "get_mode_bandwidths"
+        case .sendCommand(_, let reply): return reply == nil ? "send_cmd" : "send_cmd_rx"        case .unsupported(let name): return name
         case .setExtendedResponse: return "set_ext_response"
         case .quit: return "quit"
         }

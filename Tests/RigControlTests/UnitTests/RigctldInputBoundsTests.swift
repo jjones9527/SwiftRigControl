@@ -70,13 +70,17 @@ import Testing
         }
     }
 
-    /// Raw passthrough is deliberately not exposed: recognised and answered
-    /// RPRT -11 (not available) rather than as an unknown command.
-    @Test(arguments: [
-        ("w 0xFE 0xFE 0x94 0xE0 0x03 0xFD", "send_cmd"),
-        ("\\send_raw icom FE FE 94 E0 03 FD", "send_raw"),
-    ])
-    func rawPassthroughIsRecognisedButUnsupported(input: String, name: String) throws {
-        #expect(try RigctldCommandParser().parse(input) == .unsupported(name: name))
+    /// `\send_raw` is not offered: recognised and answered RPRT -11 (not
+    /// available) rather than as an unknown command.
+    @Test func sendRawIsRecognisedButUnsupported() throws {
+        #expect(try RigctldCommandParser().parse("\\send_raw icom FE FE 94 E0 03 FD")
+                == .unsupported(name: "send_raw"))
+    }
+
+    /// `w` keeps the rest of the line as one argument, as Hamlib's ARG_IN_LINE
+    /// does; the bytes are checked when the command runs, not when it parses.
+    @Test func sendCommandKeepsTheWholeLine() throws {
+        #expect(try RigctldCommandParser().parse("w 0xFE 0xFE 0x94 0xE0 0x03 0xFD")
+                == .sendCommand(command: "0xFE 0xFE 0x94 0xE0 0x03 0xFD", reply: nil))
     }
 }
