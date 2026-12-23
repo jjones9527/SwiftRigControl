@@ -76,7 +76,10 @@ struct RigctldWireFormat {
     ///   - response: Handler result.
     ///   - request: Parsed request (prefix, VFO token and raw arguments).
     ///   - vfoMode: The session's `vfo_opt`.
-    static func format(_ response: RigctldResponse, request: RigctldRequest?, vfoMode: Bool) -> String {
+    ///   - includeHeader: False when the extended header has already been
+    ///     sent, ahead of a command's prompts (`set_channel`).
+    static func format(_ response: RigctldResponse, request: RigctldRequest?, vfoMode: Bool,
+                       includeHeader: Bool = true) -> String {
         let command = response.command ?? request?.command
         let name = command?.longName ?? ""
         let extended = request?.extended ?? false
@@ -101,12 +104,7 @@ struct RigctldWireFormat {
         }
 
         let sep = String(request.separator)
-        var header = name + ":"
-        if vfoMode { header += " " + (request.vfo ?? "currVFO") }
-        for (index, argument) in request.arguments.prefix(3).enumerated() {
-            header += (index == 0 && vfoMode) ? ":" + argument : " " + argument
-        }
-        var output = header + sep
+        var output = includeHeader ? header(name: name, request: request, vfoMode: vfoMode) : ""
         if response.returnCode == .ok {
             let labels = command.flatMap(labels(for:)) ?? labeledWithoutOutputFlag[name]
             for (index, value) in response.data.enumerated() {
@@ -119,6 +117,18 @@ struct RigctldWireFormat {
         }
         output += response.returnCode.description + "\n"
         return output
+    }
+
+    /// The extended header, `name:[ VFO][ args]<sep>` (rigctl_parse.c:2680-2723
+    /// at 814b01163): with `vfo_opt` the VFO follows the name and the first
+    /// argument is joined with `:`; at most three arguments are echoed.
+    static func header(name: String, request: RigctldRequest, vfoMode: Bool) -> String {
+        var header = name + ":"
+        if vfoMode { header += " " + (request.vfo ?? "currVFO") }
+        for (index, argument) in request.arguments.prefix(3).enumerated() {
+            header += (index == 0 && vfoMode) ? ":" + argument : " " + argument
+        }
+        return header + String(request.separator)
     }
 }
 

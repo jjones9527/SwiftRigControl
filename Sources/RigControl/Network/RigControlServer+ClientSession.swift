@@ -101,18 +101,6 @@ actor ClientSession {
         var request: RigctldRequest
         do {
             request = try RigctldRequest.parse(line, parser: parser)
-            // `H <channel>` is followed by one line per field the channel
-            // declares (rigctl_parse.c:1159); read them before dispatching.
-            if case .setChannel(let target, _) = request.command,
-               let fields = await handler.channelBodyFields(target: target) {
-                var body: [String] = []
-                while body.count < fields.count {
-                    body.append(try await receiveLine().trimmingCharacters(in: .whitespaces))
-                }
-                request = RigctldRequest(command: .setChannel(target: target, body: body),
-                                         extended: request.extended, separator: request.separator,
-                                         vfo: request.vfo, arguments: request.arguments)
-            }
         } catch is RigctldCommandParser.ParseError {
             return RigctldWireFormat.parseErrorReply(for: line, sessionExtended: responseMode == .extended,
                                                      vfoMode: vfoMode)
@@ -125,6 +113,32 @@ actor ClientSession {
             ? RigctldRequest(command: request.command, extended: true, separator: "\n",
                              vfo: request.vfo, arguments: request.arguments)
             : request
+
+        // `H <channel>` is followed by one value per field the channel
+        // declares (rigctl_parse.c:1237-1505); read them before dispatching.
+        if case .setChannel(let target, _) = request.command,
+           let fields = await handler.channelBodyFields(target: target) {
+            do {
+                // rigctld sends the extended header, then each field's
+                // prompt, before it reads the value (rigctl_prompt_stream,
+                // rigctl_parse.c:1512-1530 at 814b01163).
+                if effective.extended {
+                    try await send(RigctldWireFormat.header(name: request.command.longName,
+                                                            request: effective, vfoMode: vfoMode))
+                }
+                guard let body = try await readChannelBody(fields, prompting: effective.extended) else {
+                    return RigctldResponse.error(.invalidParam, command: request.command)
+                        .format(request: effective, vfoMode: vfoMode, includeHeader: false)
+                }
+                request = RigctldRequest(command: .setChannel(target: target, body: body),
+                                         extended: request.extended, separator: request.separator,
+                                         vfo: request.vfo, arguments: request.arguments)
+            } catch {
+                return RigctldResponse.error(.internalError).formatDefault()
+            }
+            let response = await handler.handle(request)
+            return response.format(request: effective, vfoMode: vfoMode, includeHeader: !effective.extended)
+        }
 
         let response: RigctldResponse
         switch request.command {
@@ -140,6 +154,30 @@ actor ClientSession {
             response = await handler.handle(request)
         }
         return response.format(request: effective, vfoMode: vfoMode)
+    }
+
+    /// Reads `H`'s values, prompting for each in extended mode. Returns nil
+    /// at the first value that does not scan: rigctld stops there with
+    /// RIG_EINVAL (`CHECK_PREPARED_ARG`, rigctl_parse.c:1229), and whatever
+    /// the client sends next is read as commands.
+    ///
+    /// rigctld scans whitespace-separated values (`scanfc`), so they may
+    /// share lines. Divergence: values left on the last value's line are
+    /// dropped here; rigctld would read them as the next command.
+    private func readChannelBody(_ fields: [RigctldCommandHandler.ChannelBodyField],
+                                 prompting: Bool) async throws -> [String]? {
+        var tokens: [String] = []
+        var body: [String] = []
+        for field in fields {
+            if prompting { try await send(field.prompt) }
+            while tokens.isEmpty {
+                tokens = try await receiveLine().split(whereSeparator: \.isWhitespace).map(String.init)
+            }
+            let token = tokens.removeFirst()
+            guard field.accepts(token) else { return nil }
+            body.append(token)
+        }
+        return body
     }
 
     // MARK: - I/O

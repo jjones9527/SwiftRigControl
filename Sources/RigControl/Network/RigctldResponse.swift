@@ -114,6 +114,12 @@ public struct RigctldResponse: Sendable {
         RigctldWireFormat.format(self, request: request, vfoMode: vfoMode)
     }
 
+    /// As ``format(request:vfoMode:)``, leaving out the extended header when
+    /// it was sent ahead of a command's prompts.
+    func format(request: RigctldRequest, vfoMode: Bool, includeHeader: Bool) -> String {
+        RigctldWireFormat.format(self, request: request, vfoMode: vfoMode, includeHeader: includeHeader)
+    }
+
     /// Format response based on protocol mode
     ///
     /// - Parameter mode: Response protocol mode
