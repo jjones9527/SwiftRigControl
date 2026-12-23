@@ -49,11 +49,18 @@ FAMILIES = {
         "Icom IC-7000", "Icom IC-705", "Icom IC-7100", "Icom IC-7300", "Icom IC-756PROIII",
         "Icom IC-7600", "Icom IC-7610", "Icom IC-7760", "Icom IC-905", "Icom IC-9700",
         "Icom IC-R75", "Xiegu G90", "Xiegu X6100")]),
+    # Relay quirks (hamlib-diff-audit.py Relay): each newcat radio answers
+    # `ID;` with its own ID (simyaesu reports the FT-991, and newcat picks
+    # per-model commands such as ANTIVOX from it, newcat.c:243-271); `PC;`
+    # is answered as the radio does where the simulator has no PC handler
+    # (pcecho) or prints it unpadded (pc3, simftdx101.c:202).
     "yaesu": ("text", [
-        ("Yaesu FT-450", "simyaesu"), ("Yaesu FT-891", "simyaesu"), ("Yaesu FT-950", "simyaesu"),
-        ("Yaesu FT-2000", "simyaesu"), ("Yaesu FT-991", "simft991"), ("Yaesu FT-710", "simft710"),
-        ("Yaesu FTDX-10", "simftdx101"), ("Yaesu FTDX-101D", "simftdx101"),
-        ("Yaesu FTDX-1200", "simyaesu"), ("Yaesu FTDX-3000", "simyaesu"), ("Yaesu FTDX-5000", "simyaesu")]),
+        ("Yaesu FT-450", "simyaesu@id=0241,pcecho"), ("Yaesu FT-891", "simyaesu@id=0135,pcecho"),
+        ("Yaesu FT-950", "simyaesu@id=0310,pcecho"), ("Yaesu FT-2000", "simyaesu@id=0251,pcecho"),
+        ("Yaesu FT-991", "simft991@id=0570,pcecho"), ("Yaesu FT-710", "simft710"),
+        ("Yaesu FTDX-10", "simftdx101@id=0761,pc3"), ("Yaesu FTDX-101D", "simftdx101@id=0681,pc3"),
+        ("Yaesu FTDX-1200", "simyaesu@id=0583,pcecho"), ("Yaesu FTDX-3000", "simyaesu@id=0462,pcecho"),
+        ("Yaesu FTDX-5000", "simyaesu@id=0362,pcecho")]),
     "kenwood": ("text", [
         ("Kenwood TS-450S", "simts450"), ("Kenwood TS-480SAT", "simkenwood"),
         ("Kenwood TS-570D", "simkenwood"), ("Kenwood TS-590S", "simts590"),
@@ -67,10 +74,11 @@ FAMILIES = {
 }
 
 # Hamlib-unit levels without a dedicated API, each at two values (rig.h units),
-# plus RFPOWER (0.5 is code 128 on CI-V; 0.02 and 0 test for a floor) and a
+# plus RFPOWER (0.5 is code 128 on CI-V; 0.02 and 0 test for a floor; 0.507
+# tells newcat's rounding, newcat.c:4180, from truncation) and a
 # PBT_IN in Hz (the IC-R75's unit, icom.c:3767-3771; refused elsewhere).
 LEVELS = [
-    ("RFPOWER", ["0.5", "0.02", "0"]),
+    ("RFPOWER", ["0.5", "0.02", "0", "0.507"]),
     ("VOXDELAY", ["5", "30"]), ("BKINDL", ["20", "100"]), ("BKIN_DLYMS", ["300"]),
     ("ANTIVOX", ["0.5", "1"]), ("PBT_IN", ["0", "0.5", "-150"]), ("PBT_OUT", ["0.5", "1"]),
     ("NOTCHF", ["1000"]), ("NOTCHF_RAW", ["0.5"]), ("AGC_TIME", ["1"]), ("APF", ["0.5"]),

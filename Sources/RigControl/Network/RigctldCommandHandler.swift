@@ -312,33 +312,13 @@ public actor RigctldCommandHandler {
             }
 
         // Power conversion
-        case .power2mW(let power, _, _):
-            // FTX-1: Hamlib ftx1_power2mW scales by the head and rounds to
-            // the nearest milliwatt (ftx1_audio.c:1612-1631@c615128f2). With
-            // no head it is ENAVAIL (Hamlib a0dc55d87): the scale call throws
-            // unsupportedOperation.
-            if let scale = try await rigController.dynamicPowerScaleWatts() {
-                return RigctldResponse(value: String(Int(power * scale * 1000 + 0.5)), command: command)
-            }
-            // Convert normalized power (0.0-1.0) to milliwatts
-            let caps = await rigController.capabilities
-            let watts = Int(power * Double(caps.maxPower))
-            let milliwatts = watts * 1000
-            return RigctldResponse(value: String(milliwatts), command: command)
+        case .power2mW(let power, let frequency, let mode):
+            // Per model, as Hamlib rig_power2mW and its backends compute it
+            // (RigctldCommandHandler+PowerConversion.swift).
+            return try await powerToMilliwatts(power, frequency: frequency, mode: mode, command: command)
 
-        case .mW2power(let powerMW, _, _):
-            // FTX-1: ftx1_mW2power divides by the head's maximum and caps at
-            // 1 (ftx1_audio.c:1034-1046, ftx1.h:93-101).
-            if let scale = try await rigController.dynamicPowerScaleWatts() {
-                let fraction = min(Double(powerMW) / 1000 / scale, 1)
-                return RigctldResponse(value: String(format: "%.6f", fraction), command: command)
-            }
-            // Convert milliwatts to normalized power (0.0-1.0)
-            let caps = await rigController.capabilities
-            let watts = Double(powerMW) / 1000.0
-            let normalized = watts / Double(caps.maxPower)
-            let clamped = min(max(normalized, 0.0), 1.0)
-            return RigctldResponse(value: String(format: "%.6f", clamped), command: command)
+        case .mW2power(let powerMW, let frequency, let mode):
+            return try await milliwattsToPower(powerMW, frequency: frequency, mode: mode, command: command)
 
         // Level commands
         case .setLevel(let name, let value):

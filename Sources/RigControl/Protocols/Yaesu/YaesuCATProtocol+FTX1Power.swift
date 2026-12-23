@@ -61,7 +61,9 @@ extension YaesuCATProtocol {
     }
 
     private func setDynamicPowerFractionInTransaction(_ fraction: Double) async throws -> Int? {
-        guard quirks.usesFTX1PowerCommands else { return nil }
+        guard quirks.usesFTX1PowerCommands else {
+            return try await setNewcatPowerFractionInTransaction(fraction)
+        }
         guard fraction.isFinite, (0...1).contains(fraction) else {
             throw RigError.invalidParameter("Power fraction must be between 0 and 1")
         }

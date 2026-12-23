@@ -348,11 +348,15 @@ extension IcomRadioCommandSet {
     ///
     /// All Icom radios use percentage (0-100%) for power display.
     /// Command: 0x14 0x0A (Set RF Power Level)
+    ///
+    /// The percentage is sent as the nearest code, as Hamlib sends
+    /// `L RFPOWER <percent / 100>` (`icom_level_code`, `icom.c:3405-3418` at
+    /// 814b01163): 50% is `01 28`. Through v1.5.0 the code was truncated
+    /// (`01 27`), so 50% read back as 49%.
     public func setPowerCommand(value: Int) -> (command: [UInt8], data: [UInt8]) {
         // Clamp to 0-100%
         let percentage = min(max(value, 0), 100)
-        // Scale to 0-255 for BCD encoding
-        let scale = (percentage * 255) / 100
+        let scale = HamlibLevelCode.code(for: Double(percentage) / 100) ?? 0
         let bcd = BCDEncoding.encodePower(scale)
         return ([CIVFrame.Command.settings, CIVFrame.SettingsCode.rfPower], bcd)
     }
@@ -374,8 +378,10 @@ extension IcomRadioCommandSet {
         // upstream `b61dd14d`); here the clamp is shared, since a valid
         // reply never exceeds 255 on any radio.
         let scale = min(BCDEncoding.decodePower(response.data), 255)
-        // Convert back to percentage
-        return (scale * 100) / 255
+        // The nearest percentage to Hamlib's reading, `(float) code / 255`
+        // (`icom.c:4942`), so every percentage written reads back unchanged.
+        let fraction = Double(Float(scale) / 255)
+        return Int((fraction * 100).rounded(.toNearestOrAwayFromZero))
     }
 
     // MARK: - PTT Commands
