@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install actionlint
         # Pinned to a release; the runner's shellcheck also checks the
         # run: scripts.
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: List Swift files over 500 lines
         # CLAUDE.md sets a 500-line soft cap. This step only reports in
         # the job summary; it never fails, because the cap is soft and
