@@ -271,8 +271,18 @@ public struct FlexRadioDiscovery: Sendable {
     /// - Returns: The radios heard, possibly none.
     /// - Throws: ``FlexRadioDiscoveryError`` if the port can't be opened.
     public func discover(timeout: Duration = .seconds(3)) async throws -> [FlexRadioAnnouncement] {
+        try await discover(timeout: timeout, onListening: nil)
+    }
+
+    /// ``discover(timeout:)`` with a hook that runs once the socket is
+    /// bound, so tests can send only after the listener can hear them.
+    /// A fixed sleep instead was not enough on a loaded CI runner.
+    func discover(
+        timeout: Duration,
+        onListening: (@Sendable () -> Void)?
+    ) async throws -> [FlexRadioAnnouncement] {
         var radios: [FlexRadioAnnouncement] = []
-        for try await radio in stream(until: .now + timeout) {
+        for try await radio in stream(until: .now + timeout, onListening: onListening) {
             if let index = radios.firstIndex(where: { $0.serial == radio.serial }) {
                 radios[index] = radio
             } else {
@@ -289,17 +299,22 @@ public struct FlexRadioDiscovery: Sendable {
     /// - Returns: A stream of announcements. It finishes with
     ///   ``FlexRadioDiscoveryError`` if the port can't be opened.
     public func announcements() -> AsyncThrowingStream<FlexRadioAnnouncement, Error> {
-        stream(until: nil)
+        stream(until: nil, onListening: nil)
     }
 
     // MARK: Socket
 
-    private func stream(until deadline: ContinuousClock.Instant?) -> AsyncThrowingStream<FlexRadioAnnouncement, Error> {
+    private func stream(
+        until deadline: ContinuousClock.Instant?,
+        onListening: (@Sendable () -> Void)?
+    ) -> AsyncThrowingStream<FlexRadioAnnouncement, Error> {
         let port = self.port
         return AsyncThrowingStream { continuation in
             let task = Task.detached {
                 do {
-                    try await Self.listen(port: port, until: deadline) { continuation.yield($0) }
+                    try await Self.listen(port: port, until: deadline, onListening: onListening) {
+                        continuation.yield($0)
+                    }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)
@@ -314,10 +329,12 @@ public struct FlexRadioDiscovery: Sendable {
     private static func listen(
         port: UInt16,
         until deadline: ContinuousClock.Instant?,
+        onListening: (@Sendable () -> Void)?,
         onAnnouncement: (FlexRadioAnnouncement) -> Void
     ) async throws {
         let fd = try openSocket(port: port)
         defer { close(fd) }
+        onListening?()
 
         var buffer = [UInt8](repeating: 0, count: 65_536)
         while !Task.isCancelled {
