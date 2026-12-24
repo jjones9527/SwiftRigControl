@@ -130,7 +130,7 @@ SwiftRigControl tokens. Hamlib's own `IF` level is IF shift in Hz;
 the bridge passes it through as such on radios whose Hamlib backend
 declares it.
 
-### Unreleased (planned v1.6.0)
+### New in v1.6.0
 
 Not in v1.5.0, on `main` only:
 

@@ -20,10 +20,10 @@ protocols and capabilities are mock-tested and generally cross-referenced with
 Hamlib or manufacturer documentation, but have not been validated by this
 project on real hardware. This includes popular models such as the IC-7300,
 FTX-1, Flex 6000 series, TS-890S, TH-D75, ID-52 PLUS, ID-5100, QMX, QRP Labs QCX/QDX
-(unreleased, planned v1.6.0), Hamgeek uSDX and DL2MAN (tr)uSDX.
+(new in v1.6.0), Hamgeek uSDX and DL2MAN (tr)uSDX.
 
-Counts: v1.5.0 shipped 138 catalog entries (7 `.hardware`, 131 `.definition`);
-main adds the QCX/QDX as the 139th (132 `.definition`).
+Counts: v1.6.0 ships 139 catalog entries (7 `.hardware`, 132 `.definition`); v1.5.0 had 138
+(131 `.definition`), and v1.6.0 adds the QCX/QDX.
 
 `VerificationStatusTests.everyCatalogRadioHasTheExpectedVerificationClassification`
 locks this boundary (and the 139-entry count) in CI. Adding a radio increases the definition-only count

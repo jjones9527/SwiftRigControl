@@ -33,7 +33,7 @@ The rigctld protocol is Hamlib's standard network protocol for remote rig contro
 > interface, and it has no authentication or allow-list. Anyone who can reach
 > the port can key the transmitter (`T 1`), change frequency and mode, write
 > memory channels (`H`), change radio parameters, menu items and the
-> clock. Raw CAT bytes (`w`/`W`, unreleased, planned for v1.6.0) are
+> clock. Raw CAT bytes (`w`/`W`, new in v1.6.0) are
 > refused unless the app passes `allowsRawCommands: true`; once enabled,
 > any client can send the radio anything (see [Raw Commands](#raw-commands)).
 > Hamlib's `rigctld` also listens on every interface by default; its
@@ -172,17 +172,17 @@ Server: get_mode:;Mode: USB;Passband: 2400;RPRT 0\n
 `\set_ext_response 1` (a SwiftRigControl extension) answers every later
 command on the connection as if it carried `+`.
 
-*Unreleased (planned v1.6.0):* a line that fails to parse still gets the
+*New in v1.6.0:* a line that fails to parse still gets the
 extended header when it carried a prefix (`+F abc` answers `set_freq: abc`,
 then `RPRT -1`), as rigctld does.
 
 `H` (`\set_channel`) reads its channel fields from the following lines. In
-default mode nothing is printed until the final `RPRT`. *Unreleased (planned
-v1.6.0):* in extended mode the header comes first and each field is prompted
+default mode nothing is printed until the final `RPRT`. *New in
+v1.6.0:* in extended mode the header comes first and each field is prompted
 for (`Bank Num: `, `Freq: `, ...), as in Hamlib's `rigctl_prepare_channel`,
 and the first value that does not parse ends the command with `RPRT -1`.
 
-*Unreleased (planned v1.6.0):* a client that stops reading replies is
+*New in v1.6.0:* a client that stops reading replies is
 disconnected once a reply has waited 2 seconds to be sent
 (`RigControlServer.clientSendTimeout`, Hamlib's
 `RIGCTLD_SEND_TIMEOUT_SECONDS`), so one stalled client cannot hold the radio.
@@ -371,8 +371,8 @@ X LSB 2400          # Set TX mode to LSB
 | Get Info | `_` | `\get_info` | None | Radio description |
 | Get VFO Info | N/A | `\get_vfo_info` | `<vfo>` | Frequency, mode, passband, split and satellite mode of one VFO |
 | Get VFO List | N/A | `\get_vfo_list` | None | The radio's VFO names |
-| Get Modes | N/A | `\get_modes` | None | Unreleased (planned v1.6.0). Supported modes, then each mode's Normal/Narrow/Wide passband (Narrow and Wide print 0) |
-| Mode Bandwidths | N/A | `\get_mode_bandwidths` | `<mode>` | Unreleased (planned v1.6.0). Normal/Narrow/Wide passband of one mode |
+| Get Modes | N/A | `\get_modes` | None | New in v1.6.0. Supported modes, then each mode's Normal/Narrow/Wide passband (Narrow and Wide print 0) |
+| Mode Bandwidths | N/A | `\get_mode_bandwidths` | `<mode>` | New in v1.6.0. Normal/Narrow/Wide passband of one mode |
 | Client Version | N/A | `\client_version` | `<text>` | Accepted and ignored |
 | Transceive | `A` / `a` | `\set_trn` / `\get_trn` | — | Deprecated in Hamlib; answers `RPRT -18` |
 
@@ -384,7 +384,7 @@ voice memory, streaming, password) are recognised and answered `RPRT -11`.
 
 ### Raw Commands
 
-*Unreleased (planned v1.6.0); not in v1.5.0.*
+*New in v1.6.0; not in v1.5.0.*
 
 | Command | Short | Long | Parameters | Description |
 |---------|-------|------|------------|-------------|
@@ -445,7 +445,7 @@ public actor RigControlServer {
     /// Initialize with a rig controller.
     /// listenAddress: a numeric IPv4/IPv6 address to listen on, like
     /// `rigctld -T`; nil (the default) listens on every interface.
-    /// allowsRawCommands: unreleased (planned v1.6.0).
+    /// allowsRawCommands: new in v1.6.0.
     public init(rigController: RigController, maxClients: Int = 32,
                 vfoMode: Bool = false, listenAddress: String? = nil,
                 allowsRawCommands: Bool = false)
@@ -453,7 +453,7 @@ public actor RigControlServer {
     /// "127.0.0.1": only apps on this Mac can connect
     public static let loopbackAddress: String
 
-    /// 2 s; unreleased (planned v1.6.0)
+    /// 2 s; new in v1.6.0
     public static let clientSendTimeout: Duration
 
     /// Start the server on specified port

@@ -1,16 +1,15 @@
 # SwiftRigControl — Roadmap
 
-**Current version:** v1.5.0 (cut 2026-12-10 — the Hamlib parity release: Milestones 0–9, Icom LAN control, 39
-operations ported from Hamlib source, PTT safety fixes, `listenAddress:` for
-the rigctld server, and CAT transactions that no longer interleave. Benched
-2026-12-09/10 on the IC-7100, IC-7600, IC-9700, K2, TH-D72A and ID-51A Plus
-([results](Documentation/RADIO_VERIFICATION_STATUS.md)), including the IC-7600
-tuned under a concurrent poll and commands after a cancelled one (fixed on the
-bench). See
-[PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
-and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
+**Current version:** v1.6.0 (cut 2026-12-24 — the second Hamlib parity release: two upstream
+digests, the rigctld out-of-range level refusal (a safety fix), Icom nearest-code levels, the Icom
+select-then-restore fix found on the bench, QCX/QDX, rigctld `w`/`W` and `\get_modes`, per-model
+`power2mW`, and the `RigControlDynamic` product. Benched 2026-12-24 on the IC-7100, IC-7600,
+IC-9700 (USB and LAN), K2 and ID-51A Plus
+([results](Documentation/RADIO_VERIFICATION_STATUS.md)); the TH-D72A was last benched on
+2026-12-10. Skipped: the IC-9700 LAN cable-pull steps. See the
+[bench run sheet](Documentation/BENCH_RUN_SHEET_v1.6.0.md).)
 
-**Unreleased (planned v1.6.0):** the Hamlib upstream digest `75706af`..`c615128f2`
+**In v1.6.0:** the Hamlib upstream digest `75706af`..`c615128f2`
 (2026-12-14, branch `parity/hamlib-digest-2026-12-14`). It covers Icom single-`FE` CI-V
 replies, K4 power scale, transverter and receiver-scope fixes, the QMX `qmx.c` alignment, FTX-1
 exchange integrity, and two rigctld bridge framing fixes. All of it is mock-tested only. See
@@ -38,6 +37,16 @@ per-model `power2mW` / `mW2power`; the IC-7600 and IC-7300MK2 `1A 00` memory lay
 (`IcomMemoryContentLayout`); the `RigControlDynamic` library product; and the
 `hamlib-parity.yml`, `codeql.yml`, `lint.yml` and `rerun-on-runner-shortage.yml` workflows.
 All mock- or harness-tested only.
+
+Previous release **v1.5.0** (cut 2026-12-10 — the Hamlib parity release: Milestones 0–9, Icom LAN control, 39
+operations ported from Hamlib source, PTT safety fixes, `listenAddress:` for
+the rigctld server, and CAT transactions that no longer interleave. Benched
+2026-12-09/10 on the IC-7100, IC-7600, IC-9700, K2, TH-D72A and ID-51A Plus
+([results](Documentation/RADIO_VERIFICATION_STATUS.md)), including the IC-7600
+tuned under a concurrent poll and commands after a cancelled one (fixed on the
+bench). See
+[PARITY_STATUS_2026-12-08](Documentation/PARITY_STATUS_2026-12-08.md)
+and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
 
 Previous release **v1.4.1** (cut 2026-11-07 — CW input validation,
 nonblocking Flex discovery, FTX-1 reply validation and head-specific

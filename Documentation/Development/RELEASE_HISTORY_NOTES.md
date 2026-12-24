@@ -2,7 +2,43 @@
 
 Per-release narrative that used to sit in CLAUDE.md, moved here on 2026-11-27 so it is no longer loaded into every Claude Code session. `CHANGELOG.md` remains the release record; this file keeps the extra context. Search it (or ask the `scout` agent) rather than reading it whole.
 
-The shipped version is **v1.5.0** (git tag, 2026-12-10), the Hamlib
+The shipped version is **v1.6.0** (git tag, 2026-12-24), the second Hamlib
+parity release: two upstream digests (`75706af`..`814b01163`, re-measured at
+`ba5c3640c`), the rigctld refusal of out-of-range levels (`L RFPOWER 50` used
+to ask for full power), Icom nearest-code levels, QRP Labs QCX/QDX, rigctld
+`w`/`W` and `\get_modes`, per-model `power2mW`, and `RigControlDynamic`. Benched
+2026-12-24 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2 and ID-51A Plus
+(the TH-D72A stays at 2026-12-10), and the bench changed it:
+
+- **A real bug no simulator test caught.** Reading or writing the IC-9700 Sub
+  band (or VFO B) selected it and never selected the previous one again, so a
+  Sub read left `07 D2` answering Sub, `l AF` reading the Sub knob and a memory
+  write storing the wrong frequency. No mock test covered it: code reading
+  suspected it, a simulator reproduced it, and only the real radio showed what
+  it does (`25 00` follows the Main band, not the selection, so `f` still read
+  Main while AF and memory writes acted on Sub). Fixed with `withVFOSelected` (`9dd7c8e`) and re-measured on the
+  IC-9700 and IC-7600. Lesson: a diagnosis step on the bench sheet (section 9)
+  decided whether the fix went in; keep such steps when code reading and
+  simulators disagree on what the radio does.
+- **Radio-state preconditions look like library bugs.** The IC-9700 refuses mode
+  sets in DV/DR mode (Hamlib sends the same `26 00 00 00 01` and gets the same
+  refusal), refuses a Main tune to the band Sub is on, and holds AGC at FAST in
+  FM (the validator now runs AGC in USB). The bench sheet should say what state
+  to put the radio in first.
+- **The bench K2's USB-serial adapter works only at one stop bit** (6 of 6 clean
+  at 8-N-1, 6 of 6 garbled at 8-N-2), so the K2 ran with `K2_STOP_BITS=1` and
+  its real 8-N-2 was not exercised. The sheet's `get_dcd` expectation was wrong:
+  the real K2 never answers `BY;`, and Hamlib's `rigctl -m 2021` times out too.
+- **PTT tests cannot be confirmed over ssh.** Their `y/N` prompt gets no stdin
+  under `swift test`, so they print "Skipping PTT test" and still pass. Run the
+  test bundle through `swiftpm-testing-helper` with `echo y |` (bench sheet,
+  Setup). An environment variable to confirm them is on the ROADMAP backlog.
+- **Not benched:** the IC-9700 LAN cable-pull steps (owner's decision), the
+  IC-7600 front-panel channel read (no tool), the optional minimum-power check
+  on the IC-7100 and IC-9700, and the TH-D72A. A TM-D710GP on the control-head
+  COM jack answered only `ID`, `FV` and `TY` and is not claimed.
+
+The previously-shipped version was **v1.5.0** (git tag, 2026-12-10), the Hamlib
 parity release (Milestones 0-9 of `PARITY_COMPLETION_PLAN.md`, PRs #73-#89):
 Icom LAN control, 39 operations ported from Hamlib source, new `Mode`
 cases, memory channels and scan over rigctld, PTT safety and

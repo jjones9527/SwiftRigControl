@@ -21,7 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Planned as v1.6.0: the new public `RigctldCommand` cases and new rigctld commands break
+## [1.6.0] - 2026-12-24
+
+> Released as v1.6.0: the new public `RigctldCommand` cases and new rigctld commands break
 > exhaustive switches and add features, which makes this a minor release. Includes the Hamlib upstream digests `75706af`..`c615128f2` (64 commits,
 > triaged in [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md)) and
 > `c615128f2`..`814b01163` (55 commits, triaged in

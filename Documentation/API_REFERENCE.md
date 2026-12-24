@@ -4,7 +4,7 @@ Complete API documentation for SwiftRigControl library.
 
 > **Version-label note:** Inline `(vX.Y.Z)` tags throughout this file
 > mark when a feature was *implemented*, not which git tag it shipped
-> under. All features below ship in the current release, `v1.5.0`.
+> under. All features below ship in the current release, `v1.6.0`.
 > See `CHANGELOG.md`'s top-of-file note for the reconciliation.
 
 > **API style note:** Radio definitions live under vendor namespaces:
@@ -979,8 +979,8 @@ print("Dual receiver: \(caps.hasDualReceiver)")
 
 Radios are exposed under vendor namespaces on `RadioDefinition`. Icom
 entries are factory functions (so they accept an optional
-`civAddress:`); every other vendor uses static properties. v1.5.0 ships
-138 definitions; iterate `RadioDefinition.allSupportedRadios`, or a
+`civAddress:`); every other vendor uses static properties. v1.6.0 ships
+139 definitions; iterate `RadioDefinition.allSupportedRadios`, or a
 vendor's `allRadios` (e.g. `RadioDefinition.Icom.allRadios`), rather than
 hard-coding a list. Each definition carries a `verificationStatus`.
 
@@ -1110,7 +1110,7 @@ Also: `thd72`, `thd75`, `thF6A`, `thF7E`, `ts450S`, `ts690S`,
 - `RadioDefinition.Flex` (13): `flex6000`, `smartSDRA`…`smartSDRH`, `powerSDR`, `thetis`, `sdrConsole`, `pihpsdr`
 - `RadioDefinition.TenTec` (6): `eagle`, `jupiter`, `orion`, `orionII`, `pegasus`, `rx320`
 - `RadioDefinition.Lab599` (1): `tx500`
-- `RadioDefinition.QRPLabs` (1): `qmx` (`qcxQDX` is unreleased, planned v1.6.0)
+- `RadioDefinition.QRPLabs` (1): `qmx` (`qcxQDX`, new in v1.6.0, makes it 2)
 - `RadioDefinition.Hamgeek` (1): `usdx`
 - `RadioDefinition.DL2MAN` (1): `truSDX`
 
@@ -1884,7 +1884,7 @@ Cache entries expire after 500ms by default.
 
 ## Version History
 
-The current release is **v1.5.0**; see `CHANGELOG.md` for v1.1.0 (2026-05-29) through v1.5.0. The batches below are historical: the v1.1.0, v1.2.0 and v1.3.0 headings here describe work bundled into the `v1.0.6` tag, not the later releases of the same number.
+The current release is **v1.6.0**; see `CHANGELOG.md` for v1.1.0 (2026-05-29) through v1.6.0. The batches below are historical: the v1.1.0, v1.2.0 and v1.3.0 headings here describe work bundled into the `v1.0.6` tag, not the later releases of the same number.
 
 ### v1.3.0
 - ✅ Level controls: AF gain, RF gain, squelch, preamp, attenuator
