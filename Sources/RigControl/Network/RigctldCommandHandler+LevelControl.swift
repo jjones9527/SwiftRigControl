@@ -16,6 +16,7 @@ extension RigctldCommandHandler {
     /// Set a level value
     func setLevel(name: String, value: String, command: RigctldCommand) async throws -> RigctldResponse {
         let normalized = name.uppercased()
+        try requireHamlibDeclaredLevel(normalized, set: true)
         // Hamlib's per-model RFPOWER check runs first: rig_set_level's
         // -RIG_ENAVAIL (settings.c:90-92), then check_level_param's
         // -RIG_EINVAL in kenwood_set_level / newcat_set_level, on the value
