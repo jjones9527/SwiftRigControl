@@ -162,10 +162,10 @@ extension RigctldCommandHandler {
         let lowPower: Int
         let highPower: Int
         if caps.powerControl {
-            // Hamlib expresses power in milliwatts. `.watts(max:)`
-            // gives us watts; `.percentage` radios (all Icoms) have
-            // no absolute watt figure — the coarse `caps.maxPower`
-            // is the best we've got (typically 100).
+            // Hamlib expresses power in milliwatts. `caps.maxPower`
+            // is the rated output in watts on every radio, including
+            // `.percentage` (Icom/Xiegu) ones. It is one figure per
+            // radio, not Hamlib's per-band tx_range high power.
             lowPower = 1_000                                     // conservative 1W floor
             highPower = max(caps.maxPower, 1) * 1_000
         } else {

@@ -121,6 +121,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md).
 
 ### Fixed
+- **Icom D-STAR handhelds report 5 W, not 100 W.** `maxPower` on the ID-31, ID-51 (A Plus /
+  Plus2), ID-52, ID-52 PLUS and IC-92D said 100, so the rigctld bridge advertised a 100 W TX
+  range in `\dump_state` and `Max power: 100 W` in `\dump_caps`. `maxPower` is rated watts on
+  every radio; on these `.percentage` radios `setPower` / `power()` still take 0–100 percent and
+  are unchanged, and `power2mW` / `mW2power` still follow Hamlib's per-model table. Hamlib's
+  `id51.c:145-157` (at `814b01163`) gives the ID-51 the ID-5100's 25/50 W; we use Icom's 5 W.
 - **rigctld bridge: a client that stops reading is disconnected after 2 s**, as rigctld does
   (`RIGCTLD_SEND_TIMEOUT_SECONDS`, `tests/rigctld_client.h:18`; `rigctld.c:1650-1656` at
   `814b01163`). Before, its session waited forever for the send to finish.
