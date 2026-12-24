@@ -92,7 +92,7 @@ cd Tools/SwiftRigControlTools && swift run RigctldEmulator -r IC-7100 -s $IC7100
 | 2.2 (U) | B: `rigctl -m 2 -r localhost:4532 L AF <ORIG> l AF` | Prints ORIG again: a value read back and sent again sets the same code |
 | 2.3 (U) | B: `rigctl -m 2 -r localhost:4532 l RFPOWER` and note it as PORIG, then `L RFPOWER 50` and `l RFPOWER` | `L RFPOWER 50` prints `Invalid parameter` (the bridge answered `RPRT -1`); the radio is not touched (the next `l RFPOWER` still prints PORIG). Before v1.6.0 this asked for full power |
 | 2.4 (U) | B: `rigctl -m 2 -r localhost:4532 L RFPOWER 0.5 l RFPOWER`, then `L RFPOWER <PORIG>` | `l RFPOWER` prints `0.501961`; the front-panel power shows about 50% (50 W on a 100 W radio). Put PORIG back |
-| 2.5 (U) | Stop A. `swift test --filter IC7600HardwareTests/powerControl 2>&1 \| grep -E 'Power set\|passed\|failed'`; then the same on `IC7100HardwareTests` and `IC9700HardwareTests` | Passes, and the line for the **50 W** step reads exactly `Power set to 50W`. The test's own check allows ±5 W and would pass a 49, so read the printed value. The suite puts the original power back |
+| 2.5 (U) | Stop A. `swift test --filter IC7600HardwareTests/powerControl`; then the same with `IC7100HardwareTests` and `IC9700HardwareTests` | Passes. Every step reads back exactly what it set (`✓ Power set to 50%`): the test now fails on a 49. The values are percent of rated output (of the selected band's maximum on the IC-9700). The test puts the original power back |
 
 Each run of 2.1-2.4 on a radio costs a few seconds. A failure of 2.3 (anything but `Invalid parameter`,
 or the power changing) blocks the release: it is the safety fix of this digest.
@@ -303,7 +303,7 @@ here owns. They stay "definition-only, mock-tested" in the verification table.
 **Must pass before tagging v1.6.0:**
 
 - **Section 2 (levels and power) on the IC-7100, IC-7600 and IC-9700.** In particular 2.3 (`L RFPOWER 50`
-  is refused and nothing is sent) and 2.5 (`setPower(50)` reads back exactly 50). These are the
+  is refused and nothing is sent) and 2.5 (`setPower(50)` reads back exactly 50; the test asserts it). These are the
   safety fix and the visible rounding change.
 - **Section 1 (receive-path regression) on all three Icom radios.** The `FE` preamble change touches
   hardware-verified radios; any `invalidResponse` or timeout there blocks.

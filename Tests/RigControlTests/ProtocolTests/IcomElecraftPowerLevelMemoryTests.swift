@@ -144,6 +144,27 @@ import Testing
         Self.expectInvalid(await #expect(throws: RigError.self) { _ = try await proto.getPower() })
     }
 
+    /// On each hardware-verified Icom with power control, every whole
+    /// percentage written with `setPower` and answered with the code that was
+    /// sent reads back unchanged, so the hardware `powerControl` tests can
+    /// assert exact equality (bench run sheet v1.6.0 step 2.5).
+    @Test(arguments: [RadioDefinition.Icom.ic7100(), .Icom.ic7600(), .Icom.ic9700()])
+    func everyPercentageRoundTripsOnTheBenchIcoms(_ radio: RadioDefinition) async throws {
+        let (proto, mock, address) = try await icom(radio)
+        let query = Self.frame(address, [0x14, 0x0A])
+        for percent in 0...100 {
+            await mock.reset()
+            let code = try #require(HamlibLevelCode.code(for: Double(percent) / 100))
+            let bcd = [UInt8(code / 100), UInt8(((code / 10) % 10) << 4 | code % 10)]
+            let sent = Self.frame(address, [0x14, 0x0A] + bcd)
+            await mock.setResponse(for: sent, response: Self.reply(address, [0xFB]))
+            await mock.setResponse(for: query, response: Self.reply(address, [0x14, 0x0A] + bcd))
+            try await proto.setPower(percent)
+            #expect(await mock.recordedWrites.last == sent, "\(radio.model) \(percent)%")
+            #expect(try await proto.getPower() == percent, "\(radio.model) \(percent)%")
+        }
+    }
+
     // MARK: - Icom memory channels
     //
     // The write, read and clear wire tests that lived here locked in the

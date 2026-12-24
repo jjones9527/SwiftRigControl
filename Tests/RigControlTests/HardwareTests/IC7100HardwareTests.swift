@@ -160,14 +160,20 @@ struct IC7100HardwareTests {
         print("⚡ Test: Power Control")
 
         let originalPower = try await rig.power()
-        print("   Original power: \(originalPower)W")
+        print("   Original power: \(originalPower)%")
 
+        // Icom power is a percentage of rated output (PowerUnits.percentage),
+        // not watts. Since v1.6.0 a whole percentage goes out as the nearest
+        // 0-255 code and the read is the nearest percentage of code / 255, so
+        // it must read back exactly (IcomElecraftPowerLevelMemoryTests
+        // .getPowerReadsAPercentage checks all of 0...100). Through v1.5.0 50%
+        // went out as 127 and read back 49, which the old ±5 tolerance passed.
         for targetPower in [10, 25, 50, 100] {
-            print("   Setting power to \(targetPower)W")
+            print("   Setting power to \(targetPower)%")
             try await rig.setPower(targetPower)
             let actual = try await rig.power()
-            #expect(abs(actual - targetPower) <= 5)
-            print("   ✓ Power set to \(actual)W")
+            #expect(actual == targetPower, "Power set to \(targetPower)% read back \(actual)%")
+            print("   ✓ Power set to \(actual)%")
         }
 
         try await rig.setPower(originalPower)
