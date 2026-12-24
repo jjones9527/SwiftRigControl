@@ -51,9 +51,9 @@ Each new terminal (and each `ssh` session) needs the `export` lines again.
 
 ## 1. Receive-path regression on the Icom radios (U)
 
-The single-`FE`-preamble change (Hamlib `1d925e133`) touches the receive loop of every USB Icom.
-Well-formed frames should take the same path as before, so this is a smoke test that nothing else
-moved.
+The single-`FE`-preamble change (Hamlib `1d925e133`) touches the receive loop of every serial Icom,
+the ID-51A Plus included (its check is 7.3). Well-formed frames should take the same path as before,
+so this is a smoke test that nothing else moved.
 
 | # | Command | Pass looks like |
 | --- | --- | --- |
@@ -133,15 +133,16 @@ suite runs and `-C stop_bits=1` to the bridge, as in v1.5.0.
 
 ## 7. PTT regression (operator, dummy load)
 
-The v1.5.0 PTT fixes must still hold with the new receive path. These are the v1.5.0 steps 1.1, 1.2,
-2.1 and 3.2 again.
+The v1.5.0 PTT fixes must still hold with the new receive path. 7.1 and 7.2 are the v1.5.0 steps 1.1,
+1.2, 2.1 and 3.2 again; 7.3 and 7.4 re-run the two handhelds' validators.
 
 | # | Command | Pass looks like |
 | --- | --- | --- |
 | 7.1 🔴 | `swift test --filter IC7100HardwareTests/unkeyFromACancelledTask` and `…/unkeyBehindQueuedPolls`; the same on `IC7600HardwareTests` | Each prompts, keys, and unkeys within 2 s; tests pass |
 | 7.2 🔴 | `swift test --filter IC7600HardwareTests/pttControl`, and `IC9700HardwareTests/pttControl` | Prompt, short key, unkeyed |
-| 7.3 🔴 **(tool keys without asking)** | Optional, as time allows: `cd Tools/SwiftRigControlTools && swift run THD72Validator`, and `ID51Validator`. Nothing in `[Unreleased]` changes the TH-D72A or ID-51A Plus code paths; this is only a check that the shared bridge and queue changes did not move them | All pass. The TH-D72 cannot report PTT, so watch the radio key and unkey |
-| 7.4 (U) | Optional, receive only (the ID-51A Plus passed `ID51Validator` on 2026-12-10, so this is the check for the 5 W `maxPower` change). A: `swift run RigctldEmulator -r ID-51 -s $ID51_SERIAL_PORT -b 9600`. B: `rigctl -m 2 -r localhost:4532 \dump_state` | The TX range lines end `1000 5000` (1 W low, 5 W high in mW), not `1000 100000`. `\dump_caps` shows `Max power: 5 W`. Frequency and mode reads (`f m`) are unchanged |
+| 7.3 🔴 **(tool keys without asking)** | **ID-51A Plus, required.** Radio on low power, dummy load. `cd Tools/SwiftRigControlTools && swift run ID51Validator` (reads `ID51_SERIAL_PORT`; 9600 baud, address 86h). Why: the ID-51 uses the same Icom receive loop, so the single-`FE` restore (`IcomCIVProtocol+SinglePreamble.swift`) sees every reply it sends, and the 2026-12-24 controller changes (cache invalidation on each frequency, mode and VFO write, the poller baseline, transceive frames no longer cached as VFO A) run on its `RigController` | 4 of 4 pass: frequency, mode (FM and DV), S-meter, PTT. Test 4 keys for 3 s with no prompt, then asks whether you saw TX: answer `y` only if you did |
+| 7.4 🔴 **(tool keys without asking)** | **TH-D72A, optional.** Dummy load. `cd Tools/SwiftRigControlTools && swift run THD72Validator` (reads `THD72_SERIAL_PORT`; PC PORT on, Menu 350). `THD72Protocol` is unchanged since v1.5.0. What reaches it is the shared `RigController` code: every `setFrequency`, `setMode` and `selectVFO` now clears the whole frequency and mode cache. The validator reads with `cached: false`, so its bytes on the wire are the same as on 2026-12-10; this checks only that the controller code runs cleanly | 6 of 6 pass. The TH-D72 cannot report PTT, so watch the radio key and unkey |
+| 7.5 (U) | Optional, receive only (the ID-51A Plus passed `ID51Validator` on 2026-12-10, so this is the check for the 5 W `maxPower` change). A: `swift run RigctldEmulator -r ID-51 -s $ID51_SERIAL_PORT -b 9600`. B: `rigctl -m 2 -r localhost:4532 \dump_state` | The TX range lines end `1000 5000` (1 W low, 5 W high in mW), not `1000 100000`. `\dump_caps` shows `Max power: 5 W`. Frequency and mode reads (`f m`) are unchanged |
 
 ## 8. Mic gain, compressor, monitor and VOX gain: the nearest-code change (U)
 
@@ -225,6 +226,8 @@ here owns. They stay "definition-only, mock-tested" in the verification table.
 - **Section 1 (receive-path regression) on all three Icom radios.** The `FE` preamble change touches
   hardware-verified radios; any `invalidResponse` or timeout there blocks.
 - **Section 7.1 and 7.2 (PTT unkey).** A failure of a PTT step blocks the release, as in v1.5.0.
+- **Step 7.3 (`ID51Validator` on the ID-51A Plus).** It is a hardware-verified radio on the changed
+  Icom receive loop and controller cache code.
 - **Step 4.1 and 4.3 (IC-9700 LAN reconnects)**, and **4.4** if the owner can pull the cable on a dummy load.
 - **Step 5.1 (K2 `AI` restore).**
 - **Step 6.1 (IC-7600 `L RFPOWER 0`).**
@@ -235,7 +238,8 @@ here owns. They stay "definition-only, mock-tested" in the verification table.
   section 9 is run again before tagging.
 
 **Can be deferred** (documented, not blocking): 3.3 (no tool exists for a front-panel channel read), 6.3,
-7.3, 7.4, section 10, and any step on a radio that was not available that day.
+7.4 (TH-D72A: no change on its protocol path), 7.5, section 10, and any step on a radio that was not
+available that day.
 
 **On failure:**
 
