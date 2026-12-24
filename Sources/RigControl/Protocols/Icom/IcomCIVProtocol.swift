@@ -91,7 +91,13 @@ public actor IcomCIVProtocol:
     /// read or write (e.g. `getFrequency(vfo: .sub)`) do not change it:
     /// those select this VFO again afterwards, as Hamlib does
     /// (`withVFOSelected`, `IcomCIVProtocol+VFORestore.swift`).
+    /// On the models that read `07 D2` at connect it is the reading.
     internal var currentVFO: VFO = .a
+
+    /// The selection `07 D2` reported at the last `connect`, or `nil` when
+    /// the model has no readback or the read failed
+    /// (`IcomCIVProtocol+SelectedVFORead.swift`).
+    internal var selectionReadAtConnect: VFO?
 
     /// Receives unsolicited CI-V state changes observed while a CAT
     /// transaction is reading the bus. The controller installs this when it
@@ -147,9 +153,11 @@ public actor IcomCIVProtocol:
         selectedVFOModeCommandRejected = false
         dspFilterWidthCommandRejected = false
         currentVFO = .a
+        selectionReadAtConnect = nil
         try await transport.open()
         // Flush any pending data
         try await transport.flush()
+        await readSelectedVFOAtConnect()
     }
 
     public func disconnect() async {

@@ -18,6 +18,11 @@ extension RigController {
         do {
             try await proto.connect()
             if let icom = proto as? IcomCIVProtocol {
+                // `07 D2` read at connect (IC-7600 family): untargeted
+                // rigctld requests act on that receiver, as Hamlib's do.
+                if let selected = await icom.selectionReadAtConnect {
+                    await stateCache.store(selected, forKey: "selected_vfo")
+                }
                 await icom.setAsyncFrameHandler { [weak self, weak icom] frame in
                     guard let self, let icom,
                           let state = try? await icom.asyncState(for: frame) else { return }
