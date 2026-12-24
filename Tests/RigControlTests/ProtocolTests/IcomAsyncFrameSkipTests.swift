@@ -180,7 +180,7 @@ import Testing
         #expect(await recorder.state == .ptt(enabled: true))
     }
 
-    @Test func controllerAppliesUnsolicitedFrequencyToItsCache() async throws {
+    @Test func controllerPublishesUnsolicitedFrequency() async throws {
         let rig = try RigController(radio: .Icom.ic7100(), connection: .mock)
         try await rig.connect()
         let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
@@ -188,7 +188,13 @@ import Testing
 
         // Allow the controller's event subscriber registration task to
         // settle before the transaction can deliver the broadcast.
-        _ = rig.events
+        let stream = rig.events
+        let collector = Task<(VFO, UInt64)?, Never> {
+            for await event in stream {
+                if case .frequencyChanged(let vfo, let hz) = event { return (vfo, hz) }
+            }
+            return nil
+        }
         try await Task.sleep(nanoseconds: 50_000_000)
 
         await mock.setChunkedResponse([
@@ -198,9 +204,15 @@ import Testing
         ])
         try await rig.setPTT(true)
 
-        // The frequency was never queried explicitly. A cached read proves
-        // that RigController's connection hook consumed the async frame.
-        #expect(try await rig.frequency(vfo: .a, cached: true) == 14_300_000)
+        // The frequency was never queried or set. The event proves that
+        // RigController's connection hook consumed the async frame. It is
+        // not cached: the frame does not say which VFO it is for
+        // (RigController+IcomAsyncState), so it names the selected VFO, A.
+        let timeout = Task { try await Task.sleep(nanoseconds: 500_000_000); collector.cancel() }
+        let event = await collector.value
+        timeout.cancel()
+        #expect(event?.0 == .a)
+        #expect(event?.1 == 14_300_000)
         await rig.disconnect()
     }
 

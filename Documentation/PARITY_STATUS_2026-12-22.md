@@ -338,7 +338,7 @@ under `rigs/` changed, and no backend sets the new declaration
 The harnesses were not re-run: every behaviour change is gated on a flag no backend sets. That
 is reasoned from the diff, not measured; the reference build is still at `814b01163`.
 
-Reading `2aca5db18` against our cache found a gap of our own, open as of this addendum. The
+Reading `2aca5db18` against our cache found a gap of our own, fixed the same day (see below). The
 cache keys are `freq_<vfo>` and `mode_<vfo>`, a write invalidates only its own key
 (`RigController+Frequency.swift:27`, `+Mode.swift:24`), and `selectVFO` invalidates nothing
 (`+VFO.swift:16`). On the IC-9700, `.a` and `.main` can name the same register, so for the
@@ -348,9 +348,14 @@ cache keys are `freq_<vfo>` and `mode_<vfo>`, a write invalidates only its own k
 - `frequency(.a)`, `selectVFO(.sub)`, `frequency(.a)` returns the Main band's frequency for
   what is now Sub's VFO A.
 
-The fix that mirrors Hamlib is to invalidate the whole `freq_*` or `mode_*` family on a write
-and on `selectVFO`. Not yet verified by a test: transceive frames are stored under `.a`
-whichever VFO is selected (`IcomCIVProtocol.swift:171`).
+Fixed 2026-12-24 (`RigController+CacheInvalidation.swift`): a frequency or mode write drops the
+whole `freq_*` or `mode_*` family, and `selectVFO`, VFO operations and memory select/write/clear
+also drop the receiver-scoped settings. Transceive frames were stored under `.a` whichever VFO
+was selected, which a test confirmed; they now invalidate the cache instead. Mock-tested.
+
+The same review found that our Icom select-then-operate does not restore the previous VFO, as
+Hamlib does (`icom.c:1786-1787`). That is not changed yet: section 9 of
+[BENCH_RUN_SHEET_v1.6.0](BENCH_RUN_SHEET_v1.6.0.md) measures it on the IC-9700 first.
 
 Watched upstream PRs, all still open on 2026-12-24: #2431 (IC-9700 satellite-mode writes),
 #2381 (Icom LAN reconnect), #2429 (Icom half), #2432 (flex6xxx split and CW-R).

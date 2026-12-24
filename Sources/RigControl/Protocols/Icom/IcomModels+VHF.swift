@@ -190,11 +190,15 @@ extension RadioDefinition.Icom {
                     transport: transport,
                     civAddress: civAddress,
                     radioModel: .ic7400,
-                    // IC-7600 command set without DATA sub-modes: the
-                    // IC-7400 is the IC-746PRO's European twin, and Hamlib's
-                    // IC-746PRO caps have no `data_mode_supported`.
-                    commandSet: StandardIcomCommandSet(civAddress: 0x7A, vfoModel: .mainSub,
-                                                       echoesCommands: true, supportsDataMode: false),
+                    // The IC-7400 is the IC-746PRO sold outside the US; Hamlib
+                    // drives it as the IC-746PRO (`ic746pro_caps`, ic746.c:418 at
+                    // ba5c3640c): VFO A/B/MEM only, `targetable_vfo = 0` (:464),
+                    // address 0x66 (:402), no filter byte on `06` (icom.c:2216-2229),
+                    // no DATA sub-modes. Through v1.5.0 it used the IC-7600's
+                    // Main/Sub set and sent `07 D0` / `07 D1` to a single-receiver
+                    // radio. Echo skipping stays on: the radio has only the CI-V
+                    // jack, whose single-wire bus reads back every command.
+                    commandSet: IC746CommandSet(civAddress: 0x66, echoesCommands: true),
                     capabilities: RadioCapabilitiesDatabase.Icom.ic7400
                 )
             },

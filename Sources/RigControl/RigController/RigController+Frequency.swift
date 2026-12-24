@@ -24,7 +24,9 @@ extension RigController {
             throw RigError.notConnected
         }
         try await proto.setFrequency(hz, vfo: vfo)
-        await stateCache.invalidate("freq_\(vfo)")
+        // Every name, not just `vfo`: they overlap (RigController+CacheInvalidation).
+        await invalidateFrequencyCache()
+        await notePublishedFrequency(hz, vfo: vfo)
         emit(.frequencyChanged(vfo: vfo, hz: hz))
     }
 
@@ -50,7 +52,8 @@ extension RigController {
                 try await elecraft.setSplit(true)
                 try await elecraft.setFrequency(hz, vfo: .b)
             }
-            await stateCache.invalidate("freq_\(VFO.b)")
+            await invalidateFrequencyCache()
+            await notePublishedFrequency(hz, vfo: .b)
             emit(.frequencyChanged(vfo: .b, hz: hz))
             return
         }
@@ -72,7 +75,9 @@ extension RigController {
             }
             try await portable.setSplitFrequencyByToggling(hz)
             // rig_set_cache_freq(rig, tx_vfo, tx_freq), rig.c:5034.
+            await invalidateFrequencyCache()
             await stateCache.store(hz, forKey: "freq_\(VFO.b)")
+            await notePublishedFrequency(hz, vfo: .b)
             emit(.splitChanged(enabled: true))
             emit(.frequencyChanged(vfo: .b, hz: hz))
             return

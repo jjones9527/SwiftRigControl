@@ -41,6 +41,9 @@ extension RigController {
         try await p.setMemoryChannel(channel)
         // Invalidate cached channel data
         await stateCache.invalidate("mem_\(channel.number)")
+        // Icom writes go through memory mode and back to VFO mode.
+        await invalidateFrequencyCache()
+        await invalidateModeCache()
     }
 
     /// Reads a memory channel configuration from the radio.
@@ -120,6 +123,8 @@ extension RigController {
         try await p.clearMemoryChannel(number)
         // Invalidate cached channel data
         await stateCache.invalidate("mem_\(number)")
+        await invalidateFrequencyCache()
+        await invalidateModeCache()
     }
 
     /// Recalls a memory channel configuration to the current VFO.

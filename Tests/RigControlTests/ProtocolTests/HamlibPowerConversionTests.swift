@@ -15,7 +15,7 @@ import Testing
     {
         let radio = try #require(RadioDefinition.allSupportedRadios.first { $0.fullName == name })
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = await rig.rawProtocol.transport as! MockSerialTransport
         await mock.reset()
         for (query, reply) in replies {

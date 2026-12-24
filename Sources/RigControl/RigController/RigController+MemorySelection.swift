@@ -32,6 +32,9 @@ extension RigController {
             throw RigError.unsupportedOperation("Memory channel selection is not available on \(radio.fullName)")
         }
         try await selection.selectMemoryChannel(number, vfo: vfo)
+        // The radio now shows the channel's frequency and mode.
+        await invalidateFrequencyCache()
+        await invalidateModeCache()
     }
 
     /// Reads the current memory channel number, as rigctld `e`.

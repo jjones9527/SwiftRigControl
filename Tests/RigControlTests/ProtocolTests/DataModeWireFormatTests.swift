@@ -19,7 +19,7 @@ import Testing
     private func connect(_ definition: RadioDefinition) async throws -> (MockTransport, any CATProtocol) {
         let mock = MockTransport()
         let proto = definition.createProtocol(transport: mock)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         return (mock, proto)
     }

@@ -14,7 +14,7 @@ import Testing
     private func connect(_ definition: RadioDefinition) async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = try #require(definition.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Self.idQuery, response: Self.idReply)
         await mock.setResponse(for: Self.ascii("RVM;"), response: Self.ascii("RVM04.36;"))
@@ -31,7 +31,7 @@ import Testing
 
     @Test func k4MuteUsesGainAndAvoidsTogglingAnAlreadyUnmutedRadio() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID024;"))
@@ -53,7 +53,7 @@ import Testing
     @Test(arguments: [RadioDefinition.Elecraft.k2, .Elecraft.kx2, .Elecraft.kx3])
     func rigctldRejectsUntargetableSplitMode(radio: RadioDefinition) async throws {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         let handler = RigctldCommandHandler(rigController: rig)
@@ -67,7 +67,7 @@ import Testing
     @Test(arguments: [RadioDefinition.Elecraft.k3, .Elecraft.k3S, .Elecraft.k4])
     func rigctldReadsDirectVFOBMode(radio: RadioDefinition) async throws {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Self.ascii("MD$;"), response: Self.ascii("MD$2;"))
@@ -161,7 +161,7 @@ import Testing
     /// Only the K3/K3S take the combined path there.
     @Test func rigctldK4SplitFrequencyEnablesSplitThenTunesB() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let k4 = try #require(await rig.rawProtocol as? ElecraftProtocol)
         await k4.overrideK4ConfirmWindow(Self.k4TestConfirmWindow)
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
@@ -182,7 +182,7 @@ import Testing
 
     @Test func rigctldK4SplitVFOReportsTheFTTransmitSelection() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Self.ascii("FT;"), response: Self.ascii("FT1;"))
@@ -332,7 +332,7 @@ import Testing
 
     @Test func rigctldK3StrengthUsesCalibratedDB() async throws {
         let rig = try RigController(radio: .Elecraft.k3, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Self.ascii("RVM;"), response: Self.ascii("RVM04.36;"))
         await mock.setResponse(for: Self.ascii("SM;"), response: Self.ascii("SM0004;"))
@@ -350,7 +350,7 @@ import Testing
             #expect(try await proto.getSignalStrength().sUnits == 9)
             #expect(await sent(mock) == ["RVM;", "SMH;", "SMH;"])
             await proto.disconnect()
-            try await proto.connect()
+            try await proto.connectAnsweringK2()
             await mock.reset()
             await mock.setResponse(for: Self.ascii("RVM;"), response: Self.ascii("RVM04.36;"))
             await mock.setResponse(for: Self.ascii("SM;"), response: Self.ascii("SM0006;"))
@@ -531,7 +531,7 @@ import Testing
     @Test func rigctldElecraftMicrophoneGain() async throws {
         for definition in Self.k3Family {
             let rig = try RigController(radio: definition, connection: .mock)
-            try await rig.connect()
+            try await rig.connectAnsweringK2()
             let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
             let raw = ["K3", "K3S"].contains(definition.model) ? 30 : 40
             await mock.setResponse(for: Self.ascii("MG;"), response: Self.ascii(String(format: "MG%03d;", raw)))
@@ -579,7 +579,7 @@ import Testing
     @Test func rigctldElecraftCompressorLevel() async throws {
         for definition in Self.k3Family {
             let rig = try RigController(radio: definition, connection: .mock)
-            try await rig.connect()
+            try await rig.connectAnsweringK2()
             let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
             let raw = definition.model == "K4" ? 15 : 20
             await mock.setResponse(for: Self.ascii("CP;"), response: Self.ascii(String(format: "CP%03d;", raw)))
@@ -619,7 +619,7 @@ import Testing
     @Test func rigctldElecraftMonitorGain() async throws {
         for definition in Self.k3Family {
             let rig = try RigController(radio: definition, connection: .mock)
-            try await rig.connect()
+            try await rig.connectAnsweringK2()
             let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
             await mock.setResponse(for: Self.ascii("ML;"), response: Self.ascii("ML030;"))
             let handler = RigctldCommandHandler(rigController: rig)
@@ -665,7 +665,7 @@ import Testing
 
     @Test func rigctldK4ReadsNRLevelWhileOff() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Self.ascii("NR;"), response: Self.ascii("NR070;"))
         let handler = RigctldCommandHandler(rigController: rig)
@@ -741,7 +741,7 @@ import Testing
 
     @Test func rigctldK4DisabledPreampReportsZero() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Self.ascii("PA;"), response: Self.ascii("PA30;"))
         let handler = RigctldCommandHandler(rigController: rig)
@@ -790,7 +790,7 @@ import Testing
     @Test(arguments: [("GT0040;", "0"), ("GT2;", "2"), ("GT1;", "3")])
     func rigctldK4AGCUsesHamlibCodes(reply: String, expected: String) async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Self.ascii("GT;"), response: Self.ascii(reply))
         let handler = RigctldCommandHandler(rigController: rig)
@@ -800,7 +800,7 @@ import Testing
     @Test(arguments: [0, 1, 2])
     func rigctldK4APFUsesEnableFieldAndPreservesBandwidth(bandwidth: Int) async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         let handler = RigctldCommandHandler(rigController: rig)
@@ -862,7 +862,7 @@ import Testing
     @Test(arguments: ["C", "V", "D"])
     func rigctldK4VOXUsesModeGroup(mode: String) async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         await mock.setResponse(for: Self.ascii("VX;"), response: Self.ascii("VX" + mode + "0;"))
@@ -937,7 +937,7 @@ import Testing
 
     @Test func rigctldK4SquelchUsesNativeScale() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Self.ascii("SQ;"), response: Self.ascii("SQ040;"))
         let handler = RigctldCommandHandler(rigController: rig)

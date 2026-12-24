@@ -49,7 +49,7 @@ extension KenwoodProtocol {
 
     func setCompressorLevelInTransaction(_ level: Int) async throws {
         let maximum = levelProfile.compressorMax
-        let wire = String(format: "%03d", Self.scaleLevel(level, to: maximum))
+        let wire = String(format: "%03d", Self.compressorCode(level, wireMax: maximum))
         try await sendSetCommand("PL" + wire + (levelProfile.compressorHasTwoValues ? wire : ""))
     }
     public func getCompressorLevel() async throws -> Int {
@@ -163,6 +163,21 @@ extension KenwoodProtocol {
     /// `(int)(val.f * max)`.
     static func scaleLevel(_ level: Int, to wireMax: Int) -> Int {
         min(max(level, 0), 100) * wireMax / 100
+    }
+
+    /// The `PL` value for a 0–100 level, made as kenwood_set_level makes
+    /// it (`kenwood.c:4271-4274` at ba5c3640c): `(int)(val.f / step + 0.5f)`
+    /// in `float`, the step being 1/100 (`level_gran_kenwood.h:67`) or 1/255
+    /// on the TS-990S (`ts990s.c:175`). COMP rounds where MG and VG truncate.
+    /// On a 0–100 scale that is the percentage itself; on the TS-990S's
+    /// 0–255 it is one code above truncation for 46 of the 101 percentages
+    /// (1% is 3, was 2). The arithmetic stays in `Float` so the codes match
+    /// Hamlib's exactly: 0.5f / (1.0f/255) + 0.5f is just under 128, so 50%
+    /// is still 127.
+    static func compressorCode(_ level: Int, wireMax: Int) -> Int {
+        let value = Float(Double(min(max(level, 0), 100)) / 100)
+        let step = Float(1) / Float(wireMax)
+        return Int(value / step + 0.5)
     }
 
     private func getLevel(prefix: String, width: Int, wireMax: Int = 100) async throws -> Int {

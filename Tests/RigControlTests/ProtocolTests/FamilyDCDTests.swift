@@ -7,7 +7,7 @@ import Testing
     func kenwoodLayoutsAndReceiverSelection(profile: KenwoodDCDProfile) async throws {
         let mock = MockTransport()
         let radio = KenwoodProtocol(transport: mock, capabilities: .full, dcdProfile: profile)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         let query = Data("BY;".utf8)
         await mock.setResponse(for: query, response: Data((profile == .single ? "BY1;" : "BY10;").utf8))
         #expect(try await radio.getDCD(vfo: .a))
@@ -24,7 +24,7 @@ import Testing
     func kenwoodRejectsWrongLayouts(reply: String) async throws {
         let mock = MockTransport()
         let radio = KenwoodProtocol(transport: mock, capabilities: .full, dcdProfile: .single)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.setResponse(for: Data("BY;".utf8), response: Data(reply.utf8))
         await #expect(throws: RigError.self) { _ = try await radio.getDCD(vfo: .a) }
     }
@@ -34,7 +34,7 @@ import Testing
         let mock = MockTransport()
         // The KX family keeps BY; the K3/K3S read IC (ElecraftHamlibDigest20261222Tests).
         let radio = ElecraftProtocol(transport: mock, capabilities: .full, family: .kx)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.setResponse(for: Data("BY;".utf8), response: Data("BY\(active ? 1 : 0);".utf8))
         #expect(try await radio.getDCD(vfo: .a) == active)
     }
@@ -44,7 +44,7 @@ import Testing
         let mock = MockTransport()
         let radio = IcomCIVProtocol(transport: mock, civAddress: 0x94, radioModel: .ic7300,
             commandSet: StandardIcomCommandSet.ic7300, capabilities: RadioCapabilitiesDatabase.Icom.ic7300)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.setResponse(for: Data([0xFE, 0xFE, 0x94, 0xE0, 0x15, 1, 0xFD]),
             response: Data([0xFE, 0xFE, 0xE0, 0x94, 0x15, 1, flag, 0xFD]))
         if flag < 2 { #expect(try await radio.getDCD(vfo: .a) == (flag == 1)) }
@@ -55,7 +55,7 @@ import Testing
     func portableCarrierBitIsIndependentOfToneBit(status: UInt8) async throws {
         let mock = MockTransport()
         let radio = YaesuPortableCAT(transport: mock, capabilities: .full)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.setResponse(for: Data([0, 0, 0, 0, 0xE7]), response: Data([status]))
         #expect(try await radio.getDCD(vfo: .a) == (status & 0x80 == 0))
     }
@@ -63,7 +63,7 @@ import Testing
     @Test func ft847UnidirectionalDoesNotAdvertiseOrWriteDCD() async throws {
         let mock = MockTransport()
         let radio = YaesuFT847CAT(transport: mock, capabilities: .full, isUnidirectional: true)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         let before = await mock.recordedWrites.count
         #expect(await radio.supportsDCD == false)
         await #expect(throws: RigError.self) { _ = try await radio.getDCD(vfo: .a) }
@@ -77,7 +77,7 @@ import Testing
         let radio: any SupportsDCD = mobile
             ? TMFamilyCAT(transport: mock, capabilities: .full)
             : THFamilyCAT(transport: mock, capabilities: .full)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         let query = Data("BY \(band)\r".utf8)
         await mock.setResponse(for: query, response: Data("BY \(band),1\r".utf8))
         #expect(try await radio.getDCD(vfo: vfo))

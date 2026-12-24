@@ -12,7 +12,7 @@ import Testing
 
     private func dummy() async throws -> (RigController, RigctldCommandHandler) {
         let rig = try RigController(radio: .dummy(), connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         return (rig, RigctldCommandHandler(rigController: rig))
     }
 
@@ -53,7 +53,7 @@ import Testing
 
     @Test func k3VFOOpTargetsVFOB() async throws {
         let rig = try RigController(radio: .Elecraft.k3, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Data("ID;".utf8), response: Data("ID017;".utf8))
