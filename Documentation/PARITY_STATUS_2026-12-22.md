@@ -336,8 +336,9 @@ under `rigs/` changed, and no backend sets the new declaration
 | `2aca5db18` | Main/Sub cache entries, with overlap invalidation (`cache.c:171-245`, `1076-1081`) | Port the idea; see below |
 | `ba5c3640c` | Poller detects Main/Sub changes (`event.c:231`) | Not applicable (no multicast) |
 
-The harnesses were not re-run: every behaviour change is gated on a flag no backend sets. That
-is reasoned from the diff, not measured; the reference build is still at `814b01163`.
+Every behaviour change is gated on a flag no backend sets, so no wire output should change.
+Measured on 2026-12-24 against a build of `ba5c3640c`: no row changed verdict
+([PARITY_STATUS_2026-12-24](PARITY_STATUS_2026-12-24.md)).
 
 Reading `2aca5db18` against our cache found a gap of our own, fixed the same day (see below). The
 cache keys are `freq_<vfo>` and `mode_<vfo>`, a write invalidates only its own key
