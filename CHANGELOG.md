@@ -21,6 +21,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> Planned as v1.6.1 or v1.7.0; backlog wave of 2026-12-24; not yet benched. Everything below is
+> mock-tested only (2599 tests pass); none of it has been on a real radio.
+
+### Fixed
+
+- **rigctld bridge: a command with no VFO (or `currVFO`) no longer sends a VFO select on Icom
+  radios.** `f` is a plain `03` on the IC-7100 and IC-7600, as in Hamlib (`rig.c:3300-3314`,
+  `icom.c:10142-10148` at `ba5c3640c`), so a client connecting (`rigctl -m 2` reads the frequency
+  when it opens) no longer moves an operator on VFO B or Sub back to A or Main. Library calls are
+  unchanged (`rig.frequency()` still defaults to `.a` and selects). Kept divergence: an explicit
+  token naming the current VFO (`f VFOA`) still sends the select; Hamlib skips it
+  (`icom.c:10177-10179`). Mock-tested only.
+- **IC-7600, IC-7610, IC-7760, IC-7800 and IC-785x read the selected receiver (`07 D2`) when
+  connecting**, as Hamlib's `rig_open` does (`rig.c:2180-2184`; `icom_get_vfo` is registered only in
+  `ic7600.c:335`, `ic7610.c:471`, `ic7760.c:459`, `ic7800.c:313`, `ic785x.c:459`), so an operator
+  who was on Sub stays on Sub after operations on the other receiver. A NAK is retried once after a
+  `03` read (`icom.c:3027-3045`); a radio that does not answer still connects, assuming Main.
+  Mock-tested only.
+- **rigctld `I` (split TX frequency) on Icom now follows `icom_set_split_freq`**
+  (`icom.c:6004-6200`): `25 01` on the IC-7300/IC-7300MK2/IC-705 (absolute Main/Sub `25` on the
+  IC-7610/7760/785x), exchange-write-exchange (`07 B0`, `05`, `07 B0`) on radios with VFO exchange
+  such as the IC-7100 and IC-7600, and select-write-restore otherwise. Known divergences: Hamlib
+  wraps the exchange in `07 01` ... `07 00` on the IC-746PRO/IC-7400 class (`rig.c:5495-5560`) and
+  we do not (unconfirmed which is right on a radio); a failed write exchanges back before reporting
+  the error; the IC-9100 path is unchanged. Mock-tested only.
+- **Every Icom and Xiegu definition except the IC-92D now skips its own command echo**
+  (`echoesCommands: true`), as Hamlib does for every Icom (`icom.c:1095`, `728-765`; `frame.c:303`,
+  `504-508`; only the IC-92D is `serial_full_duplex`, `ic92d.c:93`). Before, on a link that echoes
+  (a single-wire CI-V jack: IC-746, IC-746PRO, IC-756 family, IC-718, IC-706 family and others) the
+  echo was read as the reply and every command failed. Skipping is a no-op when the link does not
+  echo (mock-proven). 54 definitions changed, including the hardware-verified ID-51A Plus, which has
+  not been re-benched with it. `StandardIcomCommandSet.init` and `IC746CommandSet.init` keep their
+  public default of `false`. Known divergence: on a non-echoing link a collision byte (`FC`) in a
+  reply is now retried where Hamlib returns busy. Mock-tested only.
+- **Icom `setIFShift(_:)` sends the nearest `14 04` code and `ifShift()` reads the nearest
+  percentage**, so 50 is the knob centre (code 128, previously 127) and reads back as 50
+  (previously 49). Values outside 0-100 are refused with `invalidParameter` instead of clamped.
+  rigctld `L IF` / `l IF` already sent the raw code, as Hamlib does (`icom.c:3758-3761`, `3845`,
+  `3900-3902`). Mock-tested only.
+- **rigctld bridge on the Xiegu G90, X6100 and X6200: `L`/`l` answer `RPRT -11` without sending
+  anything for a level the Hamlib backend does not declare** (`xiegu.c:141`, `xiegu.c:54`;
+  `settings.c:91-94`, `175-178`), and `dump_state` no longer advertises them. G90: MICGAIN,
+  MONITOR_GAIN, VOXGAIN, NB; X6100/X6200: MONITOR_GAIN, NB, IF, APF, ANTIVOX. `setMicGain(_:)` on
+  the G90 through the library is unchanged. Mock-tested only.
+- **K2: a direct `ElecraftProtocol.setPower(_:)` call is clamped to 0-15 W**, as on the K3 family
+  and as `kenwood_set_level` clamps (`kenwood.c:4058-4060`), so `setPower(-5)` no longer writes the
+  malformed `PC-05;`. Mock-tested only.
+- **Elecraft K3/K3S/KX2/KX3 memory recall accepts memory 0 and the per-band quick memories
+  100-199** (`MCnnn;`, K3 Programmer's Reference rev. G4 p. 15) and refuses 200 and above. On the
+  K2, whose KIO2 reference has no `MC` command, `setMemoryChannel`/`getMemoryChannel` throw
+  `unsupportedOperation` instead of sending a command the radio ignores. (K4 assumed to use the K3
+  range.) Mock-tested only.
+
+### Changed
+
+- **PTT hardware tests and validators can be confirmed without a prompt.**
+  `RIGCONTROL_PTT_CONFIRM=<radio>[,<radio>]` confirms them (the variable must name the radio, e.g.
+  `IC-7600`; there is no `all`), and `RIGCONTROL_PTT_OBSERVED=<radio>` answers the "did it transmit"
+  questions. An unconfirmed PTT test is now reported as skipped (or fails on a toolchain older than
+  Swift 6.3) instead of passing. Mock-tested only.
+- **The IC-9700 hardware tests and `IcomReleaseValidator` check first** that Sub is not on 2 m and
+  that Main is not in DV, and fail with what to change on the radio instead of failing part-way with
+  "Radio rejected frequency/mode". Mock-tested only.
+
+### No change, confirmed
+
+- `m` straight after `M X 0` printing passband 0 comes from the cache inside Hamlib 4.7.2's own
+  `rigctl` client (it does the same against Hamlib's `rigctld -m 1`); the bridge always reads the
+  radio for `m`.
+- K2 `L RFPOWER 0.05` sending `PC000;` matches Hamlib (`kenwood.c:4056-4062`, measured against
+  `rigctl -m 2021` on a pty simulator).
+- Icom VFO exchange leaves the selected VFO unchanged, matching Hamlib (`rig.c:7826-7837`,
+  `icom.c:9033`).
+- No vendor outside Icom selects before operating without restoring: Ten-Tec addresses the VFO in
+  every command, and the Yaesu newcat and FT-817 split paths already restore.
+
 ## [1.6.0] - 2026-12-24
 
 > Released as v1.6.0: the new public `RigctldCommand` cases and new rigctld commands break
