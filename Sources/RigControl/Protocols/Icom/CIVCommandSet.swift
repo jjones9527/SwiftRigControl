@@ -11,7 +11,7 @@ import Foundation
 /// - **Mode commands**: Some require filter byte (IC-9700), others don't (IC-7100)
 /// - **Power units**: Some use percentage (IC-7100), others use watts (IC-9700)
 /// - **VFO selection**: Some require explicit selection, others don't
-/// - **Command echo**: Some radios echo commands before responding (IC-7100, IC-705)
+/// - **Command echo**: the CI-V bus reads back each command before the reply
 ///
 /// ## Example Usage
 /// ```swift
@@ -26,8 +26,13 @@ public protocol CIVCommandSet: Sendable {
     /// Power units used by this radio (percentage or watts)
     var powerUnits: PowerUnits { get }
 
-    /// Whether radio echoes commands before sending response
-    /// IC-7100 and IC-705 echo commands, most others don't
+    /// Whether the receive loop should skip the echo of each command.
+    ///
+    /// The echo comes from the link (the single-wire CI-V jack always reads
+    /// back; USB depends on the radio's echo-back setting), so the catalog
+    /// sets this on every radio but the full-duplex IC-92D. Only frames from
+    /// the controller address are skipped, so `true` is also correct when no
+    /// echo arrives.
     var echoesCommands: Bool { get }
 
     /// Whether this radio requires explicit VFO selection before frequency/mode changes

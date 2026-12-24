@@ -270,10 +270,7 @@ struct K2HardwareTests {
     // MARK: - PTT Test
 
     @Test func pttControl() async throws {
-        guard HardwareTestHelpers.confirmPTTTest(radioName: radioName) else {
-            print("PTT test skipped by user")
-            return
-        }
+        try HardwareTestHelpers.requirePTTConfirmation(radioName: radioName)
 
         print("\n📡 Test: PTT Control")
 
@@ -305,7 +302,7 @@ struct K2HardwareTests {
         #expect(!pttOff)
 
         #expect(HardwareTestHelpers.confirmObservation(
-            "Did the K2 show TX, and the wattmeter show power while you whistled?"))
+            "Did the K2 show TX, and the wattmeter show power while you whistled?", radioName: radioName))
 
         print("   ✓ PTT control verified\n")
 

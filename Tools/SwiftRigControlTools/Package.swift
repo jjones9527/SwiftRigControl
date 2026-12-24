@@ -132,7 +132,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "ID51Validator",
-            dependencies: [.product(name: "RigControl", package: "SwiftRigControl")],
+            dependencies: [
+                .product(name: "RigControl", package: "SwiftRigControl"),
+                "ValidationHelpers",
+            ],
             path: "HardwareValidation/ID51Validator"
         ),
         .executableTarget(

@@ -49,7 +49,9 @@ public struct IC746CommandSet: IcomRadioCommandSet {
     /// - Parameters:
     ///   - civAddress: CI-V address (0x56 for IC-746, 0x66 for IC-746PRO and IC-7400)
     ///   - echoesCommands: Whether to skip the command's own echo before the
-    ///     reply. Defaults to `false`, the IC-746 and IC-746PRO setting.
+    ///     reply. Defaults to `false`; the ``ic746`` and ``ic746PRO`` presets
+    ///     and the IC-7400 definition pass `true` (CI-V jack only; see the
+    ///     note in `StandardIcomCommandSet.swift`).
     public init(civAddress: UInt8 = 0x56, echoesCommands: Bool = false) {
         self.civAddress = civAddress
         self.echoesCommands = echoesCommands
@@ -70,11 +72,11 @@ public struct IC746CommandSet: IcomRadioCommandSet {
 extension IC746CommandSet {
     /// IC-746 HF/6m base station transceiver with 2m receive
     public static var ic746: IC746CommandSet {
-        IC746CommandSet(civAddress: 0x56)
+        IC746CommandSet(civAddress: 0x56, echoesCommands: true)
     }
 
     /// IC-746PRO HF/6m base station transceiver with enhanced features
     public static var ic746PRO: IC746CommandSet {
-        IC746CommandSet(civAddress: 0x66)
+        IC746CommandSet(civAddress: 0x66, echoesCommands: true)
     }
 }

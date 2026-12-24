@@ -84,15 +84,24 @@ struct IcomReleaseValidator {
             let savedAGC = try? await rig.agc(cached: false)
 
             await checkExclusiveAccess(port: port, report: &report)
-            await checkDataModes(rig: rig, target: target, report: &report)
-            if prompts {
+            let blocker = await radioStateBlocker(rig: rig, target: target)
+            if let blocker {
+                // The DATA-mode, front-panel and PTT steps tune Main and set
+                // its mode; on an unready IC-9700 each would fail part-way.
+                report.recordFailure("Radio state", error: blocker)
+                ValidationHelpers.printError("\(blocker)\n")
+                report.recordSkip("DATA-mode set and readback")
+            } else {
+                await checkDataModes(rig: rig, target: target, report: &report)
+            }
+            if prompts && blocker == nil {
                 await checkFrontPanelDataReadback(rig: rig, target: target, report: &report)
             } else {
                 report.recordSkip("Front-panel DATA readback")
             }
             await checkAGC(rig: rig, report: &report)
             await checkPowerState(rig: rig, report: &report)
-            if prompts {
+            if prompts && blocker == nil {
                 await checkPTT(rig: rig, target: target, report: &report)
             } else {
                 report.recordSkip("PTT")
@@ -113,6 +122,32 @@ struct IcomReleaseValidator {
     }
 
     // MARK: - Checks
+
+    /// What to change on the radio before the mode steps can run, or nil.
+    ///
+    /// IC-9700 only. Measured 2026-12-24: with Sub on 2 m the radio refuses
+    /// a Main tune to 2 m ("Radio rejected frequency 144174000 Hz"), since
+    /// the two receivers cannot share a band; with Main in DV it refuses
+    /// mode sets ("Radio rejected mode lsb"). DR is not readable on its own;
+    /// a refusal in the DATA-mode step then still names the mode.
+    static func radioStateBlocker(rig: RigController, target: Target) async -> String? {
+        guard target.name == "IC-9700" else { return nil }
+        let twoMeters: ClosedRange<UInt64> = 144_000_000...148_000_000
+        do {
+            let sub = try await rig.frequency(vfo: .sub, cached: false)
+            if twoMeters.contains(sub) && twoMeters.contains(target.ssbFrequency) {
+                return "Sub is on 2 m (\(ValidationHelpers.formatFrequency(sub))); the IC-9700 cannot tune "
+                    + "Main to 2 m then. Put Sub on another band (e.g. 70 cm) and rerun."
+            }
+            if try await rig.mode(vfo: .main, cached: false) == .dstar {
+                return "Main is in DV (D-STAR), where the IC-9700 refuses mode sets. "
+                    + "Switch Main to FM or SSB (and DR off) and rerun."
+            }
+        } catch {
+            return "Could not read the Main / Sub state: \(error)"
+        }
+        return nil
+    }
 
     /// v1.2.18: a second open of the same port must fail while we hold it.
     static func checkExclusiveAccess(port: String, report: inout ValidationHelpers.TestReport) async {

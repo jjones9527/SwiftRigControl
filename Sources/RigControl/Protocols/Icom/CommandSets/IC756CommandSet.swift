@@ -5,7 +5,7 @@ import Foundation
 /// The IC-756 series are HF/6m base station transceivers with Main/Sub receiver architecture.
 /// - **CI-V Address**: 0x50 (IC-756), 0x5C (IC-756PRO), 0x64 (IC-756PROII), 0x6E (IC-756PROIII)
 /// - **Power Display**: Percentage (0-100%), NOT watts
-/// - **Command Echo**: NO - Does not echo commands
+/// - **Command Echo**: the CI-V jack reads back every command; skipped
 /// - **Mode Filter**: REQUIRED - Standard filter byte support (PRO models), custom for IC-756
 /// - **VFO Operation**: Main/Sub receiver architecture
 ///
@@ -25,13 +25,14 @@ import Foundation
 /// Uses `IcomRadioCommandSet` protocol with:
 /// - `vfoModel = .mainSub` (dual receiver Main/Sub)
 /// - `requiresModeFilter = true` (requires filter byte)
-/// - `echoesCommands = false` (no command echo)
+/// - `echoesCommands = true` (skips the CI-V bus echo; tolerates no echo.
+///   See the note in `StandardIcomCommandSet.swift`)
 /// - All methods inherited from protocol default implementations
 public struct IC756CommandSet: IcomRadioCommandSet {
     public let civAddress: UInt8
     public let vfoModel: VFOOperationModel = .mainSub
     public let requiresModeFilter = true
-    public let echoesCommands = false
+    public let echoesCommands = true
     public let powerUnits: PowerUnits = .percentage
     /// Whether the radio has DATA sub-modes (`0x1A 0x06`). Hamlib sets
     /// `data_mode_supported` only for the IC-756PROII and PROIII

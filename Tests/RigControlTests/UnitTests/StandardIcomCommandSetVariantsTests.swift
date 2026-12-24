@@ -55,53 +55,54 @@ import Testing
     /// catalog as of v1.2.4. Every `expectedAddress` was verified
     /// against the `default address` line in the corresponding
     /// Hamlib backend file at `~/Developer/hamlib/rigs/icom/`.
-    /// Every `expectedEchoesCommands` matches Hamlib's default
-    /// for the radio (only IC-7600 sets it to `true` — see
-    /// Hamlib issue #583).
+    /// Every `expectedEchoesCommands` is `true` except the IC-92D:
+    /// Hamlib discards the CI-V echo on every Icom (`frame.c:303`,
+    /// `504-508` at `ba5c3640c`) except the full-duplex IC-92D
+    /// (`ic92d.c:93`). See the note in `StandardIcomCommandSet.swift`.
     static let allVariants: [IcomVariantSpec] = [
         // HF transceivers
-        IcomVariantSpec(name: "ic7300",  make: { .ic7300 },  expectedAddress: 0x94, expectedEchoesCommands: false, hamlibReference: "ic7300.c"),
-        IcomVariantSpec(name: "ic7300MK2", make: { .ic7300MK2 }, expectedAddress: 0xB6, expectedEchoesCommands: false, hamlibReference: "ic7300.c IC7300MK2_priv_caps"),
-        IcomVariantSpec(name: "ic7610",  make: { .ic7610 },  expectedAddress: 0x98, expectedEchoesCommands: false, hamlibReference: "ic7610.c"),
+        IcomVariantSpec(name: "ic7300",  make: { .ic7300 },  expectedAddress: 0x94, expectedEchoesCommands: true, hamlibReference: "ic7300.c"),
+        IcomVariantSpec(name: "ic7300MK2", make: { .ic7300MK2 }, expectedAddress: 0xB6, expectedEchoesCommands: true, hamlibReference: "ic7300.c IC7300MK2_priv_caps"),
+        IcomVariantSpec(name: "ic7610",  make: { .ic7610 },  expectedAddress: 0x98, expectedEchoesCommands: true, hamlibReference: "ic7610.c"),
         IcomVariantSpec(name: "ic7600",  make: { .ic7600 },  expectedAddress: 0x7A, expectedEchoesCommands: true,  hamlibReference: "ic7600.c (issue #583)"),
-        IcomVariantSpec(name: "ic9100",  make: { .ic9100 },  expectedAddress: 0x7C, expectedEchoesCommands: false, hamlibReference: "ic9100.c"),
-        IcomVariantSpec(name: "ic7200",  make: { .ic7200 },  expectedAddress: 0x76, expectedEchoesCommands: false, hamlibReference: "ic7200.c"),
-        IcomVariantSpec(name: "ic718",   make: { .ic718 },   expectedAddress: 0x5E, expectedEchoesCommands: false, hamlibReference: "ic718.c"),
-        IcomVariantSpec(name: "ic703",   make: { .ic703 },   expectedAddress: 0x68, expectedEchoesCommands: false, hamlibReference: "ic703.c"),
-        IcomVariantSpec(name: "ic7410",  make: { .ic7410 },  expectedAddress: 0x80, expectedEchoesCommands: false, hamlibReference: "ic7410.c"),
-        IcomVariantSpec(name: "ic7700",  make: { .ic7700 },  expectedAddress: 0x74, expectedEchoesCommands: false, hamlibReference: "ic7700.c"),
-        IcomVariantSpec(name: "ic7800",  make: { .ic7800 },  expectedAddress: 0x6A, expectedEchoesCommands: false, hamlibReference: "ic7800.c"),
-        IcomVariantSpec(name: "ic7851",  make: { .ic7851 },  expectedAddress: 0x8E, expectedEchoesCommands: false, hamlibReference: "ic785x.c"),
+        IcomVariantSpec(name: "ic9100",  make: { .ic9100 },  expectedAddress: 0x7C, expectedEchoesCommands: true, hamlibReference: "ic9100.c"),
+        IcomVariantSpec(name: "ic7200",  make: { .ic7200 },  expectedAddress: 0x76, expectedEchoesCommands: true, hamlibReference: "ic7200.c"),
+        IcomVariantSpec(name: "ic718",   make: { .ic718 },   expectedAddress: 0x5E, expectedEchoesCommands: true, hamlibReference: "ic718.c"),
+        IcomVariantSpec(name: "ic703",   make: { .ic703 },   expectedAddress: 0x68, expectedEchoesCommands: true, hamlibReference: "ic703.c"),
+        IcomVariantSpec(name: "ic7410",  make: { .ic7410 },  expectedAddress: 0x80, expectedEchoesCommands: true, hamlibReference: "ic7410.c"),
+        IcomVariantSpec(name: "ic7700",  make: { .ic7700 },  expectedAddress: 0x74, expectedEchoesCommands: true, hamlibReference: "ic7700.c"),
+        IcomVariantSpec(name: "ic7800",  make: { .ic7800 },  expectedAddress: 0x6A, expectedEchoesCommands: true, hamlibReference: "ic7800.c"),
+        IcomVariantSpec(name: "ic7851",  make: { .ic7851 },  expectedAddress: 0x8E, expectedEchoesCommands: true, hamlibReference: "ic785x.c"),
 
         // HF/VHF/UHF mobile + satellite
-        IcomVariantSpec(name: "ic7000",  make: { .ic7000 },  expectedAddress: 0x70, expectedEchoesCommands: false, hamlibReference: "ic7000.c"),
-        IcomVariantSpec(name: "ic910H",  make: { .ic910H },  expectedAddress: 0x60, expectedEchoesCommands: false, hamlibReference: "ic910.c"),
-        IcomVariantSpec(name: "ic2730",  make: { .ic2730 },  expectedAddress: 0x90, expectedEchoesCommands: false, hamlibReference: "ic2730.c"),
+        IcomVariantSpec(name: "ic7000",  make: { .ic7000 },  expectedAddress: 0x70, expectedEchoesCommands: true, hamlibReference: "ic7000.c"),
+        IcomVariantSpec(name: "ic910H",  make: { .ic910H },  expectedAddress: 0x60, expectedEchoesCommands: true, hamlibReference: "ic910.c"),
+        IcomVariantSpec(name: "ic2730",  make: { .ic2730 },  expectedAddress: 0x90, expectedEchoesCommands: true, hamlibReference: "ic2730.c"),
 
         // VHF/UHF mobiles with D-STAR
-        IcomVariantSpec(name: "id5100",  make: { .id5100 },  expectedAddress: 0x8C, expectedEchoesCommands: false, hamlibReference: "id5100.c"),
-        IcomVariantSpec(name: "id4100",  make: { .id4100 },  expectedAddress: 0x9A, expectedEchoesCommands: false, hamlibReference: "id4100.c"),
+        IcomVariantSpec(name: "id5100",  make: { .id5100 },  expectedAddress: 0x8C, expectedEchoesCommands: true, hamlibReference: "id5100.c"),
+        IcomVariantSpec(name: "id4100",  make: { .id4100 },  expectedAddress: 0x9A, expectedEchoesCommands: true, hamlibReference: "id4100.c"),
 
         // Receivers
-        IcomVariantSpec(name: "icR8600", make: { .icR8600 }, expectedAddress: 0x96, expectedEchoesCommands: false, hamlibReference: "icr8600.c"),
-        IcomVariantSpec(name: "icR75",   make: { .icR75 },   expectedAddress: 0x5A, expectedEchoesCommands: false, hamlibReference: "icr75.c"),
-        IcomVariantSpec(name: "icR9500", make: { .icR9500 }, expectedAddress: 0x72, expectedEchoesCommands: false, hamlibReference: "icr9500.c"),
-        IcomVariantSpec(name: "icR30",   make: { .icR30 },   expectedAddress: 0x9C, expectedEchoesCommands: false, hamlibReference: "icr30.c"),
-        IcomVariantSpec(name: "icR6",    make: { .icR6 },    expectedAddress: 0x7E, expectedEchoesCommands: false, hamlibReference: "icr6.c"),
-        IcomVariantSpec(name: "icR20",   make: { .icR20 },   expectedAddress: 0x6C, expectedEchoesCommands: false, hamlibReference: "icr20.c"),
-        IcomVariantSpec(name: "icR7100", make: { .icR7100 }, expectedAddress: 0x34, expectedEchoesCommands: false, hamlibReference: "icr7000.c (icr7100_priv_caps block)"),
-        IcomVariantSpec(name: "icRX7",   make: { .icRX7 },   expectedAddress: 0x78, expectedEchoesCommands: false, hamlibReference: "icrx7.c"),
+        IcomVariantSpec(name: "icR8600", make: { .icR8600 }, expectedAddress: 0x96, expectedEchoesCommands: true, hamlibReference: "icr8600.c"),
+        IcomVariantSpec(name: "icR75",   make: { .icR75 },   expectedAddress: 0x5A, expectedEchoesCommands: true, hamlibReference: "icr75.c"),
+        IcomVariantSpec(name: "icR9500", make: { .icR9500 }, expectedAddress: 0x72, expectedEchoesCommands: true, hamlibReference: "icr9500.c"),
+        IcomVariantSpec(name: "icR30",   make: { .icR30 },   expectedAddress: 0x9C, expectedEchoesCommands: true, hamlibReference: "icr30.c"),
+        IcomVariantSpec(name: "icR6",    make: { .icR6 },    expectedAddress: 0x7E, expectedEchoesCommands: true, hamlibReference: "icr6.c"),
+        IcomVariantSpec(name: "icR20",   make: { .icR20 },   expectedAddress: 0x6C, expectedEchoesCommands: true, hamlibReference: "icr20.c"),
+        IcomVariantSpec(name: "icR7100", make: { .icR7100 }, expectedAddress: 0x34, expectedEchoesCommands: true, hamlibReference: "icr7000.c (icr7100_priv_caps block)"),
+        IcomVariantSpec(name: "icRX7",   make: { .icRX7 },   expectedAddress: 0x78, expectedEchoesCommands: true, hamlibReference: "icrx7.c"),
 
         // D-STAR handhelds
-        IcomVariantSpec(name: "id31",    make: { .id31 },    expectedAddress: 0xA0, expectedEchoesCommands: false, hamlibReference: "id31.c"),
-        IcomVariantSpec(name: "id51",    make: { .id51 },    expectedAddress: 0x86, expectedEchoesCommands: false, hamlibReference: "id51.c"),
-        IcomVariantSpec(name: "id52",    make: { .id52 },    expectedAddress: 0xA6, expectedEchoesCommands: false, hamlibReference: "Icom original ID-52 CI-V guide page 4"),
-        IcomVariantSpec(name: "id52Plus", make: { .id52Plus }, expectedAddress: 0xB4, expectedEchoesCommands: false, hamlibReference: "id52plus.c"),
+        IcomVariantSpec(name: "id31",    make: { .id31 },    expectedAddress: 0xA0, expectedEchoesCommands: true, hamlibReference: "id31.c"),
+        IcomVariantSpec(name: "id51",    make: { .id51 },    expectedAddress: 0x86, expectedEchoesCommands: true, hamlibReference: "id51.c"),
+        IcomVariantSpec(name: "id52",    make: { .id52 },    expectedAddress: 0xA6, expectedEchoesCommands: true, hamlibReference: "Icom original ID-52 CI-V guide page 4"),
+        IcomVariantSpec(name: "id52Plus", make: { .id52Plus }, expectedAddress: 0xB4, expectedEchoesCommands: true, hamlibReference: "id52plus.c"),
         IcomVariantSpec(name: "ic92d",   make: { .ic92d },   expectedAddress: 0x01, expectedEchoesCommands: false, hamlibReference: "ic92d.c (shared with ID-1)"),
 
         // Specialty
-        IcomVariantSpec(name: "icF8101", make: { .icF8101 }, expectedAddress: 0x8A, expectedEchoesCommands: false, hamlibReference: "icf8101.c"),
-        IcomVariantSpec(name: "id1",     make: { .id1 },     expectedAddress: 0x01, expectedEchoesCommands: false, hamlibReference: "id1.c (shared with IC-92AD)"),
+        IcomVariantSpec(name: "icF8101", make: { .icF8101 }, expectedAddress: 0x8A, expectedEchoesCommands: true, hamlibReference: "icf8101.c"),
+        IcomVariantSpec(name: "id1",     make: { .id1 },     expectedAddress: 0x01, expectedEchoesCommands: true, hamlibReference: "id1.c (shared with IC-92AD)"),
     ]
 
     // MARK: - CI-V address parity
@@ -131,9 +132,9 @@ import Testing
     }
 
     @Test func everyVariantEchoBehaviorMatchesHamlib() {
-        // Only IC-7600 echoes commands over USB per Hamlib issue
-        // #583 — every other variant defaults to false. This test
-        // catches accidental echo-flag drift on any variant.
+        // Echo skipping is on for every variant but the full-duplex
+        // IC-92D (Hamlib `ic92d.c:93`). This test catches accidental
+        // echo-flag drift on any variant.
         for spec in Self.allVariants {
             let cs = spec.make()
             #expect(

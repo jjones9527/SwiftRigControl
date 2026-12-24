@@ -98,6 +98,21 @@ public struct StandardIcomCommandSet: IcomRadioCommandSet {
 
 // MARK: - Convenience Initializers for Specific Radios
 
+// Echo skipping (`echoesCommands`) is on for every variant except the
+// IC-92D. Hamlib reads back and discards its own frame on every Icom unless
+// the open-time probe found no echo (`frame.c:303`, `icom_get_usb_echo_off`
+// at `icom.c:728-765`, called from `icom_rig_open` at `icom.c:1095`;
+// Hamlib `ba5c3640c`), and even then drops a frame identical to the one it
+// sent while waiting for the reply (`frame.c:504-508`). Whether a radio
+// echoes depends on the link, not the model: the CI-V jack is one wire, so
+// it reads back every command; USB follows the radio's "CI-V USB Echo
+// Back" menu; LAN does not echo. The flag only skips frames that are
+// echoes (from the controller address, `CIVFrame.isEcho`), so `true` also
+// reads a radio that does not echo correctly. `false` on an echoing link
+// fails every command (the echo is read as the reply). The IC-92D is the
+// one radio Hamlib marks `serial_full_duplex` (`ic92d.c:93`), so it never
+// reads an echo there.
+//
 // DATA sub-modes (`supportsDataMode`) follow Hamlib's per-radio
 // `data_mode_supported` flag. As of v1.2.19 the variants Hamlib leaves it
 // unset for pass `supportsDataMode: false`: before that they inherited
@@ -110,7 +125,7 @@ extension StandardIcomCommandSet {
     ///   `ic7300.c:543`)
     /// - 115200 baud, 100W, requires mode filter
     public static var ic7300: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x94, vfoModel: .targetable,
+        StandardIcomCommandSet(civAddress: 0x94, vfoModel: .targetable, echoesCommands: true,
                                acceptsSelectedVFOModeCommand: true)
     }
 
@@ -126,7 +141,7 @@ extension StandardIcomCommandSet {
     ///   ``IcomRadioModel`` `menuSettingParameter(_:)` and
     ///   jjones9527/SwiftRigControl#19.
     public static var ic7300MK2: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0xB6, vfoModel: .targetable,
+        StandardIcomCommandSet(civAddress: 0xB6, vfoModel: .targetable, echoesCommands: true,
                                acceptsSelectedVFOModeCommand: true)
     }
 
@@ -134,14 +149,15 @@ extension StandardIcomCommandSet {
     /// - VFO Model: Main/Sub (dual receiver architecture)
     /// - 115200 baud, 100W, requires mode filter
     public static var ic7610: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x98, vfoModel: .mainSub)
+        StandardIcomCommandSet(civAddress: 0x98, vfoModel: .mainSub, echoesCommands: true)
     }
 
     /// IC-7600 HF/50MHz high-end transceiver with dual receiver
     /// - VFO Model: Main/Sub (dual receiver, NOT VFO A/B)
     /// - Note: Uses Main/Sub bands, operates on currently selected band
     /// - 19200 baud, 100W, requires mode filter
-    /// - IMPORTANT: Echoes commands over USB connection (Hamlib issue #583)
+    /// - Echoes commands over USB when the radio's echo-back setting is on
+    ///   (Hamlib issue #583)
     public static var ic7600: StandardIcomCommandSet {
         StandardIcomCommandSet(civAddress: 0x7A, vfoModel: .mainSub, echoesCommands: true)
     }
@@ -150,35 +166,35 @@ extension StandardIcomCommandSet {
     /// - VFO Model: Main/Sub (dual receiver architecture)
     /// - 115200 baud, 100W, requires mode filter
     public static var ic9100: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x7C, vfoModel: .mainSub)
+        StandardIcomCommandSet(civAddress: 0x7C, vfoModel: .mainSub, echoesCommands: true)
     }
 
     /// IC-7200 HF/50MHz mid-range transceiver
     /// - VFO Model: Current Only (operates on current VFO)
     /// - 19200 baud, 100W, requires mode filter
     public static var ic7200: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x76, vfoModel: .currentOnly)
+        StandardIcomCommandSet(civAddress: 0x76, vfoModel: .currentOnly, echoesCommands: true)
     }
 
     /// IC-718 HF budget transceiver
     /// - VFO Model: Current Only (operates on current VFO)
     /// - 19200 baud, 100W, requires mode filter
     public static var ic718: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x5E, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x5E, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-703 Portable HF/6m QRP transceiver
     /// - VFO Model: Current Only (operates on current VFO)
     /// - 19200 baud, 10W, requires mode filter
     public static var ic703: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x68, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x68, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-7410 HF/50MHz transceiver
     /// - VFO Model: Current Only (operates on current VFO)
     /// - 19200 baud, 100W, requires mode filter
     public static var ic7410: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x80, vfoModel: .currentOnly)
+        StandardIcomCommandSet(civAddress: 0x80, vfoModel: .currentOnly, echoesCommands: true)
     }
 
     /// IC-7700 HF/50MHz high-power flagship transceiver
@@ -193,21 +209,21 @@ extension StandardIcomCommandSet {
     ///   send `0x06` first, as Hamlib does for every other non-`0x26`
     ///   radio, so LSB → DATA-USB changes the sideband too.
     public static var ic7700: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x74, vfoModel: .targetable)
+        StandardIcomCommandSet(civAddress: 0x74, vfoModel: .targetable, echoesCommands: true)
     }
 
     /// IC-7800 HF/50MHz high-power flagship transceiver
     /// - VFO Model: Main/Sub (dual receiver architecture)
     /// - 19200 baud, 200W, requires mode filter
     public static var ic7800: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x6A, vfoModel: .mainSub)
+        StandardIcomCommandSet(civAddress: 0x6A, vfoModel: .mainSub, echoesCommands: true)
     }
 
     /// IC-7850/IC-7851 HF/50MHz flagship with spectrum scope
     /// - VFO Model: Main/Sub (dual receiver architecture with targetable spectrum)
     /// - 19200 baud, 200W, requires mode filter
     public static var ic7851: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x8E, vfoModel: .mainSub)
+        StandardIcomCommandSet(civAddress: 0x8E, vfoModel: .mainSub, echoesCommands: true)
     }
 
     /// IC-7000 HF/VHF/UHF mobile transceiver
@@ -244,6 +260,7 @@ extension StandardIcomCommandSet {
             civAddress: 0x70,
             vfoModel: .currentOnly,
             requiresModeFilter: false,
+            echoesCommands: true,
             supportsDataMode: false
         )
     }
@@ -252,7 +269,7 @@ extension StandardIcomCommandSet {
     /// - VFO Model: Main/Sub (satellite dual receiver with A/B per receiver)
     /// - 19200 baud, 100W 2m/75W 70cm, requires mode filter
     public static var ic910H: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x60, vfoModel: .mainSub, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x60, vfoModel: .mainSub, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-2730 VHF/UHF dual-band mobile transceiver
@@ -260,7 +277,7 @@ extension StandardIcomCommandSet {
     /// - 19200 baud, 25W/50W depending on region
     /// - Note: No memory support via CI-V (clone mode only)
     public static var ic2730: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x90, vfoModel: .mainSub, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x90, vfoModel: .mainSub, echoesCommands: true, supportsDataMode: false)
     }
 
     /// ID-5100 VHF/UHF mobile transceiver with D-STAR
@@ -268,7 +285,7 @@ extension StandardIcomCommandSet {
     /// - 19200 baud, 25W/50W depending on region
     /// - Note: Use SP2 port for rig control, not Data port
     public static var id5100: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x8C, vfoModel: .mainSub, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x8C, vfoModel: .mainSub, echoesCommands: true, supportsDataMode: false)
     }
 
     /// ID-4100 VHF/UHF mobile transceiver with D-STAR
@@ -276,7 +293,7 @@ extension StandardIcomCommandSet {
     /// - 19200 baud, 25W/50W depending on region
     /// - Note: Use SP2 port for rig control, not Data port
     public static var id4100: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x9A, vfoModel: .mainSub, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x9A, vfoModel: .mainSub, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-R8600 wideband communications receiver
@@ -300,7 +317,7 @@ extension StandardIcomCommandSet {
     /// `.currentOnly` for Hamlib parity. See
     /// `Documentation/VFO_MODEL_AUDIT.md`.
     public static var icR8600: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x96, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x96, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-R75 HF communications receiver
@@ -315,7 +332,7 @@ extension StandardIcomCommandSet {
     /// `.currentOnly` for Hamlib parity (see IC-R8600 note for
     /// the wire-impact analysis).
     public static var icR75: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x5A, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x5A, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-R9500 professional wideband communications receiver
@@ -329,7 +346,7 @@ extension StandardIcomCommandSet {
     /// **v1.2.7 change:** was `.targetable`; corrected to
     /// `.currentOnly` for Hamlib parity.
     public static var icR9500: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x72, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x72, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     // MARK: - D-STAR Handhelds (v1.1 parity additions)
@@ -338,7 +355,7 @@ extension StandardIcomCommandSet {
     /// - VFO Model: Main/Sub (per Hamlib `icr30.c`)
     /// - 9600 baud default, receiver only (no PTT/power control)
     public static var icR30: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x9C, vfoModel: .mainSub, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x9C, vfoModel: .mainSub, echoesCommands: true, supportsDataMode: false)
     }
 
     /// ID-31A/E single-band UHF D-STAR handheld (2012)
@@ -347,7 +364,7 @@ extension StandardIcomCommandSet {
     /// - Note: Use the SP (speaker) port for CAT; the Data port
     ///   is firmware-upgrade only (per Hamlib `id31.c`).
     public static var id31: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0xA0, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0xA0, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// ID-51A/E / ID-51A Plus2 dual-band V/U D-STAR handheld (2012/2016)
@@ -355,7 +372,7 @@ extension StandardIcomCommandSet {
     /// - 9600 baud, 5W / 25W (EU) or 50W (USA) high power, FM + D-STAR
     /// - Note: Use the SP port for CAT (Data port is firmware-only).
     public static var id51: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x86, vfoModel: .mainSub, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x86, vfoModel: .mainSub, echoesCommands: true, supportsDataMode: false)
     }
 
     /// Original ID-52A/E dual-band V/U D-STAR handheld (2020).
@@ -367,6 +384,7 @@ extension StandardIcomCommandSet {
             civAddress: 0xA6,
             vfoModel: .mainSub,
             requiresModeFilter: true,
+            echoesCommands: true,
             supportsDataMode: false
         )
     }
@@ -377,6 +395,7 @@ extension StandardIcomCommandSet {
             civAddress: 0xB4,
             vfoModel: .mainSub,
             requiresModeFilter: true,
+            echoesCommands: true,
             supportsDataMode: false
         )
     }
@@ -408,7 +427,7 @@ extension StandardIcomCommandSet {
     /// - 19200 baud, receiver only
     /// - Per Hamlib `icr6.c`, default CI-V address 0x7E.
     public static var icR6: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x7E, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x7E, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-R20 dual-VFO handheld wideband receiver (2004)
@@ -426,7 +445,7 @@ extension StandardIcomCommandSet {
     /// **v1.2.7 change:** was `.targetable`; corrected to
     /// `.currentOnly` for Hamlib parity.
     public static var icR20: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x6C, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x6C, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-R7100 VHF/UHF communications receiver (1993)
@@ -434,7 +453,7 @@ extension StandardIcomCommandSet {
     /// - **1200 baud** (very slow — older serial hardware), receiver only
     /// - Per Hamlib `icr7000.c`, default CI-V address 0x34.
     public static var icR7100: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x34, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x34, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-F8101 HF SSB transceiver (2010)
@@ -448,7 +467,7 @@ extension StandardIcomCommandSet {
     /// `1A 37`, which ``ICF8101CommandSet`` implements. Kept for source
     /// compatibility; prefer ``ICF8101CommandSet``.
     public static var icF8101: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x8A, vfoModel: .targetable,
+        StandardIcomCommandSet(civAddress: 0x8A, vfoModel: .targetable, echoesCommands: true,
                                supportsDataMode: false)
     }
 
@@ -468,7 +487,7 @@ extension StandardIcomCommandSet {
     /// **v1.2.7 change:** was `.targetable`; corrected to
     /// `.currentOnly` for Hamlib parity.
     public static var id1: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x01, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x01, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-RX7 compact handheld wideband receiver (2007)
@@ -476,6 +495,6 @@ extension StandardIcomCommandSet {
     /// - 19200 baud, receiver only
     /// - Per Hamlib `icrx7.c`, default CI-V address 0x78.
     public static var icRX7: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x78, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x78, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 }
