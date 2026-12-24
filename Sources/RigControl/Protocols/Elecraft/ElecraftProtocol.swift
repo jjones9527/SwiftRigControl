@@ -425,7 +425,10 @@ public actor ElecraftProtocol:
         }
         let command: String
         if isK2 {
-            command = String(format: "PC%03d", level)
+            // Clamped as kenwood_set_level clamps (kenwood.c:4058-4060 at
+            // ba5c3640c, to the range it probes from the radio; here 15 W).
+            // Through v1.6.0 setPower(-5) wrote `PC-05;`.
+            command = String(format: "PC%03d", min(max(level, 0), capabilities.maxPower))
         } else {
             // K22 `PCnnnr`, the form Hamlib writes (k3.c:2673-2676);
             // connect selects K22 (ElecraftProtocol+RadioOptions.swift).

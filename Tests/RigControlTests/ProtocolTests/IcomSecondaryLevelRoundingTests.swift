@@ -8,6 +8,8 @@ import Testing
 /// at ba5c3640c; sub-commands `S_LVL_MICGAIN 0x0b`, `S_LVL_COMP 0x0e`,
 /// `S_LVL_MON 0x15`, `S_LVL_VOXGAIN 0x16`, `icom_defs.h:270-281`). Through
 /// v1.5.0 the percentage was truncated, so 50% was `01 27` and read back 49%.
+/// The percent IF shift (`14 04`) follows them after v1.6.0 (it truncated too); it has
+/// no Hamlib counterpart (RIG_LEVEL_IF is the raw code, `l IF` / `L IF`).
 /// Mock-tested only.
 @Suite struct IcomSecondaryLevelRoundingTests {
 
@@ -31,6 +33,11 @@ import Testing
               set: { try await $0.setVOXGain($1) }, get: { try await $0.voxGain() }),
     ]
 
+    /// The percent IF shift: API only. Its bridge token `IF_SHIFT` is ours,
+    /// and Hamlib's `IF` is the raw code (see `bridgeIFIsTheRawCode`).
+    static let ifShift = Level(name: "IF shift", rigctl: "IF_SHIFT", sub: 0x04,
+                               set: { try await $0.setIFShift($1) }, get: { try await $0.ifShift() })
+
     /// The hardware-verified Icoms; each has its own CI-V address.
     static let radios: [RadioDefinition] = [.Icom.ic7100(), .Icom.ic7600(), .Icom.ic9700()]
 
@@ -41,6 +48,7 @@ import Testing
     }
 
     static let cases: [Case] = radios.flatMap { radio in levels.map { Case(radio: radio, level: $0) } }
+    static let apiCases: [Case] = cases + radios.map { Case(radio: $0, level: ifShift) }
 
     private func connect(_ radio: RadioDefinition) async throws -> (RigController, MockSerialTransport, UInt8) {
         let rig = try RigController(radio: radio, connection: .mock)
@@ -57,7 +65,7 @@ import Testing
     // MARK: - Public API (0-100 percent)
 
     /// 0, 1 and 50 used to truncate (1% was `00 02`, 50% was `01 27`).
-    @Test(arguments: cases)
+    @Test(arguments: apiCases)
     func percentGoesOutAsTheNearestCode(_ c: Case) async throws {
         let (rig, mock, address) = try await connect(c.radio)
         for (percent, bcd) in [(0, [UInt8(0x00), 0x00]), (1, [0x00, 0x03]), (50, [0x01, 0x28]),
@@ -71,7 +79,7 @@ import Testing
 
     /// A read is the nearest percent of `code / 255` (Hamlib reads
     /// `(float) code / 255`, `icom.c:4942`). Truncating read 127 as 49%.
-    @Test(arguments: cases)
+    @Test(arguments: apiCases)
     func readIsTheNearestPercent(_ c: Case) async throws {
         let (rig, mock, address) = try await connect(c.radio)
         for (bcd, percent) in [([UInt8(0x00), 0x00], 0), ([0x00, 0x05], 2), ([0x01, 0x27], 50),
@@ -83,7 +91,7 @@ import Testing
     }
 
     /// set(50) then get() is 50: the radio holds the code it was sent.
-    @Test(arguments: cases)
+    @Test(arguments: apiCases)
     func setThenGetRoundTrips(_ c: Case) async throws {
         let (rig, mock, address) = try await connect(c.radio)
         let sent = frame(address, [0x14, c.level.sub, 0x01, 0x28])
@@ -106,7 +114,7 @@ import Testing
 
     /// Outside 0...100 is refused before anything is written, as
     /// ``RigController/setPower(_:)`` refuses it, rather than clamped.
-    @Test(arguments: cases)
+    @Test(arguments: apiCases)
     func outOfRangePercentIsRefused(_ c: Case) async throws {
         let (rig, mock, _) = try await connect(c.radio)
         for percent in [-1, 101, 255] {
@@ -189,5 +197,31 @@ import Testing
             #expect(response.returnCode == .ok)
             #expect(response.formatDefault() == "\(text)\n", "\(bcd)")
         }
+    }
+
+    /// Hamlib's `L IF` / `l IF` on Icom is the raw code as an integer
+    /// (RIG_LEVEL_IF is not a float, `icom.c:3758-3761`, `3845` at
+    /// ba5c3640c), so 128 is `14 04 01 28` and reads back `128`. The IC-7100
+    /// declares RIG_LEVEL_IF (`ic7100.c:71`); the IC-7600 does not.
+    @Test func bridgeIFIsTheRawCode() async throws {
+        let (handler, _, mock, address) = try await session(.Icom.ic7100())
+        let sent = frame(address, [0x14, 0x04, 0x01, 0x28])
+        await mock.setResponse(for: sent, response: reply(address, [0xFB]))
+        #expect(await handler.handle(.setLevel(name: "IF", value: "128")).returnCode == .ok)
+        #expect(await mock.recordedWrites == [sent])
+        await mock.setResponse(for: frame(address, [0x14, 0x04]), response: reply(address, [0x14, 0x04, 0x01, 0x28]))
+        #expect(await handler.handle(.getLevel(name: "IF")).formatDefault() == "128\n")
+    }
+
+    /// The bridge's own `IF_SHIFT` token is the percent API as a fraction:
+    /// 0.5 is the centre code 128, read back as 0.500000.
+    @Test func bridgeIFShiftTokenCentresOn128() async throws {
+        let (handler, _, mock, address) = try await session(.Icom.ic7600())
+        let sent = frame(address, [0x14, 0x04, 0x01, 0x28])
+        await mock.setResponse(for: sent, response: reply(address, [0xFB]))
+        #expect(await handler.handle(.setLevel(name: "IF_SHIFT", value: "0.5")).returnCode == .ok)
+        #expect(await mock.recordedWrites == [sent])
+        await mock.setResponse(for: frame(address, [0x14, 0x04]), response: reply(address, [0x14, 0x04, 0x01, 0x28]))
+        #expect(await handler.handle(.getLevel(name: "IF_SHIFT")).formatDefault() == "0.500000\n")
     }
 }

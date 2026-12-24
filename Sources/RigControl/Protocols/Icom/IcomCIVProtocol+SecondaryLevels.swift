@@ -21,8 +21,17 @@ import Foundation
 // (`icom.c:4942`), so every percentage reads back as itself. A percentage
 // outside 0 ... 100 is refused. Through v1.5.0 both directions truncated
 // and out-of-range values were clamped: 50% went out as `01 27` and read
-// back as 49%. IF shift is not a 0..1 level in Hamlib (RIG_LEVEL_IF is the
-// raw knob position on Icom) and keeps the old 0-100 mapping.
+// back as 49%.
+//
+// IF shift uses the same nearest-code mapping. Hamlib has no percent IF
+// shift: its RIG_LEVEL_IF is an integer sent and read as the raw code on
+// Icom (`icom.c:3758-3761`, `3845`, `3900-3902` at ba5c3640c), which the
+// bridge's `L IF` / `l IF` already do (IcomCIVProtocol+HamlibLevels.swift).
+// The percent API is ours, so it follows the other percent levels: 50% is
+// code 128, the knob centre the CI-V guides give ("0000=max. CCW,
+// 0128=center, 0255=max. CW", IC-7600 CI-V reference, command 14 04), and
+// reads back as 50%. Through v1.6.0 it truncated: 50% went out as 127 (one
+// step off centre) and read back as 49%, and 101 and -1 were clamped.
 //
 // VOX *delay* is a quirky one — Hamlib uses a custom encoding
 // per radio (some take seconds, some take a raw delay index).
@@ -122,7 +131,7 @@ extension IcomCIVProtocol {
     }
 
     func setIFShiftInTransaction(_ level: Int) async throws {
-        try await setLevel(subCmd: 0x04, level: level, label: "IF shift")
+        try await setPercentLevel(.ifShift, percent: level, label: "IF shift")
     }
 
     public func getIFShift() async throws -> Int {
@@ -132,7 +141,7 @@ extension IcomCIVProtocol {
     }
 
     func getIFShiftInTransaction() async throws -> Int {
-        try await getLevel(subCmd: 0x04, label: "IF shift")
+        try await percentLevel(.ifShift, label: "IF shift")
     }
 
     // The G90 manual's CI-V table does not list NR or compressor levels;
@@ -174,37 +183,5 @@ extension IcomCIVProtocol {
     /// percentage always reads back as that percentage.
     static func percent(fromLevelCode code: Int) -> Int {
         (code * 100 + 127) / 255
-    }
-
-    // IF shift only: the pre-v1.6.0 0-100 mapping, clamped and truncated.
-    private func setLevel(subCmd: UInt8, level: Int, label: String) async throws {
-        let clamped = min(max(level, 0), 100)
-        let scaled = (clamped * 255) / 100
-        let bcd = BCDEncoding.encodePower(scaled)
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [0x14, subCmd],
-            data: bcd
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-        guard response.isAck else {
-            throw RigError.commandFailed("Radio rejected \(label) command")
-        }
-    }
-
-    private func getLevel(subCmd: UInt8, label: String) async throws -> Int {
-        let frame = CIVFrame(
-            to: civAddress,
-            command: [0x14, subCmd],
-            data: []
-        )
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-        guard response.command.count >= 2, response.data.count == 2 else {
-            throw RigError.invalidResponse
-        }
-        let scaled = BCDEncoding.decodePower(response.data)
-        return (scaled * 100) / 255
     }
 }

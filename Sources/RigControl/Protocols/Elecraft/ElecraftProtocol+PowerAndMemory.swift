@@ -50,10 +50,22 @@ extension ElecraftProtocol {
 
     /// Recalls a memory channel to the active VFO.
     ///
-    /// Command: `MCnnn;` — Recalls channel nnn.
+    /// Command: `MCnnn;` (K3 family). Regular memories are 000-099 and the
+    /// per-band quick memories M1-M4 are `100 + band × 4 + (Mn - 1)`, up to
+    /// 199 for band 24 (K3S/K3/KX3/KX2 Programmer's Reference rev. G4, MC,
+    /// p. 15). The radio ignores a set to an invalid memory. Hamlib has no
+    /// Elecraft `set_mem` (`rigs/kenwood/k3.c`, `k2.c` at ba5c3640c), so this
+    /// follows the reference. The K4 reference lists `MC` as pending; the
+    /// K3 range is assumed there.
     ///
-    /// - Parameter channel: The memory channel to recall
-    /// - Throws: `RigError.invalidParameter` if out of range
+    /// ```swift
+    /// try await elecraft.setMemoryChannel(MemoryChannel(number: 0, frequency: 0, mode: .usb))
+    /// ```
+    ///
+    /// - Parameter channel: The memory channel to recall; only `number` is used.
+    /// - Throws: `RigError.unsupportedOperation` on the K2, whose KIO2
+    ///   reference (rev E) has no `MC` command; `RigError.invalidParameter`
+    ///   outside 0 ... 199.
     public func setMemoryChannel(_ channel: MemoryChannel) async throws {
         try await withCATTransaction {
             try await setMemoryChannelInTransaction(channel)
@@ -61,8 +73,10 @@ extension ElecraftProtocol {
     }
 
     func setMemoryChannelInTransaction(_ channel: MemoryChannel) async throws {
-        guard channel.number >= 1, channel.number <= 999 else {
-            throw RigError.invalidParameter("Memory channel must be 1–999")
+        try requireMemoryChannelCommand()
+        // Through v1.6.0 channel 0 was refused and 200-999 were sent.
+        guard (0...199).contains(channel.number) else {
+            throw RigError.invalidParameter("Memory channel must be 0–199 (got \(channel.number))")
         }
         let command = String(format: "MC%03d", channel.number)
         try await sendSetCommand(command)
@@ -73,7 +87,8 @@ extension ElecraftProtocol {
     ///
     /// - Parameter number: Channel number (for range validation)
     /// - Returns: `MemoryChannel` populated with current VFO state
-    /// - Throws: `RigError` if the command fails
+    /// - Throws: `RigError.unsupportedOperation` on the K2 (no `MC` in
+    ///   KIO2 rev E), or `RigError` if the command fails
     public func getMemoryChannel(_ number: Int) async throws -> MemoryChannel {
         try await withCATTransaction {
             try await getMemoryChannelInTransaction(number)
@@ -81,6 +96,7 @@ extension ElecraftProtocol {
     }
 
     func getMemoryChannelInTransaction(_ number: Int) async throws -> MemoryChannel {
+        try requireMemoryChannelCommand()
         try await sendCommand("MC")
         let response = try await receiveResponse()
         // Response: MCnnn
@@ -100,6 +116,15 @@ extension ElecraftProtocol {
             mode: mode,
             name: nil
         )
+    }
+
+    /// The KIO2 reference (K2, rev E) has no `MC` command, so a K2 would
+    /// ignore `MCnnn;` (sets are not confirmed on the K2) or answer `MC;`
+    /// with an error. Through v1.6.0 both were sent.
+    private func requireMemoryChannelCommand() throws {
+        if isK2 {
+            throw RigError.unsupportedOperation("The K2 has no memory-channel CAT command (KIO2 rev E)")
+        }
     }
 
     /// Returns the number of available memory channels for this radio.

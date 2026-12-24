@@ -9,6 +9,7 @@ extension RigctldCommandHandler {
     /// Get a level value
     func getLevel(name: String, command: RigctldCommand) async throws -> RigctldResponse {
         let normalized = name.uppercased()
+        try requireHamlibDeclaredLevel(normalized, set: false)
 
         // Levels the backend serves from a meter block (FT-100, FT-817 family, FT-1000MP).
         if let value = try await rigController.meterSourcedLevel(normalized) {
