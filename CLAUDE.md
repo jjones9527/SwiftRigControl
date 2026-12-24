@@ -67,7 +67,8 @@ Treat that as a measurement record, not a pin: when upstream changes
 a backend we depend on, re-measure and publish new evidence rather than
 holding the old revision. Line numbers cited from an older revision
 may drift; cite the revision alongside them. The weekly
-`hamlib-watch.yml` workflow opens a digest issue for upstream changes.
+`hamlib-watch.yml` workflow opens a digest issue for upstream changes, on
+master and on the newest `Hamlib-X.Y` release branch and its tags.
 
 ---
 

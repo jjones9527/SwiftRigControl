@@ -95,7 +95,9 @@ overridden with `MEMORY_TEST_CHANNEL`. Stop A first.
 
 ## 4. IC-9700 over LAN (the unkey-after-reconnect and late-answer window)
 
-Needs the radio's network user and password set in its menu.
+Needs the radio's network user and password set in its menu. The hand-written shell loop in 4.1 and
+4.2 (and the `stty` / `printf` recipe in 5.1) has not been run yet: try it once with the bridge
+stopped, and fix the recipe before trusting a pass or a fail from it.
 
 ```bash
 export ICOM_LAN_USER=…  ICOM_LAN_PASSWORD=…
@@ -104,8 +106,8 @@ cd Tools/SwiftRigControlTools && swift build
 
 | # | Command | Pass looks like |
 | --- | --- | --- |
-| 4.1 (U) | `for i in 1 2 3 4 5 6 7 8; do .build/debug/RigctldEmulator -r IC-9700 -l <radio-ip> & pid=$!; sleep 6; rigctl -m 2 -r localhost:4532 f m; kill -INT $pid; wait $pid; done` | Each pass prints the front-panel frequency and mode, and the bridge prints `✓ Disconnected`. No pass waits 20 s, times out, or prints a login error. This is the `5e30a4cdb` fix: the receive tracker drops packets addressed to another client |
-| 4.2 (U) | The same with `sleep 1` in place of `sleep 6`, so each restart lands inside the previous session's tail | Same result, or a clean connect timeout followed by success on the next pass; never a wrong reply |
+| 4.1 (U) | **Recipe not yet run; check it before relying on it.** `for i in 1 2 3 4 5 6 7 8; do .build/debug/RigctldEmulator -r IC-9700 -l <radio-ip> & pid=$!; sleep 6; rigctl -m 2 -r localhost:4532 f m; kill -INT $pid; wait $pid; done` | Each pass prints the front-panel frequency and mode, and the bridge prints `✓ Disconnected`. No pass waits 20 s, times out, or prints a login error. This is the `5e30a4cdb` fix: the receive tracker drops packets addressed to another client |
+| 4.2 (U) | **Recipe not yet run; check it before relying on it.** The same with `sleep 1` in place of `sleep 6`, so each restart lands inside the previous session's tail | Same result, or a clean connect timeout followed by success on the next pass; never a wrong reply |
 | 4.3 | A: `.build/debug/RigctldEmulator -r IC-9700 -l <radio-ip> --auto-reconnect`. B: `rigctl -m 2 -r localhost:4532 f m`. Pull the radio's network cable for 90 s, plug it back, and wait for A to print the reconnect (2-4 minutes after the pull, as in v1.5.0 step 3.6). Then, at once, B: `rigctl -m 2 -r localhost:4532 f m f m f m` | After the reconnect, every `f` prints a frequency and every `m` a mode. A reply that is an `FB`-style failure, or a value one command behind, means a late ACK/NAK was taken as the next reply (the v1.6.0 fix). Repeat the pull two or three times |
 | 4.4 🔴 | As 4.3, but key first: `rigctl -m 2 -r localhost:4532 T 1`, then pull the cable (as v1.5.0 step 3.8). Keep the radio on a dummy load at 10 W or less. Unkey it by hand after about 15 s unless you are deliberately waiting for the reconnect | After the reconnect the library unkeys the radio (`T 0` not needed), and the next `f m f m` right after the reconnect read correctly: the unkey's own ACK must not be read as the answer to `f`. **Be ready to unkey by hand** |
 
@@ -116,7 +118,7 @@ suite runs and `-C stop_bits=1` to the bridge, as in v1.5.0.
 
 | # | Command | Pass looks like |
 | --- | --- | --- |
-| 5.1 (U) | Put the K2 in a known non-zero AI mode with no library involved: `stty -f $K2_SERIAL_PORT 4800 cs8 cstopb raw -echo; printf 'AI2;' > $K2_SERIAL_PORT`. Then A: `swift run RigctldEmulator -r K2 -s $K2_SERIAL_PORT -b 4800` and Ctrl-C it after the `f m` of 5.3. Then read AI back: `printf 'AI;' > $K2_SERIAL_PORT & head -c 4 < $K2_SERIAL_PORT` | Prints `AI2;`: connect read `AI;` before sending `AI0;`, and disconnect sent `AI2;` back. Through v1.5.0 it left the K2 in `AI0`. If `stty` settings are lost when the port closes, do the same read from `screen $K2_SERIAL_PORT 4800,cs8,cstopb` (a K2 in AI2 prints `IF…;` lines as you turn the dial) |
+| 5.1 (U) | **Recipe not yet run; check it before relying on it.** Put the K2 in a known non-zero AI mode with no library involved: `stty -f $K2_SERIAL_PORT 4800 cs8 cstopb raw -echo; printf 'AI2;' > $K2_SERIAL_PORT`. Then A: `swift run RigctldEmulator -r K2 -s $K2_SERIAL_PORT -b 4800` and Ctrl-C it after the `f m` of 5.3. Then read AI back: `printf 'AI;' > $K2_SERIAL_PORT & head -c 4 < $K2_SERIAL_PORT` | Prints `AI2;`: connect read `AI;` before sending `AI0;`, and disconnect sent `AI2;` back. Through v1.5.0 it left the K2 in `AI0`. If `stty` settings are lost when the port closes, do the same read from `screen $K2_SERIAL_PORT 4800,cs8,cstopb` (a K2 in AI2 prints `IF…;` lines as you turn the dial) |
 | 5.2 (U) | `swift test --filter K2HardwareTests/connection`, and `…/frequencyControl` | Pass: the connect-time `AI;` read does not upset the K2's replies |
 | 5.3 (U) | A running on the K2. B: `rigctl -m 2 -r localhost:4532 f m \get_dcd` | The front-panel frequency and mode, and `0` or `1` for DCD (unchanged: the K2 keeps `BY`) |
 | 5.4 (U) | B: `rigctl -m 2 -r localhost:4532 l RFPOWER` and note it as KORIG, then `L RFPOWER 0.04`, `L RFPOWER 50`, `L RFPOWER 0.5`, `l RFPOWER`, and `L RFPOWER <KORIG>` | `L RFPOWER 0.04` and `L RFPOWER 50` print `RPRT -1` and change nothing (below the 0.05 minimum, above 1.0; `kenwood.c:4020`, `level_gran_elecraft.h:28`). `0.5` is accepted and `l RFPOWER` reads about 0.5. Put KORIG back |
@@ -139,6 +141,7 @@ The v1.5.0 PTT fixes must still hold with the new receive path. These are the v1
 | 7.1 🔴 | `swift test --filter IC7100HardwareTests/unkeyFromACancelledTask` and `…/unkeyBehindQueuedPolls`; the same on `IC7600HardwareTests` | Each prompts, keys, and unkeys within 2 s; tests pass |
 | 7.2 🔴 | `swift test --filter IC7600HardwareTests/pttControl`, and `IC9700HardwareTests/pttControl` | Prompt, short key, unkeyed |
 | 7.3 🔴 **(tool keys without asking)** | Optional, as time allows: `cd Tools/SwiftRigControlTools && swift run THD72Validator`, and `ID51Validator`. Nothing in `[Unreleased]` changes the TH-D72A or ID-51A Plus code paths; this is only a check that the shared bridge and queue changes did not move them | All pass. The TH-D72 cannot report PTT, so watch the radio key and unkey |
+| 7.4 (U) | Optional, receive only (the ID-51A Plus passed `ID51Validator` on 2026-12-10, so this is the check for the 5 W `maxPower` change). A: `swift run RigctldEmulator -r ID-51 -s $ID51_SERIAL_PORT -b 9600`. B: `rigctl -m 2 -r localhost:4532 \dump_state` | The TX range lines end `1000 5000` (1 W low, 5 W high in mW), not `1000 100000`. `\dump_caps` shows `Max power: 5 W`. Frequency and mode reads (`f m`) are unchanged |
 
 ## Not on the bench
 
