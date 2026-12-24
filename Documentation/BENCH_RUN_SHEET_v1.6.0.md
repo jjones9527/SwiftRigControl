@@ -217,6 +217,16 @@ tick may end with the radio on Sub. If it does, commands that name no VFO (S-met
 squelch, AGC) read the Sub band. Record exactly what happens; the result decides whether the
 restore fix goes into v1.6.0.
 
+**Result, 2026-12-24, real IC-9700 (Main 445.800 FM, Sub 145.030 FM, Main selected).** At `593f108`
+the bug was there: after `\get_vfo_info Sub`, `07 D2` answered `01` (Sub), `l AF` read `0.686275`
+(the Sub knob; Main was `0.188235`) and `l STRENGTH` read Sub. `f` still read 445800000, so `25 00`
+follows the Main band, not the selection. With Sub left selected, `IC9700HardwareTests/memoryWriteReadClear`
+read back 445800000 for a 446000000 write. With the restore fix (`9dd7c8e`) the same line gives
+`07 D2` = `00`, `l AF` = the Main value and the memory test passes. The section stays as the re-check.
+
+Keep Sub off the 2 m band for sections 1 and 10 on this radio (or swap the bands with `07 B0`): the
+IC-9700 refuses a Main tune to the band Sub is on, and those steps tune Main to 144-145 MHz.
+
 Receive only. Before starting, set the radio by hand: VFO mode, not satellite mode; Main = UHF
 (for example 444.100 FM), Sub = VHF (for example 145.030 FM); Main band selected (operating focus
 on the upper readout). Turn the MAIN AF knob to about 25% and the SUB AF knob to about 75%, so
