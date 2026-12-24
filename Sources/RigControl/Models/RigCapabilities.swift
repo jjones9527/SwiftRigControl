@@ -129,7 +129,14 @@ public struct RigCapabilities: Sendable, Codable {
     /// Radio supports RF power level control
     public let powerControl: Bool
 
-    /// Maximum transmit power in watts
+    /// Rated maximum transmit power in watts, or `0` for a receiver.
+    ///
+    /// Always watts, even when ``powerUnits`` is `.percentage`: on Icom
+    /// and Xiegu ``RigController/setPower(_:)`` takes 0–100 percent of
+    /// this figure. The rigctld bridge reports it as `Max power:` in
+    /// `\dump_caps` and as the TX-range high power (in mW) in
+    /// `\dump_state`, and uses it for `power2mW` / `mW2power` on radios
+    /// without a Hamlib power table.
     public let maxPower: Int
 
     /// Supported operating modes

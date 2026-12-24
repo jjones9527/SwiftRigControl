@@ -15,52 +15,61 @@ import Foundation
 /// - Dual-receiver radios use Main/Sub band architecture instead of VFO A/B
 /// - Some radios (receivers) don't support VFO operations at all
 public enum VFOOperationModel: Sendable {
-    /// Radio can target VFO A or VFO B directly in commands and supports
-    /// the `0x26` targetable-mode opcode for DATA-mode set.
+    // Which radio uses which model is set where each command set is
+    // built: the `vfoModel:` argument of the `StandardIcomCommandSet`
+    // statics (`StandardIcomCommandSet.swift`), the inline command sets
+    // in `IcomModels+*.swift`, and the `vfoModel` property of each
+    // dedicated command set (`IC7100CommandSet`, `IC9700CommandSet`, ...).
+    // The cases below describe the rule rather than list every model, so
+    // grep those sites for the current membership.
+
+    /// Single receiver with VFO A/B, where Hamlib treats the radio as
+    /// able to address either VFO.
     ///
     /// Wire behavior:
     /// - `selectVFOCommand` emits `0x07 [0x00]` (VFO A) / `0x07 [0x01]`
     ///   (VFO B).
-    /// - `setDataModeCommand` emits the newer `0x26` opcode with a 3-byte
-    ///   payload carrying the DATA flag inline (no separate `0x1A 0x06`
-    ///   follow-up).
+    /// - DATA-mode set uses `0x26 [vfo, mode, data, filter]` only when
+    ///   the command set also sets `acceptsSelectedVFOModeCommand`
+    ///   (``IcomRadioCommandSet/supportsTargetableMode``); every other
+    ///   `.targetable` radio uses `0x06` then `0x1A 0x06`, as
+    ///   `.currentOnly` does.
     ///
-    /// Shipped as of v1.2.6 for: IC-7300, IC-7700, IC-R8600, IC-R75,
-    /// IC-R9500, IC-R20, IC-92AD, IC-F8101, ID-1. Also used by the
-    /// dedicated `IC706CommandSet` and `IC746CommandSet` types.
+    /// The `StandardIcomCommandSet` initializer and `StandardIcomRadio`
+    /// default to this case. Few radios use it: the modern single-receiver
+    /// HF sets with a targetable mode (IC-7300 family, IC-7700, IC-F8101)
+    /// and the dedicated `IC706CommandSet` / `IC746CommandSet`.
+    case targetable
+
+    /// Single receiver (or receiver-only) where commands act on the
+    /// currently selected VFO, so the caller selects a VFO before
+    /// setting it.
     ///
-    /// Note: some entries in that list (IC-R8600, IC-R75, IC-R9500,
-    /// IC-R20, IC-92AD, ID-1) do not have `RIG_TARGETABLE_MODE` in their
-    /// Hamlib backend, meaning their firmware may not accept the `0x26`
-    /// DATA-mode opcode. These are receivers or legacy handhelds where
-    /// TX / DATA modes are rarely exercised; see
-    /// `Documentation/VFO_MODEL_AUDIT.md`.
+    /// Wire behavior:
+    /// - `selectVFOCommand` emits `0x07 [0x00]` (VFO A) / `0x07 [0x01]`
+    ///   (VFO B) — same bytes as `.targetable`, but the caller sequences
+    ///   `select` before `set` for every operation.
+    /// - DATA-mode set, where supported, is `0x06` base mode then
+    ///   `0x1A 0x06` to flip the DATA bit.
+    ///
+    /// This is the usual choice for single-receiver radios without a
+    /// Hamlib targetable mode: the older and entry-level HF sets
+    /// (IC-7000 / IC-7200 / IC-7410 class), the dedicated
+    /// `IC7100CommandSet` (IC-7100, IC-705), the ID-31 and IC-92D
+    /// handhelds, the ID-1, and every receiver in the catalog (IC-R8600,
+    /// IC-R75, IC-R9500, IC-R20, IC-R6, ...) except the dual-watch
+    /// IC-R30.
     ///
     /// **v1.2.6 change:** IC-7000 previously shipped as `.targetable`;
     /// audit surfaced that Hamlib treats it as non-targetable (and
     /// forbids the mode filter byte and DATA-mode dispatch), so it was
     /// re-classified as `.currentOnly` with `requiresModeFilter: false`
     /// and `supportsDataMode: false`.
-    case targetable
-
-    /// Radio operates only on the "current" VFO — must explicitly switch
-    /// the active VFO before operations.
-    ///
-    /// Wire behavior:
-    /// - `selectVFOCommand` emits `0x07 [0x00]` (VFO A) / `0x07 [0x01]`
-    ///   (VFO B) — same bytes as `.targetable`, but the caller sequences
-    ///   `select` before `set` for every operation.
-    /// - `setDataModeCommand` emits the legacy 2-frame form: `0x06`
-    ///   base mode + `0x1A 0x06` sub-command to flip the DATA bit.
-    ///
-    /// Shipped as of v1.2.6 for: IC-7000, IC-7200, IC-718, IC-703,
-    /// IC-7410, ID-31, IC-R6, IC-R7100, IC-RX7. Also used by the
-    /// dedicated `IC7100CommandSet` (which drives IC-7100 and IC-705).
     case currentOnly
 
-    /// Radio uses Main/Sub receiver architecture. Main / Sub receivers can
-    /// be tuned to different bands simultaneously. Does not use the
-    /// `0x26` opcode.
+    /// Two receivers (Main and Sub) that can be tuned to different bands
+    /// at once, addressed as Main/Sub rather than VFO A/B. Does not use
+    /// the `0x26` opcode.
     ///
     /// Wire behavior:
     /// - `selectVFOCommand` emits `0x07 [0xD0]` (Main) / `0x07 [0xD1]`
@@ -69,9 +78,13 @@ public enum VFOOperationModel: Sendable {
     /// - `setDataModeCommand` emits the legacy 2-frame form (`0x06` +
     ///   `0x1A 0x06`).
     ///
-    /// Shipped as of v1.2.5 for: IC-7600, IC-7610, IC-7800, IC-7851,
-    /// IC-9100, IC-910H, IC-2730, ID-5100, ID-4100, IC-R30, ID-51, ID-52.
-    /// Also used by the dedicated `IC756CommandSet`.
+    /// Used by the dual-receiver HF flagships (IC-7600 / IC-7610 /
+    /// IC-7800 / IC-7851), the V/U dual-band base rigs and mobiles
+    /// (IC-9100 class, IC-910H, IC-970, IC-2730, ID-4100, ID-5100), the
+    /// ID-51 / ID-52 handhelds, the IC-R30, and the dedicated
+    /// `IC756CommandSet`. The IC-9700 uses `.mainSubDualVFO` instead.
+    /// The single-receiver IC-7400 also builds `.mainSub`, because it
+    /// reuses the IC-7600 command set.
     ///
     /// Hamlib flags IC-7600 / IC-7610 / IC-7800 / IC-7851 as
     /// `RIG_TARGETABLE_FREQ | RIG_TARGETABLE_MODE` — potentially eligible
@@ -91,24 +104,19 @@ public enum VFOOperationModel: Sendable {
     /// - Required for satellite-mode operation (independent VFO tracking
     ///   per receiver).
     ///
-    /// Used as of v1.2.5 exclusively by the dedicated `IC9700CommandSet`
-    /// (IC-9700). No `StandardIcomCommandSet` variant currently ships
-    /// with this model — IC-9100, which has a matching architecture, is
-    /// shipped as plain `.mainSub`. See
+    /// Used only by the dedicated `IC9700CommandSet` (IC-9700). No
+    /// `StandardIcomCommandSet` uses it — the IC-9100, which has a
+    /// matching architecture, is plain `.mainSub`. See
     /// `Documentation/VFO_MODEL_AUDIT.md` for the deferred question.
     case mainSubDualVFO
 
     /// Radio does not support VFO operations. VFO selection commands
     /// return `nil`.
     ///
-    /// Used as of v1.2.5 by no `StandardIcomCommandSet` variant.
-    /// Reserved for scanners and single-VFO receivers where dispatch
-    /// should skip VFO selection entirely.
-    ///
-    /// Note: several `StandardIcomCommandSet` receiver variants
-    /// (IC-R8600, IC-R75, IC-R9500, IC-R20) currently ship as
-    /// `.targetable` even though they lack functional VFO A/B addressing
-    /// — those may migrate to `.none` when the VFO audit is resolved.
+    /// No shipping command set uses it. Reserved for scanners and
+    /// receivers where dispatch should skip VFO selection entirely;
+    /// the catalog receivers use `.currentOnly` (or `.mainSub` for the
+    /// IC-R30) today.
     case none
 }
 
