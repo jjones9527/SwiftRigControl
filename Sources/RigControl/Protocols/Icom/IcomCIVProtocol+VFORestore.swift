@@ -58,7 +58,34 @@ import Foundation
 //   Hamlib does not restore an unknown VFO (`rig.c:3369`,
 //   `if (curr_vfo != RIG_VFO_NONE)`).
 
+// Current-VFO requests through the rigctld bridge:
+//
+// A rigctld request with no VFO token (or `currVFO`) means "the VFO the
+// radio has selected". Hamlib passes `RIG_VFO_CURR` to the backend
+// (`rig.c:3300-3314` at ba5c3640c: `rig_get_freq` calls `caps->get_freq`
+// directly for `RIG_VFO_CURR` or the current VFO), and `set_vfo_curr`
+// returns without I/O for `RIG_VFO_CURR` (`icom.c:10142-10148`) and for
+// the VFO it believes is current (`icom.c:10177-10179`). So `f` is a plain
+// `03` on the IC-7100 and IC-7600, with no `07` before or after. Through
+// v1.6.0 the bridge sent `07 00` / `07 D0` first, and every `rigctl -m 2`
+// open reads the frequency, so an operator on VFO B / Sub was moved back
+// to A / Main by a client merely connecting.
+//
+// ``requestTargetsCurrentVFO`` is set by `RigctldCommandHandler` for a
+// request with no VFO token; while it is set, an operation whose target
+// selects the same VFO as ``currentVFO`` sends no select and no restore.
+// Library callers (`rig.frequency()` defaults to `.a`, an explicit VFO A)
+// keep the always-select rule above: that default is an explicit VFO, and
+// changing it would change the bytes every existing API user sends.
+// Explicit rigctld tokens (`f VFOA` while A is current) also keep the
+// select, where Hamlib skips it (`icom.c:10177`); see the divergence above.
+
 extension IcomCIVProtocol {
+
+    /// Whether the operation in progress was requested for the radio's
+    /// current VFO (a rigctld request with no VFO token). Set by the
+    /// rigctld bridge only; see the note at the top of this file.
+    @TaskLocal static var requestTargetsCurrentVFO = false
 
     /// Runs `body` with `vfo` selected when this radio reaches `vfo` through
     /// a `0x07` select, then selects ``currentVFO`` again when that differs
@@ -77,6 +104,10 @@ extension IcomCIVProtocol {
     ) async throws -> T {
         guard selecting, capabilities.requiresVFOSelection,
               commandSet.selectVFOCommand(vfo) != nil else {
+            return try await body()
+        }
+        if Self.requestTargetsCurrentVFO, selectsSameVFO(vfo, currentVFO) {
+            // Hamlib `RIG_VFO_CURR`: no select, no restore (`icom.c:10142`).
             return try await body()
         }
         try await selectVFOInTransaction(vfo)
@@ -115,6 +146,14 @@ extension IcomCIVProtocol {
             return nil
         }
         return restore
+    }
+
+    /// Whether `first` and `second` are reached with byte-identical select
+    /// frames (`.a` and `.main` are both `07 D0` on Main/Sub radios).
+    func selectsSameVFO(_ first: VFO, _ second: VFO) -> Bool {
+        guard let lhs = commandSet.selectVFOCommand(first),
+              let rhs = commandSet.selectVFOCommand(second) else { return false }
+        return lhs.command == rhs.command && lhs.data == rhs.data
     }
 
     /// Whether a select frame picks a band (`07 D0` / `07 D1`) rather than

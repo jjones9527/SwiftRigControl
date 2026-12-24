@@ -47,6 +47,14 @@ public actor RigctldCommandHandler {
     /// - Parameter command: The command to execute
     /// - Returns: Response for the command
     public func handle(_ command: RigctldCommand) async -> RigctldResponse {
+        // No VFO token is Hamlib's RIG_VFO_CURR: on Icom, no `07` select
+        // for an operation on the current VFO (IcomCIVProtocol+VFORestore).
+        await IcomCIVProtocol.$requestTargetsCurrentVFO.withValue(Self.requestedVFO == nil) {
+            await handleInScope(command)
+        }
+    }
+
+    private func handleInScope(_ command: RigctldCommand) async -> RigctldResponse {
         // `T 0` skips the rigctld command queue and runs even if this task
         // was cancelled: an unkey must not wait behind another client's
         // composite command (`h` can take many transactions) or be dropped.
