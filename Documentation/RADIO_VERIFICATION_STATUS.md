@@ -75,3 +75,46 @@ was run at 8-N-1 through `RadioDefinition.withSerialDefaults(_:)` (`75c76a4`).
 | --- | --- |
 | ID-51A Plus | Pass: `ID51Validator` (frequency set/read/restore, FM and D-STAR set/read, S-meter, PTT keyed 3 s and seen by the operator) through the DATA jack with the OPC-2350LU at 9600 baud, address 86h, no echo. Hamlib `rigctl -m 3084` read the same frequency and mode. Promoted to `.hardware` |
 | ID-5100 | Untested. Its [DATA] jack carries cloning, low-speed DV data and GPS only; CI-V control is on the [SP2] (REMOTE) jack through a CT-17-type CI-V cable (ID-5100A/E full manual, rear panel and Function > CI-V). No such cable reached the radio on the bench, so it stays `.definition` |
+
+## Bench run 2026-12-24 (v1.6.0 candidate)
+
+**Result: the IC-7100, IC-7600, IC-9700 (USB and LAN), Elecraft K2 and ID-51A Plus keep their
+hardware verification on the v1.6.0 changes.** Run against
+[BENCH_RUN_SHEET_v1.6.0](BENCH_RUN_SHEET_v1.6.0.md) on the MacBook Air bench, with Hamlib 4.7.2
+(Homebrew) for comparison. IC-9700 sections 2 and 8 ran at `593f108`; everything else at `70c1eb1`
+(`593f108` plus the Icom VFO restore fix `9dd7c8e`). The TH-D72A was not run and stays at its
+2026-12-10 bench. Full per-step tables are in the sheet's "Results, 2026-12-24".
+
+| Radio | Step | Result |
+| --- | --- | --- |
+| IC-7100 | 1.1, 1.3, 1.4 | Pass; `IcomReleaseValidator` 16 of 16 |
+| IC-7100 | 2.1 to 2.5 levels and power | Pass: `L AF 0.5` reads `0.501961`; `L RFPOWER 50` gives `RPRT -1` and leaves the power unchanged; `powerControl` exact |
+| IC-7100 | 3.2 memory, 8 gain levels, 10.1 DATA, 10.3 AGC | Pass (14074000 USB; PKTUSB 3000 then USB 2400; AGC 2, 5, 3) |
+| IC-7100 | 7.1 PTT unkey | Pass: from a cancelled task, and behind 20 queued polls (unkey 0.083 s) |
+| IC-7600 | 1.1 to 1.4 | Pass; `frequencyUnderPolling` 60 tunes in 16.5 s with 40 poll rounds, no failure; validator 15 of 15 |
+| IC-7600 | 2.1 to 2.5, 3.1, 8, 10.3 | Pass (`L RFPOWER 50` gives `RPRT -1`; memory 14.074 USB; AGC 2, 5, 3) |
+| IC-7600 | 6.1, 6.2 power 0 | `L RFPOWER 0` gives `RPRT 0` and reads `0.000000`; keyed 1 s at minimum power and unkeyed; restored to `1.000000` |
+| IC-7600 | 7.1, 7.2 PTT | Pass (unkey 0.081 s with 20 reads queued; `pttControl`) |
+| IC-7600 | 9 Sub band | With the restore fix, `07 D2` answers Main after `get_vfo_info Sub` |
+| IC-9700 | 1.1, 1.3, 1.4 | Pass. `modeControl` first failed ("Radio rejected mode lsb") with the radio in DV/DR mode; Hamlib 4.7.2 sent the same `26 00 00 00 01` and got the same refusal. Passes in FM. AGC MEDIUM and SLOW are refused in FM (validator now runs AGC in USB) |
+| IC-9700 | 2.1 to 2.5, 8 | Pass (`0.501961`; `RPRT -1`; `powerControl` 5/10/25/50% exact; COMP stores coarse steps, 0.25 reads `0.227451`) |
+| IC-9700 | 3.2 memory, 10.2 DATA, 10.3 AGC | Pass with the restore fix (446.000 FM; PKTUSB 3000 then USB; AGC 2, 5, 3). Memory read back 445800000 before the fix, with Sub left selected |
+| IC-9700 | 9 Sub band | Bug confirmed at `593f108` (after a Sub read `07 D2` answered Sub and `l AF` read the Sub knob); fixed in `9dd7c8e` and re-measured |
+| IC-9700 | 7.2 PTT | Keyed and unkeyed through the bridge, seen by the operator |
+| IC-9700 (LAN) | 4.1, 4.2 reconnect loop | 8 of 8 and 20 of 20 pass, each ready in under 1 s, each ending `✓ Disconnected` |
+| IC-9700 (LAN) | 4.3, 4.4 cable pulls | Not run (owner's decision) |
+| K2 | 5.1 `AI` restore | Pass: `AI0`, set to `AI2`, left at `AI2` after the bridge disconnected, restored to `AI0` |
+| K2 | 5.2 to 5.4 | Pass: connection, frequency, `f`/`m` (7100000 USB 2400); `L RFPOWER 0.04` and `50` give `RPRT -1`; `0.5` reads `0.466667` |
+| K2 | `get_dcd` | `RPRT -5` timeout: the real K2 does not answer `BY;`, and Hamlib 4.7.2 `rigctl -m 2021` also prints "Communication timed out". Parity |
+| ID-51A Plus | 7.3 `ID51Validator` | 4 of 4: frequency, mode (FM, D-STAR), S-meter S0, PTT keyed and unkeyed and seen by the operator (the tool's "did it transmit?" prompt had no stdin over ssh) |
+| ID-51A Plus | 7.5 `dump_state`, `dump_caps` | Pass: 5 W high power (`1000 5000`), `Max power: 5 W` |
+
+Known limits found:
+
+- The bench K2's Prolific USB-serial adapter works only at one stop bit (6 of 6 clean at 8-N-1, 6 of 6
+  garbled at 8-N-2), so all K2 steps ran with `K2_STOP_BITS=1`; the K2's real 8-N-2 was not
+  exercised. Not a library failure.
+- The IC-9700 refuses a Main tune to the band Sub is on, and refuses mode sets in DV/DR mode.
+- A TM-D710GP was connected through the control-head COM jack and answered only `ID`, `FV` and `TY`;
+  it was not benched and stays `.definition`.
+- Not benched: 3.3 (IC-7600 front-panel channel read; no tool), 6.3, 7.4 (TH-D72A).

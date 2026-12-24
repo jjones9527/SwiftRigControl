@@ -16,7 +16,9 @@ replies, K4 power scale, transverter and receiver-scope fixes, the QMX `qmx.c` a
 exchange integrity, and two rigctld bridge framing fixes. All of it is mock-tested only. See
 [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md). The release needs a
 regression bench check on the IC-7100, IC-7600 and IC-9700; the steps are in
-[BENCH_RUN_SHEET_v1.6.0](Documentation/BENCH_RUN_SHEET_v1.6.0.md) (not yet run).
+[BENCH_RUN_SHEET_v1.6.0](Documentation/BENCH_RUN_SHEET_v1.6.0.md). That bench was run on
+2026-12-24 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2 and ID-51A Plus; it found and fixed
+the Icom select-without-restore bug ([results](Documentation/RADIO_VERIFICATION_STATUS.md)).
 
 Also in v1.6.0: the next digest, `c615128f2`..`814b01163` (2026-12-22, branch
 `parity/hamlib-digest-2026-12-22`). It covers Icom nearest-code levels, the rigctld refusal of
@@ -1491,10 +1493,12 @@ The Icom and K2 items have a ready-made check:
   - [x] IC-7600: PSK, PSK-R and PKTUSB set and read back through the bridge,
         passband compared with Hamlib (v1.5.0 bench step 2.4, 2026-12-09/10;
         `RADIO_VERIFICATION_STATUS.md`).
-  - [ ] IC-7100: no DATA-mode step was run on the v1.5.0 bench.
-  - [ ] IC-9700: v1.5.0 bench 3.1/3.5 did not set a DATA mode (PKTUSB from
-        D-STAR was refused by the radio, as in Hamlib).
-- [ ] AGC on IC-7100 / IC-7600 / IC-9700 (v1.2.17).
+  - [x] IC-7100: DATA mode passed on the v1.6.0 bench, 2026-12-24 (PKTUSB
+        3000, then USB 2400; `IcomReleaseValidator` 16 of 16).
+  - [x] IC-9700: DATA mode passed on 144.200 on 2026-12-24 (PKTUSB 3000, then
+        USB), with the radio in a voice mode first; the validator's DATA
+        groups pass.
+- [x] AGC on IC-7100 / IC-7600 / IC-9700 (v1.2.17). Read 2, 5, 3 on all three on 2026-12-24; the IC-9700 holds AGC at FAST in FM, so run it in USB.
 - [ ] DATA-USB on FT-817 / FT-857 (v1.2.17).
 - [ ] Any Kenwood / Flex / Lab599 report against v1.2.18 — set-command
       verification touches every set on 22 radios.
@@ -1915,7 +1919,10 @@ From the pre-bench review of v1.6.0 against Hamlib `ba5c3640c`:
       have not been audited for the same missing restore.
 - [ ] **`IC9700HardwareTests` assume Sub is not on 2 m.** With Sub on 145 MHz
       the radio refuses a Main tune to 2 m, and `commandAfterACancelledCommand`
-      fails. The tests should check and say so.
+      fails. The tests should check and say so. Confirmed on the real radio
+      2026-12-24 ("Radio rejected frequency 144174000 Hz"); `modeControl` also
+      fails with the radio in DV/DR mode (Hamlib sends the same bytes and gets
+      the same refusal), so the tests should check the mode too.
 - [ ] **VFO toggle / exchange does not flip the controller's selected VFO.**
       The cache is dropped, but `.a`/`.b` → `25 00`/`01` can be inverted after
       a toggle. Hamlib invalidates its VFO cache and re-reads.
@@ -1936,6 +1943,19 @@ From the pre-bench review of v1.6.0 against Hamlib `ba5c3640c`:
       checking the bench sheet; not measured on a radio.
 - [ ] **`m` straight after `M X 0` answers from the 0.5 s mode cache** with
       passband `0`; no read goes to the radio.
+- [ ] **K2 `get_dcd` times out on the real radio.** The K2 does not answer
+      `BY;` (measured 2026-12-24, sent directly too), though Hamlib sends it as
+      well and `rigctl -m 2021 … get_dcd` also prints "Communication timed
+      out", so this is parity. Decide whether to answer `unsupportedOperation`
+      for the K2 instead of waiting out the timeout.
+- [ ] **An env var to confirm the PTT hardware tests non-interactively.** Their
+      `y/N` prompt gets no stdin under `swift test` over ssh and reports
+      "Skipping PTT test". Workaround (bench sheet, Setup): run the test bundle
+      through `swiftpm-testing-helper` with `echo y |`.
+- [ ] **TM-D710GP bench.** The owner has one. On 2026-12-24 it was connected
+      through the control-head COM jack and answered only `ID`, `FV` and `TY`;
+      a future bench needs the PC jack on the radio body (unverified) and an
+      explicit 9600 baud. Nothing is claimed for it.
 - [ ] **K2 `L RFPOWER 0.05` sends `PC000;`** (0.75 W truncated). Not yet
       checked against Hamlib.
 - [ ] **Transceive mode as an API** (from `AUDIT_2026-05-28.md`; no item
