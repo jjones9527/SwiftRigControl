@@ -10,7 +10,7 @@ import Testing
     func verifiedKenwoodSettersSelectReceiveBeforeTransmit(definition: RadioDefinition, enabled: Bool) async throws {
         let transport = KenwoodSplitStateTransport(transmitB: enabled)
         let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         // Begin on RX B, with split opposite to the requested state.
         // FR clears split, reproducing the backend's warning that FT must follow FR.
@@ -25,7 +25,7 @@ import Testing
     func ts570UsesFRToClearSplit(definition: RadioDefinition, enabled: Bool) async throws {
         let transport = KenwoodSplitStateTransport(transmitB: enabled)
         let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         try await radio.setSplit(enabled)
         let expected = enabled ? ["FR0;", "ID;", "FT1;", "ID;"] : ["FR0;", "ID;"]
@@ -40,7 +40,7 @@ import Testing
         let transport = KenwoodSplitStateTransport()
         let radio = KenwoodProtocol(transport: transport, capabilities: .full,
                                     levelProfile: levels, splitProfile: optIn ? .frFT : nil)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         try await radio.setSplit(true)
         #expect(await transport.writes == (optIn ? ["FR0;", "ID;", "FT1;", "ID;"] : ["FT1;", "ID;"]))
@@ -51,7 +51,7 @@ import Testing
     func explicitSplitProfileDoesNotRequireToneOrMeterIdentity(profile: KenwoodSplitProfile) async throws {
         let mock = MockTransport()
         let radio = KenwoodProtocol(transport: mock, capabilities: .full, splitProfile: profile)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Data("ID;".utf8), response: Data("ID019;".utf8))
         try await radio.setSplit(true)
@@ -69,7 +69,7 @@ import Testing
     @Test(arguments: [RadioDefinition.Kenwood.ts450S, .Kenwood.ts690S], [false, true])
     func legacyKenwoodBridgeSetsDefaultReceiveAndTransmit(definition: RadioDefinition, enabled: Bool) async throws {
         let rig = try RigController(radio: definition, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Data("ID;".utf8), response: Data("ID019;".utf8))
@@ -85,7 +85,7 @@ import Testing
     func ts940UsesDedicatedSplitToggle(enabled: Bool) async throws {
         let transport = KenwoodSplitStateTransport(transmitB: enabled)
         let radio = try #require(RadioDefinition.Kenwood.ts940S.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         try await radio.setSplit(enabled)
         #expect(await transport.writes == [enabled ? "SP1;" : "SP0;", "ID;"])
@@ -96,7 +96,7 @@ import Testing
     private func ts990() async throws -> (KenwoodProtocol, MockTransport) {
         let mock = MockTransport()
         let radio = try #require(RadioDefinition.Kenwood.ts990S.createProtocol(transport: mock) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Data("ID;".utf8), response: Data("ID022;".utf8))
         return (radio, mock)
@@ -115,7 +115,7 @@ import Testing
     ], ["VFOA", "Main", "unknown", "MEM"])
     func unimplementedOrUnknownTXTargetsDoNotChangeRadio(definition: RadioDefinition, target: String) async throws {
         let rig = try RigController(radio: definition, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         let handler = RigctldCommandHandler(rigController: rig)
@@ -129,7 +129,7 @@ import Testing
     @Test(arguments: ["S 1 VFOB", "\\set_split_vfo 1 Sub", "S VFOA 1 VFOB"])
     func ts990BridgePreservesImplementedTXTarget(line: String) async throws {
         let rig = try RigController(radio: .Kenwood.ts990S, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Data("ID;".utf8), response: Data("ID022;".utf8))
@@ -143,7 +143,7 @@ import Testing
     @Test(arguments: ["VFOA", "VFOB", "Main", "Sub"])
     func disablingSplitJoinsRXAndTXWithoutChangingReceiver(target: String) async throws {
         let rig = try RigController(radio: .Kenwood.ts990S, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Data("ID;".utf8), response: Data("ID022;".utf8))

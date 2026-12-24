@@ -17,7 +17,7 @@ import Testing
         async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = try #require(definition.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         await mock.setResponse(for: Self.ascii("OM;"), response: Self.ascii(options))

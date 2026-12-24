@@ -171,8 +171,8 @@ import Testing
         // IC-705 portable — priv_caps override
         (.ic705, 0xA4, "ic705.c priv_caps"),
 
-        // IC-7400 (a.k.a. IC-746 in some markets) — priv_caps default
-        (.ic7400, 0x66, "ic7400.c / ic746pro.c priv_caps (identical)"),
+        // IC-7400 (the IC-746PRO outside the US; Hamlib has no separate model)
+        (.ic7400, 0x66, "ic746.c ic746pro_priv_caps (ic746.c:402 at ba5c3640c)"),
     ]
 
     @Test(arguments: perModelPrivCaps)

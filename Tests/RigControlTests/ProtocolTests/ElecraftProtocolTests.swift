@@ -38,7 +38,7 @@ import Testing
         let smReply   = "SM0010;".data(using: .ascii)!
         await k2Mock.setResponse(for: smCommand, response: smReply)
 
-        try await k2.connect()
+        try await k2.connectAnsweringK2()
         _ = try await k2.getSignalStrength()
 
         let writes = await k2Mock.recordedWrites
@@ -60,7 +60,7 @@ import Testing
         await k3Mock.setResponse(for: smCommand, response: smReply)
         await k3Mock.setResponse(for: Data("RVM;".utf8), response: Data("RVM04.36;".utf8))
 
-        try await k3.connect()
+        try await k3.connectAnsweringK2()
         let strength = try await k3.getSignalStrength()
 
         let writes = await k3Mock.recordedWrites
@@ -75,24 +75,25 @@ import Testing
         let aiResponse = "AI0;".data(using: .ascii)!
         await mockTransport.setResponse(for: aiCommand, response: aiResponse)
 
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
 
         // The auto-info mode is read first so disconnect can restore it
-        // (elecraft.c:380-392 at 814b01163); unanswered, nothing is restored.
-        // The K3 family then saves the K2 extension level and selects K22
-        // (elecraft.c:170-190).
+        // (elecraft.c:380-393 at ba5c3640c); unanswered, nothing is restored.
+        // `AI0;` is verified with `ID;` (kenwood.c:5938). The K3 family then
+        // saves the K2 extension level and selects K22 (elecraft.c:170-190).
         let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
-        #expect(writes == ["AI;", "AI0;", "K2;", "K22;"])
+        #expect(writes == ["AI;", "AI0;", "ID;", "K2;", "K22;"])
     }
 
     @Test func disconnectRestoresTheAutoInfoModeReadAtConnect() async throws {
         await mockTransport.setResponse(for: Data("AI;".utf8), response: Data("AI2;".utf8))
-        await mockTransport.setResponse(for: Data("K2;".utf8), response: Data("K20;".utf8))
-        try await elecraftProtocol.connect()
+        await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
+        try await elecraftProtocol.connectAnsweringK2("K20;")
         await elecraftProtocol.disconnect()
-        // K2 level first, then AI, as elecraft_close orders them (elecraft.c:411-431).
+        // K2 level first, then AI, as elecraft_close orders them
+        // (elecraft.c:411-431); each restore verified with `ID;`.
         let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
-        #expect(writes == ["AI;", "AI0;", "K2;", "K22;", "K20;", "AI2;"])
+        #expect(writes == ["AI;", "AI0;", "ID;", "K2;", "K22;", "K20;", "ID;", "AI2;", "ID;"])
     }
 
     @Test(arguments: ["", "AI;", "AIx;", "AI12;", "?;"])
@@ -100,16 +101,17 @@ import Testing
         if !reply.isEmpty {
             await mockTransport.setResponse(for: Data("AI;".utf8), response: Data(reply.utf8))
         }
-        try await elecraftProtocol.connect()
+        await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
+        try await elecraftProtocol.connectAnsweringK2()
         await elecraftProtocol.disconnect()
         let writes = await mockTransport.recordedWrites.map { String(data: $0, encoding: .ascii) }
-        #expect(writes == ["AI;", "AI0;", "K2;", "K22;"])
+        #expect(writes == ["AI;", "AI0;", "ID;", "K2;", "K22;", "K20;", "ID;"])
     }
 
     // MARK: - Frequency Tests
 
     @Test func setFrequency() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         // K3 writes are verified (Hamlib e49e472 k3_set_freq): read the
         // current value, send once, then read back.
@@ -124,7 +126,7 @@ import Testing
     }
 
     @Test func getFrequency() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -140,7 +142,7 @@ import Testing
     }
 
     @Test func setFrequencyVFOB() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setChunkedResponse([
             Data("FB00007000000;".utf8), Self.idReply, Data("FB00007100000;".utf8),
@@ -155,7 +157,7 @@ import Testing
     // MARK: - Mode Tests
 
     @Test func setMode() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -174,7 +176,7 @@ import Testing
     }
 
     @Test func getMode() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -190,7 +192,7 @@ import Testing
     }
 
     @Test func modeMappings() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
 
         let modeMappings: [(Mode, String)] = [
             (.lsb, "MD1;"),
@@ -224,7 +226,7 @@ import Testing
     // MARK: - PTT Tests
 
     @Test func setPTTOn() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -242,7 +244,7 @@ import Testing
     }
 
     @Test func setPTTOff() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -261,7 +263,7 @@ import Testing
     // MARK: - VFO Tests
 
     @Test func selectVFO() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -287,7 +289,7 @@ import Testing
     // MARK: - Power Control Tests
 
     @Test func setPower() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -306,7 +308,7 @@ import Testing
     }
 
     @Test func getPower() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -325,7 +327,7 @@ import Testing
     // MARK: - Split Operation Tests
 
     @Test func setSplitOn() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         // K3: read FT, enable with FT1 alone, confirm (Hamlib e49e472).
         await mockTransport.setChunkedResponse([
@@ -339,7 +341,7 @@ import Testing
     }
 
     @Test func getSplit() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(for: Self.idQuery, response: Self.idReply)
 
@@ -356,7 +358,7 @@ import Testing
 
     @Test(arguments: [("FT0;", false, "VFOA"), ("FT1;", true, "VFOB")])
     func getSplitRoutingPreservesTransmitVFO(reply: String, enabled: Bool, expectedVFO: String) async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
         await mockTransport.setResponse(
             for: "FT;".data(using: .ascii)!,
@@ -372,7 +374,7 @@ import Testing
     // MARK: - Integration Tests
 
     @Test func completeWorkflow() async throws {
-        try await elecraftProtocol.connect()
+        try await elecraftProtocol.connectAnsweringK2()
         await mockTransport.reset()
 
         // Frequency (verified), mode, then PTT (not verified).

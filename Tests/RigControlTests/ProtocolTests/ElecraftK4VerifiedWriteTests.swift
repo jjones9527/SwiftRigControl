@@ -19,7 +19,7 @@ import Testing
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? ElecraftProtocol)
         await proto.overrideK4ConfirmWindow(confirmWindow)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         return (mock, proto)
     }
@@ -91,7 +91,7 @@ import Testing
     @Test func lateMatchingReadbackCannotTurnAnExpiredConfirmationIntoSuccess() async throws {
         let transport = ScriptedDelayTransport()
         let k4 = try #require(RadioDefinition.Elecraft.k4.createProtocol(transport: transport) as? ElecraftProtocol)
-        try await k4.connect()
+        try await k4.connectAnsweringK2()
         // Pre-read old value, ID after the write, then two matching confirmations.
         // The first arrives at 0.7 s, the second 0.5 s after that: 1.25 s, past the
         // K4's one-second deadline. Before db99ad4 the second read got a fresh
@@ -114,7 +114,7 @@ import Testing
         let k4 = try #require(RadioDefinition.Elecraft.k4.createProtocol(transport: transport) as? ElecraftProtocol)
         // 0.2 s of scripted delay must not race a stalled runner against 1 s.
         await k4.overrideK4ConfirmWindow(5)
-        try await k4.connect()
+        try await k4.connectAnsweringK2()
         await transport.script([
             (0, Self.ascii("FA00007000000;")), (0, Self.id),
             (0.1, Self.ascii("FA00014074000;")), (0.1, Self.ascii("FA00014074000;")),

@@ -9,7 +9,7 @@ import Testing
         let replies = rejected ? ["ID;": [["?;", "ID019;"]]] : [:]
         let transport = PausedTextCATTransport(pauseOn: rejected ? "?;" : "ID019;", replies: replies)
         let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.selectAntenna(2) },
@@ -28,7 +28,7 @@ import Testing
             "FR;": [[replies.0]], "FT;": [[replies.1]]
         ])
         let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.getSplitRouting() },
@@ -47,7 +47,7 @@ import Testing
         let replies = rejected ? ["ID;": [["?;", "ID019;"]]] : [:]
         let transport = PausedTextCATTransport(pauseOn: rejected ? "?;" : "ID019;", replies: replies)
         let radio = try #require(RadioDefinition.Kenwood.ts940S.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.setSplit(enabled) },
@@ -69,7 +69,7 @@ import Testing
         if failureStage == 1 { replies["ID;"] = [["ID019;"], ["?;", "ID019;"]] }
         let transport = PausedTextCATTransport(pauseOn: failureStage < 0 ? "ID019;" : "?;", replies: replies)
         let radio = try #require(definition.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.setSplit(enabled) },
@@ -90,7 +90,7 @@ import Testing
             "FT;": [["FT1;"]], "TB;": [[status]]
         ])
         let radio = try #require(RadioDefinition.Kenwood.ts890S.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.getSplitRouting() },
@@ -113,7 +113,7 @@ import Testing
         if failureStage == 1 { replies["ID;"] = [["ID019;"], ["?;", "ID019;"]] }
         let transport = PausedTextCATTransport(pauseOn: failureStage < 0 ? "ID019;" : "?;", replies: replies)
         let radio = try #require(RadioDefinition.Kenwood.ts590SG.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.setSplit(enabled) },
@@ -134,7 +134,7 @@ import Testing
         if failureStage == 1 { replies["ID;"] = [["ID022;"], ["?;", "ID022;"]] }
         let transport = PausedTextCATTransport(pauseOn: failureStage < 0 ? "ID022;" : "?;", replies: replies)
         let radio = try #require(RadioDefinition.Kenwood.ts990S.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.setSplit(true) },
@@ -156,7 +156,7 @@ import Testing
             "IF;": [[String(status) + ";"]], "MD;": [[modeReply]]
         ])
         let radio = try #require(RadioDefinition.Kenwood.ts590SG.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.getSplitMode() },
@@ -174,7 +174,7 @@ import Testing
     @Test func kenwoodBandReadAndAntennaWriteAreOneTransaction() async throws {
         let transport = PausedTextCATTransport(pauseOn: "CB1;", replies: ["CB;": [["CB1;"]]])
         let radio = try #require(RadioDefinition.Kenwood.ts990S.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.selectAntenna(3) },
@@ -190,7 +190,7 @@ import Testing
             "RM;": [[selected, "RM30010;"]]
         ])
         let radio = try #require(RadioDefinition.Kenwood.ts890S.createProtocol(transport: transport) as? KenwoodProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.getSWR() },
@@ -268,7 +268,7 @@ import Testing
         ])
         let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
         let radio = definition.createProtocol(transport: transport)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: transactionGate(radio),
             first: { try await radio.setMode(.dataUSB, vfo: .a) },
@@ -289,7 +289,7 @@ import Testing
         ])
         let definition: RadioDefinition = kx ? .Elecraft.kx3 : .Elecraft.k3
         let radio = try #require(definition.createProtocol(transport: transport) as? ElecraftProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: radio.transactionGate,
             first: { try await radio.getRFPowerOut() },
@@ -304,7 +304,7 @@ import Testing
         let transport = PausedTextCATTransport(pauseOn: "FA00014074000;")
         let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
         let radio = definition.createProtocol(transport: transport)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let gate = try await transactionGate(radio)
         let first = Task { try await radio.getFrequency(vfo: .a) }
@@ -327,7 +327,7 @@ import Testing
         ])
         let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
         let radio = definition.createProtocol(transport: transport)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let results = try await race(transport, gate: transactionGate(radio),
             first: { try await radio.getFrequency(vfo: .a) },
@@ -343,13 +343,13 @@ import Testing
         let transport = PausedTextCATTransport(pauseOn: "FA00014074000;")
         let definition: RadioDefinition = elecraft ? .Elecraft.k4 : .Kenwood.ts590SG
         let radio = definition.createProtocol(transport: transport)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         let gate = try await transactionGate(radio)
         let first = Task { try await radio.getFrequency(vfo: .a) }
         let paused = await transport.waitForPausedRead()
         let lifecycle = Task {
-            if reconnect { try await radio.connect() } else { await radio.disconnect() }
+            if reconnect { try await radio.connectAnsweringK2() } else { await radio.disconnect() }
         }
         let queued = await waitForQueue(gate)
         let eventsWhilePaused = await transport.lifecycle
@@ -370,7 +370,7 @@ import Testing
         -> (ElecraftProtocol, PausedTextCATTransport) {
         let transport = PausedTextCATTransport(pauseOn: pauseOn, replies: replies)
         let radio = try #require(RadioDefinition.Elecraft.k4.createProtocol(transport: transport) as? ElecraftProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await transport.resetWrites()
         return (radio, transport)
     }
@@ -422,6 +422,9 @@ private actor PausedTextCATTransport: SerialTransport {
     private var pendingReplies: [String] = []
     private var paused: CheckedContinuation<Void, Never>?
     private var didPause = false
+    /// Armed by `resetWrites()`, after connect, so a connect-time reply
+    /// (the `ID;` that verifies `AI0;`) can't trip the pause.
+    private var armed = false
 
     init(pauseOn: String, replies: [String: [[String]]] = [:]) {
         self.pauseOn = pauseOn
@@ -432,7 +435,7 @@ private actor PausedTextCATTransport: SerialTransport {
     func flush() { pendingReplies.removeAll(); lifecycle.append("flush") }
     func setDTR(_ enabled: Bool) {}
     func setRTS(_ enabled: Bool) {}
-    func resetWrites() { writes.removeAll() }
+    func resetWrites() { writes.removeAll(); armed = true }
     func write(_ data: Data) throws {
         guard isOpen else { throw RigError.notConnected }
         let command = String(decoding: data, as: UTF8.self)
@@ -445,6 +448,7 @@ private actor PausedTextCATTransport: SerialTransport {
             case "ID;": pendingReplies.append("ID019;")
             case "FA;": pendingReplies.append("FA00014074000;")
             case "DA;": pendingReplies.append("DA0;")
+            case "K2;": pendingReplies.append("K20;") // K3-family connect handshake
             default: break // Set commands do not echo.
             }
         }
@@ -455,7 +459,7 @@ private actor PausedTextCATTransport: SerialTransport {
     func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
         guard !pendingReplies.isEmpty else { throw RigError.timeout }
         let response = pendingReplies.removeFirst()
-        if response == pauseOn, !didPause {
+        if armed, response == pauseOn, !didPause {
             didPause = true
             await withCheckedContinuation { paused = $0 }
         }

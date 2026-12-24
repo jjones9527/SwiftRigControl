@@ -17,7 +17,7 @@ import Testing
     private func make(_ capabilities: RigCapabilities) async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = ElecraftProtocol(transport: mock, capabilities: capabilities)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         return (mock, proto)

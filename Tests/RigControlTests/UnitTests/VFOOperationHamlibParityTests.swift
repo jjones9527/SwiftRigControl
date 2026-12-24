@@ -32,7 +32,7 @@ import Testing
     private func tuneCommand(_ radio: RadioDefinition) async throws -> [String] {
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Data("ID;".utf8), response: Data("ID017;".utf8))
         try await proto.performVFOOperation(.tune)
@@ -53,7 +53,7 @@ import Testing
     @Test func elecraftRejectsOpsHamlibDoesNotAdvertise() async throws {
         let mock = MockTransport()
         let k3 = try #require(RadioDefinition.Elecraft.k3.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await k3.connect()
+        try await k3.connectAnsweringK2()
         await mock.reset()
         for op in [VFOOperation.bandUp, .bandDown, .memoryToVFO, .copyVFO] {
             await #expect(throws: RigError.self) { try await k3.performVFOOperation(op) }

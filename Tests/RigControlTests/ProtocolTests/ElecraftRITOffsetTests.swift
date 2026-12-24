@@ -8,7 +8,7 @@ import Testing
 
     private func make(_ radio: RadioDefinition) async throws -> (RigController, MockSerialTransport) {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let proto = try #require(await rig.rawProtocol as? ElecraftProtocol)
         let mock = await proto.transport as! MockSerialTransport
         await mock.reset()

@@ -44,7 +44,7 @@ import Testing
 
     private func icom(_ radio: RadioDefinition) async throws -> (RigController, MockSerialTransport, UInt8) {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let proto = await rig.rawProtocol as! IcomCIVProtocol
         let mock = await proto.transport as! MockSerialTransport
         await mock.reset()
@@ -84,7 +84,7 @@ import Testing
 
     private func session(_ radio: RadioDefinition) async throws -> (RigctldCommandHandler, MockSerialTransport) {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = await rig.rawProtocol.transport as! MockSerialTransport
         await mock.reset()
         return (RigctldCommandHandler(rigController: rig), mock)

@@ -20,7 +20,7 @@ import Testing
         async throws -> (RigController, RigctldCommandHandler, MockSerialTransport)
     {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = await rig.rawProtocol.transport as! MockSerialTransport
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
@@ -80,17 +80,18 @@ import Testing
         let k3 = try #require(RadioDefinition.Elecraft.k3.createProtocol(transport: mock) as? ElecraftProtocol)
         await mock.setResponse(for: Self.ascii("AI;"), response: Self.ascii("AI1;"))
         await mock.setResponse(for: Self.ascii("K2;"), response: Self.ascii("K21;"))
+        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         try await k3.connect()
         await k3.disconnect()
         let writes = await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
-        #expect(writes == ["AI;", "AI0;", "K2;", "K22;", "K21;", "AI1;"])
+        #expect(writes == ["AI;", "AI0;", "ID;", "K2;", "K22;", "K21;", "ID;", "AI1;", "ID;"])
     }
 
     /// The K2 keeps its plain `PCnnn` and doesn't switch to K22.
     @Test func k2IsUnchanged() async throws {
         let mock = MockTransport()
         let k2 = try #require(RadioDefinition.Elecraft.k2.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await k2.connect()
+        try await k2.connectAnsweringK2()
         let writes = await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
         #expect(!writes.contains("K2;") && !writes.contains("K22;"))
         await mock.reset()

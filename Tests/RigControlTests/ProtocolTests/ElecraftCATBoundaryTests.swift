@@ -12,7 +12,7 @@ import Testing
     private func make(_ radio: RadioDefinition) async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         return (mock, proto)
     }
