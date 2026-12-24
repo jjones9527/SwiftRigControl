@@ -23,22 +23,23 @@ struct BasicUsageExample {
             // Create rig controller
             print("Creating rig controller for IC-9700...")
             let rig = try RigController(
-                radio: .icomIC9700,
+                radio: .Icom.ic9700(),
                 connection: .serial(path: serialPort, baudRate: baudRate)
             )
 
             // Connect to radio
             print("Connecting to radio at \(serialPort)...")
             try await rig.connect()
-            print("✓ Connected to \(rig.radioName)\n")
+            print("✓ Connected to \(await rig.radioName)\n")
 
             // Display radio capabilities
+            let caps = await rig.capabilities
             print("Radio Capabilities:")
-            print("  - Has VFO B: \(rig.capabilities.hasVFOB)")
-            print("  - Has Split: \(rig.capabilities.hasSplit)")
-            print("  - Power Control: \(rig.capabilities.powerControl)")
-            print("  - Max Power: \(rig.capabilities.maxPower)W")
-            print("  - Dual Receiver: \(rig.capabilities.hasDualReceiver)")
+            print("  - Has VFO B: \(caps.hasVFOB)")
+            print("  - Has Split: \(caps.hasSplit)")
+            print("  - Power Control: \(caps.powerControl)")
+            print("  - Max Power: \(caps.maxPower)W")
+            print("  - Dual Receiver: \(caps.hasDualReceiver)")
             print("")
 
             // Read current state
@@ -48,9 +49,10 @@ struct BasicUsageExample {
             print("✓ Current frequency: \(formatFrequency(currentFreq))")
             print("✓ Current mode: \(currentMode)\n")
 
-            // Set frequency to 20m SSTV calling frequency
-            print("Setting frequency to 14.230 MHz (20m SSTV calling)...")
-            try await rig.setFrequency(14_230_000, vfo: .a)
+            // Set frequency to the 2m SSB calling frequency (the IC-9700
+            // has no HF coverage)
+            print("Setting frequency to 144.200 MHz (2m SSB calling)...")
+            try await rig.setFrequency(144_200_000, vfo: .a)
             print("✓ Frequency set\n")
 
             // Set mode to USB
@@ -79,18 +81,27 @@ struct BasicUsageExample {
             print("✓ PTT OFF\n")
 
             // Power control (if supported)
-            if rig.capabilities.powerControl {
+            // `power()` / `setPower(_:)` take percent (0-100) on Icom and
+            // Xiegu, and watts (0-maxPower) elsewhere; see `powerUnits`.
+            if caps.powerControl {
+                let unit: String
+                let half: Int
+                switch caps.powerUnits {
+                case .percentage: unit = "%"; half = 50
+                case .watts(let max): unit = "W"; half = max / 2
+                }
+
                 print("Reading RF power level...")
                 let power = try await rig.power()
-                print("✓ Current power: \(power)W\n")
+                print("✓ Current power: \(power)\(unit)\n")
 
-                print("Setting power to 50W...")
-                try await rig.setPower(50)
+                print("Setting power to \(half)\(unit)...")
+                try await rig.setPower(half)
                 print("✓ Power set\n")
 
                 // Read back
                 let newPower = try await rig.power()
-                print("✓ Verified power: \(newPower)W\n")
+                print("✓ Verified power: \(newPower)\(unit)\n")
             }
 
             // Disconnect
