@@ -315,3 +315,42 @@ confirm `IC` squelch and the `RA` dB values, and a K4 owner `NB$` with VFO B sel
   `setPower(_:)` on these four also writes `PCnnnr`. `power2mW` still uses the catalog maximum
   (Hamlib's `k3_power2mW` uses `k3_get_maxpower`).
 - Elecraft `selectVFO` sends `FR`/`FT`. Hamlib's `k3_set_vfo` only records the selection.
+
+## Addendum: upstream `814b01163..ba5c3640c` (triaged 2026-12-24)
+
+Seven commits, all dated 2026-12-23, all in Hamlib's core (`src/rig.c`, `src/cache.*`,
+`src/settings.c`, `src/tones.c`, `src/stream.*`, `src/event.c`, `src/misc.c`) and tests. They
+are the core half of Hamlib PR #2429 (Main and Sub cached separately from A and B). Nothing
+under `rigs/` changed, and no backend sets the new declaration
+(`rig_set_independent_main_sub_vfos`), so no radio behaves differently yet. The IC-9700 half of
+#2429 is still open.
+
+| Commit | Change | For us |
+| --- | --- | --- |
+| `afa876031` | Cache grouped by VFO (refactor) | Not applicable |
+| `31e7ebc89` | Tests | Not applicable |
+| `4ec803a7f` | Shared temporary VFO selection and restore; error paths kept (`rig.c:516-525`) | Already matches |
+| `f09ee10d7` | Stream cancellation callback | Not applicable (no streaming) |
+| `0953ba60c` | A backend can declare its own A and B on Main and Sub | Decide when #2429's Icom half merges |
+| `2aca5db18` | Main/Sub cache entries, with overlap invalidation (`cache.c:171-245`, `1076-1081`) | Port the idea; see below |
+| `ba5c3640c` | Poller detects Main/Sub changes (`event.c:231`) | Not applicable (no multicast) |
+
+The harnesses were not re-run: every behaviour change is gated on a flag no backend sets. That
+is reasoned from the diff, not measured; the reference build is still at `814b01163`.
+
+Reading `2aca5db18` against our cache found a gap of our own, open as of this addendum. The
+cache keys are `freq_<vfo>` and `mode_<vfo>`, a write invalidates only its own key
+(`RigController+Frequency.swift:27`, `+Mode.swift:24`), and `selectVFO` invalidates nothing
+(`+VFO.swift:16`). On the IC-9700, `.a` and `.main` can name the same register, so for the
+0.5 s cache lifetime:
+
+- `frequency(.a)`, `setFrequency(_, .main)`, `frequency(.a)` returns the old frequency;
+- `frequency(.a)`, `selectVFO(.sub)`, `frequency(.a)` returns the Main band's frequency for
+  what is now Sub's VFO A.
+
+The fix that mirrors Hamlib is to invalidate the whole `freq_*` or `mode_*` family on a write
+and on `selectVFO`. Not yet verified by a test: transceive frames are stored under `.a`
+whichever VFO is selected (`IcomCIVProtocol.swift:171`).
+
+Watched upstream PRs, all still open on 2026-12-24: #2431 (IC-9700 satellite-mode writes),
+#2381 (Icom LAN reconnect), #2429 (Icom half), #2432 (flex6xxx split and CW-R).
