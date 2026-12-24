@@ -83,8 +83,8 @@ public enum VFOOperationModel: Sendable {
     /// (IC-9100 class, IC-910H, IC-970, IC-2730, ID-4100, ID-5100), the
     /// ID-51 / ID-52 handhelds, the IC-R30, and the dedicated
     /// `IC756CommandSet`. The IC-9700 uses `.mainSubDualVFO` instead.
-    /// The single-receiver IC-7400 also builds `.mainSub`, because it
-    /// reuses the IC-7600 command set.
+    /// The single-receiver IC-7400 is `.targetable` (VFO A/B) through
+    /// `IC746CommandSet`, as Hamlib drives it as the IC-746PRO.
     ///
     /// Hamlib flags IC-7600 / IC-7610 / IC-7800 / IC-7851 as
     /// `RIG_TARGETABLE_FREQ | RIG_TARGETABLE_MODE` — potentially eligible

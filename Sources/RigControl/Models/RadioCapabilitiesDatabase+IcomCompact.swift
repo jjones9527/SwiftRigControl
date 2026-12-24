@@ -5,12 +5,18 @@ extension RadioCapabilitiesDatabase.Icom {
     // MARK: - Icom IC-7400
 
     /// Icom IC-7400 - HF/6m/2m 100W transceiver
+    ///
+    /// The IC-746PRO sold outside the US; Hamlib has no separate model and
+    /// drives it with `ic746pro_caps` (`ic746.c:418` at ba5c3640c). One
+    /// receiver with VFO A/B (`IC746_VFO_ALL`, `ic746.c:62`), no filter byte
+    /// on mode set (`icom.c:2216-2229`), so no FM-N (Hamlib's IC-746PRO
+    /// modes have no FMN either). Definition-only: not hardware-verified.
     public static let ic7400 = RigCapabilities(
         hasVFOB: true,
         hasSplit: true,
         powerControl: true,
         maxPower: 100,
-        supportedModes: [.lsb, .usb, .cw, .cwR, .rtty, .rttyR, .am, .fm, .fmN],
+        supportedModes: [.lsb, .usb, .cw, .cwR, .rtty, .rttyR, .am, .fm],
         frequencyRange: FrequencyRange(min: 30_000, max: 174_000_000),
         detailedFrequencyRanges: [
             // General coverage receive
@@ -36,14 +42,14 @@ extension RadioCapabilitiesDatabase.Icom {
             DetailedFrequencyRange(min: 50_000_000, max: 54_000_000, modes: [.usb, .cw, .fm, .rtty], canTransmit: true, bandName: "6m"),
             DetailedFrequencyRange(min: 54_000_001, max: 107_999_999, modes: [.fm, .am], canTransmit: false),
             DetailedFrequencyRange(min: 108_000_000, max: 143_999_999, modes: [.fm, .am], canTransmit: false),
-            DetailedFrequencyRange(min: 144_000_000, max: 148_000_000, modes: [.usb, .cw, .fm, .fmN, .rtty], canTransmit: true, bandName: "2m"),
+            DetailedFrequencyRange(min: 144_000_000, max: 148_000_000, modes: [.usb, .cw, .fm, .rtty], canTransmit: true, bandName: "2m"),
             DetailedFrequencyRange(min: 148_000_001, max: 174_000_000, modes: [.fm, .am], canTransmit: false),
         ],
         hasDualReceiver: false,
         hasATU: true,
         supportsSignalStrength: true,
         requiresVFOSelection: true,
-        requiresModeFilter: true,
+        requiresModeFilter: false,  // icom.c:2216-2229 drops the byte for the IC-746PRO
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
