@@ -5,7 +5,9 @@
 > measurements see [HAMLIB_COVERAGE_2026-12-07](HAMLIB_COVERAGE_2026-12-07.md),
 > [BRIDGE_PARITY_2026-12-22](BRIDGE_PARITY_2026-12-22.md) and
 > [PARITY_STATUS_2026-12-22](PARITY_STATUS_2026-12-22.md); for how they are
-> measured, [HAMLIB_PARITY_WORKFLOW](HAMLIB_PARITY_WORKFLOW.md).
+> measured, [HAMLIB_PARITY_WORKFLOW](HAMLIB_PARITY_WORKFLOW.md), which also
+> describes the weekly upstream watch (master plus the newest `Hamlib-X.Y`
+> release branch and its tags).
 
 **Generated:** 2026-05-23 (Phase 5 + Phase 6 planning)
 **Last updated:** 2026-05-24 (v1.1 parity work complete)

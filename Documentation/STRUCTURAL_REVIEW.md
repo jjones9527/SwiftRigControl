@@ -1,5 +1,7 @@
 # Structural Review
 
+> **Status (2026-12-24): historical.** Package-organization review from 2026-05-28; vendor namespacing was adopted, while the other suggestions were never scheduled, so current work is in `ROADMAP.md`.
+
 Evaluation of SwiftRigControl's package organization against
 Hamlib's reference structure and modern Swift 6 / SwiftPM best
 practices. Conducted 2026-05-28 in response to the user's

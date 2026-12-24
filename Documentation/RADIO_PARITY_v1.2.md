@@ -1,5 +1,7 @@
 # Radio parity — target list for v1.2.0
 
+> **Status (2026-12-24): historical.** Radio-list audit that scoped v1.2.0 (counts as of v1.1.3 and Hamlib `083a748`); the current radio list is in `README.md` and `RADIO_VERIFICATION_STATUS.md`, and feature-level parity is in `HAMLIB_PARITY.md` and `PARITY_STATUS_2026-12-22.md`.
+
 This is the audit that scopes SwiftRigControl v1.2.0. The instruction was:
 **"~50 of the most recently released radios we don't cover, plus new
 vendors to match Hamlib's amateur-radio coverage."** This file records

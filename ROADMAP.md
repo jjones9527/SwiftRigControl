@@ -15,7 +15,8 @@ and the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.5.0.md).)
 replies, K4 power scale, transverter and receiver-scope fixes, the QMX `qmx.c` alignment, FTX-1
 exchange integrity, and two rigctld bridge framing fixes. All of it is mock-tested only. See
 [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md). The release needs a
-regression bench check on the IC-7100, IC-7600 and IC-9700.
+regression bench check on the IC-7100, IC-7600 and IC-9700; the steps are in
+[BENCH_RUN_SHEET_v1.6.0](Documentation/BENCH_RUN_SHEET_v1.6.0.md) (not yet run).
 
 Also in v1.6.0: the next digest, `c615128f2`..`814b01163` (2026-12-22, branch
 `parity/hamlib-digest-2026-12-22`). It covers Icom nearest-code levels, the rigctld refusal of
@@ -1487,6 +1488,12 @@ The Icom and K2 items have a ready-made check:
 
 - [ ] v1.2.19 DATA-mode set / readback on IC-7100 / IC-7600 / IC-9700
       (verified radios; highest priority).
+  - [x] IC-7600: PSK, PSK-R and PKTUSB set and read back through the bridge,
+        passband compared with Hamlib (v1.5.0 bench step 2.4, 2026-12-09/10;
+        `RADIO_VERIFICATION_STATUS.md`).
+  - [ ] IC-7100: no DATA-mode step was run on the v1.5.0 bench.
+  - [ ] IC-9700: v1.5.0 bench 3.1/3.5 did not set a DATA mode (PKTUSB from
+        D-STAR was refused by the radio, as in Hamlib).
 - [ ] AGC on IC-7100 / IC-7600 / IC-9700 (v1.2.17).
 - [ ] DATA-USB on FT-817 / FT-857 (v1.2.17).
 - [ ] Any Kenwood / Flex / Lab599 report against v1.2.18 — set-command

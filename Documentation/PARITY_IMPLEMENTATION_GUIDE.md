@@ -357,8 +357,8 @@ When the radio lands, update:
 Run these locally before opening a PR:
 
 ```bash
-# Build clean with warnings-as-errors.
-swift build
+# Build the library clean with warnings-as-errors (what CI gates on).
+swift build --target RigControl -Xswiftc -warnings-as-errors
 
 # All tests pass.
 swift test
@@ -367,25 +367,29 @@ swift test
 python3 Scripts/check-public-docs.py
 
 # DocC catalog builds clean.
-swift package generate-documentation --target RigControl --product RigControl
+swift package generate-documentation --target RigControl --warnings-as-errors
 ```
 
-CI runs all four on every push to `main`.
+CI (`.github/workflows/ci.yml`) runs these, plus the `Scripts/test_*.py`
+audit-script tests, on every push to `main`.
 
 ## A worked example: adding the IC-705
 
 (Already shipping — used here as a reference walkthrough.)
 
-1. **Hamlib reference**: `rigs/icom/ic7300.c:1763`
-   (`ic705_caps`). It's in the IC-7300 file because the IC-705
-   shares the IC-7300's command set.
-2. **CI-V address**: 0xA4 (from `ic705_priv_caps`).
+1. **Hamlib reference**: `rigs/icom/ic705.c:306` (`ic705_caps`, upstream
+   master as of 2026-12; it lived in `ic7300.c` in older revisions, so
+   cite the revision alongside the line).
+2. **CI-V address**: 0xA4 (`ic705.c:175`, "default address").
 3. **Default baud**: from the same priv struct, 19200.
 4. **Mode mask**: full HF + VHF/UHF modes including DATA.
 5. **`data_mode_supported = 1`** → needs the 0x1A 0x06
    follow-up. This is the same pattern as IC-7600 / IC-9700.
-6. **`VFO_OPS = IC7300_VFO_OPS`** → use `.icomStandard` preset.
-7. **`FUNCS = IC7300_FUNCS`** → use `.icomIC7300Funcs` preset.
+6. **`.vfo_ops = IC705_VFO_OPS`** (`ic705.c:44`) → translate the mask
+   (CPY, XCHG, FROM_VFO, TO_VFO, MCL, TUNE) to `VFOOperation`, or use
+   the matching preset if its set is identical.
+7. **`FUNCS = IC705_FUNCS`** (`ic705.c:42`) → translate the mask to
+   `RigFunction`, or use the matching preset if its set is identical.
 
 Resulting cap struct in
 `RadioCapabilitiesDatabase+Icom.swift` matches every field
@@ -393,44 +397,23 @@ above. Tests in `IcomNoiseBlankerTests` would (if we added it
 to the suite) lock in the NB level wire bytes using the same
 helper.
 
-## A worked example for v1.2: the Yaesu FT-2000
+## Backfilling traits on older radios
 
-The cap struct ships but **is missing v1.1 trait seedings**.
+Status (2026-12-24): the v1.1 trait backfill (`supportedFunctions` and
+`supportedVFOOperations`) that this section used to list as open work
+is done for the Yaesu FT-2000, FT-450, FT-857, FT-897 and FTDX-3000
+literals, and the older Kenwood and Icom literals carry the parameters
+too (spot-checked, not exhaustively audited). If you find a radio whose
+literal still lacks them, the fix is small:
 
-1. **Hamlib reference**: `rigs/yaesu/ft2000.c`, `ft2000_caps`.
-2. **`*_FUNCS`** mask: look up in the source, translate to
-   `RigFunction` set. Likely matches `.yaesuHFStandard`
-   preset.
-3. **`*_VFO_OPS`** mask: likely `.yaesuStandard` preset
-   (CPY/XCHG/UP/DOWN/BAND_UP/BAND_DOWN/TUNE).
-4. **Tests**: write `YaesuFT2000ProtocolTests.swift` with
-   setFrequency / setMode / setPTT / setSplit. Each test cites
-   the Hamlib line that produced its expected bytes.
-
-This is the v1.2 pattern for every Yaesu / Kenwood / Elecraft
-radio that currently has a definition-only cap struct without
-v1.1 trait seedings.
-
-## Backfill task: existing radios missing v1.1 traits
-
-Many radios shipped before v1.1 and never got their
-`supportedFunctions` / `supportedVFOOperations` sets back-filled.
-Known examples (incomplete list — verify before fixing):
-
-- Yaesu FT-2000, FT-1000MP, FT-847, FT-857, FT-857D, FT-897,
-  FT-897D, FT-450, FTDX-5000, FTDX-9000, FTDX-3000, FTDX-1200,
-  FTDX-101D, FTDX-101MP, FT-100, FT-817, FT-818
-- Kenwood TS-850S, TS-570D/S, TS-480HX, TM-V71, TH-D72
-- Elecraft K2 (partial — has VFO ops, missing functions?)
-- Most older Icoms (IC-756 family, IC-718, IC-735, IC-751)
-
-Each backfill is a small edit: add `supportedVFOOperations`
-and `supportedFunctions` parameters using the matching vendor
-preset. Where the preset doesn't fit, derive from the Hamlib
-`*_FUNCS` mask. Each backfill should be in a separate commit
-with the Hamlib citation in the message.
-
-This is good "first-PR" material for contributors.
+1. Look up the Hamlib `*_FUNCS` and `*_VFO_OPS` masks in
+   `rigs/<vendor>/<model>.c` and translate them to `RigFunction` and
+   `VFOOperation` sets, using the matching vendor preset where it fits.
+2. Add a protocol test (for example `YaesuFT2000AntennaTests.swift`
+   shows the pattern) that cites the Hamlib line behind each expected
+   byte string.
+3. Commit each backfill separately, with the Hamlib citation in the
+   message.
 
 ## When wire bytes are ambiguous
 
