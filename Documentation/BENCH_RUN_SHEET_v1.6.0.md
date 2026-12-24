@@ -143,6 +143,66 @@ The v1.5.0 PTT fixes must still hold with the new receive path. These are the v1
 | 7.3 🔴 **(tool keys without asking)** | Optional, as time allows: `cd Tools/SwiftRigControlTools && swift run THD72Validator`, and `ID51Validator`. Nothing in `[Unreleased]` changes the TH-D72A or ID-51A Plus code paths; this is only a check that the shared bridge and queue changes did not move them | All pass. The TH-D72 cannot report PTT, so watch the radio key and unkey |
 | 7.4 (U) | Optional, receive only (the ID-51A Plus passed `ID51Validator` on 2026-12-10, so this is the check for the 5 W `maxPower` change). A: `swift run RigctldEmulator -r ID-51 -s $ID51_SERIAL_PORT -b 9600`. B: `rigctl -m 2 -r localhost:4532 \dump_state` | The TX range lines end `1000 5000` (1 W low, 5 W high in mW), not `1000 100000`. `\dump_caps` shows `Max power: 5 W`. Frequency and mode reads (`f m`) are unchanged |
 
+## 8. Mic gain, compressor, monitor and VOX gain: the nearest-code change (U)
+
+Receive-safe: leave VOX off and do not key. These four levels now round like `AF` and `RFPOWER`
+(50% is code 128, was 127), which changes the bytes sent to all three Icoms. Run on the IC-7100,
+IC-7600 and IC-9700 in turn, with A connected to the radio as in section 2.
+
+| # | Command | Pass looks like |
+| --- | --- | --- |
+| 8.1 (U) | B: `rigctl -m 2 -r localhost:4532 l MICGAIN l COMP l VOXGAIN l MONITOR_GAIN` and note the four values as ORIG | Four numbers between 0 and 1 |
+| 8.2 (U) | B: `rigctl -m 2 -r localhost:4532 L MICGAIN 0.5 l MICGAIN`, then the same for `COMP`, `VOXGAIN` and `MONITOR_GAIN` | Each read prints `0.501961` (code 128). Through v1.5.0 the read printed `0.500000` from code 127. The radio's own menu (MIC Gain, COMP, VOX Gain, Monitor) shows about 50%; the IC-7600's COMP may be on a 0-10 scale, so expect the midpoint |
+| 8.3 (U) | B: `rigctl -m 2 -r localhost:4532 L MONITOR_GAIN 1.5` | `RPRT -1`, and `l MONITOR_GAIN` still prints `0.501961` |
+| 8.4 (U) | B: `L MICGAIN <ORIG>` and the other three | Each `l` prints its ORIG again |
+
+## 9. IC-9700: does reading the Sub band leave the radio on Sub? (U)
+
+**A diagnosis, not a pass/fail step.** Code reading on 2026-12-24 found that the library selects a
+band to read it and does not select the previous one again, where Hamlib does
+(`icom.c:1786-1787`; on the wire Hamlib reads Sub as `07 D1`, `03`, `07 D0`). The poller reads Main
+then Sub, so each tick may end with the radio on Sub. If it does, commands that name no VFO
+(S-meter, AF/RF gain, squelch, AGC) read the Sub band. None of this has been measured. Record
+exactly what happens; the result decides whether the restore fix goes into v1.6.0.
+
+Receive only. Before starting, set the radio by hand: VFO mode, not satellite mode; Main = UHF
+(for example 444.100 FM), Sub = VHF (for example 145.030 FM); Main band selected (operating focus
+on the upper readout). Turn the MAIN AF knob to about 25% and the SUB AF knob to about 75%, so
+`l AF` shows which band it reads.
+
+Terminal A: `cd Tools/SwiftRigControlTools && swift run RigctldEmulator -r IC-9700 -s $IC9700_SERIAL_PORT -b 19200 --allow-raw`
+
+| # | Do (terminal B) | Watch | No bug | Bug |
+| --- | --- | --- | --- | --- |
+| 9.1 (U) | `rigctl -m 2 -r localhost:4532 l AF f` | Panel focus | AF ≈ 0.25, `f` = 444100000; focus stays on Main | (baseline) |
+| 9.2 (U) | `rigctl -m 2 -r localhost:4532 '\get_vfo_info Sub'` | Focus while it runs and after | Prints 145030000 FM; focus ends on **Main** | Focus moves to the Sub (VHF) readout and **stays** there |
+| 9.3 (U) | `rigctl -m 2 -r localhost:4532 w "xFE xFE xA2 xE0 x07 xD2 xFD"` | The reply's last frame (the radio's echo shows first) | `… 07 D2 00 FD` (Main selected) | `… 07 D2 01 FD` (Sub selected) |
+| 9.4 (U) | `rigctl -m 2 -r localhost:4532 l AF l STRENGTH f` | | AF ≈ 0.25, `f` = 444100000 | AF ≈ 0.75: levels now read Sub. Note `f` too: 444100000 means `25 00` still follows the Main band; 145030000 means it follows the CI-V selection as well, which is worse |
+| 9.5 (U) | Restore by hand (touch the Main readout), or `rigctl -m 2 -r localhost:4532 '\get_vfo_info Main'` | | Focus back on Main | |
+
+Optional, the same on the IC-7600 (`-r IC-7600 -s $IC7600_SERIAL_PORT`, Main = 14.074 USB,
+Sub = 7.074 LSB, the same AF knob split, and `xA2` → `x7A` in 9.3). Code reading says the bug is
+more likely there: the IC-7600 selects for every VFO argument.
+
+For reference, Hamlib restores: `rigctl -m 3081 -r $IC9700_SERIAL_PORT -s 19200 '\get_vfo_info Sub' l AF`
+(with A stopped) should leave the focus on Main and print AF ≈ 0.25.
+
+The `w` syntax in 9.3 follows the unit test `RigctldRawCommandTests`; it has not been run against a
+radio. The VFO-cache fix of 2026-12-24 (a write or a VFO selection through one VFO name no longer
+leaves another name's cached value in place) has no separate step: section 1's suites exercise it.
+
+## 10. Older checks with no recorded result (U)
+
+Three hardware checks have been open in the ROADMAP since v1.2.x, and the v1.5.0 bench did not
+cover them. They are not part of the v1.6.0 changes; run them while the radios are connected.
+
+| # | Command | Pass looks like |
+| --- | --- | --- |
+| 10.1 (U) | **DATA mode on the IC-7100.** A on the IC-7100. B: `rigctl -m 2 -r localhost:4532 F 14074000 M USB 0 M PKTUSB 0 m`, then `M USB 0 m` | The radio shows USB-D and `m` prints `PKTUSB`; then USB and `m` prints `USB` |
+| 10.2 (U) | **DATA mode on the IC-9700.** A on the IC-9700, with the radio in a voice mode first (in v1.5.0 the radio refused PKTUSB from DV). B: `rigctl -m 2 -r localhost:4532 F 144200000 M USB 0 M PKTUSB 0 m`, then `M USB 0 m` | As 10.1 |
+| 10.3 (U) | **AGC on the IC-7100, IC-7600 and IC-9700**, radio in USB. B: `rigctl -m 2 -r localhost:4532 l AGC` and note it as ORIG; then `L AGC 2 l AGC`, `L AGC 5 l AGC`, `L AGC 3 l AGC`; then `L AGC <ORIG>` | Reads print `2`, `5`, `3` (Hamlib's fast, medium, slow), and the radio's AGC indicator shows FAST, MID, SLOW in turn |
+| 10.4 (U) | **K2 at its real 8-N-2.** Run 5.2 and 5.3 with no `K2_STOP_BITS=1` and no `-C stop_bits=1` | They pass as they do with one stop bit. If they only pass with one stop bit, record that as the adapter's limit (Hamlib's `rigctl -m 2021` behaved the same way in v1.5.0); it is not a library failure |
+
 ## Not on the bench
 
 K3, K3S, K4 (`IC` squelch, `RA` in dB, `NB$`, `PCnnnr`), the QMX and QCX/QDX, the FTX-1, the IC-7300MK2
@@ -168,9 +228,14 @@ here owns. They stay "definition-only, mock-tested" in the verification table.
 - **Step 4.1 and 4.3 (IC-9700 LAN reconnects)**, and **4.4** if the owner can pull the cable on a dummy load.
 - **Step 5.1 (K2 `AI` restore).**
 - **Step 6.1 (IC-7600 `L RFPOWER 0`).**
+- **Section 8 (gain levels) on the IC-7100, IC-7600 and IC-9700:** each of the four reads back
+  `0.501961` after `L … 0.5`, and 8.3 is refused.
+- **Section 9 is run and its result recorded.** It is a diagnosis: if it shows the bug (focus left
+  on Sub, or levels reading Sub), the restore fix (about 20 lines, matching Hamlib) goes in and
+  section 9 is run again before tagging.
 
 **Can be deferred** (documented, not blocking): 3.3 (no tool exists for a front-panel channel read), 6.3,
-7.3, and any step on a radio that was not available that day.
+7.3, 7.4, section 10, and any step on a radio that was not available that day.
 
 **On failure:**
 

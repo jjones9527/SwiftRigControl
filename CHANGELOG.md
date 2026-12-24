@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md)). **Every
 > port below is mock-tested only, not hardware-verified.** The Icom single-preamble fix touches
 > the receive path of the hardware-verified IC-7100, IC-7600 and IC-9700, and needs a
-> regression bench check before release. The checks are in
+> regression bench check before release. So do the gain-rounding and VFO-cache fixes of 2026-12-24.
+> The checks are in
 > [BENCH_RUN_SHEET_v1.6.0](Documentation/BENCH_RUN_SHEET_v1.6.0.md).
 
 ### Upgrade notes
@@ -45,6 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `L RFPOWER` below 0.05 is no longer raised to 0.05.
 - **Elecraft connect and disconnect send more:** `AI;` is read and restored, and on K3, K3S, KX2 and
   KX3 the `K2` extension level is saved, set to `K22` and restored.
+- **`HamlibLevel` has a new case, `.monitorGain`** (`MONITOR_GAIN`). A `switch` over it outside the
+  library needs a `default`.
+- **Icom and Xiegu `setMicGain(_:)`, `setCompressorLevel(_:)`, `setMonitorGain(_:)` and
+  `setVOXGain(_:)` throw `invalidParameter` for a value outside 0...100** instead of clamping it, and
+  send the nearest code: 50% is code 128 (was 127).
+- **K3, K3S, KX2 and KX3: connect fails when the radio does not answer `K2;`** with `K20`...`K23`,
+  as Hamlib's `elecraft_open` does. It used to continue.
+- **The IC-7400 is driven as the IC-746PRO.** FM-N is no longer in its mode list.
 - The license files are now `COPYING.LESSER`, `COPYING` and `NOTICE` (was `LICENSE`).
 
 ### Added
@@ -86,6 +95,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `RigControlServer.clientSendTimeout` (2 s). New cases `RigctldCommand.getModes`,
   `.getModeBandwidths(mode:)` and `.sendCommand(command:reply:)`; an exhaustive `switch` over
   `RigctldCommand` outside the library needs a `default`.
+- `IC746CommandSet.init(civAddress:echoesCommands:)`: the new `echoesCommands` parameter defaults
+  to `false`, so existing callers are unchanged. The IC-7400 passes `true`.
 
 ### Changed
 - The weekly Hamlib upstream watch (`Scripts/hamlib-diff.sh`, `hamlib-watch.yml`) now also
@@ -169,6 +180,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `invalidParameter` before anything is written. Other radios keep 0..1. Mock-tested only.
 
 ### Fixed
+- **Cached frequency and mode no longer go stale across overlapping VFO names.** A write through
+  one name (`setFrequency(_, vfo: .main)` on the IC-9700, where `.a` is the selected band's VFO;
+  or `.main` on Kenwood, where both are `FA`) left another name's cached value in place for up to
+  0.5 s, and `selectVFO(_:)` left `.a` answering for the previously selected receiver. Frequency
+  and mode writes now drop every cached frequency or mode; `selectVFO(_:)`, VFO operations and
+  memory select/write/clear also drop the receiver-scoped settings (AF/RF gain, squelch, preamp,
+  attenuator, AGC, NB, NR, IF filter, RIT/XIT, S-meter). This mirrors Hamlib's overlap
+  invalidation (`src/cache.c:171-245`, `1076-1081` at `ba5c3640c`). Mock-tested only; the IC-9700
+  is a hardware-verified radio.
+- **The poller compares against the last value it published**, not the read cache, so a write no
+  longer produces a second `frequencyChanged` / `modeChanged` for the same value, and a write to
+  one VFO does not make the poller report an unchanged one.
+- **Icom CI-V transceive frequency and mode frames are no longer cached as VFO A.** With VFO B
+  selected, a dial turn on B was returned by `frequency(vfo: .a)`. The frames carry no VFO
+  (Hamlib fires them for `RIG_VFO_CURR`, `icom.c:9732-9764`), so they now invalidate the cache,
+  and their events name the last selected VFO instead of always `.a`.
+- **Icom/Xiegu mic gain, compressor level, monitor gain and VOX gain send the nearest code**, as
+  Hamlib does (`icom_level_code`, `icom.c:3405-3418`, `3781` at `ba5c3640c`): 50% is `01 28` (was
+  `01 27`), and reads return the nearest percentage, so 50% reads back as 50 (was 49). This
+  changes the bytes sent to the hardware-verified IC-7100, IC-7600 and IC-9700 for about 60 of
+  the 101 whole percentages. Mock-tested only; see section 8 of the bench sheet.
+- **rigctld `L`/`l` MICGAIN, COMP, VOXGAIN and MONITOR_GAIN on Icom use the fraction's own code:**
+  `L MICGAIN 0.333` sends 85 (was 84, via a whole percent) and `l MICGAIN` prints `code / 255`
+  (`0.501961`, was `0.500000`). `MONITOR_GAIN` is now a Hamlib-unit level
+  (`HamlibLevel.monitorGain`) with the same `RPRT -1` refusal as the others.
+- IC-910H VOX gain goes on `1A 02` (`S_MEM_VOXGAIN`, `icom.c:4074-4085`), not `14 16`.
+- TS-990S compressor level rounds as `kenwood_set_level` does (`kenwood.c:4271-4274`, step 1/255
+  per `ts990s.c:175`): 1% is `PL003003` (was `PL002002`). Other Kenwoods are unchanged.
+- **Elecraft K3, K3S, KX2, KX3: connect fails with a clear error when the radio does not answer
+  `K2;` with `K20`...`K23`**, instead of selecting K22 extended mode with nothing to restore.
+  Before, the radio was left in K22 after close and other programs saw `PCnnnr` power replies.
+  Matches Hamlib `elecraft_open` (`elecraft.c:174-181`). The port is closed on failure so a late
+  reply cannot be misread. Mock-tested only; no K3-family radio has been on the bench.
+- **Elecraft K3 family and K4: the operator's `AI` and `K2` settings survive a reconnect.** If
+  the restore at disconnect fails (link down), the next connect no longer saves our own
+  `AI0`/`K22` as the originals; each value is cleared only after a restore the radio confirmed.
+  Hamlib re-reads at every open, so this goes beyond it. `AI0;` and both restores are confirmed
+  with `ID;`, as Hamlib's `kenwood_transaction` does. The K2's wire bytes are unchanged.
+- **Icom IC-7400: driven as the IC-746PRO, as Hamlib does** (`ic746pro_caps`, `ic746.c:418`). VFO
+  selection sends `07 00`/`07 01` instead of the Main/Sub `07 D0`/`07 D1`, which went to a
+  single-receiver radio before every frequency and mode command. Mode set sends no filter byte
+  (`icom.c:2216-2229`), and FM-N is no longer offered. Still definition-only.
 - **Icom D-STAR handhelds report 5 W, not 100 W.** `maxPower` on the ID-31, ID-51 (A Plus /
   Plus2), ID-52, ID-52 PLUS and IC-92D said 100, so the rigctld bridge advertised a 100 W TX
   range in `\dump_state` and `Max power: 100 W` in `\dump_caps`. `maxPower` is rated watts on
