@@ -85,6 +85,8 @@ def read_reply(fd, prefix, timeout):
             try:
                 buffer += os.read(fd, 256)
             except BlockingIOError:
+                # select() said readable but the non-blocking read found
+                # nothing yet; loop and wait again until the deadline.
                 pass
 
 
