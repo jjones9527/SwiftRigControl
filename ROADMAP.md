@@ -1898,13 +1898,24 @@ jjones9527/SwiftRigControl#46–#51.
 
 From the pre-bench review of v1.6.0 against Hamlib `ba5c3640c`:
 
-- [ ] **Icom select-then-operate does not restore the previous VFO.** Hamlib
-      does (`icom.c:1573-1574`, `1786-1787`, `2469-2470`, `2899-2900`; a Sub
-      read is `07 D1`, `03`, `07 D0`). Ours leaves the IC-9700 and IC-7600 on
-      the band last read, and the poller reads Main then Sub, so untargeted
-      commands (S-meter, AF/RF gain, AGC) may read Sub. Not measured: section 9
-      of `BENCH_RUN_SHEET_v1.6.0.md` decides it. The fix is a
-      `withVFOSelected` scope at six call sites.
+- [x] **Icom select-then-operate restores the previous VFO.** Measured on the
+      IC-9700 on 2026-12-24 (bench section 9): after a Sub read, `07 D2`
+      answered Sub, `l AF` and `l STRENGTH` read Sub, and
+      `memoryWriteReadClear` wrote the wrong frequency. Fixed with
+      `withVFOSelected` (`IcomCIVProtocol+VFORestore.swift`) at the frequency,
+      mode, DCD and receiver-setting sites, as Hamlib does (`icom.c:1573-1579`,
+      `1786-1792`, `2469-2470`, `2899-2900` at `ba5c3640c`); re-measured on the
+      radio the same day: `07 D2` answers Main.
+- [ ] **No `07 D2` read at connect on the IC-7600/7610/7760/7800/785x.** Hamlib
+      reads the selection in `rig_open` (`icom_get_vfo`, `icom.c:3018-3070`), so
+      it returns an operator who was on Sub to Sub; ours returns them to Main
+      until something reads the selection. Held back: it adds a round trip to
+      every connect.
+- [ ] **Other vendors that select before operating** (Ten-Tec Orion and Legacy)
+      have not been audited for the same missing restore.
+- [ ] **`IC9700HardwareTests` assume Sub is not on 2 m.** With Sub on 145 MHz
+      the radio refuses a Main tune to 2 m, and `commandAfterACancelledCommand`
+      fails. The tests should check and say so.
 - [ ] **VFO toggle / exchange does not flip the controller's selected VFO.**
       The cache is dropped, but `.a`/`.b` → `25 00`/`01` can be inverted after
       a toggle. Hamlib invalidates its VFO cache and re-reads.
@@ -1923,9 +1934,6 @@ From the pre-bench review of v1.6.0 against Hamlib `ba5c3640c`:
       may move an operator on VFO B (or Sub) back to A (or Main). For the
       current VFO Hamlib sends a plain `03`. Found on simulators while
       checking the bench sheet; not measured on a radio.
-- [ ] **For the restore fix above:** Hamlib restores the VFO it last knew was
-      current, not always Main; without `V Main` first, Hamlib 4.7.2 and
-      `814b01163` also leave Sub selected (measured against a simulator).
 - [ ] **`m` straight after `M X 0` answers from the 0.5 s mode cache** with
       passband `0`; no read goes to the radio.
 - [ ] **K2 `L RFPOWER 0.05` sends `PC000;`** (0.75 W truncated). Not yet

@@ -222,6 +222,15 @@ struct IcomReleaseValidator {
     /// Check the radio's AGC display matches each step.
     static func checkAGC(rig: RigController, report: inout ValidationHelpers.TestReport) async {
         ValidationHelpers.printTestSection("AGC round trip (check the radio's AGC display)", icon: "🎚")
+        // The DATA-mode check ends in FM, where these radios hold AGC at FAST
+        // and NAK MEDIUM and SLOW (IC-9700 bench, 2026-12-24). Hamlib's AGC
+        // table is for the SSB/CW modes, so run the round trip in USB.
+        do {
+            try await rig.setMode(.usb, vfo: .a)
+        } catch {
+            report.recordFailure("AGC: select USB", error: "\(error)")
+            return
+        }
         for speed in [AGCSpeed.fast, .medium, .slow] {
             do {
                 try await rig.setAGC(speed)

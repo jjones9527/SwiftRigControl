@@ -18,16 +18,18 @@ extension IcomCIVProtocol: SupportsDCD {
     public func getDCD(vfo: VFO) async throws -> Bool {
         try await withCATTransaction {
             guard supportsDCD else { throw RigError.unsupportedOperation("DCD is not mapped for this Icom model") }
-            if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-                try await selectVFOInTransaction(vfo)
-            } else if vfo == .b || vfo == .sub {
+            let selects = capabilities.requiresVFOSelection && commandSet.selectVFOCommand(vfo) != nil
+            if !selects, vfo == .b || vfo == .sub {
                 throw RigError.unsupportedOperation("DCD cannot target receiver B on this model")
             }
-            try await sendFrame(CIVFrame(to: civAddress, command: [0x15, 0x01], data: []))
-            let reply = try await receiveFrame()
-            guard reply.command == [0x15, 0x01], reply.data.count == 1,
-                  reply.data[0] <= 1 else { throw RigError.invalidResponse }
-            return reply.data[0] == 1
+            // Select, read, select the current VFO again (IcomCIVProtocol+VFORestore).
+            return try await withVFOSelected(vfo) {
+                try await sendFrame(CIVFrame(to: civAddress, command: [0x15, 0x01], data: []))
+                let reply = try await receiveFrame()
+                guard reply.command == [0x15, 0x01], reply.data.count == 1,
+                      reply.data[0] <= 1 else { throw RigError.invalidResponse }
+                return reply.data[0] == 1
+            }
         }
     }
 }

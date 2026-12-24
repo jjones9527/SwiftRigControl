@@ -21,10 +21,13 @@ extension IcomCIVProtocol: SupportsReceiverSettings {
                   profile.read.contains(setting) else {
                 throw RigError.unsupportedOperation("CI-V read \(setting.rawValue)")
             }
-            try await selectReceiverForSetting(vfo)
+            try requireReachableReceiver(vfo)
             let command = receiverSettingCommand(setting, writing: false)
-            try await sendFrame(CIVFrame(to: civAddress, command: command, data: []))
-            let reply = try await receiveFrame()
+            // Select, read, select the current VFO again (IcomCIVProtocol+VFORestore).
+            let reply = try await withVFOSelected(vfo) {
+                try await sendFrame(CIVFrame(to: civAddress, command: command, data: []))
+                return try await receiveFrame()
+            }
             guard reply.command == [command[0]] else { throw RigError.invalidResponse }
             var bytes = reply.data
             if command.count == 2 {
@@ -99,17 +102,19 @@ extension IcomCIVProtocol: SupportsReceiverSettings {
                 guard profile.codes.contains(value) else { throw RigError.invalidParameter("Unsupported DCS code") }
                 bytes = Self.encodeSettingBCD(value, count: 3)
             }
-            try await selectReceiverForSetting(vfo)
-            try await sendFrame(CIVFrame(to: civAddress,
-                command: receiverSettingCommand(setting, writing: true), data: bytes))
-            guard try await receiveFrame().isAck else { throw RigError.commandFailed("CI-V setting rejected") }
+            try requireReachableReceiver(vfo)
+            try await withVFOSelected(vfo) {
+                try await sendFrame(CIVFrame(to: civAddress,
+                    command: receiverSettingCommand(setting, writing: true), data: bytes))
+                guard try await receiveFrame().isAck else { throw RigError.commandFailed("CI-V setting rejected") }
+            }
         }
     }
 
-    private func selectReceiverForSetting(_ vfo: VFO) async throws {
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFOInTransaction(vfo)
-        } else if vfo == .b || vfo == .sub {
+    /// Refuses receiver B on radios that cannot select it, before any I/O.
+    private func requireReachableReceiver(_ vfo: VFO) throws {
+        let selects = capabilities.requiresVFOSelection && commandSet.selectVFOCommand(vfo) != nil
+        if !selects, vfo == .b || vfo == .sub {
             throw RigError.unsupportedOperation("Setting cannot target receiver B on this model")
         }
     }

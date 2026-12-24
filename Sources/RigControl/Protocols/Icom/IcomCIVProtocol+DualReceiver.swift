@@ -38,6 +38,9 @@ extension IcomCIVProtocol {
     public func selectBand(_ band: Band) async throws {
         try await withCATTransaction {
             try await selectBandInTransaction(band)
+            // An explicit selection is what later reads restore to
+            // (IcomCIVProtocol+VFORestore).
+            currentVFO = band == .main ? .main : .sub
         }
     }
 

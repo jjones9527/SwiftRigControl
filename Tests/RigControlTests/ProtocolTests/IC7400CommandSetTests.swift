@@ -45,7 +45,9 @@ import Testing
         let (rig, mock) = try await make()
         try await rig.setFrequency(14_074_000, vfo: vfo)
         let writes = await mock.recordedWrites
-        #expect(writes == [frame([0x07, code]), frame([0x05, 0x00, 0x40, 0x07, 0x14, 0x00])])
+        // VFO B is selected back to A, the current VFO (IcomCIVProtocol+VFORestore).
+        let restore = vfo == .a ? [] : [frame([0x07, 0x00])]
+        #expect(writes == [frame([0x07, code]), frame([0x05, 0x00, 0x40, 0x07, 0x14, 0x00])] + restore)
         #expect(mainSubSelects(writes).isEmpty)
     }
 
@@ -81,7 +83,9 @@ import Testing
 
     /// A rigctld split TX frequency (`I`) with split on and VFO A selected
     /// lands on VFO B with `07 01`, not the Main/Sub `07 D1`. Hamlib's
-    /// transmit VFO is the other one of A/B (`icom_get_split_vfos`).
+    /// transmit VFO is the other one of A/B (`icom_get_split_vfos`), and
+    /// `07 00` selects A again afterwards, as `rig_set_split_freq` does
+    /// (`rig.c:5545-5555`, Hamlib `ba5c3640c`).
     @Test func splitFrequencyTargetsVFOB() async throws {
         let rig = try RigController(radio: .Icom.ic7400(), connection: .mock)
         try await rig.connect()
@@ -93,6 +97,7 @@ import Testing
         #expect(await mock.recordedWrites == [
             frame([0x0F]), frame([0x0F]),
             frame([0x07, 0x01]), frame([0x05, 0x00, 0x60, 0x07, 0x14, 0x00]),
+            frame([0x07, 0x00]),
         ])
     }
 }

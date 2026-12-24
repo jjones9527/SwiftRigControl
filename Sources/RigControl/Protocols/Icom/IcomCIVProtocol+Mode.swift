@@ -64,11 +64,14 @@ extension IcomCIVProtocol {
             try await setSelectedBandMode(mode, number: number)
             return
         }
-        // Select the appropriate VFO first (if radio requires AND supports it)
-        if selectingVFO, capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFOInTransaction(vfo)
+        // Select, set, select the current VFO again (IcomCIVProtocol+VFORestore).
+        try await withVFOSelected(vfo, selecting: selectingVFO) {
+            try await setModeOnSelectedVFO(mode)
         }
+    }
 
+    /// Sets `mode` on whichever VFO / band the radio has selected.
+    private func setModeOnSelectedVFO(_ mode: Mode) async throws {
         let modeCode = try modeToIcomCode(mode)
         let isData = isDataMode(mode)
         let filter = modeFilter(for: mode)
@@ -119,11 +122,15 @@ extension IcomCIVProtocol {
            let mode = try await getSelectedBandMode(number: number) {
             return mode
         }
-        // Select the appropriate VFO first (if radio requires AND supports it)
-        if selectingVFO, capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFOInTransaction(vfo)
+        // Select, read (including the `0x1A 0x06` DATA flag), select the
+        // current VFO again (IcomCIVProtocol+VFORestore).
+        return try await withVFOSelected(vfo, selecting: selectingVFO) {
+            try await readModeOnSelectedVFO()
         }
+    }
 
+    /// Reads the mode of whichever VFO / band the radio has selected.
+    private func readModeOnSelectedVFO() async throws -> Mode {
         if usesSelectedVFOModeCommandNow {
             let frame = CIVFrame(
                 to: civAddress,

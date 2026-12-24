@@ -187,6 +187,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `invalidParameter` before anything is written. Other radios keep 0..1. Mock-tested only.
 
 ### Fixed
+- **Icom: reaching another VFO or band no longer leaves the radio on it.** Reading or writing the
+  Sub band (or VFO B) selected it and never selected the previous one again, so after
+  `frequency(vfo: .sub)`, a rigctld `get_vfo_info Sub`, or one tick of the poller, commands that
+  name no VFO (S-meter, AF and RF gain, squelch, AGC, memory writes) acted on Sub. Measured on the
+  IC-9700 on 2026-12-24: `07 D2` answered Sub, `l AF` read the Sub knob, and a memory write stored
+  the wrong frequency. Frequency, mode, DCD and receiver-setting operations now select the VFO the
+  library last knew was current once they finish, also when the operation fails, as Hamlib does
+  (`icom.c:1573-1579`, `1786-1792`, `2469-2470`, `2899-2900`; `rig.c:3366-3381` at `ba5c3640c`). An
+  operation on the current VFO sends the same bytes as before. An explicit `selectVFO(_:)`,
+  `selectBand(_:)` or a `07 D2` reading sets what "current" means. Known limit: the library does not
+  read the selection at connect, so it assumes Main / VFO A until told otherwise. Re-measured on the
+  IC-9700 the same day (`07 D2` answers Main; `memoryWriteReadClear` passes); mock-tested on the
+  IC-7100 and IC-7600.
+- **`IcomReleaseValidator` runs its AGC round trip in USB.** It ran in FM, where the IC-9700 holds
+  AGC at FAST and refuses MEDIUM and SLOW.
 - **Cached frequency and mode no longer go stale across overlapping VFO names.** A write through
   one name (`setFrequency(_, vfo: .main)` on the IC-9700, where `.a` is the selected band's VFO;
   or `.main` on Kenwood, where both are `FA`) left another name's cached value in place for up to
