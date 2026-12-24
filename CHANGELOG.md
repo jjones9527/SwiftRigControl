@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > `c615128f2`..`814b01163` (55 commits, triaged in
 > [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md)). **Every
 > port below is mock-tested only, not hardware-verified.** The Icom single-preamble fix touches
-> the receive path of the hardware-verified IC-7100, IC-7600 and IC-9700, and needs a
+> the receive path of the hardware-verified IC-7100, IC-7600, IC-9700 and ID-51A Plus, and needs a
 > regression bench check before release. So do the gain-rounding and VFO-cache fixes of 2026-12-24.
 > The checks are in
 > [BENCH_RUN_SHEET_v1.6.0](Documentation/BENCH_RUN_SHEET_v1.6.0.md).
@@ -99,6 +99,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to `false`, so existing callers are unchanged. The IC-7400 passes `true`.
 
 ### Changed
+- **Bench tools.** `RigctldEmulator` accepts `-r ID-51`, refuses an unknown model name (it ran one
+  as an IC-7600 without saying so), and closes the radio properly when its TCP port is already in
+  use (a K2 was left in `AI0`). New `Scripts/cat-command.py` sends text CAT commands to a serial
+  port with no library involved, for bench sheet step 5.1. The Icom hardware `powerControl` tests
+  assert the exact percentage read back; they allowed ±5.
+- **Parity re-measured against Hamlib `ba5c3640c`:** no row changed verdict
+  ([PARITY_STATUS_2026-12-24](Documentation/PARITY_STATUS_2026-12-24.md)).
 - The weekly Hamlib upstream watch (`Scripts/hamlib-diff.sh`, `hamlib-watch.yml`) now also
   tracks the newest `Hamlib-X.Y` release branch: a "Release-branch only" section lists
   branch commits with no master counterpart (same-subject backports and NEWS or version

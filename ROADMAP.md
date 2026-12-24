@@ -1917,6 +1917,19 @@ From the pre-bench review of v1.6.0 against Hamlib `ba5c3640c`:
       then VFO A (`icom.c:6088-6108`, `rig.c:5495-5555`).
 - [ ] **G90 bridge accepts `L MICGAIN`**, which Hamlib does not declare on that
       radio (`xiegu.c:141`).
+- [ ] **A VFO-less read through the bridge selects a VFO first.** `f` goes
+      out as `07 00` + `03` on the IC-7100 and `07 D0` + `03` on the IC-7600,
+      and every `rigctl -m 2` connection does such a read when it opens, so it
+      may move an operator on VFO B (or Sub) back to A (or Main). For the
+      current VFO Hamlib sends a plain `03`. Found on simulators while
+      checking the bench sheet; not measured on a radio.
+- [ ] **For the restore fix above:** Hamlib restores the VFO it last knew was
+      current, not always Main; without `V Main` first, Hamlib 4.7.2 and
+      `814b01163` also leave Sub selected (measured against a simulator).
+- [ ] **`m` straight after `M X 0` answers from the 0.5 s mode cache** with
+      passband `0`; no read goes to the radio.
+- [ ] **K2 `L RFPOWER 0.05` sends `PC000;`** (0.75 W truncated). Not yet
+      checked against Hamlib.
 - [ ] **Transceive mode as an API** (from `AUDIT_2026-05-28.md`; no item
       elsewhere).
 - [ ] **When Hamlib PR #2429's Icom half merges** (the IC-9700 declares its own
