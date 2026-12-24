@@ -10,12 +10,11 @@ import Testing
 /// confirmation as the suites' PTT tests and unkeys before returning.
 enum UnkeyHardwareChecks {
 
-    /// Keys at low power on 14.200 MHz USB after the operator confirms.
-    private static func keyAtLowPower(_ rig: RigController, radioName: String) async throws -> Bool {
-        guard HardwareTestHelpers.confirmPTTTest(radioName: radioName) else {
-            print("   Skipped by user")
-            return false
-        }
+    /// Keys at low power on 14.200 MHz USB after the operator confirms;
+    /// otherwise ends the test as skipped
+    /// (`HardwareTestHelpers.requirePTTConfirmation`).
+    private static func keyAtLowPower(_ rig: RigController, radioName: String) async throws {
+        try HardwareTestHelpers.requirePTTConfirmation(radioName: radioName)
         try await rig.setPower(10)
         try await rig.setFrequency(14_200_000, vfo: .a)
         try await rig.setMode(.usb, vfo: .a)
@@ -23,7 +22,6 @@ enum UnkeyHardwareChecks {
         print("   🔴 PTT ON")
         try await rig.setPTT(true)
         #expect(try await rig.isPTTEnabled(), "PTT should be ON")
-        return true
     }
 
     /// Reads PTT until it reports off, for up to `limit`.
@@ -41,7 +39,7 @@ enum UnkeyHardwareChecks {
     /// still unkeys the radio.
     static func unkeyFromACancelledTask(_ rig: RigController, radioName: String) async throws {
         print("\n📡 Test: unkey from a cancelled task")
-        guard try await keyAtLowPower(rig, radioName: radioName) else { return }
+        try await keyAtLowPower(rig, radioName: radioName)
         try await Task.sleep(for: .milliseconds(300))
 
         let result = await Task {
@@ -59,7 +57,7 @@ enum UnkeyHardwareChecks {
     /// them; it waits only for the read already on the wire.
     static func unkeyBehindQueuedPolls(_ rig: RigController, radioName: String, polls: Int = 20) async throws {
         print("\n📡 Test: unkey behind \(polls) queued polls")
-        guard try await keyAtLowPower(rig, radioName: radioName) else { return }
+        try await keyAtLowPower(rig, radioName: radioName)
 
         let reads = (0..<polls).map { _ in Task { try? await rig.frequency(vfo: .a, cached: false) } }
         try await Task.sleep(for: .milliseconds(20))

@@ -151,6 +151,9 @@ Each new terminal (and each `ssh` session) needs the `export` lines again.
   echo y | <toolchain>/usr/libexec/swift/pm/swiftpm-testing-helper --test-bundle-path "$T" \
     --filter IC7600HardwareTests/pttControl "$T" --testing-library swift-testing
   ```
+  From the next release, `RIGCONTROL_PTT_CONFIRM=<radio>` (for example `IC-7600`) replaces this
+  workaround, and `RIGCONTROL_PTT_OBSERVED=<radio>` answers the "did it transmit" questions. The
+  recipe above stays: it is what the 2026-12-24 run used.
 - **rigctld steps.** These use two terminals (over ssh, run A in the background with `&` and stop it
   with `kill -INT %1`, never `kill -9`, so the radio is closed properly):
   - **Terminal A** runs the bridge: `cd Tools/SwiftRigControlTools && swift run RigctldEmulator -r <MODEL> -s <PORT> -b <CI-V baud>`.

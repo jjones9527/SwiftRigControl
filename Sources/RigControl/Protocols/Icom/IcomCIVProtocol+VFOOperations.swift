@@ -42,7 +42,16 @@ extension IcomCIVProtocol {
             // Icom exposes only XCHG (0x07 0xB0); .toggle aliases
             // to XCHG since most user UIs treat them as the same
             // button. Radios that distinguish (none in our set)
-            // would override.
+            // would override. `.toggle` is not in any Icom capability set
+            // (Hamlib's `icom_vfo_op` has no RIG_OP_TOGGLE case).
+            //
+            // `07 B0` swaps the contents; the selection stays, so
+            // `currentVFO` is not flipped. Hamlib does the same: `rig_vfo_op`
+            // only expires the cached VFO readback after XCHG / TOGGLE
+            // (`rig.c:7826-7837`, `cache.c:1187-1198` at ba5c3640c) and
+            // `icom_vfo_op` only resets the frequency/mode cache
+            // (`icom.c:9033`); neither changes `current_vfo`. The next `v`
+            // reads `07 D2` again on the models that have it.
             command = [0x07, 0xB0]
         case .vfoToMemory:
             command = [0x09]

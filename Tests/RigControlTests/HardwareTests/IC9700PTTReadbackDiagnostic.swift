@@ -32,7 +32,7 @@ struct IC9700PTTReadbackDiagnostic {
         try await rig.connect()
         defer { Task { await rig.disconnect() } }
 
-        guard HardwareTestHelpers.confirmPTTTest(radioName: "IC-9700") else { return }
+        try HardwareTestHelpers.requirePTTConfirmation(radioName: "IC-9700")
         let originalPower = try await rig.power()
         let originalMode = try await rig.mode(vfo: .a, cached: false)
         try await rig.setPower(5)

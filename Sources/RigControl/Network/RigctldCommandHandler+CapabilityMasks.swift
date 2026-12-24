@@ -89,7 +89,10 @@ extension RigctldCommandHandler {
         readOnly += await rigController.readableHamlibLevels.map(\.hamlibBit)
         let settable = await rigController.writableHamlibLevels.map(\.hamlibBit)
         let mask = { (bits: [Int]) in bits.reduce(UInt64(0)) { $0 | (UInt64(1) << UInt64($1)) } }
-        return (get: mask(readWrite + readOnly), set: mask(readWrite + settable))
+        // Never advertise what the model's Hamlib backend does not declare
+        // (RigctldCommandHandler+DeclaredLevels).
+        let declared = Self.hamlibDeclaredLevelMasks[rigController.radio.fullName] ?? (get: ~0, set: ~0)
+        return (get: mask(readWrite + readOnly) & declared.get, set: mask(readWrite + settable) & declared.set)
     }
 
     /// Hamlib RIG_FUNC_* bit for each bridged ``RigFunction`` (rig.h:1327-1378).

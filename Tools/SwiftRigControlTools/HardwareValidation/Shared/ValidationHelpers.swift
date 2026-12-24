@@ -114,7 +114,56 @@ public enum ValidationHelpers {
 
     // MARK: - PTT Safety
 
-    /// Confirms PTT test with user for safety
+    /// Environment variable that confirms PTT steps without a prompt. It must
+    /// name the radio (`RIGCONTROL_PTT_CONFIRM=IC-7600`, or a comma list), so
+    /// one export cannot key every radio on the bench; there is no `all`.
+    /// The same variable the `swift test` hardware suites read.
+    public static let pttConfirmKey = "RIGCONTROL_PTT_CONFIRM"
+
+    /// Environment variable that answers "yes" to an operator observation
+    /// ("did the radio transmit?") for the named radios.
+    public static let observationConfirmKey = "RIGCONTROL_PTT_OBSERVED"
+
+    /// Whether `value` (a comma-separated list of radio names) names
+    /// `radioName`. Case, spaces and hyphens are ignored.
+    ///
+    /// - Parameters:
+    ///   - radioName: The radio under test.
+    ///   - value: The environment variable's value, if set.
+    /// - Returns: `true` when one entry is the radio's name.
+    public static func environmentNames(_ radioName: String, in value: String?) -> Bool {
+        guard let value else { return false }
+        func normalized(_ name: String) -> String {
+            name.uppercased().filter { $0 != "-" && $0 != " " }
+        }
+        let wanted = normalized(radioName)
+        guard !wanted.isEmpty else { return false }
+        return value.split(separator: ",").contains { normalized(String($0)) == wanted }
+    }
+
+    /// Asks the operator whether they saw something on the radio.
+    ///
+    /// ``observationConfirmKey`` naming `radioName` answers "yes" without a
+    /// prompt, and says so.
+    ///
+    /// - Parameters:
+    ///   - question: What the operator should have seen.
+    ///   - radioName: The radio under test.
+    /// - Returns: `true` for "y"/"yes" or the environment.
+    public static func confirmObservation(_ question: String, radioName: String) -> Bool {
+        print("   \(question) (y/N): ", terminator: "")
+        fflush(stdout)
+        if environmentNames(radioName, in: ProcessInfo.processInfo.environment[observationConfirmKey]) {
+            print("\n   ✓ Answered yes by the environment (\(observationConfirmKey)), not at the keyboard")
+            return true
+        }
+        let input = readLine()?.lowercased().trimmingCharacters(in: .whitespaces)
+        return input == "y" || input == "yes"
+    }
+
+    /// Confirms PTT test with user for safety.
+    ///
+    /// ``pttConfirmKey`` naming `radioName` confirms without a prompt.
     public static func confirmPTTTest(radioName: String, frequency: UInt64, power: Int) -> Bool {
         print("\n⚠️  PTT TEST WARNING")
         print(String(repeating: "=", count: 70))
@@ -129,7 +178,11 @@ public enum ValidationHelpers {
         print("  • Verify the frequency and power settings above")
         print("  • Check your antenna tuner if using one")
         print()
-        print("Continue with PTT test? (y/N): ", terminator: "")
+        if environmentNames(radioName, in: ProcessInfo.processInfo.environment[pttConfirmKey]) {
+            print("✓ PTT test confirmed by the environment (\(pttConfirmKey) names \(radioName)), proceeding...\n")
+            return true
+        }
+        print("Continue with PTT test? (y/N, or set \(pttConfirmKey)=\(radioName)): ", terminator: "")
         fflush(stdout)
 
         guard let input = readLine()?.lowercased().trimmingCharacters(in: .whitespaces),

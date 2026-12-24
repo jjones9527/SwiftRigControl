@@ -1497,8 +1497,10 @@ In priority order:
 The Icom and K2 items have a ready-made check:
 `Documentation/HARDWARE_CHECK_v1.2.19.md` (`IcomReleaseValidator`).
 
-- [ ] v1.2.19 DATA-mode set / readback on IC-7100 / IC-7600 / IC-9700
-      (verified radios; highest priority).
+- [x] v1.2.19 DATA-mode set / readback on IC-7100 / IC-7600 / IC-9700
+      (verified radios; highest priority). Benched 2026-12-24, see
+      RADIO_VERIFICATION_STATUS: DATA mode passed on the IC-7100 and IC-9700 through the bridge and on
+      all three through `IcomReleaseValidator`.
   - [x] IC-7600: PSK, PSK-R and PKTUSB set and read back through the bridge,
         passband compared with Hamlib (v1.5.0 bench step 2.4, 2026-12-09/10;
         `RADIO_VERIFICATION_STATUS.md`).
@@ -1575,6 +1577,16 @@ jjones9527/SwiftRigControl#46–#51.
 - [ ] Field reports for QMX, QCX/QDX, uSDX and SmartSDR slices.
 - [ ] `HARDWARE_CHECK_v1.2.19.md` on IC-7100 / IC-7600 / IC-9700 / K2
       (still outstanding from v1.2.20).
+  - [x] Part 1 on the Icoms, benched 2026-12-24, see RADIO_VERIFICATION_STATUS:
+        `IcomReleaseValidator` passed on all three (16 of 16 and 15 of 15 on the
+        IC-7100 and IC-7600; the IC-9700 DATA, exclusive-port and power-state
+        groups, AGC re-run in USB), covering DATA modes, AGC, exclusive access
+        and the power-state probe. The bridge `F`, `f`, `M`, `m` steps of Part 2
+        passed on the IC-7100 and IC-9700.
+  - [ ] Not covered: the prompted front-panel DATA readback, the PTT cycles
+        with transceive on (PTT was checked a different way), and Part 3, the
+        K2 at 8-N-2 (the bench K2's adapter only works at one stop bit, so the
+        K2 ran at 8-N-1).
 
 ### 5.10.3 Shipped in v1.3.1 (mock-tested)
 
@@ -1682,8 +1694,11 @@ jjones9527/SwiftRigControl#46–#51.
       Icom / Xiegu (200 W Icoms used to key full power at 0.5);
       `powerUnits` follows the protocol; Kenwood / Yaesu newcat `PC` in
       watts. Checked against Hamlib with `Scripts/hamlib-set-matrix.py`.
-- [ ] Hardware: `setPower` / `L RFPOWER` on IC-7100 / IC-7600 / IC-9700
-      (100 W, wire unchanged) and any non-100 W radio a tester has.
+- [x] Hardware: `setPower` / `L RFPOWER` on IC-7100 / IC-7600 / IC-9700
+      (100 W, wire unchanged); benched 2026-12-24, see RADIO_VERIFICATION_STATUS
+      (`powerControl` exact, `L RFPOWER 0.5` reads `0.501961`).
+- [ ] Hardware: `setPower` / `L RFPOWER` on any non-100 W radio a tester has
+      (not covered by the bench).
 - [ ] Icom set-frame differences found by the same run (IC-7100,
       IC-7300/MK2, IC-705, IC-7600, IC-7610, IC-9700, G90):
   - [x] `L KEYSPD` / `L CWPITCH` return `RPRT -11` on IC-7300/MK2,
@@ -1919,54 +1934,66 @@ From the pre-bench review of v1.6.0 against Hamlib `ba5c3640c`:
       mode, DCD and receiver-setting sites, as Hamlib does (`icom.c:1573-1579`,
       `1786-1792`, `2469-2470`, `2899-2900` at `ba5c3640c`); re-measured on the
       radio the same day: `07 D2` answers Main.
-- [ ] **No `07 D2` read at connect on the IC-7600/7610/7760/7800/785x.** Hamlib
+- [x] **No `07 D2` read at connect on the IC-7600/7610/7760/7800/785x.** Hamlib
       reads the selection in `rig_open` (`icom_get_vfo`, `icom.c:3018-3070`), so
       it returns an operator who was on Sub to Sub; ours returns them to Main
       until something reads the selection. Held back: it adds a round trip to
       every connect.
-- [ ] **Other vendors that select before operating** (Ten-Tec Orion and Legacy)
+      Fixed (wave 1, 2026-12-24): read at connect as `rig_open` does; mock-tested only.
+- [x] **Other vendors that select before operating** (Ten-Tec Orion and Legacy)
       have not been audited for the same missing restore.
-- [ ] **`IC9700HardwareTests` assume Sub is not on 2 m.** With Sub on 145 MHz
+      Audited, none: Ten-Tec addresses the VFO in every command, and the Yaesu newcat and FT-817 split paths already restore.
+- [x] **`IC9700HardwareTests` assume Sub is not on 2 m.** With Sub on 145 MHz
       the radio refuses a Main tune to 2 m, and `commandAfterACancelledCommand`
       fails. The tests should check and say so. Confirmed on the real radio
       2026-12-24 ("Radio rejected frequency 144174000 Hz"); `modeControl` also
       fails with the radio in DV/DR mode (Hamlib sends the same bytes and gets
       the same refusal), so the tests should check the mode too.
-- [ ] **VFO toggle / exchange does not flip the controller's selected VFO.**
+      Fixed: the IC-9700 tests and `IcomReleaseValidator` now check first and say what to change; mock-tested only.
+- [x] **VFO toggle / exchange does not flip the controller's selected VFO.**
       The cache is dropped, but `.a`/`.b` → `25 00`/`01` can be inverted after
       a toggle. Hamlib invalidates its VFO cache and re-reads.
-- [ ] **`echoesCommands` on CI-V-jack radios.** The IC-7400 now skips the bus
+      Already parity: Icom VFO exchange leaves the selected VFO unchanged, as Hamlib does (`rig.c:7826-7837`, `icom.c:9033`).
+- [x] **`echoesCommands` on CI-V-jack radios.** The IC-7400 now skips the bus
       echo; by the same evidence (single-wire CI-V, Hamlib `frame.c:303-323`)
       the IC-746, IC-746PRO, IC-756PRO family, IC-718 and IC-706MKIIG, all
       `false`, are probably wrong. Review against a manual or an owner report.
-- [ ] **rigctld split TX frequency on non-`0x25` Icoms** selects the TX VFO and
+      Fixed: `echoesCommands: true` on every Icom and Xiegu definition except the IC-92D; mock-tested only.
+- [x] **rigctld split TX frequency on non-`0x25` Icoms** selects the TX VFO and
       writes, with no re-select; Hamlib's IC-746PRO path is XCHG / `05` / XCHG
       then VFO A (`icom.c:6088-6108`, `rig.c:5495-5555`).
-- [ ] **G90 bridge accepts `L MICGAIN`**, which Hamlib does not declare on that
+      Fixed: follows `icom_set_split_freq`; mock-tested only.
+- [x] **G90 bridge accepts `L MICGAIN`**, which Hamlib does not declare on that
       radio (`xiegu.c:141`).
-- [ ] **A VFO-less read through the bridge selects a VFO first.** `f` goes
+      Fixed: the bridge refuses undeclared levels on the G90, X6100 and X6200; mock-tested only.
+- [x] **A VFO-less read through the bridge selects a VFO first.** `f` goes
       out as `07 00` + `03` on the IC-7100 and `07 D0` + `03` on the IC-7600,
       and every `rigctl -m 2` connection does such a read when it opens, so it
       may move an operator on VFO B (or Sub) back to A (or Main). For the
       current VFO Hamlib sends a plain `03`. Found on simulators while
       checking the bench sheet; not measured on a radio.
-- [ ] **`m` straight after `M X 0` answers from the 0.5 s mode cache** with
+      Fixed: no select without a VFO; mock-tested only, bench in 5.10.7.
+- [x] **`m` straight after `M X 0` answers from the 0.5 s mode cache** with
       passband `0`; no read goes to the radio.
-- [ ] **K2 `get_dcd` times out on the real radio.** The K2 does not answer
+      Not ours: the passband `0` comes from the mode cache inside Hamlib 4.7.2's own `rigctl` client (it does the same against `rigctld -m 1`); the bridge always reads the radio.
+- [x] **K2 `get_dcd` times out on the real radio.** The K2 does not answer
       `BY;` (measured 2026-12-24, sent directly too), though Hamlib sends it as
       well and `rigctl -m 2021 … get_dcd` also prints "Communication timed
       out", so this is parity. Decide whether to answer `unsupportedOperation`
       for the K2 instead of waiting out the timeout.
-- [ ] **An env var to confirm the PTT hardware tests non-interactively.** Their
+      Decided: keep Hamlib parity, per the owner's trust-Hamlib rule.
+- [x] **An env var to confirm the PTT hardware tests non-interactively.** Their
       `y/N` prompt gets no stdin under `swift test` over ssh and reports
       "Skipping PTT test". Workaround (bench sheet, Setup): run the test bundle
       through `swiftpm-testing-helper` with `echo y |`.
+      Done: `RIGCONTROL_PTT_CONFIRM=<radio>` and `RIGCONTROL_PTT_OBSERVED=<radio>`; an unconfirmed PTT test is now reported as skipped.
 - [ ] **TM-D710GP bench.** The owner has one. On 2026-12-24 it was connected
       through the control-head COM jack and answered only `ID`, `FV` and `TY`;
       a future bench needs the PC jack on the radio body (unverified) and an
       explicit 9600 baud. Nothing is claimed for it.
-- [ ] **K2 `L RFPOWER 0.05` sends `PC000;`** (0.75 W truncated). Not yet
+- [x] **K2 `L RFPOWER 0.05` sends `PC000;`** (0.75 W truncated). Not yet
       checked against Hamlib.
+      Parity: matches Hamlib (`kenwood.c:4056-4062`, measured against `rigctl -m 2021` on a pty simulator).
 - [ ] **Transceive mode as an API** (from `AUDIT_2026-05-28.md`; no item
       elsewhere).
 - [ ] **When Hamlib PR #2429's Icom half merges** (the IC-9700 declares its own
@@ -1986,6 +2013,50 @@ scheduled:
       per-family files (612 lines today, over the 500-line cap).
 - [ ] Rename the `RigController+*` extensions that are easy to confuse.
 - [ ] Decide where the `Archived/` tests live.
+
+### 5.10.7 Backlog recorded 2026-12-24 (after wave 1)
+
+Everything in wave 1 is mock-tested only (2599 tests pass); none of it has been on a radio.
+
+- [ ] **Bench before the next release** (the wave-1 changes reach verified radios):
+  - [ ] Bridge `f` with no VFO sends no select: IC-7100 on VFO B, IC-7600 and
+        IC-9700 on Sub; connect `rigctl -m 2` and check the radio stays put.
+  - [ ] `07 D2` at connect on the IC-7600 with Sub selected.
+  - [ ] rigctld `I` split TX frequency on the IC-7100 and IC-7600:
+        exchange-write-exchange leaves VFO A and the display as before.
+  - [ ] `echoesCommands: true` on the ID-51A Plus (`ID51Validator`).
+  - [ ] IF shift 50% on the IC-7100 and IC-7600 reads 50 and centres the knob.
+  - [ ] K2 `setMemoryChannel` now refuses.
+- [ ] FT-100 and FT-817/857/897 ignore the `vfo` argument and write the current
+      VFO; Hamlib (`targetable_vfo = 0`, `ft100.c:353`, `ft817.c:354`,
+      `ft857.c:305`) selects, writes and restores. Needs a current-VFO read first.
+- [ ] Ten-Tec Orion `selectVFO(.main/.sub)` sends nothing; Hamlib sends
+      `*KM`/`*KS` (`orion.c:582-590`). Jupiter throws on `setFrequency(vfo: .b)`
+      although Hamlib marks it frequency-targetable (`jupiter.c:165`).
+- [ ] IC-92D: Hamlib uses controller address `0x80` for `serial_full_duplex`
+      (`frame.c:181`); ours probably sends `E0`. Unchecked.
+- [ ] IC-746PRO/IC-7400 split TX frequency: Hamlib wraps the exchange in
+      `07 01` ... `07 00`; needs a radio or an owner report.
+- [ ] IC-9100 split uses `07 D1`/`05`/`07 D0`; Hamlib uses Main's VFO B with
+      split on.
+- [ ] The bridge's `get_dcd` hard-codes `vfo: .a` instead of the current VFO.
+- [ ] `dump_state` filter list is a fixed 3000 / 500 for all modes, so a Hamlib
+      master client caches 3000 for `M USB 0` (related to the existing
+      `get_modes` Narrow/Wide item).
+- [ ] Widen the Hamlib declared-level gate beyond Xiegu. It breaks deliberate
+      beyond-Hamlib levels on the Eagle and IC-703 today; needs a per-model
+      decision.
+- [ ] On a non-echoing link a CI-V collision byte is retried where Hamlib
+      returns busy (`echoPending` stays set).
+- [ ] Dummy radio `.toggle` swaps; Hamlib's dummy selects the other VFO
+      (`dummy.c:2212-2224`); unreachable today.
+- [ ] Rebuild `.build/HamlibParityReference` at `ba5c3640c` (still `814b01163`).
+- [ ] `IcomCIVProtocol+VFOOperations.swift` header cites old `icom.c` line
+      numbers (`8710-8800`); a comment in
+      `RigctldCommandHandler+LevelControl.swift` says "IF" is claimed for IF
+      filter selection (it is `IFFILTER`).
+- [ ] `getMemoryChannelCount()` still returns 10 for the K2 though memory recall
+      is now refused.
 
 ---
 
@@ -2161,14 +2232,16 @@ steps needing the owner's approval) is listed in
       `MemoryChannel.number` cannot carry, so they stay emulated until an
       addressing API is decided. Mock-tested; bench row in
       `Documentation/PARITY_STATUS_2026-12-22.md`.
-- [ ] **Elecraft memory recall.** `setMemoryChannel` sends `MCnnn` and
+- [x] **Elecraft memory recall.** `setMemoryChannel` sends `MCnnn` and
       refuses channel 0. Hamlib's Elecraft backends have no `set_mem`, the
       KIO2 reference (K2) has no `MC` command, and `PS` is GET-only there.
       Check the K3 programmer's reference for the channel range.
-- [ ] **K2 `setPower` is not clamped** on a direct protocol call (the
+      Fixed 2026-12-24: K3/K3S/KX2/KX3 accept 0 and 100-199 and refuse 200 and above (K3 Programmer's Reference rev. G4 p. 15); the K2 refuses with `unsupportedOperation`. Mock-tested only.
+- [x] **K2 `setPower` is not clamped** on a direct protocol call (the
       K3 family clamps to 0...maxPower), so `setPower(-5)` sends `PC-05;`.
       `RigController.setPower` range-checks first. The K2 path is the
       hardware-verified one, so this needs a bench check before it changes.
+      Fixed 2026-12-24: clamped to 0-15 W (`kenwood.c:4058-4060`). Mock-tested only; not re-benched.
 - [x] **Icom power reads round down:** a 50% write (`01 27`) read back as 49%.
       Fixed 2026-12-22: `setPower(_:)` sends Hamlib's nearest code for
       percent / 100 (`icom_level_code`, `icom.c:3405-3418`), so 50% is `01 28`,
@@ -2184,9 +2257,10 @@ steps needing the owner's approval) is listed in
       using the whole-percent path for all four on Icom, not the Hamlib-unit
       one). `MONITOR_GAIN` is a Hamlib-unit level. Bench: section 8 of
       `BENCH_RUN_SHEET_v1.6.0.md`.
-- [ ] **Icom IF shift still truncates on read:** `setIFShift(50)` sends 127 and
+- [x] **Icom IF shift still truncates on read:** `setIFShift(50)` sends 127 and
       reads back 49. `RIG_LEVEL_IF` is not a 0..1 level in Hamlib, so it kept
       the old mapping; decide the right one.
+      Fixed 2026-12-24: `setIFShift(_:)` sends the nearest code (50 is code 128) and `ifShift()` reads the nearest percentage; out-of-range values are refused. Mock-tested only.
 - [x] **rigctld `power2mW` / `mW2power` differ from Hamlib outside the FTX-1.**
       Fixed 2026-12-22 (`HamlibPowerConversion`, table generated by
       `Scripts/generate-hamlib-power-table.py` from `rigctl -u` and the caps
@@ -2394,15 +2468,15 @@ Follow-ups from this digest:
 - [x] FTDX-101D/FTDX-10 `RFPOWER` DIFF rows (simulator artefact): simftdx101 answers `PC50;`
       unpadded (`simftdx101.c:202`) and newcat's set-validate compares the read-back exactly,
       giving "Protocol error". With the relay's `pc3` quirk Hamlib sends `PC050;`/`PC051;`, ours.
-- [ ] Upstream reports: FT-991 `BKIN_DLYMS` has caps but no set/get case; rigctld drops the
+- [x] (Closed, declined: the owner decided on 2026-12-24 not to file upstream reports.) Upstream reports: FT-991 `BKIN_DLYMS` has caps but no set/get case; rigctld drops the
       client after the positive `RIG_ETRUNC` from `mW2power` (`rigctld.c:1659`).
 - [x] Elecraft K3/K3S/KX2/KX3 `RFPOWER` as `PCnnnr` over `k3_get_maxpower`, set and read
       (`k3.c:2673-2676`, `3048-3075`), with K22 selected at connect and restored at disconnect.
 - [ ] Bench: a K3/KX3 owner should confirm `K22` at connect and `PCnnnr` writes.
 - [x] IC-R75 `PBT_IN`/`PBT_OUT` in Hz on set and read (`icom.c:3767-3777`, `4951-4968`), in
       `setLevel` and the bridge.
-- [ ] Bench: rigctld `L AF 0.5` on the IC-7100/7600/9700, repeated IC-9700 LAN opens, K2
-      connect/disconnect (`AI` restore).
+- [x] Bench: rigctld `L AF 0.5` on the IC-7100/7600/9700, repeated IC-9700 LAN opens, K2
+      connect/disconnect (`AI` restore). Passed, benched 2026-12-24, see RADIO_VERIFICATION_STATUS.
 
 2. **Close capability boundaries.** Finish the per-model Icom level
    manifest, verify preamp and antenna claims against each Hamlib model

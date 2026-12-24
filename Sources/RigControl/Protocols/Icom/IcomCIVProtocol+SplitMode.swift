@@ -36,7 +36,7 @@ extension IcomCIVProtocol {
             || (capabilities.requiresVFOSelection && commandSet.selectVFOCommand(.b) != nil)
     }
 
-    private var usesExchangeForSplitMode: Bool {
+    var usesExchangeForSplitMode: Bool {
         capabilities.supportedVFOOperations.contains(.exchange)
             && !Self.hamlibNoExchangeModels.contains(radioModel)
     }

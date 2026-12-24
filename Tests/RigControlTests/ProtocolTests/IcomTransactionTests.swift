@@ -168,6 +168,8 @@ import Testing
             RadioDefinition.Icom.ic7600().createProtocol(transport: transport) as? IcomCIVProtocol
         )
         try await radio.connect()
+        // The IC-7600 reads `07 D2` at connect; the races start after it.
+        await transport.clearBodies()
         return (radio, transport)
     }
 
@@ -229,6 +231,7 @@ private actor PausedCIVTransport: SerialTransport {
         guard isOpen else { throw RigError.notConnected }
         bodies.append(Array(data.dropFirst(4).dropLast()))
     }
+    func clearBodies() { bodies.removeAll() }
     func respond(to body: [UInt8], with replies: [[UInt8]]) {
         responses[Data(body)] = replies
     }

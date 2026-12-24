@@ -59,15 +59,24 @@ import Testing
         #expect(await mock.recordedWrites.isEmpty)
     }
 
-    @Test func g90MicGainRemainsAvailable() async throws {
-        let (handler, mock) = try await session(.Xiegu.g90)
+    /// The G90 manual's CI-V table lists mic gain (`14 0B`), so the API keeps
+    /// it; the bridge refuses `L MICGAIN` as rigctld does, because Hamlib's
+    /// `G90_LEVELS` omits it (`xiegu.c:141` at ba5c3640c; see
+    /// XieguDeclaredLevelTests).
+    @Test func g90MicGainRemainsAvailableInTheAPI() async throws {
+        let rig = try RigController(radio: .Xiegu.g90, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.reset()
         // The nearest code since v1.6.0 (icom_level_code, icom.c:3405-3418 at
         // ba5c3640c); through v1.5.0 50% was truncated to `01 27`.
         let frame = Data([0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0B, 0x01, 0x28, 0xFD])
         await mock.setResponse(for: frame, response: Self.ack(0x88))
-        let result = await handler.handle(.setLevel(name: "MICGAIN", value: "0.5"))
-        #expect(result.returnCode == .ok)
-        #expect(await mock.recordedWrites.contains(frame))
+        try await rig.setMicGain(50)
+        #expect(await mock.recordedWrites == [frame])
+        let result = await RigctldCommandHandler(rigController: rig).handle(.setLevel(name: "MICGAIN", value: "0.5"))
+        #expect(result.returnCode == .notSupported)
+        #expect(await mock.recordedWrites == [frame])
     }
 
     // MARK: - Icom

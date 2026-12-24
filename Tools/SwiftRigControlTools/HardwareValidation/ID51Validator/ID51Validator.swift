@@ -1,5 +1,6 @@
 import Foundation
 import RigControl
+import ValidationHelpers
 
 /// Hardware validation tool for the Icom ID-51A/E family (ID-51A Plus
 /// verified 2026-12-10).
@@ -95,8 +96,8 @@ struct ID51Validator {
                     if !unkeyed { try await Task.sleep(for: .milliseconds(100)) }
                 }
                 print("   PTT read: keyed \(keyed), unkeyed \(unkeyed)")
-                print("   Did the radio transmit for about 3 s, then return to receive? (y/N):")
-                let seen = readLine()?.lowercased().hasPrefix("y") == true
+                let seen = ValidationHelpers.confirmObservation(
+                    "Did the radio transmit for about 3 s, then return to receive?", radioName: "ID-51")
                 guard keyed, unkeyed, seen else { throw RigError.commandFailed("PTT not confirmed") }
                 print("   ✅ PTT control: PASS\n"); passed += 1
             } catch {

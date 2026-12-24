@@ -1,0 +1,132 @@
+import Foundation
+import Testing
+@testable import RigControl
+
+/// rigctld `I` (split TX frequency) on Icom, as Hamlib's
+/// `icom_set_split_freq` (`icom.c:6004-6200`, Hamlib `ba5c3640c`): `0x25` on
+/// `x25x26_always` models, else XCHG / `05` / XCHG, else select-write-restore.
+/// Measured with rigctl at 814b01163: IC-7600 and IC-7100 `0F 01`, `07 B0`,
+/// `03`, `05 f`, `07 B0`; IC-7300 `0F 01`, `25 01 f` (after its session-start
+/// `07 00` / `25 00`).
+@Suite struct IcomSplitFrequencyTests {
+
+    private let parser = RigctldCommandParser()
+
+    private func make(_ radio: RadioDefinition, selected: UInt8? = nil, split: UInt8 = 0x00) async throws
+        -> (RigController, RigctldCommandHandler, MockTransport, (([UInt8]) -> Data)) {
+        let mock = MockTransport()
+        let rig = try RigController(radio: radio, transport: mock)
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+        let address = await proto.civAddress
+        let frame = { (body: [UInt8]) in Data([0xFE, 0xFE, address, 0xE0] + body + [0xFD]) }
+        if let selected {
+            await mock.setResponse(for: frame([0x07, 0xD2]), response: Data([0xFE, 0xFE, 0xE0, address, 0x07, 0xD2, selected, 0xFD]))
+        }
+        try await rig.connect()
+        await mock.reset()
+        await mock.setResponse(for: frame([0x0F]), response: Data([0xFE, 0xFE, 0xE0, address, 0x0F, split, 0xFD]))
+        return (rig, RigctldCommandHandler(rigController: rig), mock, frame)
+    }
+
+    private func run(_ line: String, _ handler: RigctldCommandHandler) async throws -> RigctldResponse {
+        await handler.handle(try RigctldRequest.parse(line, parser: parser))
+    }
+
+    /// 14.080 MHz in CI-V BCD.
+    private let hz: [UInt8] = [0x00, 0x00, 0x08, 0x14, 0x00]
+
+    // MARK: - XCHG models
+
+    @Test(arguments: [RadioDefinition.Icom.ic7600(), .Icom.ic7100()])
+    func exchangeModelsSwapWriteSwapWithNoSelect(radio: RadioDefinition) async throws {
+        let (_, handler, mock, frame) = try await make(radio)
+
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        // `0F` is our split-state read (Hamlib uses its cache); Hamlib also
+        // sends an unused `03` before the `05`.
+        #expect(await mock.recordedWrites == [
+            frame([0x0F]), frame([0x0F, 0x01]),
+            frame([0x07, 0xB0]), frame([0x05] + hz), frame([0x07, 0xB0]),
+        ])
+    }
+
+    /// The operator on Sub: the same bytes, and the write lands on Main.
+    @Test func ic7600OnSubWritesMain() async throws {
+        let (rig, _, mock, frame) = try await make(.Icom.ic7600(), selected: 0x01, split: 0x01)
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+
+        #expect(try await proto.setSplitTransmitFrequency(14_080_000) == .main)
+        #expect(await mock.recordedWrites == [
+            frame([0x07, 0xB0]), frame([0x05] + hz), frame([0x07, 0xB0]),
+        ])
+    }
+
+    /// A refused write exchanges back before the error is reported (Hamlib
+    /// returns without the second XCHG, `icom.c:6097-6100`).
+    @Test func refusedWriteExchangesBack() async throws {
+        let (_, handler, mock, frame) = try await make(.Icom.ic7600(), split: 0x01)
+        await mock.setResponse(for: frame([0x05] + hz), response: Data([0xFE, 0xFE, 0xE0, 0x7A, 0xFA, 0xFD]))
+
+        #expect(try await run("I 14080000", handler).returnCode != .ok)
+        #expect(await mock.recordedWrites == [
+            frame([0x0F]), frame([0x07, 0xB0]), frame([0x05] + hz), frame([0x07, 0xB0]),
+        ])
+    }
+
+    // MARK: - 0x25 models (no XCHG on the IC-7300)
+
+    @Test func ic7300WritesTheUnselectedVFOWith25() async throws {
+        let (_, handler, mock, frame) = try await make(.Icom.ic7300(), split: 0x01)
+
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [frame([0x0F]), frame([0x25, 0x01] + hz)])
+    }
+
+    /// The `0x25` byte is relative: still `01` with VFO B selected.
+    @Test func ic7300OnVFOBStillWrites2501() async throws {
+        let (_, handler, mock, frame) = try await make(.Icom.ic7300(), split: 0x01)
+        #expect(try await run("V VFOB", handler).returnCode == .ok)
+        await mock.reset()
+        await mock.setResponse(for: frame([0x0F]), response: Data([0xFE, 0xFE, 0xE0, 0x94, 0x0F, 0x01, 0xFD]))
+
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [frame([0x0F]), frame([0x25, 0x01] + hz)])
+    }
+
+    /// Firmware without `0x25`: select VFO B, write, select VFO A again.
+    @Test func ic7300FallsBackToSelectWhen25IsRefused() async throws {
+        let (_, handler, mock, frame) = try await make(.Icom.ic7300(), split: 0x01)
+        await mock.setResponse(for: frame([0x25, 0x01] + hz), response: Data([0xFE, 0xFE, 0xE0, 0x94, 0xFA, 0xFD]))
+
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [
+            frame([0x0F]), frame([0x25, 0x01] + hz),
+            frame([0x07, 0x01]), frame([0x05] + hz), frame([0x07, 0x00]),
+        ])
+    }
+
+    /// The IC-7610's `0x25` byte is absolute: Sub `01`, Main `00`.
+    @Test(arguments: [(UInt8(0x00), UInt8(0x01)), (0x01, 0x00)])
+    func ic7610AddressesTheOtherReceiverAbsolutely(selected: UInt8, number: UInt8) async throws {
+        let (_, handler, mock, frame) = try await make(.Icom.ic7610(), selected: selected, split: 0x01)
+
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [frame([0x0F]), frame([0x25, number] + hz)])
+    }
+
+    // MARK: - No XCHG, no 0x25
+
+    /// IC-9100 (`no_xchg`, not targetable): select the TX VFO, write, select
+    /// the receive VFO again. This catalog's IC-9100 transmits on Sub; with
+    /// split on, Hamlib's `icom_set_vfo` maps B / Sub to Main's VFO B
+    /// (`07 01`) on Main/Sub + A/B radios. That VFO-model difference is not
+    /// changed here.
+    @Test func ic9100SelectsWritesAndRestores() async throws {
+        let (_, handler, mock, frame) = try await make(.Icom.ic9100(), split: 0x01)
+
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [
+            frame([0x0F]), frame([0x07, 0xD1]), frame([0x05] + hz), frame([0x07, 0xD0]),
+        ])
+    }
+}

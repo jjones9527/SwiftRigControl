@@ -40,6 +40,9 @@ extension RigController {
     /// - FT-817/818/857/897 family: split on, toggle, write, toggle back.
     ///   While keyed, OK without I/O if VFO B was set to `hz` within 1 s
     ///   (Hamlib's early return); otherwise refused.
+    /// - Icom: turn split on if it is off, then `0x25`, XCHG / `05` / XCHG
+    ///   or select-write-restore, as `icom_set_split_freq`
+    ///   (`IcomCIVProtocol+SplitFrequency.swift`).
     /// - Other radios: turn split on if it is off, then write the transmit
     ///   VFO. A radio that cannot report split state is enabled
     ///   unconditionally, as Hamlib does when its cached routing is unknown.
@@ -89,6 +92,15 @@ extension RigController {
             enabled = false
         }
         if !enabled { try await setSplit(true) }
+        if let icom = proto as? IcomCIVProtocol {
+            // 0x25, XCHG / 05 / XCHG, or select-write-restore, as
+            // icom_set_split_freq (IcomCIVProtocol+SplitFrequency).
+            let transmit = try await icom.setSplitTransmitFrequency(hz)
+            await invalidateFrequencyCache()
+            await notePublishedFrequency(hz, vfo: transmit)
+            emit(.frequencyChanged(vfo: transmit, hz: hz))
+            return
+        }
         try await setFrequency(hz, vfo: try await rigctldTransmitVFO())
     }
 

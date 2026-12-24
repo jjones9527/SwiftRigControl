@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 @testable import RigControl
 
 /// Common helpers and utilities for hardware tests
@@ -72,18 +73,62 @@ enum HardwareTestHelpers {
         return String(format: "%.6f MHz", mhz)
     }
 
-    /// Confirms PTT test with user (for safety)
+    // MARK: - Operator confirmation
+
+    /// Environment variable that confirms the PTT tests without a prompt.
+    ///
+    /// It must name the radio (`RIGCONTROL_PTT_CONFIRM=IC-7600`, or a comma
+    /// list such as `IC-7600,K2`), so one export cannot key every radio on
+    /// the bench. There is deliberately no `all`. Under `swift test` over ssh
+    /// stdin is closed and the prompt can never be answered.
+    static let pttConfirmKey = "RIGCONTROL_PTT_CONFIRM"
+
+    /// Environment variable that answers "yes" to an operator observation
+    /// (`confirmObservation(_:radioName:)`) for the named radios. Same
+    /// format as ``pttConfirmKey``.
+    static let observationConfirmKey = "RIGCONTROL_PTT_OBSERVED"
+
+    /// Whether `value` (a comma-separated list of radio names) names
+    /// `radioName`. Case, spaces and hyphens are ignored, so `ic7600`
+    /// matches `IC-7600`; `IC-970` does not match `IC-9700`.
+    static func environmentNames(_ radioName: String, in value: String?) -> Bool {
+        guard let value else { return false }
+        func normalized(_ name: String) -> String {
+            name.uppercased().filter { $0 != "-" && $0 != " " }
+        }
+        let wanted = normalized(radioName)
+        guard !wanted.isEmpty else { return false }
+        return value.split(separator: ",").contains { normalized(String($0)) == wanted }
+    }
+
     /// Asks the operator whether they saw something on the radio, for checks
     /// CAT readback cannot make (RF on a wattmeter, relays clicking).
     ///
-    /// - Parameter question: What the operator should have seen.
-    /// - Returns: `true` only for an explicit "y" or "yes".
-    static func confirmObservation(_ question: String) -> Bool {
+    /// ``observationConfirmKey`` naming `radioName` answers "yes" without a
+    /// prompt; the answer is printed as coming from the environment.
+    ///
+    /// - Parameters:
+    ///   - question: What the operator should have seen.
+    ///   - radioName: The radio under test, matched against the environment.
+    /// - Returns: `true` only for an explicit "y" or "yes", or the environment.
+    static func confirmObservation(_ question: String, radioName: String) -> Bool {
         print("\n👀 \(question) (y/N):")
+        if environmentNames(radioName, in: ProcessInfo.processInfo.environment[observationConfirmKey]) {
+            print("✓ Answered yes by the environment (\(observationConfirmKey)), not at the keyboard")
+            return true
+        }
         guard let input = readLine()?.lowercased() else { return false }
         return input == "y" || input == "yes"
     }
 
+    /// Confirms a PTT test with the operator (for safety).
+    ///
+    /// ``pttConfirmKey`` naming `radioName` confirms without a prompt.
+    /// Otherwise the operator is asked on stdin; no answer (stdin closed)
+    /// is a "no".
+    ///
+    /// - Parameter radioName: The radio under test.
+    /// - Returns: Whether the test may key the transmitter.
     static func confirmPTTTest(radioName: String) -> Bool {
         print("\n⚠️  PTT TEST WARNING")
         print("==========================================")
@@ -96,7 +141,11 @@ enum HardwareTestHelpers {
         print("  • Set power to minimum (5-10W recommended)")
         print("  • Check your antenna tuner if using one")
         print()
-        print("Continue with PTT test? (y/N):")
+        if environmentNames(radioName, in: ProcessInfo.processInfo.environment[pttConfirmKey]) {
+            print("✓ PTT test confirmed by the environment (\(pttConfirmKey) names \(radioName)), proceeding...")
+            return true
+        }
+        print("Continue with PTT test? (y/N, or set \(pttConfirmKey)=\(radioName)):")
 
         guard let input = readLine()?.lowercased(),
               input == "y" || input == "yes" else {
@@ -106,6 +155,32 @@ enum HardwareTestHelpers {
 
         print("✓ PTT test confirmed, proceeding...")
         return true
+    }
+
+    /// Confirms a PTT test, or ends the test as skipped.
+    ///
+    /// A declined or unanswered confirmation must not count as a pass: the
+    /// test is cancelled (Swift Testing reports it as skipped), or, on a
+    /// toolchain without `Test.cancel` (before Swift 6.3), fails with
+    /// ``PTTNotConfirmed`` so the run shows it.
+    ///
+    /// - Parameter radioName: The radio under test.
+    /// - Throws: The cancellation that ends the test when not confirmed.
+    static func requirePTTConfirmation(radioName: String) throws {
+        guard !confirmPTTTest(radioName: radioName) else { return }
+        let reason = "PTT test not confirmed: answer y, or set \(pttConfirmKey)=\(radioName)"
+        print("SKIPPED: \(reason)")
+        #if compiler(>=6.3)
+        try Test.cancel(Comment(rawValue: reason))
+        #else
+        throw PTTNotConfirmed(description: reason)
+        #endif
+    }
+
+    /// Ends a PTT test that was not confirmed, on toolchains without
+    /// `Test.cancel`.
+    struct PTTNotConfirmed: Error, CustomStringConvertible {
+        let description: String
     }
 
     /// Saves current radio state before testing

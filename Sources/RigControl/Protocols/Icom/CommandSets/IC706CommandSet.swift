@@ -24,13 +24,14 @@ import Foundation
 /// Uses `IcomRadioCommandSet` protocol with:
 /// - `vfoModel = .targetable` (can target VFO A/B directly)
 /// - `requiresModeFilter = false` (legacy mode without filter)
-/// - `echoesCommands = false` (no command echo)
+/// - `echoesCommands = true` (skips the CI-V bus echo; tolerates no echo.
+///   See the note in `StandardIcomCommandSet.swift`)
 /// - All methods inherited from protocol default implementations
 public struct IC706CommandSet: IcomRadioCommandSet {
     public let civAddress: UInt8
     public let vfoModel: VFOOperationModel = .targetable
     public let requiresModeFilter = false
-    public let echoesCommands = false
+    public let echoesCommands = true
     public let powerUnits: PowerUnits = .percentage
     /// No DATA sub-modes: Hamlib's IC-706 caps don't set
     /// `data_mode_supported`, so `setMode` never sends `0x1A 0x06`.
