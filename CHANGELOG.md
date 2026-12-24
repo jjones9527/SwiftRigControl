@@ -28,7 +28,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md)). **Every
 > port below is mock-tested only, not hardware-verified.** The Icom single-preamble fix touches
 > the receive path of the hardware-verified IC-7100, IC-7600 and IC-9700, and needs a
-> regression bench check before release.
+> regression bench check before release. The checks are in
+> [BENCH_RUN_SHEET_v1.6.0](Documentation/BENCH_RUN_SHEET_v1.6.0.md).
+
+### Upgrade notes
+- **Public API additions that break exhaustive switches:** `RigctldCommand` has three new cases
+  (`.getModes`, `.getModeBandwidths(mode:)`, `.sendCommand(command:reply:)`). A `switch` over it
+  outside the library needs a `default`. This is why the release is a minor version.
+- **rigctld `w` / `W` raw passthrough is off by default.** `w`/`W` answer `RPRT -11` until the app
+  opts in with `RigControlServer(allowsRawCommands: true)` (see the security note in
+  `NETWORK_CONTROL.md`).
+- **rigctld refuses an out-of-range level instead of clamping it.** `L RFPOWER 50` is now `RPRT -1`
+  (it used to ask for full power), on every vendor. `RigController.setLevel(_:value:)` on Icom throws
+  `invalidParameter` for the same values.
+- **Icom 0..1 levels and `setPower(_:)` send the nearest code:** 0.5 is code 128 (was 127), and
+  `L RFPOWER` below 0.05 is no longer raised to 0.05.
+- **Elecraft connect and disconnect send more:** `AI;` is read and restored, and on K3, K3S, KX2 and
+  KX3 the `K2` extension level is saved, set to `K22` and restored.
+- The license files are now `COPYING.LESSER`, `COPYING` and `NOTICE` (was `LICENSE`).
 
 ### Added
 - **`RigControlDynamic` library product**: the `RigControl` target as a dynamic
@@ -119,6 +136,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RFPOWER` rows match: our bytes were already Hamlib's. No library change. The remaining level
   DIFFs (FT-991 `BKIN_DLYMS`, TS-590S/SG `SLOPE_*` with a cold mode cache) are explained in
   [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md).
+- **Icom memory channels: the IC-7300MK2 now reads and writes the whole channel with `1A 00`**,
+  in the layout of its CI-V Reference Guide, "Memory channel content" (p. 17, 47 bytes):
+  channel, split and select-memory digit, receive block, transmit block, 16-character name.
+  `getMemoryChannel` returns frequency, mode with DATA, filter, TONE or TSQL frequency, name,
+  and split with the transmit frequency, without disturbing the radio; `setMemoryChannel` writes
+  them (the transmit block repeats the receive block with the transmit frequency, as the manual
+  recommends). Channels are 1...99 plus 100/101 (scan edges P1/P2, never split); a blank
+  channel (`1A 00 <ch> FF`) throws `commandFailed`. DCS, duplex offset, scan skip, lockout and
+  power are not in the record and are refused with `unsupportedOperation`. Before, the
+  IC-7300MK2 went through Hamlib's emulation (`08`/`09` through the VFO), which stores frequency
+  and mode only. The IC-7600's `1A 00` layout (p. 159) moved to the same per-model
+  `IcomMemoryContentLayout`, and both now refuse a channel number outside the manual's range
+  (IC-7600 0...101) with `invalidParameter` before sending. Hamlib (upstream master `814b011`)
+  has no `get_channel`/`set_channel` for either radio, so the layouts follow the manuals alone.
+  The IC-7100 and IC-9700 keep the emulated path: their `1A 00` records lead with a memory bank
+  or frequency band that `MemoryChannel.number` cannot carry. Clear is unchanged. Not read or
+  kept on a rewrite: the select-memory group, IC-7600 D2/D3 (read as DATA, written as D1), and
+  an IC-7300MK2 transmit block whose mode or tones differ from the receive block. Mock-tested
+  only, not hardware-verified.
+- **IC-R75 `PBT_IN`/`PBT_OUT` are in Hz**, as in Hamlib. `setLevel` and rigctld `L PBT_IN -150`
+  send `(int)(Hz / 10 + 128)`, capped at code 255 (`14 07 01 13` for -150 Hz;
+  `icom.c:3767-3777` at `814b01163`), and reads give 255 as +1280 Hz and otherwise
+  `(code - 128) * 10` (`icom.c:4951-4968`). They were treated as 0..1, so the bridge refused Hz
+  values. -1290 Hz and below, where Hamlib would send a negative code as malformed BCD, throw
+  `invalidParameter` before anything is written. Other radios keep 0..1. Mock-tested only.
 
 ### Fixed
 - **Icom D-STAR handhelds report 5 W, not 100 W.** `maxPower` on the ID-31, ID-51 (A Plus /
@@ -141,25 +183,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   see [BRIDGE_PARITY_2026-12-22](Documentation/BRIDGE_PARITY_2026-12-22.md).
 
   These bridge changes are mock- and harness-tested only.
-- **Icom memory channels: the IC-7300MK2 now reads and writes the whole channel with `1A 00`**,
-  in the layout of its CI-V Reference Guide, "Memory channel content" (p. 17, 47 bytes):
-  channel, split and select-memory digit, receive block, transmit block, 16-character name.
-  `getMemoryChannel` returns frequency, mode with DATA, filter, TONE or TSQL frequency, name,
-  and split with the transmit frequency, without disturbing the radio; `setMemoryChannel` writes
-  them (the transmit block repeats the receive block with the transmit frequency, as the manual
-  recommends). Channels are 1...99 plus 100/101 (scan edges P1/P2, never split); a blank
-  channel (`1A 00 <ch> FF`) throws `commandFailed`. DCS, duplex offset, scan skip, lockout and
-  power are not in the record and are refused with `unsupportedOperation`. Before, the
-  IC-7300MK2 went through Hamlib's emulation (`08`/`09` through the VFO), which stores frequency
-  and mode only. The IC-7600's `1A 00` layout (p. 159) moved to the same per-model
-  `IcomMemoryContentLayout`, and both now refuse a channel number outside the manual's range
-  (IC-7600 0...101) with `invalidParameter` before sending. Hamlib (upstream master `814b011`)
-  has no `get_channel`/`set_channel` for either radio, so the layouts follow the manuals alone.
-  The IC-7100 and IC-9700 keep the emulated path: their `1A 00` records lead with a memory bank
-  or frequency band that `MemoryChannel.number` cannot carry. Clear is unchanged. Not read or
-  kept on a rewrite: the select-memory group, IC-7600 D2/D3 (read as DATA, written as D1), and
-  an IC-7300MK2 transmit block whose mode or tones differ from the receive block. Mock-tested
-  only, not hardware-verified.
 - **Icom LAN: a late answer to the reconnect unkey is no longer read as the next reply.** After
   a reconnect that unkeys the radio, the session waited one handshake timeout for the radio's
   ACK or NAK; an answer later than that (or a host stalled past it) was delivered as the reply
@@ -198,12 +221,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Kenwood and Yaesu newcat backends instead *refuse* a value under the model's minimum (0.05 on
   most, `check_level_param`, `misc.c:1131`, from `kenwood.c:4020` and `newcat.c:4168`); that
   refusal is not reproduced yet. The FTX-1's own head minimum is unchanged. Mock-tested only.
-- **IC-R75 `PBT_IN`/`PBT_OUT` are in Hz**, as in Hamlib. `setLevel` and rigctld `L PBT_IN -150`
-  send `(int)(Hz / 10 + 128)`, capped at code 255 (`14 07 01 13` for -150 Hz;
-  `icom.c:3767-3777` at `814b01163`), and reads give 255 as +1280 Hz and otherwise
-  `(code - 128) * 10` (`icom.c:4951-4968`). They were treated as 0..1, so the bridge refused Hz
-  values. -1290 Hz and below, where Hamlib would send a negative code as malformed BCD, throw
-  `invalidParameter` before anything is written. Other radios keep 0..1. Mock-tested only.
 - **rigctld `L RFPOWER` refuses what Hamlib refuses on Kenwood, K2 and Yaesu newcat radios.**
   Hamlib's `kenwood_set_level` (`kenwood.c:4020`) and `newcat_set_level` (`newcat.c:4168`)
   check the value against the model's `level_gran` range (`check_level_param`, `misc.c:1131`,
