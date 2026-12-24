@@ -26,7 +26,7 @@ public struct ICF8101CommandSet: IcomRadioCommandSet {
     public let civAddress: UInt8
     public let vfoModel: VFOOperationModel = .targetable
     public let requiresModeFilter = false
-    public let echoesCommands = false
+    public let echoesCommands = true
     public let powerUnits: PowerUnits = .percentage
     /// DATA modes are mode codes on this radio, not the `0x1A 0x06` flag.
     public let supportsDataMode = false

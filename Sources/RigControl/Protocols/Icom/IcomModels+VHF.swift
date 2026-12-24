@@ -273,6 +273,7 @@ extension RadioDefinition.Icom {
                     // IC-9100 command set without DATA sub-modes: Hamlib
                     // `ic970.c` modes are CW/SSB/FM, no `data_mode_supported`.
                     commandSet: StandardIcomCommandSet(civAddress: 0x7C, vfoModel: .mainSub,
+                                                       echoesCommands: true,
                                                        supportsDataMode: false),
                     capabilities: RadioCapabilitiesDatabase.Icom.ic970
                 )

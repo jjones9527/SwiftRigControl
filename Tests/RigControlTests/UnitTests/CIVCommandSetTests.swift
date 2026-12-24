@@ -296,10 +296,10 @@ import Testing
         //   - .mode_with_filter not set,
         //     icom.c:2199 forces icmode_ext = -1 (requiresModeFilter = false)
         //   - default CI-V address 0x70
-        //   - no command echo
+        //   - echo skipped (Hamlib discards the CI-V echo, frame.c:303)
         let cs = StandardIcomCommandSet.ic7000
         #expect(cs.civAddress == 0x70)
-        #expect(cs.echoesCommands == false)
+        #expect(cs.echoesCommands == true)
         #expect(cs.requiresModeFilter == false)
         #expect(cs.supportsDataMode == false)
         #expect(cs.supportsTargetableMode == false,

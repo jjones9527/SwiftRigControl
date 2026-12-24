@@ -51,7 +51,11 @@ extension RadioDefinition.Xiegu {
                     civAddress: 0x88,
                     vfoModel: .currentOnly,
                     requiresModeFilter: true,
-                    echoesCommands: false
+                    // Hamlib drives Xiegu through the Icom frame code, which
+                    // discards the CI-V echo (`frame.c:303`, `504-508`;
+                    // `g90_priv_caps` at `xiegu.c:892` is not full duplex).
+                    // Skipping is a no-op when no echo arrives.
+                    echoesCommands: true
                 ),
                 capabilities: RadioCapabilitiesDatabase.Xiegu.g90
             )
@@ -92,7 +96,11 @@ extension RadioDefinition.Xiegu {
                     civAddress: 0xA4,
                     vfoModel: .currentOnly,
                     requiresModeFilter: true,
-                    echoesCommands: false
+                    // Hamlib drives Xiegu through the Icom frame code, which
+                    // discards the CI-V echo (`frame.c:303`, `504-508`;
+                    // `g90_priv_caps` at `xiegu.c:892` is not full duplex).
+                    // Skipping is a no-op when no echo arrives.
+                    echoesCommands: true
                 ),
                 capabilities: RadioCapabilitiesDatabase.Xiegu.x6100
             )
@@ -135,7 +143,11 @@ extension RadioDefinition.Xiegu {
                     civAddress: 0xA4,
                     vfoModel: .currentOnly,
                     requiresModeFilter: true,
-                    echoesCommands: false
+                    // Hamlib drives Xiegu through the Icom frame code, which
+                    // discards the CI-V echo (`frame.c:303`, `504-508`;
+                    // `g90_priv_caps` at `xiegu.c:892` is not full duplex).
+                    // Skipping is a no-op when no echo arrives.
+                    echoesCommands: true
                 ),
                 capabilities: RadioCapabilitiesDatabase.Xiegu.x6200
             )
