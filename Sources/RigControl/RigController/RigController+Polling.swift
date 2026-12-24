@@ -209,10 +209,12 @@ extension RigController {
         let vfos: [VFO] = radio.capabilities.hasDualReceiver ? [.main, .sub] : [.a]
         for vfo in vfos {
             let hz = try await proto.getFrequency(vfo: vfo)
-            let key = "freq_\(vfo)"
-            let previous: UInt64? = await stateCache.getIfValid(key, maxAge: .greatestFiniteMagnitude)
+            await stateCache.store(hz, forKey: "freq_\(vfo)")
+            // Compare with what was last published for this name, not the
+            // read cache, which writes and selections clear for every name.
+            let previous: UInt64? = await stateCache.getIfValid("polled_freq_\(vfo)", maxAge: .greatestFiniteMagnitude)
             if previous != hz {
-                await stateCache.store(hz, forKey: key)
+                await notePublishedFrequency(hz, vfo: vfo)
                 emit(.frequencyChanged(vfo: vfo, hz: hz))
             }
         }
@@ -224,10 +226,10 @@ extension RigController {
         let vfos: [VFO] = radio.capabilities.hasDualReceiver ? [.main, .sub] : [.a]
         for vfo in vfos {
             let mode = try await proto.getMode(vfo: vfo)
-            let key = "mode_\(vfo)"
-            let previous: Mode? = await stateCache.getIfValid(key, maxAge: .greatestFiniteMagnitude)
+            await stateCache.store(mode, forKey: "mode_\(vfo)")
+            let previous: Mode? = await stateCache.getIfValid("polled_mode_\(vfo)", maxAge: .greatestFiniteMagnitude)
             if previous != mode {
-                await stateCache.store(mode, forKey: key)
+                await notePublishedMode(mode, vfo: vfo)
                 emit(.modeChanged(vfo: vfo, mode: mode))
             }
         }
