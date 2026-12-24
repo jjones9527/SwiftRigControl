@@ -43,4 +43,16 @@ import Testing
         #expect(await handler.handle(.setLevel(name: "RFPOWER", value: "0.04")).returnCode == .invalidParam)
         #expect(await mock.recordedWrites.count == before)
     }
+
+    /// A direct protocol call is clamped to 0 ... 15 W, as the K3 family's
+    /// and Hamlib's set paths clamp (kenwood.c:4058-4060 at ba5c3640c).
+    /// Through v1.6.0 `setPower(-5)` wrote `PC-05;`. In range, the bytes are
+    /// the hardware-verified ones.
+    @Test(arguments: [(-5, "PC000;"), (0, "PC000;"), (5, "PC005;"), (15, "PC015;"), (16, "PC015;"), (200, "PC015;")])
+    func directSetPowerIsClamped(_ watts: Int, _ sent: String) async throws {
+        let (rig, mock) = try await connect()
+        let proto = try #require(await rig.rawProtocol as? ElecraftProtocol)
+        try await proto.setPower(watts)
+        #expect(await powerWrites(mock) == [sent])
+    }
 }
