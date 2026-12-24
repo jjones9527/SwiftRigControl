@@ -1,7 +1,8 @@
 # v1.6.0 bench run sheet
 
 Do these in order; each block is short and leaves the radio as it found it.
-Everything in v1.6.0 is mock-, fixture- or harness-tested only. This sheet is the short list of
+Before the bench of 2026-12-24 everything in v1.6.0 was mock-, fixture- or harness-tested only;
+the results are in "Results, 2026-12-24" below. This sheet is the short list of
 changes that reach a **hardware-verified** radio (IC-7100, IC-7600, IC-9700, ID-51A Plus, K2,
 TH-D72A) and so need a real check. The reasoning behind each row is in
 [PARITY_STATUS_2026-12-22](PARITY_STATUS_2026-12-22.md), "Bench checks before v1.6.0", and in
@@ -19,6 +20,103 @@ Two kinds of step:
 
 Record each step as pass or fail with the date. A failure goes into a GitHub issue with the console
 output.
+
+## Results, 2026-12-24
+
+**Release gate met**, with the two stated exceptions: 4.3 and 4.4 (cable pulls) were not run, by the
+owner's decision, and 3.3, 6.3 and 7.4 are deferred. Everything below was measured on real radios on
+the MacBook Air bench (run over `ssh test-mac`). Sections 2 and 8 on the IC-9700 ran at `593f108`;
+everything else ran at `70c1eb1` (`593f108` plus the Icom VFO restore fix `9dd7c8e` and the docs and
+validator commit).
+
+### IC-9700 (USB `/dev/cu.usbserial-142220`, 19200; LAN)
+
+| Step | Result |
+| --- | --- |
+| 1.1 connection, modeControl | Pass. The first modeControl run failed with "Radio rejected mode lsb": the radio was in DV/DR mode on 444.100. Hamlib 4.7.2 `rigctl -m 3081` sent the identical `26 00 00 00 01` and got the same refusal. Passed once the radio was in FM |
+| 1.3 commandAfterACancelledCommand | Pass |
+| 1.4 IcomReleaseValidator | DATA modes, exclusive port and power-state pass. AGC MEDIUM and SLOW were refused in FM; the validator now runs AGC in USB, then pass |
+| 2.1 `L AF 0.5` | Reads `0.501961` |
+| 2.2 restore | Reads ORIG `0.188235` |
+| 2.3 `L RFPOWER 50` | `RPRT -1`; power unchanged (1) |
+| 2.4 `L RFPOWER 0.5` | Reads `0.501961`; restored |
+| 2.5 powerControl | Pass (5, 10, 25 and 50% read back exactly) |
+| 3.2 memoryWriteReadClear | Pass with the restore fix (446.000 FM read back). Failed before it, with Sub left selected: read back 445800000 |
+| 4.1 LAN loop | 8 of 8 pass, each ready in under 1 s, each ending `✓ Disconnected` |
+| 4.2 LAN loop x20 | 20 of 20 pass |
+| 4.3, 4.4 cable pulls | **Not run** (owner's decision) |
+| 7.2 PTT | Keyed and unkeyed through the bridge (`L RFPOWER 0.05`, `T 1` then `t` 1, `T 0` then `t` 0, power restored), seen by the operator. The suite test's `y/N` prompt cannot be answered through `swift test` over ssh (see Setup) |
+| 8 gain levels | MICGAIN, COMP, VOXGAIN and MONITOR_GAIN each read `0.501961` after `0.5`; `L MONITOR_GAIN 1.5` gives `RPRT -1`; all restored. Setting `0.25` read `0.25098` on mic, VOX and monitor and `0.227451` on COMP (the radio stores COMP in coarse steps) |
+| 9 Sub band | Bug confirmed at `593f108` and fixed (see section 9) |
+| 10.2 DATA mode | Pass on 144.200: `m` gave PKTUSB 3000, then USB |
+| 10.3 AGC | Reads 2, 5, 3 |
+
+Radio rule found: the IC-9700 refuses a Main tune to the band Sub is on ("Radio rejected frequency
+144174000 Hz" with Sub on 145.030). The bands were swapped with `07 B0` for those steps.
+
+### IC-7100 (`/dev/cu.usbserial-14610`, 19200), all at `70c1eb1`
+
+| Step | Result |
+| --- | --- |
+| 1.1, 1.3 | Pass |
+| 1.4 IcomReleaseValidator | 16 of 16 |
+| 2.1, 2.2 | `L AF 0.5` reads `0.501961`; restored (ORIG `0.003922`) |
+| 2.3 | `RPRT -1`; power unchanged (`0.74902`) |
+| 2.4, 2.5 | `0.501961`, then restored; powerControl pass |
+| 3.2 memoryWriteReadClear | Pass (14074000 USB) |
+| 7.1 PTT unkey | unkeyFromACancelledTask pass; unkeyBehindQueuedPolls pass (unkey 0.083 s with 20 reads queued) |
+| 8 gain levels | Pass, same values as the IC-9700 (COMP at 0.25 reads `0.227451`) |
+| 10.1 DATA mode | Pass (PKTUSB 3000, then USB 2400) |
+| 10.3 AGC | Reads 2, 5, 3 |
+| 6.3 | Not run (optional) |
+
+### IC-7600 (`/dev/cu.usbserial-141320`, 19200), all at `70c1eb1`
+
+| Step | Result |
+| --- | --- |
+| 1.1 | Pass |
+| 1.2 frequencyUnderPolling | Pass: 60 tunes in 16.5 s with 40 poll rounds alongside, no failures |
+| 1.3 | Pass |
+| 1.4 IcomReleaseValidator | 15 of 15 |
+| 2.1 to 2.4 | Pass (AF ORIG `0.47451`; `L RFPOWER 50` gives `RPRT -1`) |
+| 2.5 powerControl | Pass |
+| 3.1 memoryWriteReadClear | Pass |
+| 3.3 front-panel channel read | Not benched (no tool) |
+| 6.1 `L RFPOWER 0` | `RPRT 0`; reads `0.000000`; restored to `1.000000` |
+| 6.2 key at minimum power | Keyed 1 s at minimum power, unkeyed, pass |
+| 7.1 PTT unkey | Both pass (unkey 0.081 s with 20 reads queued) |
+| 7.2 pttControl | Pass |
+| 8 gain levels | Pass |
+| 9 Sub band | With the fix, `07 D2` answers `00` (Main) after `\get_vfo_info Sub` |
+| 10.3 AGC | Reads 2, 5, 3 |
+
+### Elecraft K2 (`/dev/cu.usbserial-14240`, Prolific adapter, 4800)
+
+The adapter only works at **one stop bit**: 6 of 6 clean runs at 8-N-1, dropped or garbled replies in
+6 of 6 at 8-N-2. Everything ran with `--stop-bits 1`, `K2_STOP_BITS=1` and `-C stop_bits=1`. Step
+10.4 is therefore recorded as the adapter's limit, not a library failure.
+
+| Step | Result |
+| --- | --- |
+| 5.1 AI restore | Pass: (a) `AI0`, (b) `AI2`, (d) after the bridge disconnected `AI2`, (e) back to `AI0` |
+| 5.2 | connection and frequencyControl pass |
+| 5.3 | `f` 7100000 and `m` USB 2400 pass. `get_dcd` gives `RPRT -5` (timeout): the real K2 does not answer `BY;` at all (also sent directly), and Hamlib 4.7.2 `rigctl -m 2021 … get_dcd` also prints "Communication timed out". Parity; the sheet's expectation of `0` or `1` was wrong |
+| 5.4 `L RFPOWER` | Pass: `0.04` and `50` give `RPRT -1`, unchanged `0.266667`; `0.5` reads `0.466667`; restored |
+| 10.4 8-N-2 | Not possible through this adapter (see above) |
+
+### ID-51A Plus (`/dev/cu.usbserial-AI03LPZZ`, 9600)
+
+| Step | Result |
+| --- | --- |
+| 7.3 ID51Validator | 4 of 4: frequency, mode (FM and D-STAR), S-meter S0, PTT ("keyed true, unkeyed true", seen by the operator). The tool printed FAIL for PTT only because its "did it transmit?" prompt had no stdin over ssh |
+| 7.5 `dump_state`, `dump_caps` | Pass: `144000000 148000000 0x1ff 1000 5000 0x3 0x3`, `430000000 450000000 0x1ff 1000 5000 0x3 0x3`, `Max power: 5 W` |
+
+### Not run
+
+- **TH-D72A, 7.4** (optional, deferred). Its last bench is 2026-12-10.
+- **TM-D710GP**: not benched. It was connected through the control-head COM jack and answered only
+  `ID`, `FV` and `TY`; nothing is claimed for it.
+- **3.3** (no tool), **6.3** (optional), **4.3 and 4.4** (owner's decision).
 
 ## Setup (once)
 
@@ -41,6 +139,18 @@ Each new terminal (and each `ssh` session) needs the `export` lines again.
   time, and PTT tests ask `y/N` first. Add `2>&1 | grep -E '✓|✗|Test run|passed|failed'` over ssh to
   keep the output short, but never on a PTT test: the grep hides the prompt. A PTT test that prints
   `Skipping PTT test` (answer not `y`) still reports passed, so it doesn't count.
+- **PTT prompt over ssh.** The PTT tests' `y/N` prompt gets no stdin under `swift test` when run over
+  ssh, so it reports `Skipping PTT test`. Answer it by running the test bundle directly (after a
+  `swift build --build-tests`; `<toolchain>` is the toolchain's directory):
+
+  ```bash
+  T=$PWD/.build/out/Products/Debug/RigControlTests.xctest/Contents/MacOS/RigControlTests
+  P=$(xcrun --show-sdk-platform-path)/Developer
+  export DYLD_FRAMEWORK_PATH=$P/Library/Frameworks:$PWD/.build/out/Products/Debug
+  export DYLD_LIBRARY_PATH=$P/usr/lib:$PWD/.build/out/Products/Debug
+  echo y | <toolchain>/usr/libexec/swift/pm/swiftpm-testing-helper --test-bundle-path "$T" \
+    --filter IC7600HardwareTests/pttControl "$T" --testing-library swift-testing
+  ```
 - **rigctld steps.** These use two terminals (over ssh, run A in the background with `&` and stop it
   with `kill -INT %1`, never `kill -9`, so the radio is closed properly):
   - **Terminal A** runs the bridge: `cd Tools/SwiftRigControlTools && swift run RigctldEmulator -r <MODEL> -s <PORT> -b <CI-V baud>`.
@@ -99,7 +209,7 @@ or the power changing) blocks the release: it is the safety fix of this digest.
 
 2.1-2.4 were run on 2026-12-24 against simulated IC-7100, IC-7600 and IC-9700 radios on a pty (Hamlib
 4.7.2 `rigctl`): `L AF 0.5` sent `14 01 01 28` and read `0.501961`, `L RFPOWER 50` sent nothing,
-`L RFPOWER 0.5` sent `14 0A 01 28`. Not yet against the real radios.
+`L RFPOWER 0.5` sent `14 0A 01 28`. Then run on the real radios the same day (see Results).
 
 ## 3. Icom memory channels (`1A 00`) (U)
 
@@ -120,7 +230,8 @@ bridge then closes the LAN session properly) and starts the next one at once. It
 2026-12-24 against the repo's fake IC-9700 network server (`IcomLANFakeServer`, started as
 `Scripts/hamlib-icom-lan-diff.py` starts it): 8 passes in zsh and in bash, each connecting, reading
 `f`, and printing `✓ Disconnected` (that fake radio does not answer the mode read, so its passes end
-`Protocol error`); with a wrong password a pass prints `authenticationFailed` and the loop goes on. Not yet against the radio. If you interrupt the loop, stop the bridge it left with
+`Protocol error`); with a wrong password a pass prints `authenticationFailed` and the loop goes on. Then run against the
+real radio the same day: 8 of 8 and 20 of 20 passes (see Results). If you interrupt the loop, stop the bridge it left with
 `pkill -INT RigctldEmulator`.
 
 ```bash
@@ -145,13 +256,15 @@ done
 ## 5. Elecraft K2: AI restore, and the RFPOWER refusal
 
 The K2 runs at 4800 baud, 8-N-2. If its USB-serial adapter garbles replies, add `K2_STOP_BITS=1` to the
-suite runs and `-C stop_bits=1` to the bridge, as in v1.5.0.
+suite runs and `-C stop_bits=1` to the bridge, as in v1.5.0 (and `--stop-bits 1` to
+`Scripts/cat-command.py`). The bench K2's Prolific adapter works only at one stop bit, so every K2 step
+on 2026-12-24 used it.
 
 | # | Command | Pass looks like |
 | --- | --- | --- |
 | 5.1 (U) | From the repo root, bridge stopped. (a) `python3 Scripts/cat-command.py "$K2_SERIAL_PORT" 'AI;'` and note it as AIORIG. (b) `python3 Scripts/cat-command.py "$K2_SERIAL_PORT" 'AI2;' 'AI;'`. (c) A: `swift run RigctldEmulator -r K2 -s $K2_SERIAL_PORT -b 4800`; do 5.3 and 5.4; Ctrl-C A and wait for `✓ Disconnected`. (d) `python3 Scripts/cat-command.py "$K2_SERIAL_PORT" 'AI;'`. (e) Put AIORIG back, e.g. `… 'AI0;'`. With a `K2_STOP_BITS=1` adapter add `--stop-bits 1` | (b) prints `sent AI2;` then `AI2;`. (d) prints `AI2;`: connect read `AI;` before sending `AI0;`, and disconnect wrote `AI2;` back. Through v1.5.0 it left the K2 in `AI0`. `(skipped IF…;)` lines are the K2's auto-info and are fine; `no reply within 2 s` means the port settings are wrong |
 | 5.2 (U) | `swift test --filter K2HardwareTests/connection`, and `…/frequencyControl` | Pass: the connect-time `AI;` read does not upset the K2's replies |
-| 5.3 (U) | A running on the K2. B: `rigctl -m 2 -r localhost:4532 f m get_dcd` | The front-panel frequency, the mode and its passband, and `0` or `1` for DCD (unchanged: the K2 keeps `BY`) |
+| 5.3 (U) | A running on the K2. B: `rigctl -m 2 -r localhost:4532 f m get_dcd` | The front-panel frequency and the mode with its passband. `get_dcd` prints `Communication timed out` (`RPRT -5`): the real K2 does not answer `BY;`, and Hamlib's `rigctl -m 2021 … get_dcd` does the same, so this is parity (the sheet's earlier `0` or `1` was wrong) |
 | 5.4 (U) | B: `rigctl -m 2 -r localhost:4532 l RFPOWER` and note it as KORIG, then `L RFPOWER 0.04`, `L RFPOWER 50`, `L RFPOWER 0.5 l RFPOWER`, and `L RFPOWER <KORIG>` | `L RFPOWER 0.04` and `L RFPOWER 50` print `Invalid parameter` and change nothing (below the 0.05 minimum, above 1.0; `kenwood.c:4020`, `level_gran_elecraft.h:28`). `0.5` sends `PC007;` (whole watts of the catalog's 15 W) and `l RFPOWER` prints `0.466667`. Put KORIG back |
 
 5.1, 5.3 and 5.4 were run on 2026-12-24 against a simulated K2 on a pty that starts in `AI0`, sends
@@ -159,8 +272,7 @@ suite runs and `-C stop_bits=1` to the bridge, as in v1.5.0.
 `AI2`, sent `AI0;`, and on Ctrl-C wrote `AI2;`, and (d) printed `AI2;`. `cat-command.py` opens the
 port once at 4800 8-N-2, as the library does (exclusive, DTR and RTS de-asserted, input flushed),
 so the `stty` settings that macOS drops between opens don't matter, and a read gives up after 2 s.
-Not yet against the real K2: the baud rate and stop bits through the adapter, and what DTR/RTS do
-at open, are known only from the library's own runs.
+Then run against the real K2 the same day with one stop bit (see Results): 5.1, 5.2 and 5.4 pass.
 
 ## 6. Power at its minimum (operator, dummy load)
 
@@ -191,7 +303,7 @@ rigctl -m 2 -r localhost:4532 f m
 
 `-r ID-51` is new in the emulator: before 2026-12-24 it ran any unknown name as an IC-7600. The bridge
 is read with `nc` because `rigctl -m 2 … dump_caps` prints the client's own caps. Run on 2026-12-24
-against a simulated ID-51 (address 86h, no echo); not yet against the radio.
+against a simulated ID-51 (address 86h, no echo), and the same day against the ID-51A Plus (see Results).
 
 ## 8. Mic gain, compressor, monitor and VOX gain: the nearest-code change (U)
 
@@ -208,6 +320,7 @@ IC-7600 and IC-9700 in turn, with A connected to the radio as in section 2.
 
 8.1-8.3 were run on 2026-12-24 against the simulated IC-7100 and IC-9700: each set sent `14 0B`,
 `14 0E`, `14 16` or `14 15` with `01 28` and read `0.501961`; `L MONITOR_GAIN 1.5` sent nothing.
+The real IC-7100, IC-7600 and IC-9700 gave the same values the same day (see Results).
 
 ## 9. IC-9700: does reading the Sub band leave the radio on Sub? (U)
 
@@ -290,11 +403,14 @@ cover them. They are not part of the v1.6.0 changes; run them while the radios a
 | 10.2 (U) | **DATA mode on the IC-9700.** A on the IC-9700, with the radio in a voice mode first (in v1.5.0 the radio refused PKTUSB from DV). B: as 10.1 with `F 144200000` | As 10.1 |
 | 10.3 (U) | **AGC on the IC-7100, IC-7600 and IC-9700**, radio in USB. B: `rigctl -m 2 -r localhost:4532 l AGC` and note it as ORIG; then `rigctl -m 2 -r localhost:4532 L AGC 2 l AGC L AGC 5 l AGC L AGC 3 l AGC`; then `L AGC <ORIG>` | Prints `2`, `5`, `3` (Hamlib's FAST, MEDIUM, SLOW), and the radio's AGC indicator shows FAST, MID, SLOW in turn |
 
+| 10.4 (U) | **K2 at its real 8-N-2.** Run 5.2 and 5.3 with no `K2_STOP_BITS=1` and no `-C stop_bits=1` | They pass as they do with one stop bit. If they only pass with one stop bit, record that as the adapter's limit (Hamlib's `rigctl -m 2021` behaved the same way in v1.5.0); it is not a library failure |
+
 10.1-10.3 were run on 2026-12-24 against the simulated radios. `M PKTUSB 0` sent `06 01` + `1A 06 01 01`
 on the IC-7100 and `26 00 01 01 01` on the IC-9700, and a later `m` read them back as `PKTUSB`. `L AGC`
 2, 5 and 3 sent `16 12 01`, `02` and `03` on all three, as Hamlib's `agc_levels` for each (`ic7100.c:199-204`,
 `ic7600.c:161-166`, `ic9700.c:166-172` at `ba5c3640c`).
-| 10.4 (U) | **K2 at its real 8-N-2.** Run 5.2 and 5.3 with no `K2_STOP_BITS=1` and no `-C stop_bits=1` | They pass as they do with one stop bit. If they only pass with one stop bit, record that as the adapter's limit (Hamlib's `rigctl -m 2021` behaved the same way in v1.5.0); it is not a library failure |
+The real IC-7100 (10.1, 10.3), IC-9700 (10.2, 10.3) and IC-7600 (10.3) passed the same day (see Results).
+Step 10.4 on the bench K2: its adapter works at one stop bit only, which is the adapter's limit.
 
 ## Not on the bench
 
@@ -304,13 +420,14 @@ here owns. They stay "definition-only, mock-tested" in the verification table.
 
 ## After the bench
 
-- Record the results in `Documentation/RADIO_VERIFICATION_STATUS.md`.
-- Update the README's "Last bench run" badge with the date.
+- Record the results in `Documentation/RADIO_VERIFICATION_STATUS.md` (done 2026-12-24).
+- Update the README's "Last bench run" badge with the date (done with the release commit).
 - If every step on a radio passes, its "Hardware" status covers v1.6.0.
 
 ## Release gate
 
-**Must pass before tagging v1.6.0:**
+**Met on 2026-12-24** (see Results), with 4.3 and 4.4 skipped by the owner and 3.3, 6.3 and 7.4
+deferred. **Must pass before tagging v1.6.0:**
 
 - **Section 2 (levels and power) on the IC-7100, IC-7600 and IC-9700.** In particular 2.3 (`L RFPOWER 50`
   is refused and nothing is sent) and 2.5 (`setPower(50)` reads back exactly 50; the test asserts it). These are the

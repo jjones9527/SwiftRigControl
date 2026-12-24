@@ -21,16 +21,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Planned as v1.6.0: the new public `RigctldCommand` cases and new rigctld commands break
+## [1.6.0] - 2026-12-24
+
+> Released as v1.6.0: the new public `RigctldCommand` cases and new rigctld commands break
 > exhaustive switches and add features, which makes this a minor release. Includes the Hamlib upstream digests `75706af`..`c615128f2` (64 commits,
 > triaged in [PARITY_STATUS_2026-12-14](Documentation/PARITY_STATUS_2026-12-14.md)) and
 > `c615128f2`..`814b01163` (55 commits, triaged in
-> [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md)). **Every
-> port below is mock-tested only, not hardware-verified.** The Icom single-preamble fix touches
-> the receive path of the hardware-verified IC-7100, IC-7600, IC-9700 and ID-51A Plus, and needs a
-> regression bench check before release. So do the gain-rounding and VFO-cache fixes of 2026-12-24.
-> The checks are in
-> [BENCH_RUN_SHEET_v1.6.0](Documentation/BENCH_RUN_SHEET_v1.6.0.md).
+> [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md)).
+>
+> **Bench, 2026-12-24.** The changes that reach hardware-verified radios were run on real radios on
+> the IC-7100, IC-7600, IC-9700 (USB and LAN), Elecraft K2 and ID-51A Plus, following
+> [BENCH_RUN_SHEET_v1.6.0](Documentation/BENCH_RUN_SHEET_v1.6.0.md) (results in
+> [RADIO_VERIFICATION_STATUS](Documentation/RADIO_VERIFICATION_STATUS.md)). The bench found one
+> real bug, the Icom select-without-restore fix below. Skipped: the IC-9700 LAN cable-pull steps
+> (4.3, 4.4, owner's decision); deferred: the IC-7600 front-panel channel read, the optional
+> minimum-power check on the IC-7100 and IC-9700, and the TH-D72A. **Every port that says
+> "Mock-tested only" below has not been on real hardware** (the K3 family, K4, QMX, QCX/QDX,
+> Yaesu and the other radios nobody here owns).
 
 ### Upgrade notes
 - **Public API additions that break exhaustive switches:** `RigctldCommand` has three new cases
@@ -177,8 +184,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The IC-7100 and IC-9700 keep the emulated path: their `1A 00` records lead with a memory bank
   or frequency band that `MemoryChannel.number` cannot carry. Clear is unchanged. Not read or
   kept on a rewrite: the select-memory group, IC-7600 D2/D3 (read as DATA, written as D1), and
-  an IC-7300MK2 transmit block whose mode or tones differ from the receive block. Mock-tested
-  only, not hardware-verified.
+  an IC-7300MK2 transmit block whose mode or tones differ from the receive block. The IC-7600
+  layout passed `memoryWriteReadClear` on the real radio on 2026-12-24 (14.074 USB); the
+  IC-7300MK2 layout is mock-tested only, not hardware-verified.
 - **IC-R75 `PBT_IN`/`PBT_OUT` are in Hz**, as in Hamlib. `setLevel` and rigctld `L PBT_IN -150`
   send `(int)(Hz / 10 + 128)`, capped at code 255 (`14 07 01 13` for -150 Hz;
   `icom.c:3767-3777` at `814b01163`), and reads give 255 as +1280 Hz and otherwise
@@ -198,8 +206,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   operation on the current VFO sends the same bytes as before. An explicit `selectVFO(_:)`,
   `selectBand(_:)` or a `07 D2` reading sets what "current" means. Known limit: the library does not
   read the selection at connect, so it assumes Main / VFO A until told otherwise. Re-measured on the
-  IC-9700 the same day (`07 D2` answers Main; `memoryWriteReadClear` passes); mock-tested on the
-  IC-7100 and IC-7600.
+  IC-9700 the same day (`07 D2` answers Main; `memoryWriteReadClear` passes), and on the IC-7600
+  (`07 D2` answers Main after `get_vfo_info Sub`); the IC-7100 passed the section 1 and 3 suites
+  with the fix.
 - **`IcomReleaseValidator` runs its AGC round trip in USB.** It ran in FM, where the IC-9700 holds
   AGC at FAST and refuses MEDIUM and SLOW.
 - **Cached frequency and mode no longer go stale across overlapping VFO names.** A write through
@@ -209,8 +218,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and mode writes now drop every cached frequency or mode; `selectVFO(_:)`, VFO operations and
   memory select/write/clear also drop the receiver-scoped settings (AF/RF gain, squelch, preamp,
   attenuator, AGC, NB, NR, IF filter, RIT/XIT, S-meter). This mirrors Hamlib's overlap
-  invalidation (`src/cache.c:171-245`, `1076-1081` at `ba5c3640c`). Mock-tested only; the IC-9700
-  is a hardware-verified radio.
+  invalidation (`src/cache.c:171-245`, `1076-1081` at `ba5c3640c`). Mock-tested; the section 1
+  hardware suites (connection, modeControl, command-after-cancel) pass on the IC-7100, IC-7600 and
+  IC-9700 with it.
 - **The poller compares against the last value it published**, not the read cache, so a write no
   longer produces a second `frequencyChanged` / `modeChanged` for the same value, and a write to
   one VFO does not make the poller report an unchanged one.
@@ -222,11 +232,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hamlib does (`icom_level_code`, `icom.c:3405-3418`, `3781` at `ba5c3640c`): 50% is `01 28` (was
   `01 27`), and reads return the nearest percentage, so 50% reads back as 50 (was 49). This
   changes the bytes sent to the hardware-verified IC-7100, IC-7600 and IC-9700 for about 60 of
-  the 101 whole percentages. Mock-tested only; see section 8 of the bench sheet.
+  the 101 whole percentages. Bench, 2026-12-24: on the IC-7100, IC-7600 and IC-9700 each of the four
+  reads `0.501961` after `0.5`, and `L MONITOR_GAIN 1.5` is refused. The IC-9700's COMP stores
+  coarse steps: 0.25 reads back `0.227451` on the IC-7100 and IC-9700.
 - **rigctld `L`/`l` MICGAIN, COMP, VOXGAIN and MONITOR_GAIN on Icom use the fraction's own code:**
   `L MICGAIN 0.333` sends 85 (was 84, via a whole percent) and `l MICGAIN` prints `code / 255`
   (`0.501961`, was `0.500000`). `MONITOR_GAIN` is now a Hamlib-unit level
-  (`HamlibLevel.monitorGain`) with the same `RPRT -1` refusal as the others.
+  (`HamlibLevel.monitorGain`) with the same `RPRT -1` refusal as the others. Bench-verified on the
+  IC-7100, IC-7600 and IC-9700 on 2026-12-24.
 - IC-910H VOX gain goes on `1A 02` (`S_MEM_VOXGAIN`, `icom.c:4074-4085`), not `14 16`.
 - TS-990S compressor level rounds as `kenwood_set_level` does (`kenwood.c:4271-4274`, step 1/255
   per `ts990s.c:175`): 1% is `PL003003` (was `PL002002`). Other Kenwoods are unchanged.
@@ -249,7 +262,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   range in `\dump_state` and `Max power: 100 W` in `\dump_caps`. `maxPower` is rated watts on
   every radio; on these `.percentage` radios `setPower` / `power()` still take 0–100 percent and
   are unchanged, and `power2mW` / `mW2power` still follow Hamlib's per-model table. Hamlib's
-  `id51.c:145-157` (at `814b01163`) gives the ID-51 the ID-5100's 25/50 W; we use Icom's 5 W.
+  `id51.c:145-157` (at `814b01163`) gives the ID-51 the ID-5100's 25/50 W; we use Icom's 5 W. Bench, 2026-12-24, ID-51A Plus: `dump_state` shows
+  `1000 5000` for both bands and `dump_caps` shows `Max power: 5 W`.
 - **rigctld bridge: a client that stops reading is disconnected after 2 s**, as rigctld does
   (`RIGCTLD_SEND_TIMEOUT_SECONDS`, `tests/rigctld_client.h:18`; `rigctld.c:1650-1656` at
   `814b01163`). Before, its session waited forever for the send to finish.
@@ -285,7 +299,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `a2b6bd90b`), the NR level (scale 240 on the IC-R75), and the bridge's AF/RF/SQL/NR on Icom.
   0.5 is now code 128, not 127, and a level read back and printed as rigctl prints it sets the
   same code again. Values off 0...255 throw `invalidParameter` before anything is written.
-  Other vendors keep their Hamlib backends' truncation. Mock-tested only.
+  Other vendors keep their Hamlib backends' truncation. Bench, 2026-12-24: `L AF 0.5` reads
+  `0.501961` and a value read back and sent again reads the same, on the IC-7100, IC-7600 and
+  IC-9700; the rest is mock-tested only.
 - **rigctld `L RFPOWER` on Icom and Xiegu sends Hamlib's code.** It went through the
   whole-percent `setPower`, so 0.5 became 50% and then code 127; it now goes out as the nearest
   code, `14 0A 01 28`, as Hamlib does (`icom.c:3781`, `3946-3948` at `814b01163`). `l RFPOWER`
@@ -293,12 +309,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `0.490000`. On the G90 a reply above 255 reads as 1.0 (`xiegu.c:1548-1556`).
   `RigController.setLevel(.rfPower, value:)` and `level(.rfPower)` now work on those radios.
   Every Icom 0..1 level read back is computed in `Float`, so codes 80, 131 and 182 print the
-  same sixth decimal as rigctl. Mock-tested only.
+  same sixth decimal as rigctl. Bench, 2026-12-24: `L RFPOWER 0.5` reads `0.501961` on the
+  IC-7100, IC-7600 and IC-9700; the G90 and other Xiegu paths are mock-tested only.
 - **rigctld `RFPOWER` no longer has a 0.05 floor.** `L RFPOWER` below 0.05 was raised to
   0.05, and `l RFPOWER` reported anything below 0.05 as 0.05. No Hamlib backend raises it: Icom
   and Xiegu send the code as is (`icom.c:3781` at `814b01163`), as do the K3/KX
   (`k3.c:2673-2674`) and the Orion (`orion.c:1202`). `L RFPOWER 0` now sends `14 0A 00 00` on
-  Icom and `PC000` on a 100 W Kenwood, and `l RFPOWER` reports what the radio says. Hamlib's
+  Icom and `PC000` on a 100 W Kenwood, and `l RFPOWER` reports what the radio says. Bench, 2026-12-24: on the IC-7600 `L RFPOWER 0`
+  gives `RPRT 0`, reads `0.000000`, keys at minimum power and restores to 1.0; the other radios
+  are mock-tested only. Hamlib's
   Kenwood and Yaesu newcat backends instead *refuse* a value under the model's minimum (0.05 on
   most, `check_level_param`, `misc.c:1131`, from `kenwood.c:4020` and `newcat.c:4168`); that
   refusal is not reproduced yet. The FTX-1's own head minimum is unchanged. Mock-tested only.
@@ -312,7 +331,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   TS-690S, TS-850S, TS-940S and TS-950S/SDX have no RFPOWER in Hamlib and now get `RPRT -11`.
   The TS-570D/S, TS-870S and PiHPSDR don't check in Hamlib and still send any value. Nothing is
   written when refused. `RigController.setLevel(.rfPower, value:)` applies the same check;
-  `setPower(_:)` in watts or percent does not. Mock-tested only.
+  `setPower(_:)` in watts or percent does not. Bench, 2026-12-24: on the real K2, `L RFPOWER 0.04`
+  and `50` give `RPRT -1` and change nothing, and 0.5 reads `0.466667`; on the IC-7100, IC-7600
+  and IC-9700 `L RFPOWER 50` gives `RPRT -1` and the power is unchanged. Other radios are
+  mock-tested only.
 - **Elecraft K3, K3S, KX2 and KX3 RFPOWER follows Hamlib's `k3_set_level`/`k3_get_level`.**
   rigctld `L RFPOWER` is a fraction of `k3_get_maxpower` (`k3.c:2387-2439` at `814b01163`):
   110 W when `OM` lists a KPA3/KPA100 (`P`), the KX2/KX3 band limit from `BN` (15, 12, 10 or
@@ -348,11 +370,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Icom `setPower(_:)` sends the nearest code and `power()` reads the nearest percentage.**
   50% went out as `14 0A 01 27` and read back as 49%. It now sends `01 28`, as Hamlib sends
   `L RFPOWER 0.5` (`icom_level_code`, `icom.c:3405-3418`), and every whole percentage reads
-  back unchanged. Mock-tested only.
+  back unchanged. Bench, 2026-12-24: the `powerControl` hardware test reads 5, 10, 25 and 50%
+  back exactly on the IC-7100, IC-7600 and IC-9700.
 - **Icom LAN: packets addressed to another client are dropped** (Hamlib `5e30a4cdb`,
   `network_session.c:640-650`). A radio still holding the previous client's CI-V stream could
   replay it into a new session. The new session's first reply was then dropped as a copy, and
-  the open timed out. Mock-tested only, with `FakeIcomRadio`.
+  the open timed out. Mock-tested with `FakeIcomRadio`. Bench, 2026-12-24, real IC-9700 over LAN:
+  8 of 8 and then 20 of 20 back-to-back sessions connected, each ready in under 1 s, each ending
+  `✓ Disconnected`. The cable-pull reconnect steps were not run.
 - **IC-7760 attenuator steps 24, 36 and 45 dB** were refused. They are now sent and read as
   BCD dB, as in Hamlib (`ic7760.c:326`, `icom.c:3878-3883`). Mock-tested only.
 - **Elecraft K3S attenuation is in dB** (Hamlib `5a880dd70`, `k3.c:2603-2614`, `2921-2937`).
@@ -362,12 +387,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   per connection reads `OM` (and `RVM` for 10 dB). Mock-tested only.
 - **Elecraft restores the auto-info mode on disconnect** (Hamlib `e910b7f5e`,
   `elecraft.c:380-392`, `426-431`). Connect reads `AI;` before sending `AI0;`, and disconnect
-  sends the saved `AI<n>;` back. Mock-tested only; the K2 is hardware-verified and needs a
-  connect/disconnect regression check.
+  sends the saved `AI<n>;` back. Mock-tested, and benched on the real K2 on 2026-12-24 (through an
+  adapter that works at one stop bit only): the K2 was in `AI0`, was left in `AI2` while the bridge
+  ran and after it disconnected, and was set back to `AI0`; `connection` and `frequencyControl`
+  pass.
 - **Elecraft K3/K3S `getDCD` reads the `IC` status** (Hamlib `28189d1ab`, `k3.c:1790-1830`).
   `BY` times out on a K3. From MCU 3.76 the squelch flag for the main or sub receiver is read
   from the binary `IC` reply. BSET or an off sub receiver is `unsupportedOperation`. The K2, KX
-  and K4 keep `BY`. Mock-tested only.
+  and K4 keep `BY`. Mock-tested only. (Measured on a real K2 on 2026-12-24: the K2 does not
+  answer `BY;` at all, so `get_dcd` times out with `RPRT -5`. Hamlib 4.7.2 `rigctl -m 2021 …
+  get_dcd` does the same, so it is parity.)
 - **Elecraft K4 noise blanker acts on the selected receiver** (Hamlib `d9940a8a7`,
   `k3.c:3483-3535`). `NB$` is used after `selectVFO(.b)`, and the `NBn0` and `NBnnmf` replies
   are accepted. Public signatures are unchanged. Mock-tested only.
@@ -380,7 +409,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     restored.
   - A shortened echo is skipped only when it matches the command sent, byte for byte.
   - Well-formed frames take exactly the same path as before. Icom LAN already did this.
-  - Mock-tested only; needs a regression bench check on the IC-7100, IC-7600 and IC-9700.
+  - Mock-tested; regression-benched on the real IC-7100, IC-7600, IC-9700 and ID-51A Plus on
+    2026-12-24 (connection, mode, command-after-cancel, validators, PTT): no `invalidResponse` and
+    no timeout.
 - **Elecraft K4 transverter frequencies** (`c7f2f3f0a`, `k3.c:1434-1437`): a K4 frequency read
   back above 54 MHz was refused. 100 kHz to 99,999,999,999 Hz now reads back and is confirmed,
   and a frequency outside that range is refused before anything is sent. Mock-tested only.

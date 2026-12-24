@@ -797,7 +797,7 @@ Include:
 
 ## Examples of Recent Additions
 
-The QRP Labs QCX/QDX (unreleased, planned v1.6.0) is a recent
+The QRP Labs QCX/QDX (new in v1.6.0) is a recent
 definition-only addition on an existing protocol: see its `CHANGELOG.md`
 entry, `QRPLabsQCXQDXModels.swift` and
 `RadioCapabilitiesDatabase+QRPLabsQCXQDX.swift`.

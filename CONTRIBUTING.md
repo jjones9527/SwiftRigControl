@@ -65,7 +65,7 @@ Setting frequency above 50 MHz on IC-7300 throws RigError.commandFailed
 **Environment:**
 - macOS 14.1
 - Swift 6.2
-- SwiftRigControl 1.5.0
+- SwiftRigControl 1.6.0
 - IC-7300 firmware 1.40
 ```
 

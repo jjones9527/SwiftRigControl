@@ -4,7 +4,7 @@ This document provides comprehensive examples for common amateur radio control s
 
 > **Version-label note:** Inline `(vX.Y.Z)` tags below mark when a
 > feature was *implemented*, not which git tag it shipped under. All
-> examples below work against the current release, `v1.5.0`. See
+> examples below work against the current release, `v1.6.0`. See
 > `CHANGELOG.md`'s top-of-file note for the reconciliation.
 
 > **API style note:** Radio definitions live under vendor namespaces:

@@ -2,20 +2,47 @@
 
 [![CI](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml/badge.svg)](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-DocC-blue)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
-[![Release](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.5.0)
-[![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--12--10%2C%206%20radios-lightgrey)](#hardware-verification-status)
+[![Release](https://img.shields.io/badge/release-v1.6.0-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.6.0)
+[![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--12--24%2C%205%20radios-lightgrey)](#hardware-verification-status)
 
 A native Swift library for controlling amateur radio transceivers on macOS.
 
-**Current release:** v1.5.0 (2026-12-10). Changes on `main` since then are
-listed under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) (planned v1.6.0,
-not yet released).
+**Current release:** v1.6.0 (2026-12-24). Changes on `main` since then are
+listed under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 
 Ongoing development targets parity across the full catalog and newly released
 CAT-capable radios. See the [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md)
 for remaining work, verification requirements and new-radio intake. This is
 an implementation goal; individual model capabilities and hardware verification
 status still apply.
+
+## What's new in v1.6.0
+
+Benched on 2026-12-24 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2 and ID-51A Plus
+([results](Documentation/RADIO_VERIFICATION_STATUS.md)); the TH-D72A was last benched on
+2026-12-10, and everything else is mock-, fixture- or simulator-tested. The bench skipped the
+IC-9700 LAN cable-pull steps. It found one real bug, fixed in this release (the first bullet).
+**Upgrading:** `RigctldCommand` and `HamlibLevel` have new cases, so a `switch` with no `default`
+needs new arms. Also: rigctld `w`/`W` raw passthrough is off unless you pass
+`RigControlServer(allowsRawCommands: true)`; an out-of-range level (`L RFPOWER 50`) is refused
+with `RPRT -1` instead of being clamped to full power; and Icom 0..1 levels and `setPower(_:)`
+send the nearest code (50% is code 128, was 127). The full list is under `[1.6.0]` in
+`CHANGELOG.md`.
+
+- **Icom no longer stays on the Sub band or VFO B.** Reading or writing Sub (or VFO B) selected it
+  and never selected the previous one again, so a Sub read left AF gain, S-meter and memory writes
+  acting on Sub. Found on the IC-9700 bench; fixed and re-measured.
+- **Safer levels:** rigctld refuses an out-of-range level on every vendor, Icom levels round to the
+  nearest code as Hamlib does, and `L RFPOWER 0` is no longer raised to 0.05.
+- **Hamlib upstream catch-up** (`75706af`..`814b01163`, re-measured at `ba5c3640c`): Icom CI-V
+  frames with one `FE` preamble byte, Icom LAN packets for another client, Elecraft `AI` restore,
+  K3/K3S/K4 fixes, IC-7760 attenuator steps and the handhelds' 5 W rating. Mock-tested except
+  where the bench note above says otherwise.
+- **New radio:** QRP Labs QCX/QDX (definition-only), the 139th catalog entry.
+- **rigctld bridge:** `w`/`W` raw passthrough (opt-in), `\get_modes`, `\get_mode_bandwidths`, a 2 s
+  client send timeout and per-model `power2mW` / `mW2power`.
+- **Icom memory channels:** the IC-7600 and IC-7300MK2 use their manuals' `1A 00` records.
+- **`RigControlDynamic` library product** for closed-source apps that must relink under the LGPL.
 
 ## What's new in v1.5.0
 
@@ -222,8 +249,8 @@ IC-7600, IC-9700, K2, TH-D72A, ID-51); zero runtime dependencies.
 
 ## Hardware verification status
 
-SwiftRigControl v1.5.0 ships with **138 radio definitions** (`main` adds a
-139th, the QRP Labs QCX/QDX, unreleased), but only a subset has been
+SwiftRigControl v1.6.0 ships with **139 radio definitions** (v1.5.0 had 138; v1.6.0
+adds the QRP Labs QCX/QDX), but only a subset has been
 validated against real hardware. Status categories:
 
 - **Hardware** — exercised against the real radio via the matching
@@ -247,7 +274,9 @@ validated against real hardware. Status categories:
 
 All six hardware-verified radios were checked on real hardware on
 2026-12-09/10 against the v1.5.0 candidate, with PTT keyed into a dummy
-load; step-by-step results are in
+load (the table above). The IC-7100, IC-7600, IC-9700 (USB and LAN), K2 and
+ID-51A Plus were checked again on 2026-12-24 against the v1.6.0 candidate; the
+TH-D72(A) was last benched on 2026-12-10. Step-by-step results are in
 [`RADIO_VERIFICATION_STATUS.md`](Documentation/RADIO_VERIFICATION_STATUS.md).
 
 Validators live in a separate SwiftPM project so library consumers
@@ -266,8 +295,8 @@ hardware-verified set are recorded in
 
 ## Supported Radios
 
-**138 radio definitions across 11 manufacturers in v1.5.0** (139 on `main`
-with the unreleased QCX/QDX). Models tagged **[Hardware]** below — and
+**139 radio definitions across 11 manufacturers in v1.6.0** (138 in v1.5.0;
+v1.6.0 adds the QCX/QDX). Models tagged **[Hardware]** below — and
 listed in the Hardware verification status table above — are field-tested;
 all others are definition-only. The authoritative list is
 `RadioDefinition.allSupportedRadios` (or each vendor's `allRadios`).
@@ -438,9 +467,9 @@ all others are definition-only. The authoritative list is
 
 - **TX-500** - Portable HF transceiver (10W, 9600 baud, Kenwood-compatible CAT)
 
-### QRP Labs — 1 model (2 on `main`)
+### QRP Labs — 2 models
 
-- **QCX/QDX** (`.QRPLabs.qcxQDX`) - *Unreleased (planned v1.6.0).* Definition-only, follows Hamlib model 2052:
+- **QCX/QDX** (`.QRPLabs.qcxQDX`) - *New in v1.6.0.* Definition-only, follows Hamlib model 2052:
   a TS-480 command subset (frequency, mode, PTT, split, RIT/XIT, levels, meters,
   CW text) including the QDX's short `IF` reply. Use `preferredDataMode` (`USB`)
   for digital audio. The radio clock (`TM`) is not implemented.
@@ -481,7 +510,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.5.0")
+    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.6.0")
 ]
 ```
 
@@ -1153,7 +1182,7 @@ See our comprehensive [Adding Radio Support Guide](Documentation/ADDING_RADIOS.m
 - Ten-Tec protocol (6 radios — Orion family + Legacy)
 - Xiegu (CI-V compatible) (3 radios)
 - Kenwood-derived QRP radios: Lab599 TX-500, QRP Labs QMX, Hamgeek uSDX,
-  DL2MAN (tr)uSDX (1 each; the QRP Labs QCX/QDX is unreleased)
+  DL2MAN (tr)uSDX (1 each; QRP Labs also has the QCX/QDX, new in v1.6.0)
 - Flex/software-radio protocols (13 definitions, including native SmartSDR slices A–H)
 
 Adding a radio using an existing protocol typically takes 30-60 minutes!
@@ -1172,8 +1201,7 @@ GNU Lesser General Public License v3.0 or later - see [COPYING.LESSER](COPYING.L
 This follows the same licensing model as [Hamlib](https://hamlib.github.io/), the industry-standard radio control library.
 
 **Closed-source apps** (including Mac App Store apps) should link the
-`RigControlDynamic` product rather than `RigControl` (the product is on `main`
-and unreleased; it ships in the planned v1.6.0). SwiftPM links
+`RigControlDynamic` product rather than `RigControl` (new in v1.6.0). SwiftPM links
 `RigControl` statically, while `RigControlDynamic` builds the same code as a
 framework embedded in the app's `Contents/Frameworks`, which a user can
 replace with a modified build, as the LGPL requires. Also ship the licence

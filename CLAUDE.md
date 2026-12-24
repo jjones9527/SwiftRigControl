@@ -74,12 +74,13 @@ master and on the newest `Hamlib-X.Y` release branch and its tags.
 
 ## Current release
 
-The shipped version is **v1.5.0** (git tag, 2026-12-10), benched on 2026-12-09/10 on the
-IC-7100, IC-7600, IC-9700 (USB and LAN), K2, TH-D72A and ID-51A Plus. Everything else since
-v1.2.17 is mock-, fixture- or simulator-tested only. For what shipped when, see
-`CHANGELOG.md` (the release record) and `Documentation/Development/RELEASE_HISTORY_NOTES.md`
-(per-release narrative and lessons). Don't read either whole: grep, or ask the `scout` agent.
-Work merged to `main` since the tag is under `[Unreleased]` in `CHANGELOG.md` (planned v1.6.0).
+The shipped version is **v1.6.0** (git tag, 2026-12-24), benched on 2026-12-24 on the
+IC-7100, IC-7600, IC-9700 (USB and LAN), K2 and ID-51A Plus; the TH-D72A was last benched on
+2026-12-10. Everything else since v1.2.17 is mock-, fixture- or simulator-tested only. For what
+shipped when, see `CHANGELOG.md` (the release record) and
+`Documentation/Development/RELEASE_HISTORY_NOTES.md` (per-release narrative and lessons). Don't
+read either whole: grep, or ask the `scout` agent. Work merged to `main` since the tag is under
+`[Unreleased]` in `CHANGELOG.md` (the next release).
 
 Rule: **`CHANGELOG.md` heading versions must match the git tag they ship under.**
 
