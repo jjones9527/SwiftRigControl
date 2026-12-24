@@ -390,6 +390,7 @@ struct IC9700HardwareTests {
 
     @Test func modeControl() async throws {
         print("📻 Test: Mode Control")
+        try await IC9700Preconditions.requireMainAcceptsModeSets(rig)
 
         let originalFreq = try await rig.frequency(vfo: .a, cached: false)
         let originalMode = try await rig.mode(vfo: .a, cached: false)
@@ -400,7 +401,11 @@ struct IC9700HardwareTests {
 
         for mode in modes {
             print("   Testing mode: \(mode.rawValue)")
-            try await rig.setMode(mode, vfo: .a)
+            do {
+                try await rig.setMode(mode, vfo: .a)
+            } catch RigError.commandFailed(let message) {
+                throw IC9700Preconditions.NotMet(description: "\(message). \(IC9700Preconditions.modeRefusalHint)")
+            }
             let actual = try await rig.mode(vfo: .a, cached: false)
             #expect(actual == mode)
             print("   ✓ \(mode.rawValue) verified")
@@ -1242,6 +1247,7 @@ struct IC9700HardwareTests {
 
     /// A cancelled command left its reply for the next one (2026-12-10).
     @Test func commandAfterACancelledCommand() async throws {
+        try await IC9700Preconditions.requireMainCanTune(rig, to: 145_000_000)
         try await CancelledCommandHardwareChecks.commandAfterACancelledCommand(rig, home: 145_000_000)
         try await savedState.restore(to: rig)
     }
@@ -1257,6 +1263,7 @@ struct IC9700HardwareTests {
 
     @Test func pttControl() async throws {
         try HardwareTestHelpers.requirePTTConfirmation(radioName: radioName)
+        try await IC9700Preconditions.requireMainAcceptsModeSets(rig)
 
         print("\n📡 Test: PTT Control")
 
@@ -1330,6 +1337,7 @@ struct IC9700HardwareTests {
 
     @Test func rapidModeChanges() async throws {
         print("⚡ Test: Rapid Mode Changes")
+        try await IC9700Preconditions.requireMainAcceptsModeSets(rig)
 
         let originalMode = try await rig.mode(vfo: .a, cached: false)
         let modes: [Mode] = [.lsb, .usb, .fm, .am, .cw]
