@@ -1,5 +1,7 @@
 # v1.2 Parity Plan
 
+> **Status (2026-12-24): historical.** Planning document for the v1.2 radio-parity push (verified Hamlib radio list, phases, test strategy); v1.2 and the later parity release v1.5.0 have shipped, and the current state is in `ROADMAP.md`, `CHANGELOG.md` and `Documentation/PARITY_STATUS_2026-12-22.md`.
+
 Verified Hamlib parity push plan, derived from the inventory
 survey and ground-truth verified against actual Hamlib source
 at `~/Developer/hamlib`.
