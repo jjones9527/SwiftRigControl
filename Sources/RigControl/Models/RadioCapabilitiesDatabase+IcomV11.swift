@@ -195,7 +195,7 @@ extension RadioCapabilitiesDatabase.Icom {
         hasVFOB: false,
         hasSplit: false,
         powerControl: true,
-        maxPower: 100,  // Icom uses 0-100% scale
+        maxPower: 5,  // 5 W high; id31.c:136,145 W(5)
         // ID31_ALL_RX_MODES adds AM receive to FM + D-STAR.
         supportedModes: [.fm, .fmN, .am, .dstar],
         frequencyRange: FrequencyRange(min: 400_000_000, max: 479_000_000),
@@ -227,14 +227,16 @@ extension RadioCapabilitiesDatabase.Icom {
 
     /// Icom ID-51A/E / ID-51A Plus2 — 2012/2016 dual-band V/U
     /// D-STAR handheld. Cross-checked against Hamlib
-    /// `rigs/icom/id51.c`. Region-2 (USA) high-power variant
-    /// (50 W output for the mobile mode) — handheld is 5 W from
-    /// internal battery.
+    /// `rigs/icom/id51.c`.
     public static let id51 = RigCapabilities(
         hasVFOB: true,
         hasSplit: false,
         powerControl: true,
-        maxPower: 100,
+        // 5 W, per Icom's ID-51A/E specifications. Divergence: Hamlib
+        // id51.c:145-157 (at 814b01163) gives W(25)/W(50) high power, the
+        // ID-5100 mobile's figures; the bridge's power2mW still follows
+        // Hamlib's table (HamlibPowerTable.swift) for byte parity.
+        maxPower: 5,
         // ID51_ALL_RX_MODES adds AM receive to FM + D-STAR.
         supportedModes: [.fm, .fmN, .am, .dstar],
         frequencyRange: FrequencyRange(min: 118_000_000, max: 550_000_000),
@@ -281,7 +283,7 @@ extension RadioCapabilitiesDatabase.Icom {
         hasVFOB: true,
         hasSplit: false,
         powerControl: true,
-        maxPower: 100,
+        maxPower: 5,  // id52plus.c:158-171 W(5)
         // D-STAR DV isn't a DATA mode; Hamlib lists AM/FM + DSTAR only.
         supportedModes: [.fm, .fmN, .am, .amN, .dstar],
         frequencyRange: FrequencyRange(min: 108_000_000, max: 550_000_000),
@@ -328,7 +330,7 @@ extension RadioCapabilitiesDatabase.Icom {
         hasVFOB: true,
         hasSplit: false,
         powerControl: true,
-        maxPower: 100,
+        maxPower: 5,  // ic92d.c:162-176 W(5)
         // No DATA modes: Hamlib ic92d.c:32-33 lists FM (RX) and AM/FM/WFM (TX).
         supportedModes: [.fm, .fmN, .am, .wfm, .dstar],
         frequencyRange: FrequencyRange(min: 495_000, max: 999_990_000),
