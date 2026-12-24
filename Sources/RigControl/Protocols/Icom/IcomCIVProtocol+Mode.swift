@@ -361,6 +361,17 @@ extension IcomCIVProtocol {
     /// ``filterSelectsNarrowModeModels`` FIL2 is the narrow mode itself;
     /// elsewhere it is the narrower IF filter, the nearest thing to a
     /// narrow mode, and reads back as plain AM / FM (as in Hamlib).
+    ///
+    /// Divergence (deliberate): we always send an explicit filter byte on
+    /// mode set. Since Hamlib issue #2149, a mode set without a width
+    /// (`RIG_PASSBAND_NOCHANGE`) keeps the rig's current filter instead:
+    /// `icom_set_mode_without_data` sends the cached `priv->filter`
+    /// (`icom.c:2205-2208`), the `0x26` path drops the filter byte
+    /// (`buf_len = 1`, `icom.c:2337-2392`), and the `0x1A 0x06` DATA
+    /// follow-up resends `priv->filter` ("Do not change the current
+    /// filter", `icom.c:2541-2543`), all at Hamlib `814b01163`. We keep
+    /// FIL1 / FIL2 so the filter after a mode change is predictable,
+    /// whatever the operator last chose on the front panel.
     internal func modeFilter(for mode: Mode) -> UInt8 {
         switch mode {
         case .amN, .fmN, .dataFMN: return CIVFrame.FilterCode.fil2

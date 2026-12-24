@@ -126,7 +126,11 @@ import Testing
         defer { Task { await server.stop() } }
         let client = try await TestClient.connect(port: port)
         defer { client.close() }
-        #expect(try await client.request("H 5\nabc\nUSB\n2400") == "RPRT -1\n")
+        // The refusal ends the body, so "USB" and "2400" are then read as
+        // commands (as rigctld does) and their replies may arrive in the same
+        // read; only the first line is the answer to H.
+        let reply = try await client.request("H 5\nabc\nUSB\n2400")
+        #expect(reply.split(separator: "\n").first == "RPRT -1")
         #expect(await mock.recordedWrites.isEmpty)
     }
 }
