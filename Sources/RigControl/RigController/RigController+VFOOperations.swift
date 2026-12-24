@@ -52,5 +52,9 @@ extension RigController {
             )
         }
         try await p.performVFOOperation(op)
+        // Copy, exchange, toggle, step, band and memory-to-VFO all change
+        // what a VFO name reads; Hamlib invalidates on toggle / exchange
+        // (`rig.c:7831-7835`, `ba5c3640c`). The rest are cheap to cover too.
+        await invalidateVFOStateCache()
     }
 }

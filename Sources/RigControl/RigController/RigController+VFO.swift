@@ -13,6 +13,8 @@ extension RigController {
             throw RigError.notConnected
         }
         try await proto.selectVFO(vfo)
+        // `.a` / `.b` and untargeted reads now address another VFO or receiver.
+        await invalidateVFOStateCache()
         await stateCache.store(vfo, forKey: "selected_vfo")
         emit(.vfoSelected(vfo))
     }

@@ -139,6 +139,14 @@ public actor RadioStateCache {
         }
     }
 
+    /// Removes every entry whose key starts with `prefix` (e.g. `"freq_"`
+    /// for the frequency of every VFO name).
+    ///
+    /// - Parameter prefix: Key prefix to match.
+    func invalidate(keysWithPrefix prefix: String) {
+        cache = cache.filter { !$0.key.hasPrefix(prefix) }
+    }
+
     /// Get cache statistics for debugging and monitoring
     ///
     /// Returns information about the current cache state.
