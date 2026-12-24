@@ -27,7 +27,7 @@ import Testing
     private func make() async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = ElecraftProtocol(transport: mock, capabilities: RadioCapabilitiesDatabase.Elecraft.k3)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         return (mock, proto)
     }

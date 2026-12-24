@@ -22,7 +22,7 @@ import Testing
 
     private func controller(_ radio: RadioDefinition, replies: [Data: Data]) async throws -> (RigController, MockSerialTransport) {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         for (command, reply) in replies {
@@ -92,7 +92,7 @@ import Testing
             "FA;": "FA00014074000;", "ID;": "ID021;", "RX;": "",
         ])
         let rig = try RigController(radio: .Kenwood.ts590SG, transport: transport)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let kenwood = try #require(await rig.rawProtocol as? KenwoodProtocol)
         let gate = await kenwood.transactionGate
         await transport.hold()

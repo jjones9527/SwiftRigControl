@@ -212,11 +212,15 @@ public actor ElecraftProtocol:
     /// The `OM` option-module letters. Read once per connection.
     var cachedOptionModules: String?
 
-    /// The `K2` extension digit the K3 family had at connect, restored on
-    /// disconnect (`elecraft.c:170-190`, `411-415` at 814b01163).
+    /// The operator's `K2` extension digit on the K3 family, restored on
+    /// disconnect (`elecraft.c:170-190`, `411-424` at ba5c3640c). Captured
+    /// only while nil and cleared only by a restore that worked, so a
+    /// reconnect after a failed restore keeps the original. See
+    /// `ElecraftProtocol+Handshake.swift`.
     var savedExtensionLevel: Character?
 
-    /// The `AI` digit the radio had at connect, restored on disconnect.
+    /// The operator's `AI` digit, restored on disconnect. Same lifetime
+    /// rule as ``savedExtensionLevel``.
     var savedAutoInfoMode: Character?
 
     /// Whether the last ``selectVFO(_:)`` chose VFO B (the K4's sub
@@ -241,31 +245,34 @@ public actor ElecraftProtocol:
     func connectInTransaction() async throws {
         cachedMCURevision = nil
         cachedOptionModules = nil
-        savedAutoInfoMode = nil
-        savedExtensionLevel = nil
         selectedReceiverIsB = false
         try await transport.open()
         try await transport.flush()
 
         // Save the CAT auto-info mode, then turn it off; disconnect puts it
-        // back (elecraft.c:380-392 at 814b01163, upstream e910b7f5e). A
-        // radio that doesn't answer is left as it is on close.
-        savedAutoInfoMode = await readAutoInfoMode()
-        try await sendCommand("AI0")
-        try await selectExtendedMode()
+        // back (elecraft.c:380-393 at ba5c3640c). A radio that doesn't
+        // answer is left as it is on close.
+        captureAutoInfoMode(await readAutoInfoMode())
+        try await sendAutoInfoOff()
+        do {
+            try await selectExtendedMode()
+        } catch {
+            // Hamlib fails the open here (elecraft.c:174-181). Put back what
+            // connect changed and close the port, so a late `K2n;` can't be
+            // read as the reply to a later command; the next connect flushes.
+            await restoreOperatorSettings()
+            await transport.close()
+            throw error
+        }
     }
 
-    /// Closes the port after restoring the auto-info mode read at connect
-    /// (`AI<n>;`, `elecraft.c:426-431` at 814b01163). Errors are ignored, as
-    /// Hamlib ignores them.
+    /// Closes the port after restoring the `K2` level and auto-info mode
+    /// read at connect (`elecraft_close`, `elecraft.c:407-434` at ba5c3640c).
+    /// Errors are ignored, as Hamlib ignores them; a value whose restore
+    /// failed is kept and restored by the next disconnect.
     public func disconnect() async {
         await transactionGate.acquire()
-        await restoreExtensionLevel()
-        if let mode = savedAutoInfoMode, await transport.isOpen {
-            try? await sendCommand("AI\(mode)")
-        }
-        savedAutoInfoMode = nil
-        savedExtensionLevel = nil
+        await restoreOperatorSettings()
         await transport.close()
         await transactionGate.release()
     }

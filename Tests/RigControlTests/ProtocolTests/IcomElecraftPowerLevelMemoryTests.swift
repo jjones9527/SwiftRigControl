@@ -15,7 +15,7 @@ import Testing
         -> (IcomCIVProtocol, MockSerialTransport, UInt8)
     {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
         let mock = try #require(await proto.transport as? MockSerialTransport)
         await mock.reset()
@@ -188,7 +188,7 @@ import Testing
     private func elecraft(_ definition: RadioDefinition) async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = try #require(definition.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         return (mock, proto)

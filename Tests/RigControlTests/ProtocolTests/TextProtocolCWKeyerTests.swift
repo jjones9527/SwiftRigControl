@@ -15,7 +15,7 @@ import Testing
                         _ operation: (any CATProtocol) async throws -> Void) async throws -> [String] {
         let mock = MockTransport()
         let proto = radio.createProtocol(transport: mock)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID0670;"))
         await mock.setResponse(for: Self.ascii("AI;"), response: Self.ascii("AI0;"))
@@ -70,7 +70,7 @@ import Testing
 
     @Test func rigctldFullBreakInOffIsTheSemiDelayOnKenwood() async throws {
         let rig = try RigController(radio: .Kenwood.ts590SG, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = await rig.rawProtocol.transport as! MockSerialTransport
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID023;"))
@@ -118,7 +118,7 @@ import Testing
         for radio in [RadioDefinition.Kenwood.ts590SG, .Elecraft.k3, .Yaesu.ft991A, .Yaesu.ftx1] {
             let mock = MockTransport()
             let proto = radio.createProtocol(transport: mock)
-            try await proto.connect()
+            try await proto.connectAnsweringK2()
             await mock.reset()
             let sender = try #require(proto as? any SupportsSendCW)
             await #expect(throws: RigError.self) { try await sender.sendCW(text) }
@@ -132,7 +132,7 @@ import Testing
         // Hamlib parses ZZMD with %d (flex6xxx.c:269).
         let mock = MockTransport()
         let proto = try #require(RadioDefinition.Flex.powerSDR.createProtocol(transport: mock) as? KenwoodProtocol)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.setResponse(for: Self.ascii("ZZMD;"), response: Self.ascii("ZZMD4;"))
         #expect(try await proto.getMode(vfo: .a) == .cw)
     }

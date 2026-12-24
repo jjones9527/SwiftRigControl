@@ -15,7 +15,7 @@ import Testing
         let (definition, vfo, rawBand) = fixture
         let mock = MockTransport()
         let radio = try #require(definition.createProtocol(transport: mock) as? YaesuPortableCAT)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.reset()
         let bands = (vfo == .a ? rawBand : rawBand << 4)
         let band = Int(rawBand) + (definition.model == "FT-817" && rawBand >= 2 ? 1 : 0)
@@ -28,7 +28,7 @@ import Testing
     @Test func currentVFOAndReadOnlySetter() async throws {
         let mock = MockTransport()
         let radio = try #require(RadioDefinition.Yaesu.ft818.createProtocol(transport: mock) as? YaesuPortableCAT)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.reset()
         await mock.setChunkedResponse([Data([1,0]), Data([0,0xd0]), Data([0,0xff])])
         #expect(try await radio.getAntenna() == 1)
@@ -41,7 +41,7 @@ import Testing
     @Test func otherPortableModelsDoNotReadEEPROM() async throws {
         let mock = MockTransport()
         let radio = try #require(RadioDefinition.Yaesu.ft857D.createProtocol(transport: mock) as? YaesuPortableCAT)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.reset()
         await #expect(throws: RigError.self) { _ = try await radio.getAntenna() }
         #expect(await mock.recordedWrites.isEmpty)
@@ -51,7 +51,7 @@ import Testing
     func handheldUsesCRAndNativeEcho(definition: RadioDefinition) async throws {
         let mock = MockTransport()
         let radio = try #require(definition.createProtocol(transport: mock) as? THFamilyCAT)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Data("ANT 1\r".utf8), response: Data("ANT 1\r".utf8))
         await mock.setResponse(for: Data("ANT\r".utf8), response: Data("ANT 1\r".utf8))
@@ -67,7 +67,7 @@ import Testing
     func singlePortElecraftReadsAN(definition: RadioDefinition) async throws {
         let mock = MockTransport()
         let radio = try #require(definition.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Data("AN;".utf8), response: Data("AN1;".utf8))
         #expect(try await radio.getAntenna() == 1)

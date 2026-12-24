@@ -8,7 +8,7 @@ import Testing
     {
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? any SupportsTXMeters)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         for (command, reply) in replies {
             await mock.setResponse(for: Data(command.utf8), response: Data(reply.utf8))
@@ -65,7 +65,7 @@ import Testing
     @Test(arguments: [RadioDefinition.Flex.powerSDR, .Flex.thetis])
     func rigctldPowerSDRMeters(radio: RadioDefinition) async throws {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         for (command, reply) in ["ZZTX;": "ZZTX1;", "ZZRM5;": "ZZRM5120;", "ZZRM8;": "ZZRM82.5;"] {
             await mock.setResponse(for: Data(command.utf8), response: Data(reply.utf8))
@@ -79,7 +79,7 @@ import Testing
 
     @Test func rigctldPiHPSDRRejectsTXMetersWithoutCommands() async throws {
         let rig = try RigController(radio: .Flex.pihpsdr, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         let handler = RigctldCommandHandler(rigController: rig)
@@ -346,7 +346,7 @@ import Testing
 
     @Test func rigctldK3MetersAndWrongSelection() async throws {
         let rig = try RigController(radio: .Elecraft.k3S, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         for (command, reply) in ["TM;": "TM0;", "BG;": "BG05T;", "PC;": "PC0500;", "SW;": "SW015;"] {
             await mock.setResponse(for: Data(command.utf8), response: Data(reply.utf8))
@@ -448,7 +448,7 @@ import Testing
     @Test(arguments: [RadioDefinition.Kenwood.ts480HX, .Kenwood.ts480SAT, .Kenwood.ts2000, .Flex.sdrConsole])
     func rigctldNewKenwoodMeters(radio: RadioDefinition) async throws {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         let handler = RigctldCommandHandler(rigController: rig)
         if (radio.model == "TS-2000" || radio.model == "SDR-Console") {
@@ -569,7 +569,7 @@ import Testing
 
     @Test func rigctldTS890PowerLevels() async throws {
         let rig = try RigController(radio: .Kenwood.ts890S, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         for (command, reply) in ["IF;": ifReply(transmitting: true), "EX00011;": "EX00011 000;", "SM;": "SM0059;"] {
             await mock.setResponse(for: Data(command.utf8), response: Data(reply.utf8))
@@ -584,7 +584,7 @@ import Testing
     @Test(arguments: [RadioDefinition.Elecraft.kx2, .Elecraft.kx3])
     func rigctldKXReportsBothPowerScales(radio: RadioDefinition) async throws {
         let rig = try RigController(radio: radio, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         for (command, reply) in ["TQ;": "TQ1;", "BG;": "BG05;",
                                  "OM;": "OM           02;", "PO;": "PO075;", "SW;": "SW015;"] {
@@ -599,7 +599,7 @@ import Testing
 
     @Test func rigctldTS590ReportsHamlibUnits() async throws {
         let rig = try RigController(radio: .Kenwood.ts590SG, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         // MockSerialTransport returns one configured chunk per readUntil;
         // the serial/TCP transports split at each semicolon.
@@ -613,7 +613,7 @@ import Testing
 
     @Test func rigctldK4PowerUsesBothHamlibScales() async throws {
         let rig = try RigController(radio: .Elecraft.k4, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.setResponse(for: Data("OM;".utf8), response: Data("OMAP-----------;".utf8))
         await mock.setResponse(for: Data("PO;".utf8), response: Data("PO0110;".utf8))
@@ -630,7 +630,7 @@ import Testing
     private func connect(_ radio: RadioDefinition) async throws -> (any SupportsTXMeters, MockTransport) {
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? any SupportsTXMeters)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         return (proto, mock)
     }

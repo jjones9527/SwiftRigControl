@@ -91,29 +91,4 @@ extension ElecraftProtocol {
     /// and runs in K22 extended mode: the K3, K3S, KX2 and KX3. The K2 uses
     /// `kenwood_set_level` and the K4 `k4_set_level`.
     var usesK3PowerForm: Bool { !isK2 && !isK4 }
-
-    /// Saves the `K2` extension level and selects K22, as `elecraft_open`
-    /// does (`elecraft.c:170-190` at 814b01163), so `PC` carries the range
-    /// digit (`PCnnnr`). Hamlib does this for every Elecraft but the XG3;
-    /// here only for ``usesK3PowerForm`` radios, the ones whose RFPOWER
-    /// needs it. A missing or unknown `K2` reply means "don't restore"
-    /// (Hamlib fails the open if the read errors), and a `K22` failure is
-    /// ignored, as Hamlib ignores it.
-    func selectExtendedMode() async throws {
-        guard usesK3PowerForm else { return }
-        if (try? await sendCommand("K2")) != nil,
-           let reply = try? await receiveResponse(),
-           reply.utf8.count == 3, reply.hasPrefix("K2"),
-           let digit = reply.last, ("0"..."3").contains(digit) {
-            savedExtensionLevel = digit
-        }
-        try? await sendSetCommand("K22")
-    }
-
-    /// Puts back the `K2` level read at connect (`elecraft_close`,
-    /// `elecraft.c:411-415`). Errors are ignored, as Hamlib ignores them.
-    func restoreExtensionLevel() async {
-        guard let level = savedExtensionLevel, await transport.isOpen else { return }
-        try? await sendCommand("K2\(level)")
-    }
 }

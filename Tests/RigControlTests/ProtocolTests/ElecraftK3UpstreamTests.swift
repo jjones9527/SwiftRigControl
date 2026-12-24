@@ -11,7 +11,7 @@ import Testing
     private func make(_ radio: RadioDefinition) async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         return (mock, proto)
@@ -27,7 +27,7 @@ import Testing
     /// verified transaction: VFO B first, then split (rig.c:4901).
     @Test func rigctldK3SplitFrequencyUsesCombinedTransaction() async throws {
         let rig = try RigController(radio: .Elecraft.k3, connection: .mock)
-        try await rig.connect()
+        try await rig.connectAnsweringK2()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setChunkedResponse([

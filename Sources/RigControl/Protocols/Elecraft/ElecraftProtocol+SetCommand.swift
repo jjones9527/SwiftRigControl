@@ -46,7 +46,15 @@ extension ElecraftProtocol {
         if Self.unverifiedSetPrefixes.contains(where: { command.hasPrefix($0) }) {
             return
         }
+        try await confirmSetCommand(command)
+    }
 
+    /// Writes `ID;` and reads up to its reply, throwing for an error reply
+    /// to the set `command` written just before it.
+    ///
+    /// - Parameter command: The set command already written, for messages.
+    /// - Throws: As ``sendSetCommand(_:)``.
+    func confirmSetCommand(_ command: String) async throws {
         try await sendCommand("ID")
         for _ in 0..<Self.verifyReplySkipBudget {
             let reply = try await receiveResponse()

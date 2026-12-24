@@ -18,7 +18,7 @@ import Testing
     func unmappedFamiliesRejectBeforeAnyWrite(definition: RadioDefinition) async throws {
         let mock = MockTransport()
         let radio = definition.createProtocol(transport: mock)
-        try await radio.connect()
+        try await radio.connectAnsweringK2()
         let agc = try #require(radio as? any SupportsAGC)
         let before = await mock.recordedWrites.count
         await #expect(throws: RigError.self) { try await agc.setAGC(.superfast) }

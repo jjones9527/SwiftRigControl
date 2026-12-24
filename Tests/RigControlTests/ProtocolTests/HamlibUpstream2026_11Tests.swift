@@ -18,7 +18,7 @@ import Testing
             commandSet: StandardIcomCommandSet.ic7300,
             capabilities: RadioCapabilitiesDatabase.Icom.ic7300
         )
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         try await proto.startScan(.selectedMemory)
         try await proto.startScan(.memory)
@@ -43,7 +43,7 @@ import Testing
     private func elecraft(_ radio: RadioDefinition) async throws -> (MockTransport, ElecraftProtocol) {
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? ElecraftProtocol)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID017;"))
         return (mock, proto)
@@ -99,7 +99,7 @@ import Testing
         let mock = MockTransport()
         let proto = IcomCIVProtocol(transport: mock, civAddress: address, radioModel: model,
                                     commandSet: set, capabilities: caps)
-        try await proto.connect()
+        try await proto.connectAnsweringK2()
         await mock.reset()
         return (mock, proto)
     }
