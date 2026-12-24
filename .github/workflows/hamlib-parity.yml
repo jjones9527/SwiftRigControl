@@ -95,7 +95,7 @@ jobs:
 
       - name: Restore Hamlib build
         id: hamlib-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/HamlibParityReference
           key: hamlib-parity-${{ runner.os }}-v1-${{ steps.ref.outputs.sha }}
@@ -122,7 +122,7 @@ jobs:
 
       - name: Save Hamlib build
         if: steps.hamlib-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/HamlibParityReference
           key: ${{ steps.hamlib-cache.outputs.cache-primary-key }}
@@ -138,7 +138,7 @@ jobs:
 
       - name: Restore SwiftPM builds
         id: spm-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: |
             .build
@@ -158,7 +158,7 @@ jobs:
 
       - name: Save SwiftPM builds
         if: steps.spm-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: |
             .build
