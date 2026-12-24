@@ -116,14 +116,20 @@ struct RigctldTest {
             radio = RadioDefinition.Icom.ic7760()
         case "IC-905", "IC905", "905":
             radio = RadioDefinition.Icom.ic905()
+        case "ID-51", "ID51", "51":
+            // ID-51A Plus through the DATA jack (9600 baud, address 86h):
+            // v1.6.0 bench run sheet step 7.4 (`\dump_state` TX ranges).
+            radio = RadioDefinition.Icom.id51()
         case "K2":
             // Serial only (4800 baud by default on the K2): bench run sheet
             // step 5, e.g. `G TUNE` (SW20, KIO2 rev E; keys the transmitter).
             radio = RadioDefinition.Elecraft.k2
         default:
-            print("Unknown radio model: \(radioModel)")
-            print("Using IC-7600 as default")
-            radio = RadioDefinition.Icom.ic7600()
+            // Refuse rather than fall back: an IC-7600 definition on another
+            // radio's port sends the wrong CI-V address (and, through
+            // v1.6.0 bench prep, `-r ID-51` silently became an IC-7600).
+            print("Unknown radio model: \(radioModel). Run with -h for the supported names.")
+            Foundation.exit(2)
         }
 
         if let stopBitsOverride {
@@ -245,6 +251,10 @@ struct RigctldTest {
             Foundation.exit(0)
         } catch {
             print("✗ Failed to start server: \(error)")
+            // Close the radio properly even so: connect may have changed it
+            // (the K2's AI mode is restored only by disconnect). The usual
+            // cause is another bridge still holding the TCP port.
+            await rig.disconnect()
             Foundation.exit(1)
         }
     }
@@ -310,7 +320,7 @@ struct RigctldTest {
           -o, --vfo                VFO-argument mode, as rigctld -o
           --allow-raw              Serve w / W raw CAT commands (rigctld always does; off by default here)
           -r, --radio <model>      Radio model (default: IC-7600)
-                                   Supported: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760, IC-905, K2, DUMMY (in-memory)
+                                   Supported: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760, IC-905, ID-51, K2, DUMMY (in-memory)
           -h, --help               Show this help message
 
         Examples:
