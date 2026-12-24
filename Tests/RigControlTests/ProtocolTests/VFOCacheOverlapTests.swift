@@ -140,24 +140,31 @@ import Testing
         await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID023;"))
         await mock.setResponse(for: Self.ascii("FA;"), response: Self.ascii("FA00014074000;"))
 
-        await rig.startPolling(.init(signalStrength: nil, frequency: 0.05, mode: nil, ptt: nil))
-        try await Task.sleep(nanoseconds: 200_000_000)   // first poll seeds the baseline
-
+        // Subscribe before polling starts and wait for the first poll's own
+        // event, rather than sleeping and hoping it has happened: under a
+        // loaded parallel run the first poll can take longer than any fixed
+        // delay, and its event then lands after the write's.
         let stream = rig.events
+        let (firstPoll, firstPollSeen) = AsyncStream<Void>.makeStream()
         let collector = Task<[UInt64], Never> {
             var seen: [UInt64] = []
             for await event in stream {
-                if case .frequencyChanged(_, let hz) = event { seen.append(hz) }
+                if case .frequencyChanged(_, let hz) = event {
+                    seen.append(hz)
+                    if seen.count == 1 { firstPollSeen.yield() }
+                }
             }
             return seen
         }
-        try await Task.sleep(nanoseconds: 50_000_000)
+        await rig.startPolling(.init(signalStrength: nil, frequency: 0.05, mode: nil, ptt: nil))
+        for await _ in firstPoll { break }   // the poller has published VFO A
+
         // A write to B: VFO A, which the poller reads, did not change.
         try await rig.setFrequency(7_100_000, vfo: .b)
-        try await Task.sleep(nanoseconds: 300_000_000)
+        try await Task.sleep(nanoseconds: 300_000_000)   // six more poll ticks
         collector.cancel()
         await rig.stopPolling()
         let seen = await collector.value
-        #expect(seen == [7_100_000], "Unexpected frequency events: \(seen)")
+        #expect(seen == [14_074_000, 7_100_000], "Unexpected frequency events: \(seen)")
     }
 }
