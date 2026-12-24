@@ -28,10 +28,16 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
     /// fraction (`icom.c:3946-3948`, `3781` at 814b01163) instead of going
     /// through the whole-percent ``setPower(_:)``: 0.5 is `14 0A 01 28`,
     /// not 50% = 127. The manifest still decides which models have it.
+    ///
+    /// MICGAIN, COMP, MONITOR_GAIN and VOXGAIN are here for the same reason
+    /// (`icom.c:3951-3968`, `4074-4107` at ba5c3640c): `L MICGAIN 0.333` is
+    /// code 85, where the whole-percent ``setMicGain(_:)`` would send 84, and
+    /// `l MICGAIN` prints `code / 255`.
     static let hamlibLevelSubcommands: [HamlibLevel: UInt8] = [
         .ifShift: 0x04, .audioPeakFilter: 0x05, .pbtInner: 0x07, .pbtOuter: 0x08,
-        .rfPower: 0x0A,
-        .notchRaw: 0x0D, .breakInDelay: 0x0F, .balance: 0x10, .antiVOX: 0x17,
+        .rfPower: 0x0A, .micGain: 0x0B, .compressor: 0x0E,
+        .notchRaw: 0x0D, .breakInDelay: 0x0F, .balance: 0x10,
+        .monitorGain: 0x15, .voxGain: 0x16, .antiVOX: 0x17,
     ]
 
     /// Hamlib agc_level / agc_level2 (icom.c:373-380), seconds by index.
@@ -138,10 +144,14 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
     // MARK: Encoding
 
     /// Command bytes and the prefix that precedes the value.
-    private func hamlibLevelAddress(_ level: HamlibLevel) throws -> (command: [UInt8], prefix: [UInt8]) {
+    func hamlibLevelAddress(_ level: HamlibLevel) throws -> (command: [UInt8], prefix: [UInt8]) {
         switch level {
         case .antiVOX where radioModel == .ic910h:
             return ([0x1A], [0x04])                 // C_CTL_MEM S_MEM_ANTIVOX (icom.c)
+        case .voxGain where radioModel == .ic910h:
+            // C_CTL_MEM S_MEM_VOXGAIN (icom.c:4074-4085 at ba5c3640c,
+            // icom_defs.h:409).
+            return ([0x1A], [0x02])
         case .agcTime:
             return ([0x1A], [0x04])
         case .voxDelay:

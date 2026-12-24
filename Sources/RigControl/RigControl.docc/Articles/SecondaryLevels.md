@@ -17,8 +17,19 @@ protocol so per-radio capability declarations are explicit and
 the compiler enforces them.
 
 All six use a 0-100 normalized scale per Hamlib convention.
-The per-vendor wire encoding (BCD percentage for Icom, 3-digit
+The per-vendor wire encoding (a BCD 0-255 code for Icom, 3-digit
 ASCII for Kenwood/Yaesu) is handled internally.
+
+On Icom and Xiegu (CI-V), mic gain, compressor, monitor and VOX gain
+send the nearest 0-255 code to the percentage, as Hamlib does: 50% is
+code 128 (`01 28`). A read returns the nearest percentage to that code,
+so a value set reads back unchanged. A percentage outside 0...100 throws
+``RigError/invalidParameter(_:)`` before anything is sent. Before v1.6.0
+the code was truncated (50% was `01 27`, read back as 49%) and
+out-of-range values were clamped. For the full 0-255 resolution, use
+``RigController/setLevel(_:value:)`` with ``HamlibLevel/micGain``,
+``HamlibLevel/compressor``, ``HamlibLevel/monitorGain`` or
+``HamlibLevel/voxGain`` (0.0 ... 1.0), as the rigctld bridge does.
 
 ## The controls
 

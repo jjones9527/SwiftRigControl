@@ -67,6 +67,8 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     case micGain = "MICGAIN"
     /// `COMP`: normalized compressor level.
     case compressor = "COMP"
+    /// `MONITOR_GAIN`: transmit-monitor level, 0.0 ... 1.0.
+    case monitorGain = "MONITOR_GAIN"
     /// `KEYSPD`: keyer speed in words per minute.
     case keySpeed = "KEYSPD"
     /// `NR`: normalized noise-reduction level.
@@ -89,7 +91,8 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
     /// The level's value type (`RIG_LEVEL_IS_FLOAT` in Hamlib).
     public var unit: Unit {
         switch self {
-        case .antiVOX, .pbtInner, .pbtOuter, .notchRaw, .audioPeakFilter, .usbAF, .usbAFInput, .balance, .squelch, .audioGain, .voxGain, .rfPower, .rfGain, .micGain, .compressor, .noiseReduction: return .normalized
+        case .antiVOX, .pbtInner, .pbtOuter, .notchRaw, .audioPeakFilter, .usbAF, .usbAFInput, .balance, .squelch, .audioGain, .voxGain, .rfPower, .rfGain, .micGain, .compressor, .monitorGain,
+             .noiseReduction: return .normalized
         case .agcTime: return .real
         default: return .integer
         }
@@ -125,6 +128,7 @@ public enum HamlibLevel: String, Sendable, CaseIterable, Codable {
         case .slopeLow: return 23
         case .slopeHigh: return 24
         case .notchRaw: return 36
+        case .monitorGain: return 37
         case .bandSelect: return 49
         case .usbAF: return 50
         case .usbAFInput: return 51
