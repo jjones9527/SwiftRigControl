@@ -1256,10 +1256,7 @@ struct IC9700HardwareTests {
     // MARK: - PTT Test
 
     @Test func pttControl() async throws {
-        guard HardwareTestHelpers.confirmPTTTest(radioName: radioName) else {
-            print("PTT test skipped by user")
-            return
-        }
+        try HardwareTestHelpers.requirePTTConfirmation(radioName: radioName)
 
         print("\n📡 Test: PTT Control")
 
