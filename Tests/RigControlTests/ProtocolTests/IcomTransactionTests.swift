@@ -52,8 +52,9 @@ import Testing
             second: { try await radio.selectVFO(.main) })
         try results.0.get()
         try results.1.get()
+        // The write selects Main back itself, then the explicit select runs.
         #expect(await transport.bodies == [
-            [0x07, 0xD1], [0x05, 0x00, 0x40, 0x07, 0x14, 0x00], [0x07, 0xD0]
+            [0x07, 0xD1], [0x05, 0x00, 0x40, 0x07, 0x14, 0x00], [0x07, 0xD0], [0x07, 0xD0]
         ])
     }
 

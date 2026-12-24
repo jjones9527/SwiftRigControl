@@ -58,6 +58,10 @@ extension IcomCIVProtocol {
     public func selectBandVFO(band: Band, vfo: VFO) async throws {
         try await withCATTransaction {
             try await selectBandVFOInTransaction(band: band, vfo: vfo)
+            // What later reads restore to (IcomCIVProtocol+VFORestore). One
+            // `currentVFO` cannot hold Sub *and* its A/B, so Sub keeps the
+            // band; on Main, `.a` / `.b` already imply the Main band.
+            currentVFO = band == .sub ? .sub : vfo
         }
     }
 

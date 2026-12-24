@@ -49,7 +49,11 @@ extension IcomCIVProtocol: ReadsSelectedVFO {
             if response.isNak { throw RigError.unsupportedOperation("CI-V receiver selection readback is unavailable") }
             guard response.command == [0x07], response.data.count == 2,
                   response.data[0] == 0xD2, response.data[1] <= 1 else { throw RigError.invalidResponse }
-            return response.data[1] == 0 ? .main : .sub
+            // The reading becomes the VFO later selects restore to, as
+            // `rig_get_vfo` stores it (`rig_observe_current_vfo`,
+            // `rig.c:4306-4311`, Hamlib `ba5c3640c`).
+            currentVFO = response.data[1] == 0 ? .main : .sub
+            return currentVFO
         }
     }
 }

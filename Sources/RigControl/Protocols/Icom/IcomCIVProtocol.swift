@@ -82,20 +82,15 @@ public actor IcomCIVProtocol:
     /// `connect()`, as Hamlib's `no_1a_03_cmd` does (`icom.c:1997-2003`).
     internal var dspFilterWidthCommandRejected = false
 
-    /// The VFO last chosen with the public `selectVFO`, which Hamlib calls
-    /// the current VFO. On radios whose frequency goes through `0x25` it
+    /// The VFO last chosen with the public `selectVFO` (or `selectBand` /
+    /// `selectBandVFO`), which Hamlib calls the current VFO; `.a` after
+    /// `connect`. On radios whose frequency goes through `0x25` it
     /// decides whether `.a` / `.b` is the selected (`0x00`) or unselected
     /// (`0x01`) VFO, as `icom_get_vfo_number_x25x26` does
     /// (`icom.c:10457-10516`, Hamlib `8e7062d`). Selections made inside a
-    /// read or write (e.g. `getFrequency(vfo: .sub)`) do not change it.
-    ///
-    /// They do change the radio, though: this protocol sends the `0x07`
-    /// select and does not send the previous selection back afterwards,
-    /// so the radio stays on the VFO or band last selected. Hamlib does
-    /// restore it on the wire (`set_vfo_curr(vfo_save)`, `icom.c:1573-1574`,
-    /// `1786-1787`, `2469-2470`, `2899-2900`; `rig.c:3366-3371`, Hamlib
-    /// `ba5c3640c`). The split-mode helper is the one place that restores
-    /// (`withTransmitVFOSelected`, `IcomCIVProtocol+SplitMode.swift`).
+    /// read or write (e.g. `getFrequency(vfo: .sub)`) do not change it:
+    /// those select this VFO again afterwards, as Hamlib does
+    /// (`withVFOSelected`, `IcomCIVProtocol+VFORestore.swift`).
     internal var currentVFO: VFO = .a
 
     /// Receives unsolicited CI-V state changes observed while a CAT

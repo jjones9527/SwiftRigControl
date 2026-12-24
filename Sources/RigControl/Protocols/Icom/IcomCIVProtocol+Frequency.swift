@@ -16,26 +16,15 @@ extension IcomCIVProtocol {
             return
         }
 
-        // Select the appropriate VFO first (if radio requires AND supports it)
-        // Some radios (IC-7600, IC-7100, IC-705) operate on current VFO/band only
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFOInTransaction(vfo)
-        }
-
-        // Get command formatting from command set
-        let (command, data) = commandSet.setFrequencyCommand(frequency: hz)
-
-        let frame = CIVFrame(
-            to: civAddress,
-            command: command,
-            data: data
-        )
-
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-
-        guard response.isAck else {
-            throw RigError.commandFailed("Radio rejected frequency \(hz) Hz")
+        // Radios that act on the selected VFO/band only (IC-7600, IC-7100,
+        // IC-705) reach `vfo` by selecting it, then select the current VFO
+        // again (IcomCIVProtocol+VFORestore).
+        try await withVFOSelected(vfo) {
+            let (command, data) = commandSet.setFrequencyCommand(frequency: hz)
+            try await sendFrame(CIVFrame(to: civAddress, command: command, data: data))
+            guard try await receiveFrame().isAck else {
+                throw RigError.commandFailed("Radio rejected frequency \(hz) Hz")
+            }
         }
     }
 
@@ -53,25 +42,11 @@ extension IcomCIVProtocol {
             return hz
         }
 
-        // Select the appropriate VFO first (if radio requires AND supports it)
-        // Some radios (IC-7600, IC-7100, IC-705) operate on current VFO/band only
-        if capabilities.requiresVFOSelection, commandSet.selectVFOCommand(vfo) != nil {
-            try await selectVFOInTransaction(vfo)
+        // Select, read, select the current VFO again (IcomCIVProtocol+VFORestore).
+        return try await withVFOSelected(vfo) {
+            try await sendFrame(CIVFrame(to: civAddress, command: commandSet.readFrequencyCommand()))
+            return try commandSet.parseFrequencyResponse(try await receiveFrame())
         }
-
-        // Get command formatting from command set
-        let command = commandSet.readFrequencyCommand()
-
-        let frame = CIVFrame(
-            to: civAddress,
-            command: command
-        )
-
-        try await sendFrame(frame)
-        let response = try await receiveFrame()
-
-        // Parse response using command set
-        return try commandSet.parseFrequencyResponse(response)
     }
 
 }

@@ -65,7 +65,9 @@ extension IcomCIVProtocol {
                 }
                 return
             }
-            try await withTransmitVFOSelected(selectedVFO) { try await self.setModeInTransaction(mode, vfo: $0) }
+            try await withTransmitVFOSelected(selectedVFO) {
+                try await self.setModeInTransaction(mode, vfo: $0, selectingVFO: $1)
+            }
         }
     }
 
@@ -86,21 +88,26 @@ extension IcomCIVProtocol {
                 return try icomCodeToMode(response.data[1], filter: response.data[3],
                                           isData: response.data[2] != 0)
             }
-            return try await withTransmitVFOSelected(selectedVFO) { try await self.getModeInTransaction(vfo: $0) }
+            return try await withTransmitVFOSelected(selectedVFO) {
+                try await self.getModeInTransaction(vfo: $0, selectingVFO: $1)
+            }
         }
     }
 
     /// Runs `body` with the TX VFO's settings reachable, then restores the
     /// original selection, also when `body` throws. `body` receives the
-    /// VFO to address.
+    /// VFO to address and whether it still has to select it: on the select
+    /// path this helper has already selected it and restores `selectedVFO`
+    /// itself, so `body` must not select-and-restore a second time
+    /// (IcomCIVProtocol+VFORestore).
     private func withTransmitVFOSelected<T: Sendable>(
-        _ selectedVFO: VFO, _ body: (VFO) async throws -> T
+        _ selectedVFO: VFO, _ body: (VFO, Bool) async throws -> T
     ) async throws -> T {
         if usesExchangeForSplitMode {
             try await performVFOOperationInTransaction(.exchange)
             let result: T
             do {
-                result = try await body(selectedVFO)
+                result = try await body(selectedVFO, true)
             } catch {
                 try? await performVFOOperationInTransaction(.exchange)
                 throw error
@@ -114,7 +121,7 @@ extension IcomCIVProtocol {
         let target: VFO = (selectedVFO == .a || selectedVFO == .main) ? .b : .a
         try await selectVFOInTransaction(target)
         do {
-            let result = try await body(target)
+            let result = try await body(target, false)
             try await selectVFOInTransaction(selectedVFO)
             return result
         } catch {
