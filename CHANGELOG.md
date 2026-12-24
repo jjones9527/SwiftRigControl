@@ -88,6 +88,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RigctldCommand` outside the library needs a `default`.
 
 ### Changed
+- The weekly Hamlib upstream watch (`Scripts/hamlib-diff.sh`, `hamlib-watch.yml`) now also
+  tracks the newest `Hamlib-X.Y` release branch: a "Release-branch only" section lists
+  branch commits with no master counterpart (same-subject backports and NEWS or version
+  bumps dropped, watched paths only), release tags such as 4.7.1 now reach the tags
+  section, and a newer `Hamlib-X.Y` branch name is flagged. The branch has its own
+  `<!-- hamlib-watermark-Hamlib-X.Y: <sha> -->` marker in the digest issue. CI tooling only.
 - The license files are now `COPYING.LESSER` (LGPL v3.0), `COPYING` (GPL v3.0, which the
   LGPL builds on) and `NOTICE` (copyright and Hamlib attribution), replacing `LICENSE`. The
   license itself is unchanged.

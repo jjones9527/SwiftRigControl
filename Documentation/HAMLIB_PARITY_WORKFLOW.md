@@ -42,6 +42,25 @@ refused-rows takes a coverage run as input), the declaration audits without per-
 (`hamlib-set-matrix.py`, `hamlib-wire-capture.py`, `hamlib-meter-cal.py`). None of the
 harnesses needs hardware.
 
+## The upstream watch and release branches
+
+The [upstream watch](../.github/workflows/hamlib-watch.yml) runs `Scripts/hamlib-diff.sh` and opens
+a digest issue. Besides master it follows the newest `Hamlib-X.Y` branch (found with
+`git ls-remote`, version-sorted, fetched at depth 500):
+
+- **Release-branch only** lists `git cherry origin/master origin/Hamlib-X.Y <marker>` commits that
+  master has no counterpart for. Commits whose subject also appears on master (adapted
+  backports) and NEWS, `configure.ac` or version-bump-only commits are dropped, and the
+  `HAMLIB_WATCH.md` path filter applies. Most of the branch is backports, so this is a safety net.
+- **Tags** now include release tags on the branch (4.7.0, 4.7.1), which are not reachable from master.
+- **New branch**: a `Hamlib-X.Y` newer than the stored marker is flagged as actionable.
+- **Second marker**: the digest issue ends with `<!-- hamlib-watermark: <master sha> -->` and
+  `<!-- hamlib-watermark-Hamlib-X.Y: <branch sha> -->`. The workflow restores both; without a
+  branch marker the script starts at the merge-base with master (or 30 days ago if shallow
+  history hides it).
+
+`Scripts/test-hamlib-release-branch-watch.sh` checks this against a local fixture repository.
+
 ## Reading the result
 
 `hamlib-parity-compare.py` reports, per harness, rows whose verdict changed (for example

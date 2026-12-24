@@ -8,6 +8,10 @@
 #   2. Open Hamlib security advisories (always shown — never suppressed)
 #   3. Commits touching any watched path since the stored watermark
 #   4. New radio source files and model declarations across all vendors
+#   5. Release-branch-only commits: fixes landed on the newest
+#      `Hamlib-X.Y` branch that never reached master (adapted backports
+#      and NEWS / version-bump commits are dropped), plus a flag when a
+#      newer `Hamlib-X.Y` branch name has appeared
 #
 # The .github/workflows/hamlib-watch.yml workflow pipes the output into
 # `gh issue create` when non-empty, and updates the watermark file.
@@ -31,6 +35,9 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WATCH_FILE="$REPO_ROOT/HAMLIB_WATCH.md"
 WATERMARK_FILE="$REPO_ROOT/.hamlib-watermark"
+# Second marker, for the release branch: one line `<branch> <sha>`. Not
+# committed; the workflow restores it from the digest issue.
+BRANCH_WATERMARK_FILE="$REPO_ROOT/.hamlib-watermark-branch"
 HAMLIB_CLONE="${HAMLIB_CLONE:-$HOME/Developer/hamlib}"
 HAMLIB_UPSTREAM="https://github.com/Hamlib/Hamlib.git"
 DRY_RUN=0
@@ -68,6 +75,37 @@ ensure_hamlib_clone() {
         git -C "$HAMLIB_CLONE" checkout -q master 2>/dev/null || true
         git -C "$HAMLIB_CLONE" reset --hard origin/master >&2
     fi
+    fetch_release_branch
+}
+
+# Prints the newest `Hamlib-X.Y` branch name on the remote (version sort),
+# or nothing when there is none or the remote can't be listed.
+remote_release_branch() {
+    git -C "$HAMLIB_CLONE" ls-remote --heads origin 'Hamlib-*' 2>/dev/null \
+        | awk '{ sub("refs/heads/", "", $2); print $2 }' \
+        | grep -E '^Hamlib-[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true
+}
+
+# Fetches only the newest release branch, at bounded depth. Release tags
+# (4.7.0, 4.7.1, ...) live on that branch and are not reachable from
+# master; git's default tag auto-following brings in the ones that point
+# into the fetched history, which is what section_new_tags needs.
+fetch_release_branch() {
+    local newest
+    newest="$(remote_release_branch)"
+    if [[ -z "$newest" ]]; then
+        log "no Hamlib-X.Y release branch on the remote"
+        return 0
+    fi
+    git -C "$HAMLIB_CLONE" fetch --depth=500 origin \
+        "+refs/heads/$newest:refs/remotes/origin/$newest" >&2 || \
+        log "could not fetch $newest — release-branch section will be skipped"
+}
+
+# Newest fetched `Hamlib-X.Y` remote-tracking branch, short name only.
+latest_release_branch() {
+    git -C "$HAMLIB_CLONE" for-each-ref --format='%(refname:strip=3)' 'refs/remotes/origin/Hamlib-*' 2>/dev/null \
+        | grep -E '^Hamlib-[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true
 }
 
 # Parse the "| ... | `rigs/...` |" table rows in HAMLIB_WATCH.md and
@@ -743,6 +781,124 @@ $files"
     fi
 }
 
+# Sets BRANCH_BASELINE for the release-branch section: the stored branch
+# marker when it still resolves on the branch, otherwise the merge-base
+# with master (or, if shallow history hides it, the branch commit from
+# 30 days ago). Sets BRANCH_IS_NEW to the previously tracked branch name
+# when a newer Hamlib-X.Y has appeared.
+resolve_branch_baseline() {
+    local branch="$1"
+    local stored_branch="" stored_sha=""
+    if [[ -f "$BRANCH_WATERMARK_FILE" ]]; then
+        read -r stored_branch stored_sha < "$BRANCH_WATERMARK_FILE" || true
+    fi
+    BRANCH_BASELINE=""
+    BRANCH_IS_NEW=""
+    if [[ -n "$stored_branch" && "$stored_branch" != "$branch" ]]; then
+        # A newer Hamlib-X.Y name than the one last reviewed.
+        local newest
+        newest="$(printf '%s\n%s\n' "$stored_branch" "$branch" | sort -V | tail -n1)"
+        [[ "$newest" == "$branch" ]] && BRANCH_IS_NEW="$stored_branch"
+        stored_sha=""
+    fi
+    if [[ -n "$stored_sha" ]] && git -C "$HAMLIB_CLONE" merge-base --is-ancestor "$stored_sha" "origin/$branch" 2>/dev/null; then
+        BRANCH_BASELINE="$stored_sha"
+        return
+    fi
+    BRANCH_BASELINE="$(git -C "$HAMLIB_CLONE" merge-base origin/master "origin/$branch" 2>/dev/null || true)"
+    if [[ -z "$BRANCH_BASELINE" ]]; then
+        log "no merge-base of master and $branch in the fetched history — using 30 days ago"
+        BRANCH_BASELINE="$(git -C "$HAMLIB_CLONE" log --format='%H' --before='30 days ago' -n1 "origin/$branch" 2>/dev/null | head -n1)"
+    fi
+}
+
+section_new_release_branch() {
+    # $1 = branch, $2 = previously reviewed branch name (empty = none)
+    [[ -z "${2:-}" ]] && return
+    _ANYTHING_ACTIONABLE=1
+    echo "## New Hamlib release branch: \`$1\`"
+    echo
+    echo "The last digest tracked \`$2\`. Hamlib has cut \`$1\`; review its"
+    echo "release notes and diff it against the radios we ship before the next"
+    echo "SwiftRigControl release. Commits are listed below from the branch point."
+    echo
+}
+
+# Commits on the release branch that never reached master. Master is the
+# only place our parity work reads, so a fix landed on Hamlib-X.Y alone
+# would otherwise be missed. Hamlib's branch is almost all backports of
+# master commits (same subject, sometimes a different patch), so we drop
+# those and the NEWS / configure.ac version-bump commits, then keep only
+# commits touching a watched path, as section_watched_commits does.
+section_release_branch_only() {
+    local branch="$1" base="$2"
+    [[ -z "$branch" || -z "$base" ]] && return
+
+    local paths_file subjects_file
+    paths_file="$(mktemp)"
+    subjects_file="$(mktemp)"
+    # shellcheck disable=SC2064
+    trap "rm -f '$paths_file' '$subjects_file'" RETURN
+    extract_watched_paths > "$paths_file"
+    [[ -s "$paths_file" ]] || return
+
+    git -C "$HAMLIB_CLONE" log --format=%s origin/master > "$subjects_file" 2>/dev/null || true
+
+    local fixes="" refactors="" fix_count=0 refactor_count=0
+    local mark sha
+    while read -r mark sha; do
+        [[ "$mark" == "+" && -n "$sha" ]] || continue
+        local subject
+        subject="$(git -C "$HAMLIB_CLONE" show -s --format=%s "$sha")"
+        # Adapted backport: master already carries a commit with this subject.
+        if grep -Fxq -- "$subject" "$subjects_file"; then continue; fi
+        # NEWS / version-bump only.
+        local all_files
+        all_files="$(git -C "$HAMLIB_CLONE" show --name-only --format= "$sha")"
+        if [[ -n "$all_files" ]] && ! grep -qvE '^(NEWS|ChangeLog|configure\.ac|ReleaseNotes_[0-9.]+\.md)$' <<< "$all_files"; then
+            continue
+        fi
+        local raw_files
+        # shellcheck disable=SC2046
+        raw_files="$(git -C "$HAMLIB_CLONE" show --name-only --format= "$sha" -- $(cat "$paths_file") | sort -u | head -5)"
+        [[ -z "$raw_files" ]] && continue
+
+        local short date entry
+        short="$(git -C "$HAMLIB_CLONE" rev-parse --short "$sha")"
+        date="$(git -C "$HAMLIB_CLONE" show -s --format=%cI "$sha")"
+        entry="- [\`$short\`](https://github.com/Hamlib/Hamlib/commit/$short) — ${subject}
+  <sub>${date}</sub>
+$(echo "$raw_files" | sed 's/^/    - /')"
+        if is_refactor_subject "$subject"; then
+            refactors+="$entry"$'\n'
+            refactor_count=$((refactor_count + 1))
+        else
+            _record_touched_paths "$raw_files"
+            fixes+="$entry"$'\n'
+            fix_count=$((fix_count + 1))
+        fi
+    done < <(git -C "$HAMLIB_CLONE" cherry origin/master "origin/$branch" "$base" 2>/dev/null)
+
+    (( fix_count + refactor_count > 0 )) || return
+    _ANYTHING_ACTIONABLE=1
+
+    if [[ "$fix_count" -gt 0 ]]; then
+        echo "## Release-branch only: fixes on \`$branch\` not on master ($fix_count since $(echo "$base" | cut -c1-12))"
+        echo
+        echo "_Commits on \`$branch\` with no master counterpart (same-subject backports,"
+        echo "NEWS and version bumps removed), touching watched paths. Port candidates._"
+        echo
+        echo "$fixes"
+    fi
+    if [[ "$refactor_count" -gt 0 ]]; then
+        echo "<details><summary><b>Release-branch only refactors / cosmetic changes ($refactor_count) — skim only</b></summary>"
+        echo
+        echo "$refactors"
+        echo "</details>"
+        echo
+    fi
+}
+
 # --- main --------------------------------------------------------------
 
 # Allow focused offline tests to source the digest functions without fetching
@@ -765,6 +921,16 @@ if ! git -C "$HAMLIB_CLONE" merge-base --is-ancestor "$WATERMARK" HEAD 2>/dev/nu
     WATERMARK="$(git -C "$HAMLIB_CLONE" log --format='%H' --before='30 days ago' -n1 master 2>/dev/null | head -n1)"
 fi
 
+RELEASE_BRANCH="$(latest_release_branch)"
+BRANCH_BASELINE=""
+BRANCH_IS_NEW=""
+BRANCH_HEAD_SHA=""
+if [[ -n "$RELEASE_BRANCH" ]]; then
+    resolve_branch_baseline "$RELEASE_BRANCH"
+    BRANCH_HEAD_SHA="$(git -C "$HAMLIB_CLONE" rev-parse "origin/$RELEASE_BRANCH")"
+    log "release branch: $RELEASE_BRANCH @ $BRANCH_HEAD_SHA (baseline ${BRANCH_BASELINE:-none})"
+fi
+
 # Run sections into a temp file so section-set flags propagate.
 _ANYTHING_ACTIONABLE=""
 _ADVISORIES_NEW=""
@@ -777,6 +943,8 @@ trap "rm -f '$DIGEST_FILE'" EXIT
     section_new_model_registrations "$WATERMARK"
     section_new_tags "$WATERMARK"
     section_watched_commits "$WATERMARK"
+    section_new_release_branch "$RELEASE_BRANCH" "$BRANCH_IS_NEW"
+    section_release_branch_only "$RELEASE_BRANCH" "$BRANCH_BASELINE"
     section_port_work_orders
     section_advisories "$WATERMARK"
 } > "$DIGEST_FILE"
@@ -803,4 +971,8 @@ echo "_Advance the watermark by running \`Scripts/hamlib-diff.sh --update-waterm
 # watermark after opening the issue.
 if [[ "$DRY_RUN" -eq 0 && -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "new_head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+    if [[ -n "$RELEASE_BRANCH" ]]; then
+        echo "new_branch_name=$RELEASE_BRANCH" >> "$GITHUB_OUTPUT"
+        echo "new_branch_sha=$BRANCH_HEAD_SHA" >> "$GITHUB_OUTPUT"
+    fi
 fi

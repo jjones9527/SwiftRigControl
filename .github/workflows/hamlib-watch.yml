@@ -14,6 +14,10 @@ name: Hamlib upstream watch
 # .hamlib-watermark in the repo is only the fallback when no digest
 # issue carries a marker.
 #
+# A second marker, `<!-- hamlib-watermark-Hamlib-X.Y: <sha> -->`, tracks the
+# newest Hamlib release branch (fixes landed only there, release tags). With
+# no such marker the script starts from the branch's merge-base with master.
+#
 # Manual trigger via workflow_dispatch is supported for testing —
 # a `dry-run` input skips the issue creation so you can inspect the
 # digest output in the run log.
@@ -49,14 +53,17 @@ jobs:
           fetch-depth: 1
 
       - name: Check new-radio detection offline
-        run: bash Scripts/test-hamlib-new-radio-watch.sh
+        run: |
+          bash Scripts/test-hamlib-new-radio-watch.sh
+          bash Scripts/test-hamlib-release-branch-watch.sh
 
       - name: Clone Hamlib (last 500 commits)
         run: |
           git clone --depth=500 https://github.com/Hamlib/Hamlib.git /tmp/hamlib
         # 500 commits is well beyond Hamlib's weekly change volume.
         # The script deepens further only if the watermark falls
-        # outside this window.
+        # outside this window. It also fetches the newest Hamlib-X.Y
+        # release branch (depth 500) and the tags that point into it.
 
       - name: Restore watermark from the latest digest issue
         env:
@@ -71,6 +78,21 @@ jobs:
             echo "Watermark from digest issue: $SHA"
           else
             echo "No watermark marker in digest issues; using .hamlib-watermark ($(cat .hamlib-watermark))"
+          fi
+
+          # Release-branch marker: "<branch> <sha>". Absent means the script
+          # starts from the branch's merge-base with master.
+          BRANCH_MARKER="$(gh issue list --label hamlib-upstream --state all --limit 20 \
+                   --json number,body --jq 'sort_by(.number) | reverse | .[].body' \
+                 | grep -oE '<!-- hamlib-watermark-Hamlib-[0-9]+\.[0-9]+: [0-9a-f]{40} -->' \
+                 | head -n1 || true)"
+          if [[ -n "$BRANCH_MARKER" ]]; then
+            BRANCH="$(grep -oE 'Hamlib-[0-9]+\.[0-9]+' <<< "$BRANCH_MARKER")"
+            BRANCH_SHA="$(grep -oE '[0-9a-f]{40}' <<< "$BRANCH_MARKER")"
+            echo "$BRANCH $BRANCH_SHA" > .hamlib-watermark-branch
+            echo "Branch watermark from digest issue: $BRANCH $BRANCH_SHA"
+          else
+            echo "No branch watermark marker in digest issues; using merge-base with master"
           fi
 
       - name: Run diff script
@@ -92,12 +114,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEW_SHA: ${{ steps.diff.outputs.new_head_sha }}
+          NEW_BRANCH: ${{ steps.diff.outputs.new_branch_name }}
+          NEW_BRANCH_SHA: ${{ steps.diff.outputs.new_branch_sha }}
         run: |
           TITLE="Hamlib upstream digest — $(date -u +%Y-%m-%d)"
 
           # The next run starts from this issue's marker.
           if [[ -n "$NEW_SHA" ]]; then
             printf '\n<!-- hamlib-watermark: %s -->\n' "$NEW_SHA" >> /tmp/digest.md
+          fi
+          if [[ -n "$NEW_BRANCH" && -n "$NEW_BRANCH_SHA" ]]; then
+            printf '<!-- hamlib-watermark-%s: %s -->\n' "$NEW_BRANCH" "$NEW_BRANCH_SHA" >> /tmp/digest.md
           fi
 
           # If an open issue with the same title already exists this
