@@ -148,6 +148,16 @@ extension RigController {
     }
 
     /// Sets IF shift (0-100, centred at 50).
+    ///
+    /// On Icom the percentage goes out as the nearest `14 04` code, so 50 is
+    /// the knob centre, code 128, and reads back as 50.
+    ///
+    /// ```swift
+    /// try await rig.setIFShift(50)   // centre
+    /// ```
+    /// - Parameter level: Shift position, 0 ... 100.
+    /// - Throws: `RigError.invalidParameter` outside 0 ... 100 (Icom),
+    ///   `RigError.unsupportedOperation` if the radio has no IF shift.
     public func setIFShift(_ level: Int) async throws {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsIFShift).self, named: "IF shift")
@@ -155,6 +165,8 @@ extension RigController {
     }
 
     /// Reads IF shift (0-100, centred at 50).
+    /// - Returns: The nearest percentage of the radio's position.
+    /// - Throws: `RigError.unsupportedOperation` if the radio has no IF shift.
     public func ifShift() async throws -> Int {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsIFShift).self, named: "IF shift")
