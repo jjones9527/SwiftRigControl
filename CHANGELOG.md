@@ -85,18 +85,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that Main is not in DV, and fail with what to change on the radio instead of failing part-way with
   "Radio rejected frequency/mode". Mock-tested only.
 
-### No change, confirmed
-
-- `m` straight after `M X 0` printing passband 0 comes from the cache inside Hamlib 4.7.2's own
-  `rigctl` client (it does the same against Hamlib's `rigctld -m 1`); the bridge always reads the
-  radio for `m`.
-- K2 `L RFPOWER 0.05` sending `PC000;` matches Hamlib (`kenwood.c:4056-4062`, measured against
-  `rigctl -m 2021` on a pty simulator).
-- Icom VFO exchange leaves the selected VFO unchanged, matching Hamlib (`rig.c:7826-7837`,
-  `icom.c:9033`).
-- No vendor outside Icom selects before operating without restoring: Ten-Tec addresses the VFO in
-  every command, and the Yaesu newcat and FT-817 split paths already restore.
-
 ## [1.6.0] - 2026-12-24
 
 > Released as v1.6.0: the new public `RigctldCommand` cases and new rigctld commands break
