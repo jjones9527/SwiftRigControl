@@ -256,9 +256,11 @@ import Testing
         #expect(await mock.recordedWrites.isEmpty)
     }
 
+    /// 0 ... 199 is the K3 reference's range (MC, rev. G4 p. 15); see
+    /// ElecraftMemoryChannelTests.
     @Test func memoryRecallRefusesOutOfRangeChannelsBeforeSending() async throws {
         let (mock, proto) = try await elecraft(.Elecraft.k3)
-        for number in [0, 1000] {
+        for number in [-1, 200, 1000] {
             let channel = MemoryChannel(number: number, frequency: 14_074_000, mode: .usb)
             await #expect(throws: RigError.self) { try await proto.setMemoryChannel(channel) }
         }
