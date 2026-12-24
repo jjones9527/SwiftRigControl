@@ -2094,10 +2094,17 @@ steps needing the owner's approval) is listed in
       [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md).
       Divergence: Hamlib rigctld closes the client after `RPRT 10`
       (`rigctld.c:1659`); we keep it open.
-- [ ] **Track Hamlib release branches in the upstream watch.** The digest
-      refreshes `master` only, so a fix landed only on `Hamlib-4.7` is missed.
-      Give each tracked branch its own reviewed-commit marker. First
-      differential cases from `Hamlib-4.7` (`e2a5e9c`): K4 TX-VFO preservation
+- [x] **Track Hamlib release branches in the upstream watch.** The digest
+      refreshed `master` only, so a fix landed only on `Hamlib-4.7` was missed.
+      Done: the watch fetches the newest `Hamlib-X.Y` branch (depth 500), lists
+      branch-only commits, flags a newer branch name, and keeps its own
+      reviewed-commit marker; see
+      [HAMLIB_PARITY_WORKFLOW](Documentation/HAMLIB_PARITY_WORKFLOW.md). The
+      first differential cases from `Hamlib-4.7` (`e2a5e9c`) were all on master
+      already and are handled: K4 TX-VFO `22f0c35`
+      (`PARITY_COMPLETION_PLAN.md:109`), K3 AGC/NB `d0b184f` (:112), K3 steps
+      `7d35955` (:113), K3 passband `e8d49c1` (:114), G90 SWR `f78a899fe`
+      (`CHANGELOG.md:1037`). Original list: K4 TX-VFO preservation
       on receive-side queries, K3/K3S targeted tuning steps and applied
       passband readback, extended K3 AGC and NB replies, G90 invalid SWR reply.
       The watch-list mappings (IC-705/905/9700 own files, six LAN variants,

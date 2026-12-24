@@ -45,3 +45,4 @@ DerivedData/
 
 # Claude Code: per-session handoff notes and personal settings
 .claude/handoff/
+.hamlib-watermark-branch
