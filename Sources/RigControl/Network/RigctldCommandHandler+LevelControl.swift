@@ -245,11 +245,14 @@ extension RigctldCommandHandler {
             try await rigController.setCWPitch(CWPitch(hz: hz))
             return .ok(command: command)
 
-        // v1.1 secondary levels (Hamlib: 0.0-1.0 float).
+        // v1.1 secondary levels (Hamlib: 0.0-1.0 float). Where the model
+        // declares the level and the family encodes it (Icom since v1.6.0),
+        // it is set in Hamlib's units, so Icom sends the fraction's nearest
+        // code (icom.c:3781 at ba5c3640c); otherwise through the 0-100 API.
         case "MICGAIN":
             if await rigController.writableHamlibLevels.contains(.micGain) {
                 guard let v = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid MICGAIN") }
-                try await rigController.setLevel(.micGain, value: v)
+                try await rigController.setLevel(.micGain, value: await hamlibLevelFraction(v))
                 return .ok(command: command)
             }
             let v = try parseFloatLevel(value, name: "MICGAIN")
@@ -259,7 +262,7 @@ extension RigctldCommandHandler {
         case "COMP":
             if await rigController.writableHamlibLevels.contains(.compressor) {
                 guard let v = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid COMP") }
-                try await rigController.setLevel(.compressor, value: v)
+                try await rigController.setLevel(.compressor, value: await hamlibLevelFraction(v))
                 return .ok(command: command)
             }
             let v = try parseFloatLevel(value, name: "COMP")
@@ -267,6 +270,13 @@ extension RigctldCommandHandler {
             return .ok(command: command)
 
         case "MONITOR_GAIN":
+            // Through v1.5.0 this always went through the 0-100 API, so on
+            // Icom `L MONITOR_GAIN 0.5` sent `01 27` and 0.333 sent 33%.
+            if await rigController.writableHamlibLevels.contains(.monitorGain) {
+                guard let v = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid MONITOR_GAIN") }
+                try await rigController.setLevel(.monitorGain, value: await hamlibLevelFraction(v))
+                return .ok(command: command)
+            }
             let v = try parseFloatLevel(value, name: "MONITOR_GAIN")
             try await rigController.setMonitorGain(v)
             return .ok(command: command)
@@ -274,7 +284,7 @@ extension RigctldCommandHandler {
         case "VOXGAIN":
             if await rigController.writableHamlibLevels.contains(.voxGain) {
                 guard let requested = RigctldDecimal.parseDouble(value) else { throw RigError.invalidParameter("Invalid VOXGAIN value: \(value)") }
-                try await rigController.setLevel(.voxGain, value: requested)
+                try await rigController.setLevel(.voxGain, value: await hamlibLevelFraction(requested))
                 return .ok(command: command)
             }
             let v = try parseFloatLevel(value, name: "VOXGAIN")
@@ -337,6 +347,17 @@ extension RigctldCommandHandler {
             return code
         }
         return min(max(Int(fraction * 255.0), 0), 255)
+    }
+
+    /// The value a 0..1 level is handed to ``RigController/setLevel(_:value:)``
+    /// with, after the window check at the top of ``setLevel(name:value:command:)``.
+    /// On Icom a value just outside 0 ... 1 whose nearest code is 0 or 255
+    /// is that code (`icom_level_code`, `icom.c:3405-3418` at ba5c3640c), so
+    /// it is clamped, as ``levelByte(_:)`` clamps it. Other families get the
+    /// value as given; their protocols decide.
+    func hamlibLevelFraction(_ value: Double) async -> Double {
+        guard await rigController.rawProtocol is IcomCIVProtocol else { return value }
+        return min(max(value, 0), 1)
     }
 
     /// Hamlib level values arrive as floats in [0.0, 1.0]. Our

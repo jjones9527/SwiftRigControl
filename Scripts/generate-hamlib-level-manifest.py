@@ -19,7 +19,7 @@ CASES = {
     "PBT_IN": "pbtInner", "PBT_OUT": "pbtOuter", "NOTCHF": "notchFrequency",
     "NOTCHF_RAW": "notchRaw", "AGC_TIME": "agcTime", "APF": "audioPeakFilter",
     "SLOPE_LOW": "slopeLow", "SLOPE_HIGH": "slopeHigh", "USB_AF": "usbAF", "USB_AF_INPUT": "usbAFInput",
-    "METER": "meter", "IF": "ifShift", "BAL": "balance", "BAND_SELECT": "bandSelect", "SQL": "squelch", "AF": "audioGain", "VOXGAIN": "voxGain", "ATT": "attenuator", "RFPOWER": "rfPower", "CWPITCH": "cwPitch", "AGC": "agc", "RF": "rfGain", "MICGAIN": "micGain", "COMP": "compressor", "KEYSPD": "keySpeed", "NR": "noiseReduction", "PREAMP": "preamp",
+    "METER": "meter", "IF": "ifShift", "BAL": "balance", "BAND_SELECT": "bandSelect", "SQL": "squelch", "AF": "audioGain", "VOXGAIN": "voxGain", "ATT": "attenuator", "RFPOWER": "rfPower", "CWPITCH": "cwPitch", "AGC": "agc", "RF": "rfGain", "MICGAIN": "micGain", "COMP": "compressor", "KEYSPD": "keySpeed", "NR": "noiseReduction", "PREAMP": "preamp", "MONITOR_GAIN": "monitorGain",
 }
 
 

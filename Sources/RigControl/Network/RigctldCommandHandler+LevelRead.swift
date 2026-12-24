@@ -239,6 +239,10 @@ extension RigctldCommandHandler {
             }
             return floatResponse(try await rigController.compressorLevel(), command: command)
         case "MONITOR_GAIN":
+            if await rigController.readableHamlibLevels.contains(.monitorGain) {
+                let value = try await rigController.level(.monitorGain)
+                return RigctldResponse(value: String(format: "%.6f", value), command: command)
+            }
             return floatResponse(try await rigController.monitorGain(), command: command)
         case "VOXGAIN":
             if await rigController.readableHamlibLevels.contains(.voxGain) {

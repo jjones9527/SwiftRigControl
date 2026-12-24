@@ -136,6 +136,26 @@ import Testing
         #expect(await sets(m990) == ["PL127127;"])
     }
 
+    /// kenwood_set_level rounds COMP, `(int)(val.f / step + 0.5f)` in float
+    /// (`kenwood.c:4271-4274` at ba5c3640c), with a 1/255 step on the
+    /// TS-990S (`ts990s.c:175`). Through v1.5.0 we truncated: 1% was `PL002`.
+    /// 50% stays 127 because 0.5f / (1.0f/255) + 0.5f is just under 128.
+    @Test func ts990SCompressorRoundsLikeHamlib() async throws {
+        let (m990, ts990) = try await connect(.Kenwood.ts990S)
+        for percent in [0, 1, 3, 30, 50, 98, 100] { try await ts990.setCompressorLevel(percent) }
+        #expect(await sets(m990) == ["PL000000;", "PL003003;", "PL008008;", "PL077077;", "PL127127;",
+                                      "PL250250;", "PL255255;"])
+        // Every percentage reads back as itself on both scales.
+        for wireMax in [100, 255] {
+            for percent in 0...100 {
+                let code = KenwoodProtocol.compressorCode(percent, wireMax: wireMax)
+                #expect((code * 100 + wireMax / 2) / wireMax == percent, "\(percent)% of \(wireMax)")
+            }
+        }
+        // On the 0-100 scale the code is the percentage, as before.
+        #expect((0...100).allSatisfy { KenwoodProtocol.compressorCode($0, wireMax: 100) == $0 })
+    }
+
     // MARK: - Noise reduction
 
     @Test func noiseReductionLevelGoesOnRL() async throws {

@@ -4,58 +4,129 @@ import Foundation
 
 extension RigController {
 
-    /// Sets microphone gain (0-100).
+    /// Sets microphone gain, 0-100 percent.
+    ///
+    /// On Icom and Xiegu (CI-V) the percentage goes out as the nearest
+    /// 0-255 code, as Hamlib sends `L MICGAIN <percent / 100>`
+    /// (`icom_level_code`, `icom.c:3405-3418` at ba5c3640c): 50% is `01 28`.
+    /// Other families scale it to their own wire range.
+    ///
+    /// ```swift
+    /// try await rig.setMicGain(50)
+    /// let gain = try await rig.micGain()   // 50
+    /// ```
+    /// - Parameter level: The gain, 0 ... 100.
+    /// - Throws: `RigError.notConnected`; `RigError.unsupportedOperation` if the
+    ///   radio has no mic gain control; on Icom/Xiegu, `RigError.invalidParameter`
+    ///   for a level outside 0 ... 100, before anything is sent; or a protocol error.
     public func setMicGain(_ level: Int) async throws {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsMicGain).self, named: "Mic gain")
         try await p.setMicGain(level)
     }
 
-    /// Reads microphone gain (0-100).
+    /// Reads microphone gain, 0-100 percent. On Icom/Xiegu this is the nearest
+    /// percentage to the radio's 0-255 code, so a value set with
+    /// ``setMicGain(_:)`` reads back unchanged.
+    ///
+    /// - Returns: The gain, 0 ... 100.
+    /// - Throws: `RigError.notConnected`, `RigError.unsupportedOperation`, or a
+    ///   protocol error.
     public func micGain() async throws -> Int {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsMicGain).self, named: "Mic gain")
         return try await p.getMicGain()
     }
 
-    /// Sets the speech compressor *level* (0-100). Distinct from
+    /// Sets the speech compressor *level*, 0-100 percent. Distinct from
     /// the on/off toggle — see ``setFunction(_:enabled:)`` with
     /// ``RigFunction/compressor``.
+    ///
+    /// On Icom and Xiegu (CI-V) the percentage goes out as the nearest
+    /// 0-255 code (50% is `01 28`), as Hamlib sends `L COMP`.
+    ///
+    /// ```swift
+    /// try await rig.setFunction(.compressor, enabled: true)
+    /// try await rig.setCompressorLevel(40)
+    /// ```
+    /// - Parameter level: The level, 0 ... 100.
+    /// - Throws: `RigError.notConnected`; `RigError.unsupportedOperation` if the
+    ///   radio has no compressor level; on Icom/Xiegu, `RigError.invalidParameter`
+    ///   for a level outside 0 ... 100, before anything is sent; or a protocol error.
     public func setCompressorLevel(_ level: Int) async throws {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsCompressorLevel).self, named: "Compressor level")
         try await p.setCompressorLevel(level)
     }
 
-    /// Reads the compressor level (0-100).
+    /// Reads the compressor level, 0-100 percent (on Icom/Xiegu, the nearest
+    /// percentage to the radio's 0-255 code).
+    ///
+    /// - Returns: The level, 0 ... 100.
+    /// - Throws: `RigError.notConnected`, `RigError.unsupportedOperation`, or a
+    ///   protocol error.
     public func compressorLevel() async throws -> Int {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsCompressorLevel).self, named: "Compressor level")
         return try await p.getCompressorLevel()
     }
 
-    /// Sets the sidetone-monitor gain (0-100).
+    /// Sets the transmit-monitor gain, 0-100 percent.
+    ///
+    /// On Icom and Xiegu (CI-V) the percentage goes out as the nearest
+    /// 0-255 code (50% is `01 28`), as Hamlib sends `L MONITOR_GAIN`.
+    ///
+    /// ```swift
+    /// try await rig.setMonitorGain(20)
+    /// ```
+    /// - Parameter level: The gain, 0 ... 100.
+    /// - Throws: `RigError.notConnected`; `RigError.unsupportedOperation` if the
+    ///   radio has no monitor gain; on Icom/Xiegu, `RigError.invalidParameter`
+    ///   for a level outside 0 ... 100, before anything is sent; or a protocol error.
     public func setMonitorGain(_ level: Int) async throws {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsMonitorGain).self, named: "Monitor gain")
         try await p.setMonitorGain(level)
     }
 
-    /// Reads the sidetone-monitor gain (0-100).
+    /// Reads the transmit-monitor gain, 0-100 percent (on Icom/Xiegu, the
+    /// nearest percentage to the radio's 0-255 code).
+    ///
+    /// - Returns: The gain, 0 ... 100.
+    /// - Throws: `RigError.notConnected`, `RigError.unsupportedOperation`, or a
+    ///   protocol error.
     public func monitorGain() async throws -> Int {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsMonitorGain).self, named: "Monitor gain")
         return try await p.getMonitorGain()
     }
 
-    /// Sets VOX gain / sensitivity (0-100).
+    /// Sets VOX gain (sensitivity), 0-100 percent.
+    ///
+    /// On Icom and Xiegu (CI-V) the percentage goes out as the nearest
+    /// 0-255 code (50% is `01 28`), as Hamlib sends `L VOXGAIN`; the IC-910H
+    /// takes it on `1A 02`, as in Hamlib.
+    ///
+    /// ```swift
+    /// try await rig.setFunction(.vox, enabled: true)
+    /// try await rig.setVOXGain(50)
+    /// ```
+    /// - Parameter level: The gain, 0 ... 100.
+    /// - Throws: `RigError.notConnected`; `RigError.unsupportedOperation` if the
+    ///   radio has no VOX gain; on Icom/Xiegu, `RigError.invalidParameter`
+    ///   for a level outside 0 ... 100, before anything is sent; or a protocol error.
     public func setVOXGain(_ level: Int) async throws {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsVOXGain).self, named: "VOX gain")
         try await p.setVOXGain(level)
     }
 
-    /// Reads VOX gain / sensitivity (0-100).
+    /// Reads VOX gain (sensitivity), 0-100 percent (on Icom/Xiegu, the
+    /// nearest percentage to the radio's 0-255 code).
+    ///
+    /// - Returns: The gain, 0 ... 100.
+    /// - Throws: `RigError.notConnected`, `RigError.unsupportedOperation`, or a
+    ///   protocol error.
     public func voxGain() async throws -> Int {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsVOXGain).self, named: "VOX gain")
