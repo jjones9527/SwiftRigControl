@@ -214,7 +214,7 @@ extension RigctldCommandHandler {
             snapshot.txWidth = snapshot.width
         }
         if fields.has("RPTRSHIFT"),
-           let value = try? await rigController.receiverSetting(.repeaterShift) {
+           let value = try? await rigController.receiverSetting(.repeaterShift, vfo: await currentReceiverVFO()) {
             snapshot.shift = value == 0 ? "None" : value < 0 ? "-" : "+"
         }
         if fields.has("ANT") {
