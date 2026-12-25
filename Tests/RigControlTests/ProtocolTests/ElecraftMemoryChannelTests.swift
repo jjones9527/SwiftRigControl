@@ -4,8 +4,9 @@ import Testing
 
 /// Elecraft memory recall. K3 family: `MCnnn;`, regular memories 000-099 and
 /// per-band quick memories 100-199 (K3S/K3/KX3/KX2 Programmer's Reference
-/// rev. G4, MC, p. 15). Hamlib has no Elecraft `set_mem`. The K2's KIO2
-/// reference (rev E) has no `MC` at all. Mock-tested only.
+/// rev. G4, MC, p. 15). Hamlib has no Elecraft `set_mem` or channel routine,
+/// and CAT cannot read or write a memory's contents, so the content API
+/// refuses. The K2's KIO2 reference (rev E) has no `MC` at all. Mock-tested only.
 @Suite struct ElecraftMemoryChannelTests {
 
     private static func ascii(_ s: String) -> Data { Data(s.utf8) }
@@ -29,7 +30,7 @@ import Testing
     func k3FamilyRecallsRegularAndQuickMemories(radio: RadioDefinition) async throws {
         let (mock, proto) = try await connect(radio)
         for (number, wire) in [(0, "MC000;"), (99, "MC099;"), (103, "MC103;"), (199, "MC199;")] {
-            try await proto.setMemoryChannel(MemoryChannel(number: number, frequency: 0, mode: .usb))
+            try await proto.recallMemoryChannel(number)
             #expect(await sent(mock).filter { $0.hasPrefix("MC") }.last == wire, "\(number)")
         }
     }
@@ -37,11 +38,26 @@ import Testing
     @Test func k3FamilyReadsMemoryZero() async throws {
         let (mock, proto) = try await connect(.Elecraft.k3)
         await mock.setResponse(for: Self.ascii("MC;"), response: Self.ascii("MC000;"))
-        await mock.setResponse(for: Self.ascii("FA;"), response: Self.ascii("FA00014074000;"))
-        await mock.setResponse(for: Self.ascii("MD;"), response: Self.ascii("MD2;"))
-        let channel = try await proto.getMemoryChannel(0)
-        #expect(channel.number == 0)
-        #expect(channel.frequency == 14_074_000)
+        #expect(try await proto.currentMemoryChannel() == 0)
+        #expect(await sent(mock) == ["MC;"])
+    }
+
+    /// Through v1.6.0 `setMemoryChannel` sent `MCnnn;` (a recall that stores
+    /// nothing) and `getMemoryChannel` read `MC;` and the VFO whatever number
+    /// was asked for. CAT has no memory-content command, so both now refuse
+    /// before any I/O.
+    @Test(arguments: [RadioDefinition.Elecraft.k3, .Elecraft.kx3])
+    func contentReadAndWriteAreRefusedBeforeIO(radio: RadioDefinition) async throws {
+        let (mock, proto) = try await connect(radio)
+        let channel = MemoryChannel(number: 1, frequency: 14_074_000, mode: .usb)
+        for error in [
+            await #expect(throws: RigError.self) { try await proto.setMemoryChannel(channel) },
+            await #expect(throws: RigError.self) { _ = try await proto.getMemoryChannel(1) },
+        ] {
+            guard case .unsupportedOperation? = error else { Issue.record("\(String(describing: error))"); continue }
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+        #expect(await proto.memoryContentAccess == .none)
     }
 
     /// The K2 has no `MC`; both directions refuse before any I/O rather than
@@ -51,6 +67,8 @@ import Testing
         let channel = MemoryChannel(number: 1, frequency: 0, mode: .usb)
         await #expect(throws: RigError.self) { try await proto.setMemoryChannel(channel) }
         await #expect(throws: RigError.self) { _ = try await proto.getMemoryChannel(1) }
+        await #expect(throws: RigError.self) { try await proto.recallMemoryChannel(1) }
+        await #expect(throws: RigError.self) { _ = try await proto.currentMemoryChannel() }
         #expect(await mock.recordedWrites.isEmpty)
     }
 

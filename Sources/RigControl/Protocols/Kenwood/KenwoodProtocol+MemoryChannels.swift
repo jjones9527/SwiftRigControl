@@ -1,0 +1,154 @@
+import Foundation
+
+// MARK: - Memory channel contents (SupportsMemoryChannels)
+//
+// Hamlib reads and writes a Kenwood HF channel's contents only on the models
+// that register their own `get_channel` / `set_channel` (ba5c3640c):
+//
+//   kenwood_get_channel + kenwood_set_channel  TS-450S (ts450s.c:265-266), TS-690S (ts690.c:201-202),
+//                                              TS-940S (ts940.c:188-189)
+//   kenwood_get_channel + ts570_set_channel    TS-570D/S (ts570.c:1080-1081, 1273-1274)
+//   kenwood_get_channel + ts850_set_channel    TS-850S (ts850.c:250-251)
+//   ts2000_get_channel + ts2000_set_channel    TS-2000 (ts2000.c:1936-1937), TX-500 (tx500.c:319-320),
+//                                              PiHPSDR (pihpsdr.c:304-305, its own copies)
+//
+// Those are the routines `KenwoodProtocol+ChannelRead.swift` / `+ChannelWrite.swift`
+// port, and the only ones used here. Every other Kenwood HF model (TS-480, TS-590S/SG,
+// TS-870S, TS-890S, TS-950S/SDX, TS-990S and the Kenwood-protocol Flex, QRP Labs,
+// Hamgeek and DL2MAN radios) has no content read or write in Hamlib, so
+// `getMemoryChannel` / `setMemoryChannel` throw `unsupportedOperation` there. Through
+// v1.6.0 they sent `MCnnn;` (recall) and read the VFO back instead; recalling a channel
+// is `selectMemoryChannel(_:vfo:)` (`MCnnn;`, `KenwoodProtocol+MemorySelection.swift`).
+//
+// `ts570_set_channel` (TS-570D/S, TS-850S) writes the transmit side of a channel without
+// split with a NUL mode character, which ends the C string mid-frame: the radio gets
+// `MW1 cc00000000000;` (ts570.c:705, 736). That is not a write a backup can rely
+// on, so those three models read channels but do not write them here.
+
+extension KenwoodProtocol: ReportsMemoryContentAccess {
+
+    var memoryContentAccess: MemoryContentAccess {
+        guard memoryContentChannels != nil else { return .none }
+        return MemoryContentAccess(read: true, write: memoryContentStorage != nil, clear: false)
+    }
+
+    /// The chan_list MEM and EDGE rows the model's `get_channel` addresses, or nil
+    /// when Hamlib has no `get_channel` for it.
+    var memoryContentChannels: ClosedRange<Int>? {
+        switch receiverSettingsModel {
+        case .ts2000?, .tx500?, .pihpsdr?:
+            return 0...299  // ts2000.c:1761, tx500.c:173, pihpsdr.c:142
+        case .ts570d?, .ts570s?, .ts850s?:
+            return 0...99  // ts570.c:964-965 and 1147-1148, ts850.c:151-152
+        default:
+            guard readsMemoryChannelFromIF else { return nil }
+            // ts940.c:121-123; ts450s.c:171-172, ts690.c:118-119.
+            return usesTS940Channels ? 0...9 : 0...99
+        }
+    }
+
+    /// What the model's `set_channel` stores, or nil when channels are not written here.
+    var memoryContentStorage: NativeChannelStorage? {
+        // The mode is one character, `'0' + index` (kenwood.c:6764, ts2000.c:1641):
+        // only the table's first ten entries are digits.
+        let table = usesTS940Channels ? Self.ts940ChannelModes : Self.kenwoodChannelModes
+        let modes = Set(table.prefix(10).filter { !$0.isEmpty })
+        switch receiverSettingsModel {
+        case .ts2000?, .tx500?, .pihpsdr?:
+            let tones = receiverSettingsModel == .pihpsdr ? YaesuCATProtocol.commonCTCSS : KenwoodChannelTables.ts2000CTCSS
+            return NativeChannelStorage(
+                modes: modes, nameLength: 7,  // chan_desc_sz, ts2000.c:1758
+                split: true, ctcssTones: tones, ctcssSquelchTones: tones, dcsCodes: KenwoodChannelTables.commonDCS,
+                oneToneSetting: true,  // one squelch-type digit (ts2000.c:1540, 1560, 1580: the last one set wins)
+                maxDuplexOffset: 999_999_999,  // %09d
+                skip: true)
+        case .ts570d?, .ts570s?, .ts850s?:
+            return nil
+        default:
+            guard readsMemoryChannelFromIF else { return nil }
+            // kenwood_set_channel: frequency, mode, lockout and the transmit side; these
+            // models have no CTCSS list (refused in writeGenericChannel).
+            return NativeChannelStorage(modes: modes, split: true, skip: true)
+        }
+    }
+
+    private static let noContentAccess =
+        "This Kenwood model has no memory-channel content read or write over CAT (Hamlib has no "
+        + "get_channel/set_channel for it); recall a channel with selectMemoryChannel(_:vfo:)"
+
+    /// Stores a channel's contents with the model's Hamlib `set_channel` record.
+    ///
+    /// TS-2000, TX-500 and PiHPSDR store frequency, mode, name (7 characters),
+    /// split, one of tone / tone squelch / DCS, duplex offset and scan skip
+    /// (`MW0` and, for a split, `MW1`). TS-450S, TS-690S and TS-940S store
+    /// frequency, mode, split and scan skip.
+    ///
+    /// ```swift
+    /// try await kenwood.setMemoryChannel(MemoryChannel(number: 5, frequency: 145_500_000, mode: .fm,
+    ///                                                  toneFrequency: 88.5, duplexOffset: -600_000))
+    /// ```
+    ///
+    /// - Parameter channel: The channel to store.
+    /// - Throws: `RigError.unsupportedOperation` on models without a content write,
+    ///   or for a field the record does not store; `RigError.invalidParameter` for a
+    ///   channel number outside the model's list or a value the record cannot carry;
+    ///   `RigError.modeNotSupported` for a mode it cannot store. All before any I/O.
+    public func setMemoryChannel(_ channel: MemoryChannel) async throws {
+        guard let channels = memoryContentChannels else { throw RigError.unsupportedOperation(Self.noContentAccess) }
+        guard let storage = memoryContentStorage else {
+            throw RigError.unsupportedOperation(
+                "TS-570 and TS-850 memory writes are not supported: Hamlib's ts570_set_channel "
+                + "truncates the transmit-side frame of a channel without split")
+        }
+        guard channels.contains(channel.number) else {
+            throw RigError.invalidParameter("Memory channel must be \(channels.lowerBound)...\(channels.upperBound)")
+        }
+        try await writeNativeChannel(channel.nativeChannel(storing: storage, radio: "This Kenwood model"))
+    }
+
+    /// Reads channel `number`'s stored contents with the model's Hamlib `get_channel`
+    /// read (`MR0…` and `MR1…`), without selecting it.
+    ///
+    /// Supported on the TS-2000, TX-500, PiHPSDR, TS-450S, TS-570D/S, TS-690S,
+    /// TS-850S and TS-940S.
+    ///
+    /// ```swift
+    /// let channel = try await kenwood.getMemoryChannel(5)
+    /// ```
+    ///
+    /// - Parameter number: Channel number in the radio's numbering.
+    /// - Returns: The stored channel.
+    /// - Throws: `RigError.commandFailed` for an empty channel;
+    ///   `RigError.unsupportedOperation` on models without a content read;
+    ///   `RigError.invalidParameter` for a number outside the model's list.
+    public func getMemoryChannel(_ number: Int) async throws -> MemoryChannel {
+        guard let channels = memoryContentChannels else { throw RigError.unsupportedOperation(Self.noContentAccess) }
+        guard channels.contains(number) else {
+            throw RigError.invalidParameter("Memory channel must be \(channels.lowerBound)...\(channels.upperBound)")
+        }
+        guard let native = try await readChannelContents(number) else {
+            throw RigError.commandFailed("Memory channel \(number) is empty")
+        }
+        return try MemoryChannel(native: native)
+    }
+
+    /// Returns the number of memory channels.
+    ///
+    /// On models with a content read this is the size of Hamlib's channel list
+    /// (300 on the TS-2000, 100 on the TS-450S, 10 on the TS-940S); elsewhere 100.
+    ///
+    /// - Returns: Memory channel count.
+    public func getMemoryChannelCount() async throws -> Int {
+        memoryContentChannels?.count ?? 100
+    }
+
+    /// Clears a memory channel.
+    ///
+    /// Kenwood CAT does not provide a direct memory-clear command.
+    ///
+    /// - Parameter number: The channel to clear.
+    /// - Throws: `RigError.unsupportedOperation` always.
+    public func clearMemoryChannel(_ number: Int) async throws {
+        throw RigError.unsupportedOperation("Memory channel clear is not supported via Kenwood CAT protocol")
+    }
+}

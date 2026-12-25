@@ -87,8 +87,31 @@ memory API does not read and write channel contents by number:
   Reading on those radios selects each channel in memory mode and leaves
   the radio in VFO mode with the last channel selected.
 - **Dummy radio.** Stores every field.
-- **Kenwood, Yaesu and Elecraft.** Refused: their memory commands recall
-  a channel (`MCnnn;`) rather than read or write its contents.
+- **Kenwood HF.** Read and written with the model's own Hamlib
+  `get_channel` / `set_channel` record (`MR` / `MW`), without selecting
+  the channel, on the models where Hamlib has one:
+  - TS-2000, Lab599 TX-500 and PiHPSDR (channels 0-299): frequency, mode,
+    name (7 characters), split, one of tone / tone squelch / DCS, duplex
+    offset and scan skip.
+  - TS-450S, TS-690S (0-99) and TS-940S (0-9): frequency, mode, split and
+    scan skip.
+  - TS-570D, TS-570S and TS-850S (0-99): read only. Hamlib's write for them
+    truncates the transmit-side frame of a channel without split, so
+    importing is refused.
+  - Every other Kenwood HF radio (TS-480, TS-590S/SG, TS-890S, TS-990S, ...)
+    and the Kenwood-protocol Flex, QRP Labs, Hamgeek and DL2MAN radios:
+    refused. Recall a channel with ``RigController/selectMemoryChannel(_:vfo:)``.
+- **Yaesu (newcat).** FT-450/450D, FT-710, FT-891, FT-950, FT-991/991A,
+  FT-2000 and the FTDX-10, -101D, -101MP, -1200, -3000, -5000 and -9000:
+  frequency, mode and one CTCSS tone or tone squelch (`MR`/`MT` read,
+  `MW` write then `VM`). The record has no name, split, DCS or skip flag,
+  and stores the repeater shift direction but not the offset: a channel
+  with a duplex offset is refused on import, and a read leaves the shift
+  and the clarifier out. The FTX-1 is refused (its channel routine cannot
+  report an empty channel or confirm a tone write).
+- **Elecraft.** Refused: CAT has no memory-content command (Hamlib has
+  none either). ``ElecraftProtocol/recallMemoryChannel(_:)`` recalls a
+  memory.
 - **TH-D72 and other radios without ``SupportsMemoryChannels``.** Refused.
 
 Radios normalise what they store, so a set read back after an import can

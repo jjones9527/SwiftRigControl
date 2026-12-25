@@ -6,19 +6,21 @@ import Foundation
 // `clearMemoryChannel`), one channel at a time, so every radio whose
 // `SupportsMemoryChannels` really stores channel contents gets it.
 //
-// Not every conformer does. `KenwoodProtocol`, `YaesuCATProtocol` and
-// `ElecraftProtocol` implement `setMemoryChannel` as a recall (`MCnnn;`) that
-// stores nothing, and `getMemoryChannel` as the current VFO with whatever
-// channel number is selected, whatever number was asked for. A batch over them
-// would report success for a backup of the same VFO reading N times, and for a
-// restore that wrote nothing, so they are refused before any I/O
-// (`requireMemoryChannelContents`). Backends are allowed by name; a new one
-// must be added here once its channel read and write are real.
+// Which backends do is decided before any I/O (`requireMemoryChannelContents`):
+// Icom by its CI-V memory commands, the dummy radio always, and the backends
+// whose support differs by model (Kenwood, Yaesu, Elecraft and the Kenwood
+// handhelds) by what they report through `ReportsMemoryContentAccess`. Those
+// read and write only through their ports of Hamlib's own `get_channel` /
+// `set_channel`, and only on the models where Hamlib registers them. Any other
+// conformer is refused, so a new backend must opt in once its channel read and
+// write are real. Through v1.6.0 the Kenwood, Yaesu and Elecraft memory methods
+// recalled a channel (`MCnnn;`) and read the VFO, which is why they were refused
+// before.
 //
-// "Empty" is what the per-channel API says it is: Icom (both the `1A 00` and
-// the memory-mode read) and the dummy radio throw `RigError.commandFailed` for
-// a blank channel (`IcomCIVProtocol+MemoryContent.swift`, `+MemoryChannels.swift`).
-// A radio NAKing the channel is also `commandFailed`, and the two cannot be told
+// "Empty" is what the per-channel API says it is: every backend throws
+// `RigError.commandFailed` for a blank channel (Icom `IcomCIVProtocol+MemoryContent.swift`
+// and `+MemoryChannels.swift`; Kenwood `MR` frequency 0; Yaesu `?;`; the handhelds' `N`).
+// A radio refusing the channel is also `commandFailed`, and the two cannot be told
 // apart without matching message text, so an export skips both and lists them
 // with their errors. Every other error (timeout, port error, garbled reply,
 // disconnect) ends the operation and is thrown.
@@ -41,6 +43,8 @@ extension RigController {
     /// (every Icom but the IC-7600 and IC-7300MK2): each read selects the
     /// channel in memory mode, so the radio ends in VFO mode with the last
     /// channel selected. Those radios also report only frequency and mode.
+    /// Kenwood and Yaesu radios read each channel without selecting it, on the
+    /// models listed in <doc:MemoryChannelSets>.
     ///
     /// ```swift
     /// let export = try await rig.exportMemoryChannels(1...99) { progress in
@@ -66,7 +70,7 @@ extension RigController {
         _ numbers: ClosedRange<Int>,
         progress: (@Sendable (MemoryTransferProgress) -> Void)? = nil
     ) async throws -> MemoryExportReport {
-        try await requireMemoryChannelContents(writing: false, clearing: false)
+        try await requireMemoryChannelContents(reading: true, writing: false, clearing: false)
 
         var channelSet = MemoryChannelSet(radioName: radioName)
         var skipped: [MemoryChannelFailure] = []
@@ -115,7 +119,8 @@ extension RigController {
     /// What a radio stores is what its ``setMemoryChannel(_:)`` stores: the
     /// IC-7600 and IC-7300MK2 take frequency, mode, DATA, filter, tone and name;
     /// other Icom radios take frequency and mode only and refuse a channel with
-    /// any other field set.
+    /// any other field set. Kenwood and Yaesu radios store what their Hamlib
+    /// `set_channel` record holds; see <doc:MemoryChannelSets>.
     ///
     /// Cancelling the task stops the import between channels; the report lists
     /// what was done and ``MemoryImportReport/wasCancelled`` is `true`.
@@ -148,7 +153,7 @@ extension RigController {
     ) async throws -> MemoryImportReport {
         let writes = channelSet.channels
         let clears = options.clearingUnlistedChannels.map { $0.filter { channelSet[$0] == nil } } ?? []
-        try await requireMemoryChannelContents(writing: !writes.isEmpty, clearing: !clears.isEmpty)
+        try await requireMemoryChannelContents(reading: false, writing: !writes.isEmpty, clearing: !clears.isEmpty)
 
         enum Step { case write(MemoryChannel), clear(Int) }
         let steps = writes.map(Step.write) + clears.map(Step.clear)
@@ -211,15 +216,26 @@ extension RigController {
         }
     }
 
-    /// Throws before any I/O unless the connected backend reads (and, when
-    /// asked, writes or clears) memory-channel contents by channel number.
-    /// See the file comment for why backends are allowed by name.
-    func requireMemoryChannelContents(writing: Bool, clearing: Bool) async throws {
+    /// Throws before any I/O unless the connected backend reads, writes or
+    /// clears (as asked) memory-channel contents by channel number. See the
+    /// file comment for how backends are allowed.
+    func requireMemoryChannelContents(reading: Bool, writing: Bool, clearing: Bool) async throws {
         guard connected else { throw RigError.notConnected }
         let memory = try requireTrait((any SupportsMemoryChannels).self, named: "Memory channel operations")
         switch proto {
         case is DummyCATProtocol:
             return
+        case let backend as any ReportsMemoryContentAccess:
+            let access = await backend.memoryContentAccess
+            if reading, !access.read {
+                throw RigError.unsupportedOperation("\(radioName) cannot read memory-channel contents over CAT")
+            }
+            if writing, !access.write {
+                throw RigError.unsupportedOperation("\(radioName) cannot write memory-channel contents over CAT")
+            }
+            if clearing, !access.clear {
+                throw RigError.unsupportedOperation("\(radioName) cannot clear memory channels over CAT")
+            }
         case let icom as IcomCIVProtocol:
             let model = icom.radioModel.rawValue
             guard try await memory.getMemoryChannelCount() > 0 else {
@@ -237,8 +253,8 @@ extension RigController {
             }
         default:
             throw RigError.unsupportedOperation(
-                "\(radioName) memory-channel commands select a channel; they do not read or write "
-                + "its contents, so channels cannot be exported or imported")
+                "\(radioName) cannot read or write memory-channel contents, so channels cannot be "
+                + "exported or imported")
         }
     }
 }

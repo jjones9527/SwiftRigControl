@@ -29,9 +29,19 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
 
     /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
+        if !isMemory, [.ts2000, .tx500, .pihpsdr].contains(receiverSettingsModel) {
+            throw RigError.invalidParameter("TS-2000 channel reads need a memory channel")
+        }
+        guard let channel = try await readChannelContents(number) else {
+            throw RigError.unsupportedOperation("Channel \(number) is empty")  // RIG_ENAVAIL
+        }
+        return channel
+    }
+
+    /// The model's `get_channel` routine, nil for an empty channel (Hamlib's `RIG_ENAVAIL`).
+    func readChannelContents(_ number: Int) async throws -> NativeChannel? {
         switch receiverSettingsModel {
         case .ts2000?, .tx500?, .pihpsdr?:
-            guard isMemory else { throw RigError.invalidParameter("TS-2000 channel reads need a memory channel") }
             return try await readTS2000Channel(number)
         case .ts570d?, .ts570s?, .ts850s?:
             return try await readLegacyChannel(number, tones: KenwoodChannelTables.kenwood38CTCSS)
@@ -60,7 +70,7 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
 
     // MARK: kenwood_get_channel
 
-    private func readLegacyChannel(_ number: Int, tones: [Int]) async throws -> NativeChannel {
+    private func readLegacyChannel(_ number: Int, tones: [Int]) async throws -> NativeChannel? {
         let bank = usesTS940Channels ? "0" : " "
         return try await withCATTransaction {
             try await sendCommand(String(format: "MR0%@%02d", bank, number))
@@ -74,8 +84,9 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
             if c[19] != "0", c[19] != " ", !tones.isEmpty, let index = Int(String(c[20..<22])), index < tones.count {
                 channel.ctcssTone = tones[index]
             }
+            channel.skip = c[18] == "1"  // memory lockout, kenwood.c:6635-6639 at ba5c3640c
             channel.mode = channelMode(c[17])
-            if frequency == 0 { throw RigError.unsupportedOperation("Channel \(number) is empty") }  // RIG_ENAVAIL
+            if frequency == 0 { return nil }  // RIG_ENAVAIL
             try await readTransmitSide(&channel, command: String(format: "MR1%@%02d", bank, number), minimum: 22)
             return channel
         }
@@ -97,7 +108,7 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
 
     // MARK: ts2000_get_channel
 
-    private func readTS2000Channel(_ number: Int) async throws -> NativeChannel {
+    private func readTS2000Channel(_ number: Int) async throws -> NativeChannel? {
         try await withCATTransaction {
             try await sendCommand(String(format: "MR0%03d", number))
             let c = Array(try await receiveResponse())
@@ -125,6 +136,7 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
                 channel.ctcssTone = tone(ctcssList, digits(20..<22) - 1)
             default: break
             }
+            channel.skip = c[18] == "1"  // memory lockout, ts2000.c:1381-1385 at ba5c3640c
             channel.mode = channelMode(c[17])
             let step = digits(38..<40)
             if channel.mode == "AM" || channel.mode == "FM" {
@@ -134,7 +146,7 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
                 let steps = [1000, 2500, 5000, 10000]
                 channel.tuningStep = steps.indices.contains(step) ? steps[step] : 0
             }
-            if frequency == 0 { throw RigError.unsupportedOperation("Channel \(number) is empty") }  // RIG_ENAVAIL
+            if frequency == 0 { return nil }  // RIG_ENAVAIL
             try await readTransmitSide(&channel, command: String(format: "MR1%03d", number), minimum: 18)
             return channel
         }
