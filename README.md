@@ -244,6 +244,7 @@ IC-7600, IC-9700, K2, TH-D72A, ID-51); zero runtime dependencies.
 - ✅ **Batch Configuration**: Set multiple parameters in one call
 - ✅ **RIT/XIT Support**: Receiver/Transmitter incremental tuning across all protocols, on radios whose capabilities declare it
 - ✅ **Memory Channels**: Universal memory channel model with manufacturer-specific features
+- ✅ **Memory channel backup**: Back up, restore, diff and merge memory channels as versioned JSON (`MemoryChannelSet`, `exportMemoryChannels`, `importMemoryChannels`)
 - ✅ **Level & DSP Controls**: AF/RF gain, squelch, preamp, attenuator, AGC, NB, NR, IF filter
 - ✅ **Open Source**: LGPL v3.0 licensed
 

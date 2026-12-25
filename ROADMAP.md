@@ -1891,6 +1891,10 @@ jjones9527/SwiftRigControl#46–#51.
 - [ ] Resolve X6100 wire codes 2/3: the command table says MID/SLOW, while
       front-panel instructions list SLOW/AUTO. Require a firmware-specific
       trace or corrected primary reference; keep ambiguous speeds rejected.
+      2026-12-24 wave 2: cannot be settled from documents (manual p.119 says
+      2 = middle, 3 = slow; G90 and X6200 references say SLOW=2 / AUTO=3;
+      Hamlib has no X6100 table). Needs one `16 12` read on a radio with AGC-S
+      then AGC-A. Behaviour unchanged.
 - [ ] Antenna selection (`Y`) on Icom and Kenwood HF: check each model
       and band rather than treating physical connector counts as selectable
       antennas. The IC-7100's two band-assigned connectors are no longer
@@ -1900,7 +1904,11 @@ jjones9527/SwiftRigControl#46–#51.
       models, including multi-byte antenna options. IC-R30's two choices
       are external and frequency-dependent bar/earphone routing, not two
       jacks; both wire paths are mock-tested. TS-480SAT/HX support the short
-      `AN` command for ANT1/2. TS-590S/SG and TS-890S now
+      `AN` command for ANT1/2. Wave 2 (2026-12-24, mock-tested): the bridge's
+      `y` answers `RPRT -11` for any antenna number on Icom and Kenwood radios
+      with no antenna switching and `RPRT -1` for a named port on Icoms with
+      more than two antennas other than the IC-785x; the audit of other models
+      continues. TS-590S/SG and TS-890S now
       expose ANT1/2 using `AN`, preserving other routing settings;
       hardware feedback remains pending. K3/K3S and K4 now use their
       documented short `AN` command; additional K4 antennas require KAT4.
@@ -1913,6 +1921,10 @@ jjones9527/SwiftRigControl#46–#51.
       shift/offset, tuning step and DCD, with explicit model/direction exceptions.
 - [ ] Memory via rigctld (`E` / `\set_channel`) and the remaining
       manufacturer-evidence exceptions in the receiver-setting report.
+      Remaining after wave 2 (2026-12-24): native `get_channel` content for
+      IC-7400, IC-746PRO and PiHPSDR; IC-7100 / IC-9700 `1A 00` records need a
+      bank/band addressing API (owner decision); `set_channel` drops tokens left
+      on the last field's line.
 - [x] Hamlib `AM-D` / PKTAM: `Mode.dataAM`, on Icom (AM + DATA flag)
       and TS-590S/SG (`MD5` + `DA1`).
 - [ ] Hardware: `.dataAM` on an IC-7100 / IC-7600 (verified radios).
@@ -1995,7 +2007,13 @@ From the pre-bench review of v1.6.0 against Hamlib `ba5c3640c`:
       checked against Hamlib.
       Parity: matches Hamlib (`kenwood.c:4056-4062`, measured against `rigctl -m 2021` on a pty simulator).
 - [ ] **Transceive mode as an API** (from `AUDIT_2026-05-28.md`; no item
-      elsewhere).
+      elsewhere). Design note recorded 2026-12-24 (wave 2). Proposal: no
+      "transceive" toggle (`setFunction(.civTransceive, enabled:)` already
+      exists); add an opt-in idle listener (e.g.
+      `RigController.listenForUnsolicitedUpdates(_:)`) feeding the existing
+      `RigStateEvent` stream, refused on flush-before-command models (IC-7100,
+      IC-705) and non-Icom backends; never switch the radio's transceive menu
+      implicitly. Needs an owner decision before any code.
 - [ ] **When Hamlib PR #2429's Icom half merges** (the IC-9700 declares its own
       A and B on Main and Sub), re-check our `.mainSubDualVFO` mapping against
       it. Also watching #2431 (IC-9700 satellite-mode writes), #2381 (Icom LAN
@@ -2016,9 +2034,10 @@ scheduled:
 
 ### 5.10.7 Backlog recorded 2026-12-24 (after wave 1)
 
-Everything in wave 1 is mock-tested only (2599 tests pass); none of it has been on a radio.
+Waves 1 and 2 are mock-tested only (2698 tests pass); none of it has been on a radio.
 
-- [ ] **Bench before the next release** (the wave-1 changes reach verified radios):
+- [ ] **Bench before the next release** ([BENCH_RUN_SHEET_v1.7.0](Documentation/BENCH_RUN_SHEET_v1.7.0.md);
+      the wave-1 and wave-2 changes reach verified radios):
   - [ ] Bridge `f` with no VFO sends no select: IC-7100 on VFO B, IC-7600 and
         IC-9700 on Sub; connect `rigctl -m 2` and check the radio stays put.
   - [ ] `07 D2` at connect on the IC-7600 with Sub selected.
@@ -2027,36 +2046,88 @@ Everything in wave 1 is mock-tested only (2599 tests pass); none of it has been 
   - [ ] `echoesCommands: true` on the ID-51A Plus (`ID51Validator`).
   - [ ] IF shift 50% on the IC-7100 and IC-7600 reads 50 and centres the knob.
   - [ ] K2 `setMemoryChannel` now refuses.
-- [ ] FT-100 and FT-817/857/897 ignore the `vfo` argument and write the current
-      VFO; Hamlib (`targetable_vfo = 0`, `ft100.c:353`, `ft817.c:354`,
-      `ft857.c:305`) selects, writes and restores. Needs a current-VFO read first.
-- [ ] Ten-Tec Orion `selectVFO(.main/.sub)` sends nothing; Hamlib sends
-      `*KM`/`*KS` (`orion.c:582-590`). Jupiter throws on `setFrequency(vfo: .b)`
-      although Hamlib marks it frequency-targetable (`jupiter.c:165`).
-- [ ] IC-92D: Hamlib uses controller address `0x80` for `serial_full_duplex`
-      (`frame.c:181`); ours probably sends `E0`. Unchecked.
+  - [ ] Wave 2: collision/echo change: all four Icoms unchanged in normal
+        operation (validators, 5-minute poll, no `.busy`); ID-51A Plus over
+        its cable completes without waiting out a timeout.
+  - [ ] Wave 2: `\get_dcd` on the IC-7100 on VFO B and IC-7600/IC-9700 on Sub
+        sends `15 01` only; TH-D72A on band B sends `BY 1`.
+  - [ ] Wave 2: untokened `c` / `\get_ctcss_sql` (and `b`, operator present)
+        on the IC-7100 on VFO B send no `07`.
+  - [ ] Wave 2: `\dump_state` / `\get_modes` filter lines equal
+        `rigctl -m <model> -u` on the six verified radios; `rigctl -m 2`
+        caches the normal width.
+  - [ ] Wave 2: IC-7100 `h currVFO 0` prints the actual tone values.
+  - [ ] Wave 2: `y 2` on the IC-7100 and IC-9700 answers `RPRT -11`.
+  - [ ] Wave 2: health monitor (5 s heartbeat, one minute) never moves the
+        IC-7100 off VFO B or the IC-7600 off Sub.
+  - [ ] Wave 2: memory channel sets on the IC-7600 (full records) and IC-7100
+        (frequency and mode): export, change, import, diff; K2 export refused.
+  - [ ] Wave 2: K2 `memoryChannelCount()` is 0.
+- [x] FT-100 and FT-817/857/897 `vfo` argument: select, write and restore as
+      Hamlib does (`targetable_vfo = 0`, `ft100.c:353`, `ft817.c:354`,
+      `ft857.c:305`); FT-897 VFO B throws `unsupportedOperation`. Done 2026-12-24 wave 2, mock-tested.
+- [x] Ten-Tec Orion `selectVFO(.main/.sub)` sends `*KM`/`*KS`
+      (`orion.c:573-596`); Jupiter VFO B frequency and mode (`jupiter.c:165`).
+      Done 2026-12-24 wave 2, mock-tested.
+- [x] IC-92D controller address `0x80` for `serial_full_duplex`
+      (`frame.c:178-182`). Done 2026-12-24 wave 2, mock-tested.
 - [ ] IC-746PRO/IC-7400 split TX frequency: Hamlib wraps the exchange in
       `07 01` ... `07 00`; needs a radio or an owner report.
-- [ ] IC-9100 split uses `07 D1`/`05`/`07 D0`; Hamlib uses Main's VFO B with
-      split on.
-- [ ] The bridge's `get_dcd` hard-codes `vfo: .a` instead of the current VFO.
-- [ ] `dump_state` filter list is a fixed 3000 / 500 for all modes, so a Hamlib
-      master client caches 3000 for `M USB 0` (related to the existing
-      `get_modes` Narrow/Wide item).
-- [ ] Widen the Hamlib declared-level gate beyond Xiegu. It breaks deliberate
-      beyond-Hamlib levels on the Eagle and IC-703 today; needs a per-model
-      decision.
-- [ ] On a non-echoing link a CI-V collision byte is retried where Hamlib
-      returns busy (`echoPending` stays set).
+- [x] IC-9100 / IC-910H split goes to Main's VFO B with split on, as Hamlib.
+      Done 2026-12-24 wave 2, mock-tested.
+- [x] The bridge's `get_dcd` and other hard-coded VFO A reads (`b` mode check,
+      receiver settings with no VFO) now read the current VFO. Done 2026-12-24
+      wave 2, mock-tested.
+- [x] `dump_state` filter list per radio, from Hamlib (`HamlibFilterManifest`),
+      and `get_modes` Narrow/Wide agree with it. Done 2026-12-24 wave 2, mock-tested.
+- [ ] Widen the Hamlib declared-level gate beyond Xiegu. Evidence gathered in
+      wave 2 (bridge-accepted vs Hamlib-declared levels for every radio); no
+      gate change. Largest bridge-only sets are legacy Icoms (IC-706/735/751/756/
+      820H/970), Icom receivers and D-STAR handhelds, and legacy Kenwoods
+      (TS-450S/690S/850S/940S/950). The Ten-Tec Eagle shows no `+RF` against
+      `814b01163`, so the wave-1 note about the Eagle's `l RF` may be stale;
+      re-check after the reference build is rebuilt. Needs a per-model decision.
+- [x] On a non-echoing link a CI-V collision byte fails as busy at once;
+      resends only once the link has echoed (`frame.c:303`, `379-393`,
+      `560-563`). Done 2026-12-24 wave 2, mock-tested.
 - [ ] Dummy radio `.toggle` swaps; Hamlib's dummy selects the other VFO
       (`dummy.c:2212-2224`); unreachable today.
 - [ ] Rebuild `.build/HamlibParityReference` at `ba5c3640c` (still `814b01163`).
-- [ ] `IcomCIVProtocol+VFOOperations.swift` header cites old `icom.c` line
-      numbers (`8710-8800`); a comment in
-      `RigctldCommandHandler+LevelControl.swift` says "IF" is claimed for IF
-      filter selection (it is `IFFILTER`).
-- [ ] `getMemoryChannelCount()` still returns 10 for the K2 though memory recall
-      is now refused.
+- [x] `IcomCIVProtocol+VFOOperations.swift` header cited old `icom.c` line
+      numbers; now cited at `ba5c3640c` (`cd7fcae`). Done 2026-12-24 wave 2.
+- [ ] The comment in `RigctldCommandHandler+LevelControl.swift` (`IF_SHIFT`)
+      says "IF" is claimed for IF filter selection (it is `IFFILTER`); and
+      `Articles/VFOOperations.md` still cites `icom.c:8710`.
+- [x] `memoryChannelCount()` returns 0 for the K2. Done 2026-12-24 wave 2, mock-tested.
+- [x] Health heartbeat probes the current VFO with no select (it read VFO A
+      explicitly, so on VFO B or Sub every probe selected and restored).
+      Done 2026-12-24 wave 2, mock-tested.
+
+**Wave 2 (2026-12-24), new open items:**
+
+- [ ] Kenwood, Yaesu (newcat) and Elecraft conform to `SupportsMemoryChannels`
+      but `setMemoryChannel` only recalls (`MCnnn;`) and `getMemoryChannel(n)`
+      returns the current VFO, ignoring `n`. Batch export/import refuses them;
+      the conformance itself should throw `unsupportedOperation` for content
+      read/write or be implemented.
+- [ ] TH-D72 / TH / TM handhelds have native channel read/write but are not
+      routed through `MemoryChannelSet` export/import.
+- [ ] Rename the task-local `IcomCIVProtocol.requestTargetsCurrentVFO` to a
+      vendor-neutral name (now also read by the Yaesu binary adapters and the
+      health heartbeat).
+- [ ] `IcomCIVProtocol.swift` is 632 lines (cap 500): move the receive loop
+      into `IcomCIVProtocol+Receive.swift`.
+- [ ] KX2 / KX3 `antennaCount` is 1 while Hamlib `k3.c` registers `AN` set/get
+      for them; needs manual evidence.
+- [ ] K3 memory count is 100 while the valid `MC` range is 0-199.
+- [ ] Jupiter `setFrequency` does not read back and retry as Hamlib's
+      `tt538_set_freq` does.
+- [ ] `dump_state` RX/TX range mode mask is still a fixed `0x1ff`.
+- [ ] IC-9100 / IC-910H split with Sub selected keeps the Main/Sub path
+      (Hamlib would send `07 00` ... `07 01`); confirm against `simic9100`
+      after the reference build is rebuilt at `ba5c3640c`.
+- [ ] Regenerate `HamlibFilterManifest.swift` whenever the Hamlib catalog is
+      refreshed (`Scripts/generate-hamlib-filter-manifest.py`).
 
 ---
 
@@ -2081,9 +2152,13 @@ Everything in wave 1 is mock-tested only (2599 tests pass); none of it has been 
 
 ### 6.3 Memory channel set operations
 
-- [ ] Batch import/export memory channels as a `Codable`
-      `MemoryBank` type (CSV/JSON interop).
-- [ ] Diff/merge helpers.
+- [x] Batch import/export memory channels as a `Codable` set with a
+      versioned JSON form: done 2026-12-24 wave 2, mock-tested. The type is
+      named `MemoryChannelSet`, not `MemoryBank`; there is no CSV form.
+      `exportMemoryChannels` / `importMemoryChannels` on `RigController`.
+- [x] Diff/merge helpers: `MemoryChannelSet.diff(to:ignoring:)` and
+      `merging(_:onConflict:)`, done 2026-12-24 wave 2, mock-tested.
+- [ ] CSV interop (not done).
 
 ### 6.4 Auto-detection — done
 
@@ -2420,8 +2495,8 @@ Decisions still open from the digest:
       - `get_modes` / `get_mode_bandwidths` (`11a3d065b`).
 - [x] Harness: `hamlib-bridge-diff.py` counts blank lines and sorts the `dump_caps` mode list.
       82/128 match, 42 capability, 4 DIFF (`dump_caps`, `get_modes` mode count).
-- [ ] Bridge follow-ups: `get_modes` Narrow/Wide need a per-mode filter table (today 0), and
-      should agree with the `dump_state` filter list; `+M FOO 0`/`+X FOO 0`/`+R x` answer
+- [ ] Bridge follow-ups (`get_modes` Narrow/Wide and the `dump_state` filter list done 2026-12-24
+      wave 2, mock-tested, see 5.10.7; the rest open): `+M FOO 0`/`+X FOO 0`/`+R x` answer
       `RPRT -1` where rigctld answers `RPRT 0`, `+L FOO 1`/`+U FOO 1` `-4` where it answers
       `-11`, `+l FOO`/`+u FOO` `-4` where it answers `-1`; `set_channel` drops tokens left on
       the last field's line; bench `w`/`W` on the IC-7100 and K2.

@@ -21,8 +21,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Planned as v1.6.1 or v1.7.0; backlog wave of 2026-12-24; not yet benched. Everything below is
-> mock-tested only (2599 tests pass); none of it has been on a real radio.
+> Planned as v1.7.0 (this wave adds public API); covers backlog waves 1 and 2 of 2026-12-24; not yet
+> benched. Everything below is mock-tested only (2698 tests pass); none of it has been on a real radio.
+
+### Added
+
+- **`MemoryChannelSet`: back up, restore, diff and merge memory channels.** A `Codable`, `Sendable`
+  set of memory channels with a stable, versioned JSON form (`jsonData()` / `init(jsonData:)`).
+  Unknown fields are ignored, so backups stay readable across releases. `diff(to:ignoring:)` reports
+  added, removed and changed channels with the fields that differ, and `merging(_:onConflict:)`
+  combines two sets with an explicit `keepExisting` or `preferIncoming` policy.
+  `RigController.exportMemoryChannels(_:progress:)` and `importMemoryChannels(_:options:progress:)`
+  back up and restore channel ranges one channel at a time. They report empty, written, failed and
+  skipped channels, take a stop or continue-and-report failure policy and an off-by-default option
+  to clear unlisted channels, and stop cleanly on task cancellation. Supported on Icom (full records
+  on the IC-7600 and IC-7300MK2, frequency and mode on the others) and the Dummy radio. Refused
+  before any I/O on Kenwood, Yaesu and Elecraft, whose memory commands only recall a channel. No CSV
+  form. Mock-tested only.
+- **`CIVCommandSet.controllerAddress`** (default `0xE0`) and a `controllerAddress:` parameter on
+  `StandardIcomCommandSet`. Mock-tested only.
+- **`YaesuPortableVFOSelection`** (`.ft817`, `.ft857`, `.currentOnly`) and a `vfoSelection:` init
+  parameter on the portable Yaesu adapter, default `.currentOnly`. Mock-tested only.
+- **`Scripts/generate-hamlib-filter-manifest.py`**, which generates
+  `Sources/RigControl/Network/HamlibFilterManifest.swift` from reference `rigctl -m N -u` (run with
+  `HAMLIB_BUILD=.build/HamlibParityReference`).
 
 ### Fixed
 
@@ -73,6 +95,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   K2, whose KIO2 reference has no `MC` command, `setMemoryChannel`/`getMemoryChannel` throw
   `unsupportedOperation` instead of sending a command the radio ignores. (K4 assumed to use the K3
   range.) Mock-tested only.
+- **Icom: on a link that does not echo, a CI-V collision in the reply fails as busy at once.** On
+  USB with CI-V echo off, LAN and the ID-51 cable it was resent up to 20 times; resends now happen
+  only once the link has echoed, as in Hamlib (`frame.c:303`, `379-393`, `560-563` at `ba5c3640c`).
+  Mock-tested only.
+- **IC-92D: frames are sent from controller address 0x80**, as Hamlib does for this full-duplex
+  radio (`frame.c:178-182`); previously 0xE0. Mock-tested only.
+- **IC-9100 / IC-910H: the split transmit frequency and mode go to Main's VFO B** (`07 01` ...
+  `07 00`), as Hamlib does; they were written to the Sub band. Mock-tested only.
+- **K2: `memoryChannelCount()` returns 0**, consistent with memory recall and read being
+  unsupported (the KIO2 reference has no `MC` command). Mock-tested only.
+- **FT-100, FT-817, FT-818, FT-857, FT-857D and FT-897D: frequency and mode for another VFO select
+  it, operate and select the previous VFO again**, as Hamlib does; previously the `vfo` argument was
+  ignored and the selected VFO was written. The FT-897 has no CAT VFO read in Hamlib, so VFO B (and
+  `selectVFO`) now throws `unsupportedOperation` instead of writing VFO A. Mock-tested only.
+- **Ten-Tec Orion, Orion II and Eagle: `selectVFO(.main)` / `.sub` send `*KM` / `*KS`** to select
+  the receiver, as Hamlib does (`orion.c:573-596`); previously they sent nothing. Mock-tested only.
+- **Ten-Tec Jupiter: frequency and mode work on VFO B** (`*B` / `?B`, and the B slot of `*M`), as
+  Hamlib does; previously VFO B threw. Its rigctld VFO list now shows `VFOA VFOB`. Mock-tested only.
+- **rigctld: `\get_dcd`, the `b` (send_morse) mode check and receiver settings sent without a VFO
+  (`c`, `n`, `\get_ctcss_sql`, ...) read the current VFO**, as rigctld does, instead of VFO A. An
+  Icom on VFO B or Sub is no longer switched to A and back, and a TH-D72 on band B reads band B.
+  Mock-tested only.
+- **rigctld: `\dump_state` lists each radio's Hamlib filter widths** instead of a fixed 3000/500 Hz
+  for every mode, and `\get_modes` / `\get_mode_bandwidths` report real Narrow and Wide widths. A
+  Hamlib `rigctl -m 2` client now caches the radio's normal width (for example 2400 Hz on the
+  IC-7100 in USB). Generated from Hamlib (reference build `814b01163`; no filter changes in `rigs/`
+  up to `ba5c3640c`) for every radio in the Hamlib catalog; the truSDX and QCX/QDX keep nominal
+  per-mode widths. Mock-tested only.
+- **rigctld: `h` (get_channel) on radios where it is emulated reads the repeater offset, tuning
+  step, CTCSS and DCS values**, as Hamlib's `generic_save_channel` does, instead of printing 0.
+  Mock-tested only.
+- **rigctld: `y` (get_ant) answers `RPRT -11` for any antenna number on Icom and Kenwood radios that
+  have no antenna switching**, and `RPRT -1` for a named port on Icoms with more than two antennas
+  other than the IC-785x, matching rigctld. Mock-tested only.
+- **Health monitor: the heartbeat reads the radio's current VFO with no select.** It read VFO A
+  explicitly, so on an Icom sitting on VFO B or Sub every probe was `07 00`, `03`, `07 01`.
+  Mock-tested only.
 
 ### Changed
 
