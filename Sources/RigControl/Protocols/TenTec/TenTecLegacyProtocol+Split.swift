@@ -16,7 +16,7 @@ extension TenTecLegacyProtocol: SupportsSplit {
     public func setSplit(_ enabled: Bool) async throws {
         guard isJupiter else { throw RigError.unsupportedOperation("Split is not available on this Ten-Tec") }
         try await withCATTransaction {
-            try await transport.write(Data([0x2A, 0x4F, enabled ? 0x31 : 0x30, Self.cr]))
+            try await writeCommand(Data([0x2A, 0x4F, enabled ? 0x31 : 0x30, Self.cr]))
         }
     }
 
@@ -29,7 +29,7 @@ extension TenTecLegacyProtocol: SupportsSplit {
     public func getSplit() async throws -> Bool {
         guard isJupiter else { throw RigError.unsupportedOperation("Split is not available on this Ten-Tec") }
         return try await withCATTransaction {
-            try await transport.write(Data([0x3F, 0x4F, Self.cr]))
+            try await writeCommand(Data([0x3F, 0x4F, Self.cr]))
             let reply = [UInt8](try await transport.readExact(count: 3, timeout: responseTimeout))
             // Hamlib treats any second byte other than '0' as on; we accept
             // only the two documented values.

@@ -83,7 +83,7 @@ import Testing
         await #expect(throws: RigError.self) { _ = try await proto.getMode(vfo: .b) }
     }
 
-    @Test(arguments: [(RadioDefinition.Elecraft.k3, 2), (.Elecraft.k3S, 2), (.Elecraft.k4, 3)])
+    @Test(arguments: [(RadioDefinition.Elecraft.k3, 2), (.Elecraft.k3S, 2), (.Elecraft.k4, 3), (.Elecraft.kx2, 2), (.Elecraft.kx3, 2)])
     func antennaSelectionUsesShortANForm(radio: RadioDefinition, count: Int) async throws {
         let (mock, proto) = try await connect(radio)
         await mock.setResponse(for: Self.ascii("AN;"), response: Self.ascii("AN\(count);"))

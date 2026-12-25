@@ -101,8 +101,29 @@ import Testing
         try await first.value
         try await lifecycle.value
         #expect(paused && queued)
-        #expect(eventsWhilePaused == ["open", "flush"])
-        #expect(await transport.lifecycle == (reconnect ? ["open", "flush", "open", "flush"] : ["open", "flush", "close"]))
+        // The legacy signal read (`X`) flushes first, as Hamlib's tentec_transaction (tentec.c:65).
+        let opened = legacy ? ["open", "flush", "flush"] : ["open", "flush"]
+        #expect(eventsWhilePaused == opened)
+        #expect(await transport.lifecycle == opened + (reconnect ? ["open", "flush"] : ["close"]))
+    }
+
+    /// Hamlib's tt538_transaction goes through tentec_transaction, which flushes
+    /// before every write (tentec.c:65, jupiter.c:253 at ba5c3640c): set commands
+    /// with no reply too. The RX-320 / Pegasus setters write without a flush.
+    @Test func jupiterFlushesBeforeEveryWriteAndLegacySettersDoNot() async throws {
+        let jupiterTransport = PausedTenTecTransport(pauseWrite: false, failure: nil)
+        let jupiter = TenTecLegacyProtocol(transport: jupiterTransport, capabilities: .full, isJupiter: true)
+        try await jupiter.connect()
+        try await jupiter.setPTT(true)
+        try await jupiter.setSplit(false)
+        #expect(await jupiterTransport.lifecycle == ["open", "flush", "flush", "flush"])
+        #expect(await jupiterTransport.writes == [Array("Q1\r".utf8), Array("*O0\r".utf8)])
+
+        let legacyTransport = PausedTenTecTransport(pauseWrite: false, failure: nil)
+        let legacy = TenTecLegacyProtocol(transport: legacyTransport, capabilities: .full)
+        try await legacy.connect()
+        try await legacy.setMode(.lsb, vfo: .a)
+        #expect(await legacyTransport.lifecycle == ["open", "flush"])
     }
 
     private func reading(_ radio: any CATProtocol, legacy: Bool) async throws {
