@@ -155,13 +155,19 @@ memory API does not read and write channel contents by number:
     offset and scan skip.
   - TS-450S, TS-690S (0-99) and TS-940S (0-9): frequency, mode, split and
     scan skip.
-  - TS-570D, TS-570S and TS-850S (0-99): read only. Hamlib's write for them
-    truncates the transmit-side frame of a channel without split, so
-    importing is refused.
+  - TS-570D, TS-570S and TS-850S (0-99): read, and written for split
+    channels only (frequency and mode). Hamlib's write truncates the
+    transmit-side frame of a channel without split, so those channels,
+    tones and scan skip are refused before any I/O.
   - Every other Kenwood HF radio (TS-480, TS-590S/SG, TS-890S, TS-990S, ...)
     and the Kenwood-protocol Flex, QRP Labs, Hamgeek and DL2MAN radios:
     refused. Recall a channel with ``RigController/selectMemoryChannel(_:vfo:)``
     where the model supports it.
+- **Icom IC-7100 and IC-9700 full records.** Batch export and import use
+  frequency and mode on these radios. The full `1A 00` record, addressed
+  by bank (IC-7100, A-E) or band (IC-9700), is read and written one
+  channel at a time with `IcomCIVProtocol.getMemoryChannel(_:bank:)` /
+  `setMemoryChannel(_:bank:)` and the `band:` forms.
 - **Yaesu (newcat).** FT-450/450D, FT-710, FT-891, FT-950, FT-991/991A,
   FT-2000 and the FTDX-10, -101D, -101MP, -1200, -3000, -5000 and -9000:
   frequency, mode and one CTCSS tone or tone squelch (`MR`/`MT` read,
