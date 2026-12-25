@@ -60,6 +60,10 @@ extension THD72Protocol: ReadsSelectedVFO, ReadsVFOAtConnect {
     /// - Returns: The current band, or nil (band A assumed) when the radio
     ///   does not answer.
     func establishVFOAtConnect() async -> VFO? {
+        // A new session starts with split off: `BC 0` below undoes the band-B
+        // control a previous `setSplit(true)` left. Hamlib keeps `priv->split`
+        // across a close and reopen of the same handle; ours starts clean.
+        splitEnabled = false
         do {
             return try await withCATTransaction {
                 switch family {
