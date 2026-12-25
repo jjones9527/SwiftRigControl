@@ -74,7 +74,7 @@ public struct MemoryChannelSetDiff: Sendable, Equatable {
         public let old: MemoryChannel
         /// The channel in the other set.
         public let new: MemoryChannel
-        /// The compared fields that differ, in ``MemoryChannelField/allCases`` order.
+        /// The compared fields that differ, in `MemoryChannelField.allCases` order.
         public let fields: [MemoryChannelField]
     }
 
