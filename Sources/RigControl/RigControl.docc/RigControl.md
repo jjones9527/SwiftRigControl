@@ -119,6 +119,9 @@ For the SwiftUI / reactive-state pattern, see
 - ``MemoryChannelSet``
 - ``MemoryChannelSetDiff``
 - ``MemoryChannelField``
+- ``MemoryChannelCSVImport``
+- ``MemoryChannelCSVIssue``
+- ``MemoryChannelCSVError``
 - ``MemoryImportOptions``
 - ``MemoryImportReport``
 - ``MemoryExportReport``
