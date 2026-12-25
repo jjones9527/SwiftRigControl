@@ -45,8 +45,21 @@ extension RigctldCommandHandler {
         return (get: mask(bits.filter { !writeOnly.contains($0) } + readOnly), set: mask(bits))
     }
 
-    /// `has_get_level` and `has_set_level`.
+    /// `has_get_level` and `has_set_level`, as dump_state prints them.
+    ///
+    /// A catalog radio with a Hamlib model reports its backend's masks
+    /// exactly (`HamlibLevelManifest.masks`), including levels the bridge
+    /// does not serve, as rigctld would. Other radios (QCX/QDX, truSDX, the
+    /// dummy radio, custom definitions) report what the bridge serves.
     func hamlibLevelMasks() async -> (get: UInt64, set: UInt64) {
+        if let declared = Self.hamlibDeclaredLevelMasks[rigController.radio.fullName] { return declared }
+        return await servedHamlibLevelMasks()
+    }
+
+    /// The levels the bridge serves for this radio (handled token and a
+    /// protocol or capability that provides it), limited to what the
+    /// model's Hamlib backend declares. `h` reads only these.
+    func servedHamlibLevelMasks() async -> (get: UInt64, set: UInt64) {
         let proto = await rigController.rawProtocol
         let caps = await rigController.capabilities
         // Read/write levels, gated by the protocol trait that serves them.
