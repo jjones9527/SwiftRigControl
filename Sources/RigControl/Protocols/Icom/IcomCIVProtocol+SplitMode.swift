@@ -33,7 +33,7 @@ extension IcomCIVProtocol {
     /// Whether this radio has a safe way to address the split TX VFO's mode.
     var supportsSplitModeTargeting: Bool {
         Self.hamlibTargetableModeModels.contains(radioModel) || usesExchangeForSplitMode
-            || (capabilities.requiresVFOSelection && commandSet.selectVFOCommand(.b) != nil)
+            || (capabilities.requiresVFOSelection && vfoSelectCommand(.b) != nil)
     }
 
     var usesExchangeForSplitMode: Bool {
@@ -134,7 +134,7 @@ extension IcomCIVProtocol {
         // `07 00`) and writes the TX mode there; with Sub selected it then
         // fails (`RPRT -1`). We write the transmit VFO: `07 01` ... `07 00`
         // from Main, `07 00` ... `07 01` from Sub.
-        guard capabilities.requiresVFOSelection, commandSet.selectVFOCommand(.b) != nil else {
+        guard capabilities.requiresVFOSelection, vfoSelectCommand(.b) != nil else {
             throw RigError.unsupportedOperation("Split mode is not safely targetable on this radio")
         }
         let target: VFO = (selectedVFO == .a || selectedVFO == .main) ? .b : .a

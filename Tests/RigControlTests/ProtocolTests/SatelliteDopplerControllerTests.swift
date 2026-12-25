@@ -73,6 +73,72 @@ import Testing
         #expect(await mock.recordedWrites.isEmpty)
     }
 
+    // MARK: - IC-9100 / IC-910H
+
+    /// Their VFO cases are A / B on the selected band, so a Main / Sub routing
+    /// writes each band with a band select: the IC-9700's frames, in or out
+    /// of satellite mode. Until this change: `07 00`, `05 rx`, `07 01`,
+    /// `05 tx`, `07 00`, both frequencies on one band.
+    private static func mainSubAB(_ radio: RadioDefinition) async throws
+        -> (RigController, MockTransport, ([UInt8]) -> Data) {
+        let mock = MockTransport()
+        let rig = try RigController(radio: radio, transport: mock)
+        let address = await (try #require(await rig.rawProtocol as? IcomCIVProtocol)).civAddress
+        try await rig.connect()
+        await mock.reset()
+        return (rig, mock, { Data([0xFE, 0xFE, address, 0xE0] + $0 + [0xFD]) })
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic9100(), .Icom.ic910H()], [false, true])
+    func mainSubABRadiosWriteEachBand(radio: RadioDefinition, prepared: Bool) async throws {
+        let (rig, mock, frame) = try await Self.mainSubAB(radio)
+        #expect(try await rig.defaultSatelliteRouting() == .mainReceiveSubTransmit)
+        if prepared {
+            try await rig.prepareSatelliteOperation()
+            await mock.reset()
+        }
+
+        try await rig.applyDopplerCorrection(Self.correction)
+
+        #expect(await mock.recordedWrites == [
+            frame([0x07, 0xD0]),
+            frame([0x05, 0x33, 0x40, 0x80, 0x36, 0x04]),
+            frame([0x07, 0xD1]),
+            frame([0x05, 0x84, 0x69, 0x84, 0x45, 0x01]),
+            frame([0x07, 0xD0]),
+        ])
+    }
+
+    /// Sub receive, Main transmit: Sub is selected again at the end.
+    @Test func ic9100SubReceiveSelectsSubAgain() async throws {
+        let (rig, mock, frame) = try await Self.mainSubAB(.Icom.ic9100())
+        try await rig.setSatelliteFrequencies(
+            receive: 436_804_033, transmit: 145_846_984, routing: SatelliteVFORouting(receive: .sub, transmit: .main))
+        #expect(await mock.recordedWrites == [
+            frame([0x07, 0xD1]), frame([0x05, 0x33, 0x40, 0x80, 0x36, 0x04]),
+            frame([0x07, 0xD0]), frame([0x05, 0x84, 0x69, 0x84, 0x45, 0x01]), frame([0x07, 0xD1]),
+        ])
+    }
+
+    /// Satellite mode on: IC-9100 `16 5A 01`, IC-910H `1A 07 01`.
+    @Test(arguments: [(RadioDefinition.Icom.ic9100(), [UInt8(0x16), 0x5A, 0x01]),
+                      (.Icom.ic910H(), [0x1A, 0x07, 0x01])])
+    func mainSubABPrepareEntersSatelliteMode(radio: RadioDefinition, body: [UInt8]) async throws {
+        let (rig, mock, frame) = try await Self.mainSubAB(radio)
+        try await rig.prepareSatelliteOperation()
+        #expect(await mock.recordedWrites == [frame(body)])
+    }
+
+    /// `.splitAB` keeps VFO A / B on the selected band.
+    @Test func ic9100SplitABRoutingWritesAB() async throws {
+        let (rig, mock, frame) = try await Self.mainSubAB(.Icom.ic9100())
+        try await rig.applyDopplerCorrection(Self.correction, routing: .splitAB)
+        #expect(await mock.recordedWrites == [
+            frame([0x07, 0x00]), frame([0x05, 0x33, 0x40, 0x80, 0x36, 0x04]),
+            frame([0x07, 0x01]), frame([0x05, 0x84, 0x69, 0x84, 0x45, 0x01]), frame([0x07, 0x00]),
+        ])
+    }
+
     // MARK: - Dummy
 
     @Test func dummySplitRadioTunesAAndB() async throws {

@@ -99,6 +99,13 @@ public actor IcomCIVProtocol:
     /// (`IcomCIVProtocol+SelectedVFORead.swift`).
     internal var selectionReadAtConnect: VFO?
 
+    /// Satellite mode as last set, read or read at `connect`; it decides the
+    /// IC-9100's VFO selects (`IcomCIVProtocol+SatelliteMode.swift`).
+    internal private(set) var satelliteModeActive = false
+
+    /// Records a satellite-mode set or read (`IcomCIVProtocol+Functions.swift`).
+    internal func noteSatelliteMode(_ active: Bool) { satelliteModeActive = active }
+
     /// Receives unsolicited CI-V state changes observed while a CAT
     /// transaction, or the idle reader (`IcomCIVProtocol+IdleReader.swift`),
     /// is reading the bus. The controller installs this when it
@@ -172,12 +179,14 @@ public actor IcomCIVProtocol:
         dspFilterWidthCommandRejected = false
         currentVFO = .a
         selectionReadAtConnect = nil
+        satelliteModeActive = false
         linkEchoes = nil
         asyncReception.carry.removeAll()
         try await transport.open()
         // Flush any pending data
         try await transport.flush()
         await readSelectedVFOAtConnect()
+        await readSatelliteModeAtConnect()
     }
 
     public func disconnect() async {
@@ -257,7 +266,7 @@ public actor IcomCIVProtocol:
         // emits the right bytes. Dual-receiver radios like the
         // IC-7600 reject `0x07 0x00` (VFO A) and require
         // `0x07 0xD0` (Main); the command set encodes that mapping.
-        guard let (command, data) = commandSet.selectVFOCommand(vfo) else {
+        guard let (command, data) = vfoSelectCommand(vfo) else {
             throw RigError.unsupportedOperation(
                 "VFO selection not supported on this radio"
             )

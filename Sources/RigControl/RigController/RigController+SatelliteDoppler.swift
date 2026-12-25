@@ -12,6 +12,15 @@ import Foundation
 // transmitter to Sub (`icom_tx_vfo`, `icom.c:3070-3077`; `RIG_VFO_TX` is
 // Sub in satmode, `icom.c:6024-6027`).
 //
+// IC-9100 / IC-910H: their VFO cases are A / B on the selected band outside
+// satellite mode (always, on the IC-910H, as Hamlib; IcomCIVProtocol+DualVFO
+// and +SatelliteMode), so `setFrequency(_, vfo: .sub)` would retune the
+// selected band's VFO B. A Main / Sub routing writes each band's dial with an
+// explicit band select instead (`07 D0`, `05 rx`, `07 D1`, `05 tx`, `07 D0`
+// for Main receive), the IC-9700's frames, in or out of satellite mode. Until
+// this change both radios sent `07 00`, `05 rx`, `07 01`, `05 tx`, `07 00`:
+// both frequencies on one band.
+//
 // Nothing here keys the radio or reads PTT, so updates can run during a
 // full-duplex transmission.
 
@@ -70,7 +79,9 @@ extension RigController {
     /// ``setFrequency(_:vfo:)``, so on radios that reach a VFO by selecting it
     /// the previously selected VFO or band is selected again afterwards. On
     /// the IC-9700 with the default routing the frames are `07 D0`,
-    /// `05 <rx>`, `07 D1`, `05 <tx>`, `07 D0`.
+    /// `05 <rx>`, `07 D1`, `05 <tx>`, `07 D0`. The IC-9100 and IC-910H, whose
+    /// VFO cases are A / B on the selected band, get the same frames: a Main /
+    /// Sub routing writes each band's dial with a band select there.
     ///
     /// The two writes are separate CAT transactions, not one atomic step. The
     /// call checks for cancellation before each write: cancelled between
@@ -119,10 +130,30 @@ extension RigController {
     ) async throws {
         guard connected else { throw RigError.notConnected }
         let routing = try resolvedSatelliteRouting(routing)
+        if let icom = proto as? IcomCIVProtocol,
+           IcomCIVProtocol.bandSeparateFromVFOModels.contains(icom.radioModel),
+           let receiveBand = Self.band(of: routing.receive), let transmitBand = Self.band(of: routing.transmit) {
+            try Task.checkCancellation()
+            try await icom.setFrequency(receive, onBand: receiveBand, thenSelect: nil)
+            await invalidateFrequencyCache()
+            try Task.checkCancellation()
+            try await icom.setFrequency(transmit, onBand: transmitBand, thenSelect: receiveBand)
+            await invalidateFrequencyCache()
+            return
+        }
         try Task.checkCancellation()
         try await setFrequency(receive, vfo: routing.receive)
         try Task.checkCancellation()
         try await setFrequency(transmit, vfo: routing.transmit)
+    }
+
+    /// The band a Main / Sub routing names, `nil` for A / B.
+    private static func band(of vfo: VFO) -> Band? {
+        switch vfo {
+        case .main: return .main
+        case .sub: return .sub
+        case .a, .b: return nil
+        }
     }
 
     /// Validates `routing` (or picks the default) against this radio.

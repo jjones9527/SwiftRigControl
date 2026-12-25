@@ -148,7 +148,7 @@ extension IcomCIVProtocol {
     }
 
     /// `05 f` on whatever the radio has selected, with no `07` select.
-    private func writeFrequencyOnSelectedVFO(_ hz: UInt64) async throws {
+    func writeFrequencyOnSelectedVFO(_ hz: UInt64) async throws {
         let (command, data) = commandSet.setFrequencyCommand(frequency: hz)
         try await sendFrame(CIVFrame(to: civAddress, command: command, data: data))
         guard try await receiveFrame().isAck else {

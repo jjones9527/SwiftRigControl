@@ -97,7 +97,7 @@ extension IcomCIVProtocol {
         _ vfo: VFO, selecting: Bool = true, _ body: () async throws -> T
     ) async throws -> T {
         guard selecting, capabilities.requiresVFOSelection,
-              commandSet.selectVFOCommand(vfo) != nil else {
+              vfoSelectCommand(vfo) != nil else {
             return try await body()
         }
         if CurrentVFORequest.isActive, selectsSameVFO(vfo, currentVFO) {
@@ -123,8 +123,8 @@ extension IcomCIVProtocol {
     /// `nil` when the radio is already there or the previous selection is
     /// unknown. See the rule at the top of this file.
     func vfoToRestore(afterSelecting target: VFO) -> VFO? {
-        guard let targetSelect = commandSet.selectVFOCommand(target),
-              let currentSelect = commandSet.selectVFOCommand(currentVFO) else {
+        guard let targetSelect = vfoSelectCommand(target),
+              let currentSelect = vfoSelectCommand(currentVFO) else {
             return nil
         }
         var restore = currentVFO
@@ -134,7 +134,7 @@ extension IcomCIVProtocol {
             guard targetIsBand else { return nil }
             restore = .main
         }
-        guard let restoreSelect = commandSet.selectVFOCommand(restore),
+        guard let restoreSelect = vfoSelectCommand(restore),
               restoreSelect.command != targetSelect.command
                 || restoreSelect.data != targetSelect.data else {
             return nil
@@ -145,8 +145,8 @@ extension IcomCIVProtocol {
     /// Whether `first` and `second` are reached with byte-identical select
     /// frames (`.a` and `.main` are both `07 D0` on Main/Sub radios).
     func selectsSameVFO(_ first: VFO, _ second: VFO) -> Bool {
-        guard let lhs = commandSet.selectVFOCommand(first),
-              let rhs = commandSet.selectVFOCommand(second) else { return false }
+        guard let lhs = vfoSelectCommand(first),
+              let rhs = vfoSelectCommand(second) else { return false }
         return lhs.command == rhs.command && lhs.data == rhs.data
     }
 

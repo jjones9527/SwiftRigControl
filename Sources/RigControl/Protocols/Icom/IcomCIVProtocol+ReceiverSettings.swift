@@ -113,7 +113,7 @@ extension IcomCIVProtocol: SupportsReceiverSettings {
 
     /// Refuses receiver B on radios that cannot select it, before any I/O.
     private func requireReachableReceiver(_ vfo: VFO) throws {
-        let selects = capabilities.requiresVFOSelection && commandSet.selectVFOCommand(vfo) != nil
+        let selects = capabilities.requiresVFOSelection && vfoSelectCommand(vfo) != nil
         if !selects, vfo == .b || vfo == .sub {
             throw RigError.unsupportedOperation("Setting cannot target receiver B on this model")
         }
