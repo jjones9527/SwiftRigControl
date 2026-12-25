@@ -450,6 +450,25 @@ extension ChannelReadTests {
         #expect(response.data[2].contains("Mode:   LSB"))
         #expect(response.data[5].hasPrefix("CTCSS: 71.9Hz"))
     }
+
+    /// The rigctld line itself: `h 1 1` reaches pihspdr_get_channel's read
+    /// (pihpsdr.c:304-305, "Can get Channel: Y") and answers the content, not
+    /// RPRT -11. A VFO target is refused with RPRT -1 before any I/O, as the
+    /// TS-2000 routine refuses it.
+    @Test func pihpsdrGetChannelLineAnswersTheChannel() async throws {
+        let (handler, mock) = try await makeKenwood(.Flex.pihpsdr)
+        let reply = ["MR0001", "00007074000", "1", "0", "0", "00", "00", "000", "0", "0", "000000000", "00", "0", "FT8"].joined()
+        await mock.setResponse(for: Data("MR0001;".utf8), response: Data((reply + ";").utf8))
+        let tx = ["MR1001", "00007074000", "1", "0", "0", "00", "00", "000", "0", "0", "000000000", "00", "0"].joined()
+        await mock.setResponse(for: Data("MR1001;".utf8), response: Data((tx + ";").utf8))
+        let response = await handler.handle(try RigctldRequest.parse("h 1 1", parser: RigctldCommandParser()))
+        #expect(response.returnCode == .ok)
+        #expect(response.data.first == "Channel: 1, Name: 'FT8'")
+        await mock.reset()
+        let vfo = await handler.handle(try RigctldRequest.parse("h VFOA 1", parser: RigctldCommandParser()))
+        #expect(vfo.returnCode == .invalidParam)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
 }
 
 // MARK: - FTX-1 native write (ftx1_set_channel)

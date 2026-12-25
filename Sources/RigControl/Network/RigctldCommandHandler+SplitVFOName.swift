@@ -1,0 +1,73 @@
+import Foundation
+
+// MARK: - `s` (get_split_vfo) TX VFO on the generic path
+//
+// rigctld prints whatever TX VFO the backend's get_split_vfo reports
+// (`rigctl_parse.c:4183-4210` at ba5c3640c). Within the cache window it
+// returns the split state and TX VFO last set instead
+// (`rig_get_split_vfo_unlocked`, `src/rig.c:6795-6815`), which `S 1 VFOB` /
+// `S 0 VFOA` make VFOB / VFOA, as the old literal did. Outside it (WSJT-X's
+// once-a-second poll), each backend answers differently; measured with
+// `--set-conf=cache_timeout=0` on the simulators:
+//
+// - Icom models whose caps use icom_get_split_vfo (``icomSplitVFOReaders``):
+//   the current VFO when split is off, the other one when it is on
+//   (`icom_get_split_vfos_from_snapshot`, `icom.c:5888-5975`). simic7100:
+//   after `V VFOB`, `s` is `0 VFOB`; the literal answered `0 VFOA`. The
+//   other Icoms have no get_split_vfo (cache only: IC-7000, IC-7200,
+//   IC-746PRO, IC-756 family, X6100, X6200, ...), icom_mem_get_split_vfo
+//   (IC-706MKIIG, IC-718, IC-7410, IC-746: -RIG_ENAVAIL outside memory mode)
+//   or icf8101_get_split_vfo, and keep the literal.
+// - FT-847, FT-847UNI, mcHF: always `Sub` (`ft847_get_split_vfo`,
+//   `ft847.c:1520-1529`); simft847 answers `0 Sub`.
+// - FT-817, FT-818: VFOA in receive, VFOB while transmitting
+//   (`ft817_get_split_vfo`, `ft817.c:1017-1037`). The PTT state here is the
+//   last one the controller knows (no extra read).
+// - TT-538 Jupiter: always VFOA (`tt538_get_split_vfo`, `jupiter.c:514`).
+//
+// Not modelled: the FT-857, FT-897, FT-100 and TT-550 backends leave the TX
+// VFO alone, so Hamlib prints the cached one (`None` before any `S`; simft897
+// answers `0 None`), and the SmartSDR, truSDX and dummy backends have no
+// get_split_vfo at all (cache only). The bridge keeps the literal for them;
+// matching would need the session to remember the last `S`. Satellite mode on
+// the IC-9100 / IC-9700, where Hamlib reports Main / Sub, is not modelled
+// either. Nor is the IC-9700's "other" VFO: vfo_fixup returns RIG_VFO_OTHER
+// unchanged for that model (`misc.c:2172-2186`), so with split on and no `S`
+// earlier in the session Hamlib would print `otherVFO`, read from source
+// only (simic9700 does not answer `0F`); we print the other VFO.
+
+extension RigctldCommandHandler {
+
+    /// Catalog Icom-family radios whose Hamlib caps set
+    /// `.get_split_vfo = icom_get_split_vfo` (ic2730.c, ic705.c, ic7100.c,
+    /// ic7300.c, ic7600.c, ic7610.c, ic7700.c, ic7760.c, ic7800.c, ic785x.c,
+    /// ic905.c, ic9100.c, ic9700.c; xiegu.c:1080 for the G90; ba5c3640c).
+    static let icomSplitVFOReaders: Set<String> = [
+        "Icom IC-2730", "Icom IC-705", "Icom IC-7100", "Icom IC-7300", "Icom IC-7300MK2",
+        "Icom IC-7600", "Icom IC-7610", "Icom IC-7700", "Icom IC-7760", "Icom IC-7800",
+        "Icom IC-7850", "Icom IC-7851", "Icom IC-905", "Icom IC-9100", "Icom IC-9700", "Xiegu G90",
+    ]
+
+    /// The TX VFO `s` reports on the generic path (radios without their own
+    /// split routing read), for split `enabled`.
+    func genericSplitTXVFOName(enabled: Bool) async -> String {
+        let proto = await rigController.rawProtocol
+        let name = rigController.radio.fullName
+        if let icom = proto as? IcomCIVProtocol, Self.icomSplitVFOReaders.contains(name) {
+            let current = await icom.currentVFO
+            guard enabled else { return current.rigctldName }
+            switch current {
+            case .a: return VFO.b.rigctldName
+            case .b: return VFO.a.rigctldName
+            case .main: return VFO.sub.rigctldName
+            case .sub: return VFO.main.rigctldName
+            }
+        }
+        if proto is YaesuFT847CAT { return VFO.sub.rigctldName }
+        if ["Yaesu FT-817", "Yaesu FT-818"].contains(name) {
+            return await rigController.lastKnownPTT ? VFO.b.rigctldName : VFO.a.rigctldName
+        }
+        if name == "Ten-Tec Jupiter (TT-538)" { return VFO.a.rigctldName }
+        return enabled ? VFO.b.rigctldName : VFO.a.rigctldName
+    }
+}

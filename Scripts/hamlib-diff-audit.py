@@ -28,6 +28,7 @@ Usage:
     Scripts/hamlib-diff-audit.py                 # every radio in RADIOS
     Scripts/hamlib-diff-audit.py --radio "Elecraft KX3"
     Scripts/hamlib-diff-audit.py --json out.json --markdown out.md
+    Scripts/hamlib-diff-audit.py --rows-json diff-audit.json   # one row per command
 
 Simulators return canned values and accept nearly anything, so a MATCH
 means "sends the same bytes and reads the same reply the same way", not
@@ -644,10 +645,33 @@ def markdown(reports):
     return "\n".join(lines)
 
 
+def row_document(reports, head, version):
+    """One flat row per radio and command, in the style of the other harness
+    baselines ({"reference", "version", "results"}), so that
+    hamlib-parity-compare.py can key rows by radio and command and name the
+    rows that moved between two runs. A command the plan sends more than
+    once for a radio gets a `case` (its 1-based occurrence) from the second
+    time on, so each row keeps a distinct key."""
+    rows = []
+    for report in reports:
+        seen = {}
+        for r in report["results"]:
+            seen[r["command"]] = seen.get(r["command"], 0) + 1
+            row = {"radio": report["radio"], "hamlib_model": report["hamlib_model"],
+                   "simulator": report["simulator"]}
+            if seen[r["command"]] > 1:
+                row["case"] = str(seen[r["command"]])
+            row.update(r)
+            rows.append(row)
+    return {"reference": head, "version": version, "results": rows}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--radio", action="append", help="only these catalog names")
     parser.add_argument("--json", help="write full results as JSON")
+    parser.add_argument("--rows-json", help="write one row per radio and command as a baseline-style "
+                        "JSON ({reference, version, results}) for hamlib-parity-compare.py")
     parser.add_argument("--markdown", help="write a markdown report")
     parser.add_argument("--only-diffs", action="store_true", help="print only non-MATCH rows")
     args = parser.parse_args()
@@ -666,6 +690,11 @@ def main():
     if args.json:
         with open(args.json, "w") as f:
             json.dump(reports, f, indent=1, default=list)
+    if args.rows_json:
+        head, version = reference_revision()
+        with open(args.rows_json, "w") as f:
+            json.dump(row_document(reports, head, version), f, indent=1, default=list)
+            f.write("\n")
     if args.markdown:
         with open(args.markdown, "w") as f:
             f.write(markdown(reports))

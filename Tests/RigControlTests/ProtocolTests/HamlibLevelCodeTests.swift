@@ -98,7 +98,10 @@ import Testing
         for (name, value) in [("RFPOWER", "50"), ("RFPOWER", "1.003"), ("AF", "-0.003"),
                               ("RF", "2"), ("SQL", "1e300"), ("NR", "1.5"), ("NB", "40"), ("MICGAIN", "100")] {
             let response = await handler.handle(.setLevel(name: name, value: value))
-            #expect(response.returnCode == .invalidParam, "L \(name) \(value) on \(radio.model)")
+            // Hamlib's K3 caps do not declare NB: rigctld answers -11 before
+            // the value is read (rigctl_parse.c:4398-4407 at ba5c3640c).
+            let refused: RigctldProtocol.ReturnCode = radio.model == "K3" && name == "NB" ? .notSupported : .invalidParam
+            #expect(response.returnCode == refused, "L \(name) \(value) on \(radio.model)")
         }
         #expect(await mock.recordedWrites.isEmpty, "\(radio.model)")
     }

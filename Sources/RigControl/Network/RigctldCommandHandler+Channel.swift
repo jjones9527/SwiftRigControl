@@ -228,7 +228,7 @@ extension RigctldCommandHandler {
         if fields.has("XIT") { snapshot.xit = Int(await handleNested(.getXIT).data.first ?? "") ?? 0 }
 
         if fields.has("LEVEL") {
-            let readable = await hamlibLevelMasks().get
+            let readable = await servedHamlibLevelMasks().get
             for (bit, name) in HamlibChannelNames.levels where Self.isSettableLevel(name) && readable & (1 << UInt64(bit)) != 0 {
                 let response = await handleNested(.getLevel(name: name))
                 if response.returnCode == .ok, let value = response.data.first.flatMap(RigctldDecimal.parseDouble) {

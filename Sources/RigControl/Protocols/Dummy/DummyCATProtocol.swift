@@ -461,11 +461,13 @@ public actor DummyCATProtocol:
             let other: VFO = (currentVFO == .a) ? .b : .a
             frequencyByVFO[other] = frequencyByVFO[currentVFO]
             modeByVFO[other] = modeByVFO[currentVFO]
-        case .exchange, .toggle:
+        case .exchange:
             let aFreq = frequencyByVFO[.a]
             let bFreq = frequencyByVFO[.b]
             frequencyByVFO[.a] = bFreq
             frequencyByVFO[.b] = aFreq
+        case .toggle:
+            currentVFO = try Self.toggledVFO(from: currentVFO)  // DummyCATProtocol+VFOToggle
         default:
             break  // no-op for ops the dummy doesn't model
         }

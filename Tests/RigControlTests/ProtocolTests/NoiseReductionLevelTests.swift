@@ -41,7 +41,7 @@ import Testing
             let set = await handler.handle(.setLevel(name: name, value: "0.5"))
             let get = await handler.handle(.getLevel(name: name))
             #expect(set.returnCode == .notSupported)
-            #expect(get.returnCode == .notSupported)
+            #expect(get.returnCode == .invalidParam)    // rigctl_parse.c:4505-4514
         }
         #expect(await mock.recordedWrites.isEmpty)
     }
