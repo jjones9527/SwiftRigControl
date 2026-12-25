@@ -86,6 +86,7 @@ For the SwiftUI / reactive-state pattern, see
 - <doc:SecondaryLevels>
 - <doc:RigctldBridge>
 - <doc:TraitProtocols>
+- <doc:MemoryChannelSets>
 
 ### The radio controller
 
@@ -114,6 +115,14 @@ For the SwiftUI / reactive-state pattern, see
 - ``MeterReading``
 - ``RITXITState``
 - ``MemoryChannel``
+- ``MemoryChannelSet``
+- ``MemoryChannelSetDiff``
+- ``MemoryChannelField``
+- ``MemoryImportOptions``
+- ``MemoryImportReport``
+- ``MemoryExportReport``
+- ``MemoryChannelFailure``
+- ``MemoryTransferProgress``
 - ``AGCSpeed``
 - ``NoiseBlanker``
 - ``NoiseReduction``
