@@ -20,17 +20,21 @@ import Testing
     /// 14.074 MHz = 0x00D6C090, MSB first.
     private static let freqBytes: [UInt8] = [0x00, 0xD6, 0xC0, 0x90]
 
+    // The set is read back from the same VFO (tt538_set_freq, jupiter.c:445-476).
+
     @Test(arguments: [VFO.b, .sub])
     func setFrequencyOnVFOBWritesStarB(vfo: VFO) async throws {
         let (proto, mock) = try await make()
+        await mock.setResponse(for: Data("?B\r".utf8), response: Data([0x42] + Self.freqBytes + [0x0D]))
         try await proto.setFrequency(14_074_000, vfo: vfo)
-        #expect(await mock.recordedWrites == [Data([0x2A, 0x42] + Self.freqBytes + [0x0D])])
+        #expect(await mock.recordedWrites == [Data([0x2A, 0x42] + Self.freqBytes + [0x0D]), Data("?B\r".utf8)])
     }
 
     @Test func setFrequencyOnVFOAStillWritesStarA() async throws {
         let (proto, mock) = try await make()
+        await mock.setResponse(for: Data("?A\r".utf8), response: Data([0x41] + Self.freqBytes + [0x0D]))
         try await proto.setFrequency(14_074_000, vfo: .a)
-        #expect(await mock.recordedWrites == [Data([0x2A, 0x41] + Self.freqBytes + [0x0D])])
+        #expect(await mock.recordedWrites == [Data([0x2A, 0x41] + Self.freqBytes + [0x0D]), Data("?A\r".utf8)])
     }
 
     @Test func getFrequencyOnVFOBQueriesQuestionB() async throws {
