@@ -150,14 +150,20 @@ extension RigController {
     /// Sets IF shift (0-100, centred at 50).
     ///
     /// On Icom the percentage goes out as the nearest `14 04` code, so 50 is
-    /// the knob centre, code 128, and reads back as 50.
+    /// the knob centre, code 128, and reads back as 50. Only radios whose
+    /// ``RigCapabilities/supportsIFShift`` is `true` accept it: among Icoms
+    /// the IC-703, IC-910H and IC-F8101. Twin-PBT radios (IC-7100, IC-7600,
+    /// IC-9700, ...) are refused before any I/O; use PBT through
+    /// ``setLevel(_:value:)`` with ``HamlibLevel/pbtInner`` and
+    /// ``HamlibLevel/pbtOuter``.
     ///
     /// ```swift
     /// try await rig.setIFShift(50)   // centre
     /// ```
     /// - Parameter level: Shift position, 0 ... 100.
     /// - Throws: `RigError.invalidParameter` outside 0 ... 100 (Icom),
-    ///   `RigError.unsupportedOperation` if the radio has no IF shift.
+    ///   `RigError.unsupportedOperation` if the radio has no IF shift
+    ///   (``RigCapabilities/supportsIFShift`` is `false`).
     public func setIFShift(_ level: Int) async throws {
         guard connected else { throw RigError.notConnected }
         let p = try requireTrait((any SupportsIFShift).self, named: "IF shift")

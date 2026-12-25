@@ -32,6 +32,13 @@ extension RigController {
     /// IC-7850/7851, IC-905, IC-9700 and IC-R8600. Dual-scope radios send
     /// both receivers' sweeps when the radio shows both scopes.
     ///
+    /// **IC-9700 over USB:** set the radio's CI-V USB baud rate to 115200
+    /// and "CI-V USB Port" to "Unlink from [REMOTE]", and open the port at
+    /// 115200. At 19200 the radio NAKs `27 11 01` and this throws
+    /// ``RigError/commandFailed(_:)``. Measured on the bench IC-9700 on
+    /// 2026-12-25: 4.1 sweeps/s over USB at 115200 (a sweep is 11 pieces,
+    /// about 240 ms on the wire) against 29.5 over LAN.
+    ///
     /// Calling it again ends the previous stream and returns a new one.
     /// Cancelling the task that reads the stream turns data output off, as
     /// ``stopSpectrumScope()`` does. ``disconnect()`` also turns it off.

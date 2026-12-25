@@ -48,7 +48,8 @@ extension RadioCapabilitiesDatabase.Xiegu {
         supportsProgrammedScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .tuner, .voiceSquelch, .vox],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
     /// Xiegu X6100 - Portable HF/6m 10W SDR transceiver with ATU
     public static let x6100 = RigCapabilities(
@@ -97,7 +98,8 @@ extension RadioCapabilitiesDatabase.Xiegu {
         supportsProgrammedScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .voiceSquelch, .vox],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
 
     /// Xiegu X6200 - Portable HF/6m 8W SDR transceiver with VHF air band RX
@@ -150,7 +152,8 @@ extension RadioCapabilitiesDatabase.Xiegu {
         supportsProgrammedScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .voiceSquelch, .vox],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
 
 
@@ -171,6 +174,7 @@ extension RadioCapabilitiesDatabase.Xiegu {
         hasDualReceiver: false,
         hasATU: false,
         supportsSignalStrength: true,
-        powerUnits: .percentage
+        powerUnits: .percentage,
+        supportsIFShift: false
     )
 }

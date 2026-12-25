@@ -79,6 +79,10 @@ extension IcomCIVProtocol: SupportsHamlibLevels {
 
     private var supportedHamlibLevels: Set<HamlibLevel> {
         var levels = Set(Self.hamlibLevelSubcommands.keys)
+        // `L IF` / `l IF` refuse without I/O where `14 04` is not defined,
+        // even on the IC-7100, whose Hamlib caps declare it (see
+        // RigCapabilities.supportsIFShift). dump_state still prints Hamlib's mask.
+        if !capabilities.supportsIFShift { levels.remove(.ifShift) }
         levels.insert(.agcTime)
         if [.icr75, .icr8600, .icr9500].contains(radioModel) { levels.insert(.cwPitch) }
         if (try? voxDelayPrefix()) != nil { levels.insert(.voxDelay) }

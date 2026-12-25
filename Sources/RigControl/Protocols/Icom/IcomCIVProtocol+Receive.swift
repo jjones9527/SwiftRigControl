@@ -14,8 +14,9 @@ extension IcomCIVProtocol {
     /// macwinlink-releases#66 (IC-7100 field report) was
     /// exactly this bug in the wild.
     ///
-    /// Matches Hamlib `rigs/icom/frame.c:216-236` (skip
-    /// `icom_is_async_frame` and re-read).  The retry budget is
+    /// Matches Hamlib `rigs/icom/frame.c:344-348` (echo stage) and
+    /// `465-469` (reply stage) at `ba5c3640c`: skip `icom_is_async_frame`
+    /// and re-read.  The retry budget is
     /// capped at ``asyncFrameSkipBudget`` per receive so a
     /// mis-behaving bus can't stall the transaction; each
     /// individual read still honors ``responseTimeout``.
@@ -49,18 +50,48 @@ extension IcomCIVProtocol {
             }
 
             // `FC` is the CI-V collision byte. No data byte can be 0xFC, so any
-            // appearance ends the frame as a collision, as `read_icom_frame`
-            // does (`frame.c:699`, `734` at `ba5c3640c`). In its echo stage Hamlib
-            // resends, up to 20 times at 500 ms (`frame.c:379-393`; the IC-746
-            // answers FC while it tunes). A collision in the reply stage is
-            // -RIG_EBUSBUSY (`frame.c:560-563`), which is `.busy` here, with
-            // no resend in this try; `icom_transaction` then retries the whole
-            // exchange, as ``receiveFrame()`` does.
+            // appearance ends the frame as a collision; `read_icom_frame` stops
+            // at it (`icom_block_end`, `frame.c:699`, `761` at `ba5c3640c`). In
+            // its echo stage Hamlib resends, up to 20 times at 500 ms
+            // (`frame.c:377-393` at `ba5c3640c`; the IC-746 answers FC while it
+            // tunes). A collision in the reply stage is -RIG_BUSBUSY
+            // (`frame.c:558-563`), which is `.busy` here, with no resend in
+            // this try; `icom_transaction` then retries the whole exchange
+            // (`frame.c:671-688`), as ``receiveFrame()`` does, and each retry
+            // starts a fresh collision budget, as Hamlib's per-call
+            // `collision_retry` does. Worst case on both sides: 4 tries of 21
+            // writes at 500 ms, about 40 s; a queued unkey cuts ours short.
+            //
+            // Reviewed against `icom_one_transaction` at `ba5c3640c` after the
+            // exchange retry (commit 5504409); kept, with these divergences:
+            // - A jam (`FC FC FC ...`) in the echo stage is resent here. Hamlib
+            //   reads each FC as a 1-byte frame, which `icom_frame_matches_cmd`
+            //   rejects (`frame.c:352-358`), so it skips it and reads on; its
+            //   resend runs only when an echo of at least 5 bytes carrying our
+            //   command ends in FC. After a jam the radio drops the command, so
+            //   Hamlib times out (-RIG_BUSERROR, not retried); resending is
+            //   what its collision code intends.
+            // - A bare FC in the reply stage: Hamlib flushes and resends once
+            //   at once (`frame.c:493-503`, buf[2] is not our address), then
+            //   -RIG_EPROTO is retried. Here it is `.busy`, retried after
+            //   100 ms with a flush: the same resend, 100 ms later.
+            // - We frame on FD only (`nextIncomingFrame`), so a jam with no
+            //   frame after it is lost when the read times out (the transport
+            //   drops a partial frame). In the echo stage that is
+            //   `echoMissing`, not retried; Hamlib gets the same result by
+            //   the skip above. Ending frames at FC too would need a second
+            //   terminator in `SerialTransport.readUntil`.
+            // - Hamlib's serial read timeout is half the model's `timeout`,
+            //   read once more on expiry (`timeout_retry` 1, `rig.c:1211-1228`;
+            //   `iofunc.c:1194-1211`): about 700 ms on the IC-7100, 1000 ms on
+            //   the IC-7600 and IC-9700, per wait for bytes. Here it is
+            //   `responseTimeout` (1 s) per frame on every model.
             //
             // Hamlib runs the echo stage only while `serial_USB_echo_off` is 0
-            // (`frame.c:303`), which it learns from the link: it starts at -1
-            // (`icom.c:681`, echo stage skipped), and is set to 0 only when an
-            // echo is actually read (`frame.c:455-459`, `icom.c:747-750`). So
+            // (`frame.c:303` at `ba5c3640c`), which it learns from the link: it
+            // starts at -1 (`icom.c:681`, echo stage skipped), and is set to 0
+            // only when an echo is actually read (`frame.c:455-459`,
+            // `icom.c:747-750`). So
             // a definition that declares an echo is not enough: on a link
             // that has not echoed (USB with echo off, LAN), an FC is the reply
             // stage and is busy at once. `linkEchoes` is that learned state.
@@ -152,8 +183,8 @@ extension IcomCIVProtocol {
 
             // A reply is an ACK/NAK, or carries the command we sent. Any other
             // data frame is a late reply to an earlier command or one meant for
-            // another controller; skip it and read on (`frame.c:438-454`,
-            // upstream `4a9adfd`). Through v1.4.1 it was returned, so every
+            // another controller; skip it and read on (`frame.c:478-491` at
+            // `ba5c3640c`, upstream `4a9adfd`). Through v1.4.1 it was returned, so every
             // later reply was read one frame behind.
             if let sent = lastSentFrame, Self.isStrayReply(frame, after: sent) {
                 if skipsRemaining > 0 {

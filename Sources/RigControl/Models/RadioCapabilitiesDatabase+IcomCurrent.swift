@@ -60,7 +60,8 @@ extension RadioCapabilitiesDatabase.Icom {
         // Matches Hamlib IC9700_VFO_OPS.
         supportedVFOOperations: .icomNoATU,
         supportedFunctions: .icomIC9700Funcs.union([.civTransceive]),
-        preampLevels: [1, 2]
+        preampLevels: [1, 2],
+        supportsIFShift: false
     )
 
     /// Icom IC-7610 - HF/6m SDR transceiver
@@ -141,7 +142,8 @@ extension RadioCapabilitiesDatabase.Icom {
         // IC7300_VFO_OPS for both — same family).
         supportedVFOOperations: .icomStandard,
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync, .civTransceive],
-        preampLevels: [12, 20]
+        preampLevels: [12, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-7300 - HF/6m SDR transceiver
@@ -221,7 +223,8 @@ extension RadioCapabilitiesDatabase.Icom {
         // VFO ops — IC-7300 standard set per Hamlib IC7300_VFO_OPS.
         supportedVFOOperations: .icomStandard,
         supportedFunctions: .icomIC7300Funcs.union([.civTransceive]),
-        preampLevels: [1, 2]
+        preampLevels: [1, 2],
+        supportsIFShift: false
     )
 
     /// Icom IC-905 VHF/UHF/SHF all-mode transceiver.
@@ -262,7 +265,8 @@ extension RadioCapabilitiesDatabase.Icom {
         // tuner accessory. Matches Hamlib IC905_VFO_OPS.
         supportedVFOOperations: .icom905,
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .civTransceive],
-        preampLevels: [1, 2]
+        preampLevels: [1, 2],
+        supportsIFShift: false
     )
 
 }

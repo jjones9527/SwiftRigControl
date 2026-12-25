@@ -48,7 +48,10 @@ import Testing
     }
 
     static let cases: [Case] = radios.flatMap { radio in levels.map { Case(radio: radio, level: $0) } }
-    static let apiCases: [Case] = cases + radios.map { Case(radio: $0, level: ifShift) }
+    /// IF shift only where `14 04` exists (``RigCapabilities/supportsIFShift``);
+    /// the bench radios have twin PBT and refuse it (IcomIFShiftGateTests).
+    static let ifShiftRadios: [RadioDefinition] = [.Icom.ic703(), .Icom.ic910H()]
+    static let apiCases: [Case] = cases + ifShiftRadios.map { Case(radio: $0, level: ifShift) }
 
     private func connect(_ radio: RadioDefinition) async throws -> (RigController, MockSerialTransport, UInt8) {
         let rig = try RigController(radio: radio, connection: .mock)
@@ -201,10 +204,11 @@ import Testing
 
     /// Hamlib's `L IF` / `l IF` on Icom is the raw code as an integer
     /// (RIG_LEVEL_IF is not a float, `icom.c:3758-3761`, `3845` at
-    /// ba5c3640c), so 128 is `14 04 01 28` and reads back `128`. The IC-7100
-    /// declares RIG_LEVEL_IF (`ic7100.c:71`); the IC-7600 does not.
+    /// ba5c3640c), so 128 is `14 04 01 28` and reads back `128`. The IC-703
+    /// declares RIG_LEVEL_IF (`ic703.c:37`); the IC-7600 does not, and the
+    /// IC-7100's declaration is overridden (IcomIFShiftGateTests).
     @Test func bridgeIFIsTheRawCode() async throws {
-        let (handler, _, mock, address) = try await session(.Icom.ic7100())
+        let (handler, _, mock, address) = try await session(.Icom.ic703())
         let sent = frame(address, [0x14, 0x04, 0x01, 0x28])
         await mock.setResponse(for: sent, response: reply(address, [0xFB]))
         #expect(await handler.handle(.setLevel(name: "IF", value: "128")).returnCode == .ok)
@@ -216,7 +220,7 @@ import Testing
     /// The bridge's own `IF_SHIFT` token is the percent API as a fraction:
     /// 0.5 is the centre code 128, read back as 0.500000.
     @Test func bridgeIFShiftTokenCentresOn128() async throws {
-        let (handler, _, mock, address) = try await session(.Icom.ic7600())
+        let (handler, _, mock, address) = try await session(.Icom.ic703())
         let sent = frame(address, [0x14, 0x04, 0x01, 0x28])
         await mock.setResponse(for: sent, response: reply(address, [0xFB]))
         #expect(await handler.handle(.setLevel(name: "IF_SHIFT", value: "0.5")).returnCode == .ok)
