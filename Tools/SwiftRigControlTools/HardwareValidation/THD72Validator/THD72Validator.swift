@@ -127,8 +127,16 @@ struct THD72Validator {
             }
 
             // ── Test 4: Power control (3 discrete levels) ──
+            // The level is read first and written back afterwards, whether
+            // the steps pass or fail. `power()` reports 5 / 1 / 0 for High /
+            // Mid / Low and `setPower` maps those same values back to High /
+            // Mid / Low, so the original step is restored exactly.
             print("⚡ Test 4: Power Control")
+            var savedPower: Int?
             do {
+                let original = try await rig.power()
+                savedPower = original
+                print("   Original power: \(original)W")
                 for level in [0, 1, 2, 5] {
                     try await rig.setPower(level)
                     try await Task.sleep(nanoseconds: 200_000_000)
@@ -140,6 +148,21 @@ struct THD72Validator {
             } catch {
                 print("   ❌ Power control: FAIL — \(error)\n")
                 failed += 1
+            }
+            if let savedPower {
+                do {
+                    try await rig.setPower(savedPower)
+                    let restored = try await rig.power()
+                    if restored == savedPower {
+                        print("   ✓ Power restored to \(savedPower)W\n")
+                    } else {
+                        print("   ❌ Power restore: asked \(savedPower)W, reads \(restored)W — set it by hand\n")
+                        failed += 1
+                    }
+                } catch {
+                    print("   ❌ Power not restored to \(savedPower)W — \(error); set it by hand\n")
+                    failed += 1
+                }
             }
 
             // ── Test 5: PTT control ──
