@@ -235,9 +235,9 @@ public actor RigctldCommandHandler {
                                      command: command)
                 }
                 let split = try await rigController.isSplitEnabled()
-                // Hamlib reports the receive VFO as the TX VFO when split
-                // is off (`kenwood_get_split_vfo`, `icom_get_split_vfo`).
-                return .splitVFO(enabled: split, txVFO: split ? "VFOB" : "VFOA", command: command)
+                // Per backend (RigctldCommandHandler+SplitVFOName).
+                return .splitVFO(enabled: split, txVFO: await genericSplitTXVFOName(enabled: split),
+                                 command: command)
             } else {
                 return .error(.notSupported, command: command)
             }
