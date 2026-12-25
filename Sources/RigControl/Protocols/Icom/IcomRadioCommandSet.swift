@@ -26,8 +26,10 @@ import Foundation
 ///
 /// ## VFO Operation Models
 /// - **targetable**: Can target VFO A/B directly (IC-7300, IC-7610, IC-7700, IC-7800)
-/// - **currentOnly**: Operates on current VFO (IC-7100, IC-705, IC-7200, IC-7410)
-/// - **mainSub**: Uses Main/Sub receivers (IC-7600, IC-9700, IC-9100 dual RX)
+/// - **currentOnly**: Operates on current VFO (IC-7100, IC-705, IC-7200, IC-7410;
+///   also the IC-9100 / IC-910H, whose VFO A / B are on the selected band)
+/// - **mainSub**: Uses Main/Sub receivers (IC-7600, IC-7610 dual RX)
+/// - **mainSubDualVFO**: Main/Sub plus A/B per receiver (IC-9700)
 /// - **none**: No VFO support (receivers)
 public protocol IcomRadioCommandSet: CIVCommandSet {
     /// VFO operation model for this radio

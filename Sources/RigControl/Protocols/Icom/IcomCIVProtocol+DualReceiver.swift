@@ -21,7 +21,10 @@ extension IcomCIVProtocol {
 
     /// Select Main or Sub receiver band.
     ///
-    /// Available for all dual-receiver radios (IC-7600, IC-9700, IC-9100).
+    /// Available for the dual-receiver radios IC-7600, IC-9700, IC-9100
+    /// and IC-910H. On the IC-9100 and IC-910H this is the only way to
+    /// reach the Sub band: their `selectVFO(.sub)` selects VFO B, as in
+    /// Hamlib (see `IcomCIVProtocol+DualVFO.swift`).
     ///
     /// - Parameter band: The band to select (.main or .sub)
     /// - Throws: RigError if command fails
@@ -39,14 +42,18 @@ extension IcomCIVProtocol {
         try await withCATTransaction {
             try await selectBandInTransaction(band)
             // An explicit selection is what later reads restore to
-            // (IcomCIVProtocol+VFORestore).
-            currentVFO = band == .main ? .main : .sub
+            // (IcomCIVProtocol+VFORestore). On the IC-9100 / IC-910H the
+            // VFO cases name VFO A / B on the selected band, so a band
+            // select leaves the remembered A / B alone (IcomCIVProtocol+DualVFO).
+            if !Self.bandSeparateFromVFOModels.contains(radioModel) {
+                currentVFO = band == .main ? .main : .sub
+            }
         }
     }
 
     func selectBandInTransaction(_ band: Band) async throws {
-        // Only available for Main/Sub radios (IC-7600, IC-9700, IC-9100)
-        let dualReceiverModels: [IcomRadioModel] = [.ic7600, .ic9700, .ic9100]
+        // Only available for Main/Sub radios (IC-7600, IC-9700, IC-9100, IC-910H)
+        let dualReceiverModels: [IcomRadioModel] = [.ic7600, .ic9700, .ic9100, .ic910h]
         guard dualReceiverModels.contains(radioModel) else {
             throw RigError.unsupportedOperation("Band selection only available for dual-receiver radios")
         }

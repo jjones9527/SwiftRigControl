@@ -170,11 +170,17 @@ extension StandardIcomCommandSet {
     }
 
     /// IC-9100 HF/VHF/UHF all-mode transceiver with dual receivers
-    /// - VFO Model: Main/Sub (dual receiver architecture)
+    /// - VFO Model: `.currentOnly` — VFO A / B on the selected band, as
+    ///   Hamlib drives it
     /// - 115200 baud, 100W, requires mode filter
     public static var ic9100: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x7C, vfoModel: .mainSub, echoesCommands: true)
+        StandardIcomCommandSet(civAddress: 0x7C, vfoModel: .currentOnly, echoesCommands: true)
     }
+
+    // `.currentOnly`: Hamlib maps Main to VFO A (`07 00`) and Sub to VFO B
+    // (`07 01`) on the IC-9100 and IC-910H; the bands are reached with
+    // `selectBand` / `selectBandVFO`. See `IcomCIVProtocol+DualVFO.swift`.
+
 
     /// IC-7200 HF/50MHz mid-range transceiver
     /// - VFO Model: Current Only (operates on current VFO)
@@ -273,10 +279,11 @@ extension StandardIcomCommandSet {
     }
 
     /// IC-910H VHF/UHF satellite transceiver
-    /// - VFO Model: Main/Sub (satellite dual receiver with A/B per receiver)
-    /// - 19200 baud, 100W 2m/75W 70cm, requires mode filter
+    /// - VFO Model: `.currentOnly` — VFO A / B on the selected band, as
+    ///   Hamlib drives it (see the IC-9100)
+    /// - 19200 baud, 100W 2m/75W 70cm
     public static var ic910H: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x60, vfoModel: .mainSub, echoesCommands: true, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x60, vfoModel: .currentOnly, echoesCommands: true, supportsDataMode: false)
     }
 
     /// IC-2730 VHF/UHF dual-band mobile transceiver

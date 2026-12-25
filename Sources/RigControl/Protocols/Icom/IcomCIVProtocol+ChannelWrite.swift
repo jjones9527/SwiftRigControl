@@ -19,18 +19,18 @@ import Foundation
 //   ("not empty otherwise the call fail"), and DCS code 023 when unset. The duplex byte is
 //   `rptr_shift` as the raw enum (none 0, minus 1, plus 2), as in Hamlib, not the 0x10/0x20
 //   the layout comment describes. The same tones, duplex and data flag go to both sides.
-// - IC-7400 shares the callback in the catalog but its backend is not in the current Hamlib
-//   source, so only the IC-746PRO is ported.
+// - The IC-7400 is the same Hamlib model as the IC-746PRO (`ic746pro_caps`, ic746.c:418
+//   at ba5c3640c) and writes the same way.
 
 extension IcomCIVProtocol: SupportsNativeChannelWrite {
 
     /// Whether this radio has a native `set_channel` routine (see ``SupportsNativeChannelWrite``).
-    public var implementsNativeChannelWrite: Bool { radioModel == .ic746pro || radioModel == .icr75 }
+    public var implementsNativeChannelWrite: Bool { Self.ic746proChannelModels.contains(radioModel) || radioModel == .icr75 }
 
     /// Writes a channel through the radio's own Hamlib `set_channel` routine (see ``SupportsNativeChannelWrite``).
     public func writeNativeChannel(_ channel: NativeChannel) async throws {
         if radioModel == .icr75 { return try await writeR75Channel(channel) }
-        guard radioModel == .ic746pro else {
+        guard Self.ic746proChannelModels.contains(radioModel) else {
             throw RigError.unsupportedOperation("Channel writes are not implemented for \(radioModel.rawValue)")
         }
         guard (0...9999).contains(channel.number) else { throw RigError.invalidParameter("Channel must be 0...9999") }

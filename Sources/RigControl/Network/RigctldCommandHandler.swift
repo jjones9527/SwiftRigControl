@@ -197,7 +197,16 @@ public actor RigctldCommandHandler {
                 // The current bridge exposes the legacy A/Main RX, B/Sub TX
                 // split path. Reverse split is not implemented. Hamlib ignores
                 // the TX argument when disabling split (RX and TX are joined).
-                if enabled && target != .b && target != .sub {
+                // IC-9100 / IC-910H: Hamlib `ba5c3640c` answers `S 1 VFOA`
+                // with a satellite-mode read (`16 5A` / `1A 07`) and `0F 01`,
+                // Main or Sub selected (rigctl against a CI-V fake,
+                // 2026-12-25): `rig_set_split_vfo` leaves RX as the current
+                // VFO (`rig.c:6539-6582`) and `icom_set_split_vfo` sends
+                // `0F 01` (icom.c:6913-7011). On other Icoms it is a reverse
+                // split (`07 01`, `0F 01` on the IC-7300), still refused here.
+                let icom = await rigController.rawProtocol as? IcomCIVProtocol
+                let icomIgnoresTX = target == .a && (icom?.radioModel == .ic9100 || icom?.radioModel == .ic910h)
+                if enabled && target != .b && target != .sub && !icomIgnoresTX {
                     throw RigError.unsupportedOperation("Requested split TX VFO is not implemented")
                 }
             }

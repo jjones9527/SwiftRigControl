@@ -33,10 +33,15 @@ extension IcomCIVProtocol {
         }
     }
 
-    /// - Parameter selectingVFO: `false` acts on whatever the radio is
-    ///   displaying, without selecting `vfo` first (the memory-channel
-    ///   path, `IcomCIVProtocol+MemoryChannels.swift`).
-    func setModeInTransaction(_ mode: Mode, vfo: VFO, selectingVFO: Bool = true) async throws {
+    /// - Parameters:
+    ///   - selectingVFO: `false` acts on whatever the radio is
+    ///     displaying, without selecting `vfo` first (the memory-channel
+    ///     path, `IcomCIVProtocol+MemoryChannels.swift`).
+    ///   - passband: Hamlib's passband (`IcomCIVProtocol+HamlibPassband.swift`);
+    ///     `nil` is the normal passband. Used only by the IC-9100 / IC-910H.
+    func setModeInTransaction(
+        _ mode: Mode, vfo: VFO, selectingVFO: Bool = true, passband: Int? = nil
+    ) async throws {
         if radioModel == .ic7610 {
             let side: UInt8 = (vfo == .b || vfo == .sub) ? 1 : 0
             let frame = CIVFrame(to: civAddress, command: [CIVFrame.Command.targetableMode],
@@ -66,12 +71,17 @@ extension IcomCIVProtocol {
         }
         // Select, set, select the current VFO again (IcomCIVProtocol+VFORestore).
         try await withVFOSelected(vfo, selecting: selectingVFO) {
-            try await setModeOnSelectedVFO(mode)
+            try await setModeOnSelectedVFO(mode, passband: passband)
         }
     }
 
     /// Sets `mode` on whichever VFO / band the radio has selected.
-    private func setModeOnSelectedVFO(_ mode: Mode) async throws {
+    private func setModeOnSelectedVFO(_ mode: Mode, passband: Int?) async throws {
+        if followsHamlibPassband(mode, dataFlagFrame: usesDataModeFlagFrame) {
+            try await setModeWithHamlibPassband(
+                mode, passband: passband ?? Self.normalPassband, dataFlagFrame: usesDataModeFlagFrame)
+            return
+        }
         let modeCode = try modeToIcomCode(mode)
         let isData = isDataMode(mode)
         let filter = modeFilter(for: mode)
@@ -378,7 +388,9 @@ extension IcomCIVProtocol {
     /// follow-up resends `priv->filter` ("Do not change the current
     /// filter", `icom.c:2541-2543`), all at Hamlib `814b01163`. We keep
     /// FIL1 / FIL2 so the filter after a mode change is predictable,
-    /// whatever the operator last chose on the front panel.
+    /// whatever the operator last chose on the front panel. Except on the
+    /// IC-9100 / IC-910H, which follow Hamlib's passband rule
+    /// (`IcomCIVProtocol+HamlibPassband.swift`).
     internal func modeFilter(for mode: Mode) -> UInt8 {
         switch mode {
         case .amN, .fmN, .dataFMN: return CIVFrame.FilterCode.fil2
