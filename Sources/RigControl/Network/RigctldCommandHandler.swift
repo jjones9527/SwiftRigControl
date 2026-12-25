@@ -209,31 +209,23 @@ public actor RigctldCommandHandler {
 
         // Split operation
         case .setSplitVFO(let enabled, let requestedTX):
-            if let requestedTX {
-                let target = try parseVFO(requestedTX)
-                // The current bridge exposes the legacy A/Main RX, B/Sub TX
-                // split path. Reverse split is not implemented. Hamlib ignores
-                // the TX argument when disabling split (RX and TX are joined).
-                // IC-9100 / IC-910H: Hamlib `ba5c3640c` answers `S 1 VFOA`
-                // with a satellite-mode read (`16 5A` / `1A 07`) and `0F 01`,
-                // Main or Sub selected (rigctl against a CI-V fake,
-                // 2026-12-25): `rig_set_split_vfo` leaves RX as the current
-                // VFO (`rig.c:6539-6582`) and `icom_set_split_vfo` sends
-                // `0F 01` (icom.c:6913-7011). On other Icoms it is a reverse
-                // split (`07 01`, `0F 01` on the IC-7300), still refused here.
-                let icom = await rigController.rawProtocol as? IcomCIVProtocol
-                let icomIgnoresTX = target == .a && (icom?.radioModel == .ic9100 || icom?.radioModel == .ic910h)
-                if enabled && target != .b && target != .sub && !icomIgnoresTX {
-                    throw RigError.unsupportedOperation("Requested split TX VFO is not implemented")
-                }
+            // Hamlib ignores the TX argument when disabling split (RX and TX
+            // are joined). A or Main as the TX VFO is Icom-only here
+            // (RigctldCommandHandler+SplitVFOName); other backends refuse it.
+            let target = try requestedTX.map { try parseVFO($0) }
+            let icom = await rigController.rawProtocol as? IcomCIVProtocol
+            let reverse = enabled && target != nil && target != .b && target != .sub
+            if reverse && icom == nil {
+                throw RigError.unsupportedOperation("Requested split TX VFO is not implemented")
             }
-            let caps = await rigController.capabilities
-            if caps.hasSplit {
-                try await rigController.setSplit(enabled)
-                return .ok(command: command)
-            } else {
+            guard await rigController.capabilities.hasSplit else {
                 return .error(.notSupported, command: command)
             }
+            if reverse, let icom, let target {
+                try await prepareIcomSplit(icom, transmit: target)
+            }
+            try await rigController.setSplit(enabled)
+            return .ok(command: command)
 
         case .getSplitVFO:
             let caps = await rigController.capabilities

@@ -70,4 +70,42 @@ extension RigctldCommandHandler {
         if name == "Ten-Tec Jupiter (TT-538)" { return VFO.a.rigctldName }
         return enabled ? VFO.b.rigctldName : VFO.a.rigctldName
     }
+
+    /// Icom models whose Hamlib caps have `RIG_FUNC_SATMODE` in
+    /// `has_get_func`: `rig_set_split_vfo` leaves their RX VFO alone
+    /// (`rig.c:6539-6582`), so `S 1 VFOA` is `0F 01` with no select.
+    static let icomSatelliteModeSplitModels: Set<IcomRadioModel> = [.ic9700, .ic9100, .ic910h]
+
+    /// `S 1 VFOA` / `S 1 Main` on an Icom, before `0F 01`. Hamlib
+    /// `ba5c3640c`, measured with rigctl against the simulators and a CI-V
+    /// fake (2026-12-25):
+    ///
+    /// - Satellite-mode models (IC-9700, IC-9100, IC-910H): `16 5A` (`1A 07`
+    ///   on the IC-910H), `0F 01`, with Main / VFO A or Sub selected
+    ///   (simic9700 `S 1 VFOA`). We send `0F 01`, as for `S 1 VFOB`. `S 1 Main`
+    ///   turns satellite mode on there (`icom.c:6942-6950`), not modelled:
+    ///   still refused.
+    /// - Every other Icom: a reverse split. `rig_set_split_vfo` makes the RX
+    ///   VFO the other one (`rig.c:6585-6610`) and `icom_set_split_vfo`
+    ///   selects it when it is not the current VFO (`icom.c:6972-6981`):
+    ///   after `V VFOA`, `S 1 VFOA` is `07 01`, `0F 01` on simic7300,
+    ///   simic705, simic7100 (and the IC-7300MK2, IC-7700, IC-7200, IC-7000,
+    ///   IC-746PRO, IC-7410, IC-718 on the fake), `07 D1`, `0F 01` on
+    ///   simic7600, simic7610 (and the IC-7760, IC-785x, IC-7800,
+    ///   IC-756PROIII). Hamlib also reads the frequency after its select
+    ///   (`25 00` / `03`), as it does for `V`; we do not, as for `V`.
+    ///   With B / Sub already selected only `0F 01` is sent.
+    ///
+    /// Until wave 5 every Icom except the IC-9100 / IC-910H answered `RPRT -11`.
+    func prepareIcomSplit(_ icom: IcomCIVProtocol, transmit: VFO) async throws {
+        if Self.icomSatelliteModeSplitModels.contains(icom.radioModel) {
+            guard transmit == .a else {
+                throw RigError.unsupportedOperation("Split with Main as TX turns satellite mode on (not modelled)")
+            }
+            return
+        }
+        let receive: VFO = transmit == .main ? .sub : .b
+        if await icom.selectsSameVFO(await rigController.lastSelectedVFO(), receive) { return }
+        try await rigController.selectVFO(receive)
+    }
 }
