@@ -55,9 +55,17 @@ issue with the console output.
   - **B** runs Hamlib's client: `rigctl -m 2 -r localhost:4532 <command> […]`. Long commands have no
     backslash on the `rigctl` line (`get_dcd`, `dump_state`). To see the bridge's own reply, use
     `printf '\get_dcd\n' | nc -w 1 localhost 4532`.
-  - Watch the bytes on the wire with the bridge's debug output, or compare against
-    `rigctl -m <model> -u` for the filter lines.
+  - Watch the bytes on the wire by adding `--trace` to A (every write and read is printed to stderr
+    as `TX` / `RX` hex), or compare against `rigctl -m <model> -u` for the filter lines.
   - Stop A before running a suite on the same radio; only one program can open the port.
+- **Library rows** (1.5, 1.6, 3.7, 5.x, 6.1, 7.1, 7.2, 8.1-8.9, 8.17) run through the bench driver,
+  which traces the wire and prints `PASS` / `FAIL` / `RECORD` lines:
+  `cd Tools/SwiftRigControlTools && swift run Bench170 <subcommand> --radio <MODEL> (--serial <PORT> [--baud N] | --lan <host>)`.
+  Subcommands: `id`, `ifshift`, `refusals`, `health`, `mem-export`, `mem-import --confirm-write`,
+  `mem-read`, `listen`, `scope`, `doppler`, and the two that key (`ptt-latency`, `sat-tx`; both
+  refuse without `RIGCONTROL_PTT_CONFIRM=<radio>`). `swift run Bench170 --help` lists the options;
+  `HardwareValidation/README.md` maps subcommands to rows. LAN credentials come from
+  `ICOM_LAN_USER` / `ICOM_LAN_PASSWORD` in the environment.
 
 ## 1. Wave 1 (carried from ROADMAP 5.10.7)
 
@@ -134,9 +142,8 @@ unset. Record the channel's original contents first and put them back afterwards
 ## 8. Wave 4: unsolicited updates, scope, Doppler, banked memory, bridge levels and split
 
 Several rows change the radio's VFO, split or SAT state. Each says how to put it back; note the
-starting state first. Over `ssh test-mac` use a small script or the validators for the library
-rows. Rows 8.1-8.9 call new library API, so run them from a scratch Swift snippet against
-the bench build.
+starting state first. Rows 8.1-8.9 and 8.17 call library API: run them with `Bench170`
+(`listen`, `scope`, `doppler`, `mem-read`, `ptt-latency`, `sat-tx`; see Setup).
 
 | # | Do | Pass looks like | Result |
 | --- | --- | --- | --- |

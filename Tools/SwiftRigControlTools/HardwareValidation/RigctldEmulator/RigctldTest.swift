@@ -129,6 +129,10 @@ struct RigctldTest {
             // Serial only (4800 baud by default on the K2): bench run sheet
             // step 5, e.g. `G TUNE` (SW20, KIO2 rev E; keys the transmitter).
             radio = RadioDefinition.Elecraft.k2
+        case "TH-D72A", "THD72A", "TH-D72", "THD72", "D72":
+            // v1.7.0 bench run sheet steps 3.2, 4.1 and 7.3 (PC PORT on,
+            // Menu 350).
+            radio = RadioDefinition.Kenwood.thd72A
         default:
             // Refuse rather than fall back: an IC-7600 definition on another
             // radio's port sends the wrong CI-V address (and, through
