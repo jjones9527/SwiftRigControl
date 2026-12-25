@@ -2032,7 +2032,7 @@ scheduled:
 - [ ] Rename the `RigController+*` extensions that are easy to confuse.
 - [ ] Decide where the `Archived/` tests live.
 
-### 5.10.7 Backlog recorded 2026-12-24 (after wave 1)
+### 5.10.7 Backlog recorded 2026-12-24 (after waves 1 to 3)
 
 Waves 1 to 3 are mock-tested only (2748 tests pass); none of it has been on a radio.
 
