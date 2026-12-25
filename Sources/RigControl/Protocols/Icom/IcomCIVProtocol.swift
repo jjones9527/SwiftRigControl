@@ -473,6 +473,12 @@ public actor IcomCIVProtocol:
         if commandSet.requiresPreTransactionFlush {
             try await transport.flush()
         }
+        // Frames are built with the default source `0xE0`; the IC-92D is
+        // addressed from `0x80` (``CIVCommandSet/controllerAddress``).
+        let controller = commandSet.controllerAddress
+        let frame = frame.from == CIVFrame.controllerAddress && controller != frame.from
+            ? CIVFrame(to: frame.to, from: controller, command: frame.command, data: frame.data)
+            : frame
         lastSentFrame = frame
         echoSeenForLastSend = false
         let data = Data(frame.bytes())
@@ -542,7 +548,9 @@ public actor IcomCIVProtocol:
             }
 
             let frame = try CIVFrame.parse(
-                Self.restoringSinglePreamble(data, echoOf: echoPending ? lastSentFrame : nil)
+                Self.restoringSinglePreamble(
+                    data, echoOf: echoPending ? lastSentFrame : nil,
+                    controller: commandSet.controllerAddress)
             )
 
             // Skip our own command echo (radios like IC-7100
