@@ -83,4 +83,26 @@ import Testing
         #expect(try await run("S 1 VFOA", handler).returnCode == .ok)
         #expect(await mock.recordedWrites == [frame([0x0F, 0x01])])
     }
+
+    /// rigctld `V MainA` ... `V SubB` select the band, then A / B, as
+    /// rigctl against `simic9100` / `simic910` (`ic9700.c:594-645`,
+    /// `ba5c3640c`). Until this change the bridge answered `RPRT -1`.
+    @Test(arguments: [RadioDefinition.Icom.ic9100(), .Icom.ic910H()],
+          [("V MainA", [UInt8(0xD0), 0x00]), ("V MainB", [0xD0, 0x01]),
+           ("V SubA", [0xD1, 0x00]), ("V SubB", [0xD1, 0x01])])
+    func bridgeSelectsBandThenAB(radio: RadioDefinition, command: (String, [UInt8])) async throws {
+        let (proto, handler, mock, frame) = try await make(radio)
+        #expect(try await run(command.0, handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [frame([0x07, command.1[0]]), frame([0x07, command.1[1]])])
+        #expect(await proto.currentVFO == (command.1[1] == 0x00 ? .a : .b))
+    }
+
+    /// Radios without per-band A / B keep `RPRT -1` and send nothing.
+    @Test(arguments: [RadioDefinition.Icom.ic7600(), .Icom.ic7100(), .Icom.ic9700(), .Icom.ic7300()],
+          ["V MainA", "V SubB"])
+    func otherRadiosRefuseBandVFONames(radio: RadioDefinition, line: String) async throws {
+        let (_, handler, mock, _) = try await make(radio)
+        #expect(try await run(line, handler).returnCode == .invalidParam)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
 }

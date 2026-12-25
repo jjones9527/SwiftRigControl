@@ -170,6 +170,10 @@ public actor RigctldCommandHandler {
 
         // VFO control
         case .setVFO(let vfoStr):
+            if let (band, vfo) = Self.bandVFOTokens[vfoStr] {
+                try await selectBandVFO(band: band, vfo: vfo, token: vfoStr)
+                return .ok(command: command)
+            }
             let vfo = try parseVFO(vfoStr)
             try await rigController.selectVFO(vfo)
             return .ok(command: command)
@@ -642,6 +646,28 @@ public actor RigctldCommandHandler {
     }
 
     // MARK: - VFO Conversion
+
+    /// Hamlib's `MainA` ... `SubB` VFO names (`misc.c` `vfo_str`), as a band
+    /// and that band's VFO A / B.
+    static let bandVFOTokens: [String: (Band, VFO)] = [
+        "MainA": (.main, .a), "MainB": (.main, .b), "SubA": (.sub, .a), "SubB": (.sub, .b),
+    ]
+
+    /// `V MainA` / `MainB` / `SubA` / `SubB`: the band select then the A / B
+    /// select on the IC-9100 / IC-910H, measured with rigctl at `ba5c3640c`
+    /// against `simic9100` / `simic910`: `V SubA` sends `07 D1`, `07 00`;
+    /// `V MainB` `07 D0`, `07 01`; `V SubB` `07 D1`, `07 01`
+    /// (`ic9700_set_vfo`, `ic9700.c:594-645`). Other radios keep `RPRT -1`:
+    /// what Hamlib answers there depends on the backend (the Icom backend
+    /// sends the same two selects to any model, `icom.c:3267-3310`, which a
+    /// radio without Main / Sub refuses; the dummy accepts the names).
+    private func selectBandVFO(band: Band, vfo: VFO, token: String) async throws {
+        guard let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+              IcomCIVProtocol.bandSeparateFromVFOModels.contains(icom.radioModel) else {
+            throw RigError.invalidParameter("Unknown VFO: \(token)")
+        }
+        try await rigController.selectIcomBandVFO(icom, band: band, vfo: vfo)
+    }
 
     func parseVFO(_ vfoStr: String) throws -> VFO {
         let normalized = vfoStr.uppercased()
