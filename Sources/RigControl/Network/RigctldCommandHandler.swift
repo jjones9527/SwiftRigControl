@@ -103,6 +103,15 @@ public actor RigctldCommandHandler {
         }
     }
 
+    /// Whether `M` / `X` pass their passband to the radio: the IC-9100 and
+    /// IC-910H, whose mode set follows Hamlib's passband rule
+    /// (`IcomCIVProtocol+HamlibPassband.swift`). Every other radio keeps the
+    /// mode set it had and ignores the passband.
+    private func followsHamlibPassband() async -> Bool {
+        guard let icom = await rigController.rawProtocol as? IcomCIVProtocol else { return false }
+        return IcomCIVProtocol.hamlibPassbandModels.contains(icom.radioModel)
+    }
+
     // A current-VFO mode command cannot safely serve rigctld's VFO-B
     // split mode request until receive-VFO switching and restoration exist.
     private func supportsDirectSplitMode() async -> Bool {
@@ -144,9 +153,13 @@ public actor RigctldCommandHandler {
             return .frequency(freq, command: command)
 
         // Mode control
-        case .setMode(let modeStr, _):
+        case .setMode(let modeStr, let passband):
             let mode = try parseMode(modeStr)
-            try await rigController.setMode(mode, vfo: await targetVFO())
+            if let passband, await followsHamlibPassband() {
+                try await rigController.setMode(mode, passband: passband, vfo: await targetVFO())
+            } else {
+                try await rigController.setMode(mode, vfo: await targetVFO())
+            }
             return .ok(command: command)
 
         case .getMode:
@@ -297,7 +310,7 @@ public actor RigctldCommandHandler {
                 return .error(.notSupported, command: command)
             }
 
-        case .setSplitMode(let modeStr, _):
+        case .setSplitMode(let modeStr, let passband):
             let caps = await rigController.capabilities
             if caps.hasSplit {
                 guard await supportsDirectSplitMode() else {
@@ -309,7 +322,8 @@ public actor RigctldCommandHandler {
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
                     try await kenwood.setSplitMode(mode)
                 } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
-                    try await icom.setSplitMode(mode, selectedVFO: rigController.currentVFO())
+                    let passband = await followsHamlibPassband() ? passband : nil
+                    try await icom.setSplitMode(mode, passband: passband, selectedVFO: rigController.currentVFO())
                 } else if let elecraft = await rigController.rawProtocol as? ElecraftProtocol,
                           elecraft.model == .k4 {
                     // VFO B mode, keeping split (Hamlib 5ea476381 k4_set_split_mode).

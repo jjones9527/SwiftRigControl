@@ -53,6 +53,14 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.unsupportedOperation` when the radio offers no
     ///   safe way to address the TX VFO, or a command error.
     public func setSplitMode(_ mode: Mode, selectedVFO: VFO = .a) async throws {
+        try await setSplitMode(mode, passband: nil, selectedVFO: selectedVFO)
+    }
+
+    /// ``setSplitMode(_:selectedVFO:)`` with rigctld `X`'s passband: on the
+    /// IC-9100 / IC-910H it picks the filter byte and `1A 03` width as `M`
+    /// does (`IcomCIVProtocol+HamlibPassband.swift`); `nil` is the normal
+    /// passband. Other radios ignore it.
+    func setSplitMode(_ mode: Mode, passband: Int?, selectedVFO: VFO) async throws {
         try await withCATTransaction {
             if Self.hamlibTargetableModeModels.contains(radioModel) {
                 let selector: UInt8 = Self.absoluteModeModels.contains(radioModel) && (selectedVFO == .b || selectedVFO == .sub) ? 0x00 : 0x01
@@ -66,7 +74,7 @@ extension IcomCIVProtocol {
                 return
             }
             try await withTransmitVFOSelected(selectedVFO) {
-                try await self.setModeInTransaction(mode, vfo: $0, selectingVFO: $1)
+                try await self.setModeInTransaction(mode, vfo: $0, selectingVFO: $1, passband: passband)
             }
         }
     }
