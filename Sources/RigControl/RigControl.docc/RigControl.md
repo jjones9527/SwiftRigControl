@@ -98,8 +98,10 @@ For the SwiftUI / reactive-state pattern, see
 
 ### Reactive state
 
+- <doc:UnsolicitedUpdatesAndScope>
 - ``RigStateEvent``
 - ``ConnectionState``
+- ``ScopeFrame``
 
 ### Transports
 

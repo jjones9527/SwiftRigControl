@@ -1,0 +1,219 @@
+import Foundation
+
+// MARK: - Idle reader (unsolicited CI-V frames between commands)
+//
+// Without it, frames the radio sends on its own (transceive broadcasts to
+// `00`, scope data) are decoded only while a command is reading its reply
+// (`receiveFrame`); between commands they wait in the port buffer.
+//
+// Hamlib's equivalent is the `async` option (`src/conf.c:254`): a thread,
+// `async_data_handler` (`src/rig.c:9690-9785`, Hamlib `ba5c3640c`), owns
+// every read. It passes async frames to `icom_process_async_frame`
+// (`rigs/icom/icom.c:9704`) and pipes the rest to the transaction waiting
+// for them; on a timeout it sleeps 20 ms, on an error 500 ms.
+//
+// Divergence: here commands still read their own replies, and the idle
+// reader takes turns with them on the CAT transaction gate. Piping replies
+// through a reader thread would change every receive path, and the
+// `SerialTransport` protocol has no read that leaves bytes for another
+// reader. Instead the reader:
+//
+// - takes the gate only when it is free (`tryAcquire`), so it is never in
+//   the queue ahead of a command, and holds it for one read of at most
+//   `IcomAsyncReception.defaultSlice` (20 ms) before releasing it. A command
+//   or an unkey that arrives during that read waits for the rest of it, at
+//   most one slice; nothing waits behind the reader beyond that.
+// - reads with `read(timeout:)`, which returns whatever bytes have arrived,
+//   and keeps an unfinished frame in `IcomAsyncReception.carry` for the
+//   next read or `receiveFrame` to finish. `readUntil` would drop the head
+//   of a frame when its timeout fell mid-frame (`IOKitSerialPort`).
+// - passes broadcasts to the same `asyncFrameHandler` `receiveFrame` uses
+//   and scope data to the scope stream, and drops anything else (a late
+//   reply, an echo, a collision): no command is waiting for it. It never
+//   touches `linkEchoes` or the collision state, which describe replies.
+//
+// It is refused on models that flush the port before every command
+// (`requiresPreTransactionFlush`: IC-7100, IC-705), whose flush throws away
+// whatever arrived since the last read; Hamlib notes the IC-7100 "will not
+// support async packets anymore" for the same reason (`frame.c:281-287`).
+
+extension IcomCIVProtocol {
+
+    /// What one idle read did, which decides the reader's next pause.
+    enum IdleReadOutcome: Sendable, Equatable {
+        /// Read bytes, or the read used its whole slice: read again at once.
+        case read
+        /// The read ended early without data; pause for the rest of the slice.
+        case quiet(remaining: Duration)
+        /// A command holds the gate; pause one slice.
+        case busy
+        /// The transport failed (closed, or reconnecting); back off.
+        case failed
+    }
+
+    /// Throws when idle reading cannot work on this model.
+    func requireIdleReading() throws {
+        if commandSet.requiresPreTransactionFlush {
+            throw RigError.unsupportedOperation(
+                "\(radioModel.rawValue) flushes the CI-V port before every command, "
+                + "which discards unsolicited frames")
+        }
+    }
+
+    /// Whether the idle reader is running for `client`.
+    func isIdleReading(for client: IcomAsyncReception.Client) -> Bool {
+        asyncReception.clients.contains(client)
+    }
+
+    /// Starts the idle reader for `client`, or adds `client` to the running
+    /// one. It stops when every client has stopped, when `keepRunning`
+    /// returns `false` (the controller disconnected or was released), or
+    /// when this protocol is released.
+    func startIdleReader(
+        for client: IcomAsyncReception.Client,
+        keepRunning: @escaping @Sendable () async -> Bool
+    ) throws {
+        try requireIdleReading()
+        asyncReception.clients.insert(client)
+        guard asyncReception.task == nil else { return }
+        asyncReception.generation += 1
+        asyncReception.task = Self.makeIdleReaderTask(
+            for: self, generation: asyncReception.generation, keepRunning: keepRunning)
+    }
+
+    /// Removes `client`; the reader stops when no client is left.
+    func stopIdleReader(for client: IcomAsyncReception.Client) {
+        asyncReception.clients.remove(client)
+        if asyncReception.clients.isEmpty {
+            asyncReception.task?.cancel()
+            asyncReception.task = nil
+        }
+    }
+
+    /// Ends every use of unsolicited frames before the transport closes:
+    /// turns scope output off if it is streaming, and stops the idle reader.
+    func endAsyncReception() async {
+        await endSpectrumScopeForDisconnect()
+        asyncReception.clients.removeAll()
+        asyncReception.task?.cancel()
+        asyncReception.task = nil
+    }
+
+    /// Test hook: the idle read slice.
+    func setIdleReadSlice(_ slice: Duration) { asyncReception.slice = slice }
+
+    private func idleReaderEnded(generation: Int) {
+        guard asyncReception.generation == generation else { return }
+        asyncReception.task = nil
+        asyncReception.clients.removeAll()
+    }
+
+    /// The reader holds the protocol only weakly, and never across a pause.
+    private nonisolated static func makeIdleReaderTask(
+        for proto: IcomCIVProtocol,
+        generation: Int,
+        keepRunning: @escaping @Sendable () async -> Bool
+    ) -> Task<Void, Never> {
+        Task { [weak proto] in
+            while !Task.isCancelled {
+                guard await keepRunning(), let reader = proto else { break }
+                let pause: Duration?
+                switch await reader.idleRead() {
+                case .read: pause = nil
+                case .quiet(let remaining): pause = remaining
+                case .busy: pause = await reader.asyncReception.slice
+                case .failed: pause = IcomAsyncReception.errorBackoff
+                }
+                if let pause { try? await Task.sleep(for: pause) }
+            }
+            await proto?.idleReaderEnded(generation: generation)
+        }
+    }
+
+    /// One idle read: takes the gate if it is free, reads for at most one
+    /// slice, dispatches the complete frames, and releases the gate.
+    func idleRead() async -> IdleReadOutcome {
+        guard await transactionGate.tryAcquire() else { return .busy }
+        let slice = asyncReception.slice
+        let clock = ContinuousClock()
+        let start = clock.now
+        let outcome: IdleReadOutcome
+        do {
+            let chunk = try await transport.read(timeout: Self.seconds(slice))
+            asyncReception.carry.append(contentsOf: chunk)
+            for bytes in asyncReception.takeCompleteFrames() {
+                await dispatchIdleFrame(bytes)
+            }
+            outcome = chunk.isEmpty ? Self.quiet(since: start, slice: slice, clock: clock) : .read
+        } catch is CancellationError {
+            outcome = .read   // The reader is stopping; the loop sees the cancellation.
+        } catch RigError.timeout {
+            outcome = Self.quiet(since: start, slice: slice, clock: clock)
+        } catch {
+            asyncReception.carry.removeAll()
+            outcome = .failed
+        }
+        await transactionGate.release()
+        return outcome
+    }
+
+    /// Routes one frame read while no command was waiting.
+    private func dispatchIdleFrame(_ bytes: [UInt8]) async {
+        guard !bytes.contains(0xFC),
+              let frame = try? CIVFrame.parse(Self.restoringSinglePreamble(
+                Data(bytes), echoOf: nil, controller: commandSet.controllerAddress)) else {
+            return
+        }
+        if frame.isSpectrumScopeData {
+            ingestScopeData(frame)
+        } else if frame.isUnsolicitedAsync {
+            await asyncFrameHandler?(frame)
+        }
+    }
+
+    /// The next frame for `receiveFrame`: from the carry when it holds a
+    /// whole one, else the carry's unfinished frame completed by the port.
+    func nextIncomingFrame() async throws -> Data {
+        if let frame = takeCarriedFrame() { return frame }
+        guard !asyncReception.clients.isEmpty else {
+            let head = asyncReception.carry
+            asyncReception.carry.removeAll()
+            let rest = try await transport.readUntil(terminator: CIVFrame.terminator, timeout: responseTimeout)
+            return head.isEmpty ? rest : Data(head) + rest
+        }
+        // While the reader runs, a command reads in chunks as the reader
+        // does. `IOKitSerialPort.readUntil` takes one byte per 1 ms poll,
+        // about 1 kB/s, slower than scope data arrives over USB, so a reply
+        // queued behind sweeps would not be reached before its timeout.
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(responseTimeout))
+        while true {
+            let remaining = deadline - clock.now
+            guard remaining > .zero else { throw RigError.timeout }
+            let chunk = try await transport.read(timeout: Self.seconds(remaining))
+            asyncReception.carry.append(contentsOf: chunk)
+            if let frame = takeCarriedFrame() { return frame }
+            if asyncReception.carry.count > IcomAsyncReception.carryLimit {
+                asyncReception.carry.removeAll()
+            }
+        }
+    }
+
+    private func takeCarriedFrame() -> Data? {
+        guard let end = asyncReception.carry.firstIndex(of: CIVFrame.terminator) else { return nil }
+        let frame = Data(asyncReception.carry[...end])
+        asyncReception.carry.removeFirst(end + 1)
+        return frame
+    }
+
+    private static func quiet(since start: ContinuousClock.Instant, slice: Duration,
+                              clock: ContinuousClock) -> IdleReadOutcome {
+        let elapsed = clock.now - start
+        return elapsed < slice ? .quiet(remaining: slice - elapsed) : .read
+    }
+
+    private static func seconds(_ duration: Duration) -> TimeInterval {
+        let parts = duration.components
+        return TimeInterval(parts.seconds) + TimeInterval(parts.attoseconds) / 1e18
+    }
+}

@@ -54,6 +54,8 @@ extension RigController {
         stopPollingInternal()
         stopHealthMonitorInternal()
         if let icom = proto as? IcomCIVProtocol {
+            // Scope output off and the idle reader stopped while the port is open.
+            await icom.endAsyncReception()
             await icom.setAsyncFrameHandler(nil)
         }
         await proto.disconnect()
