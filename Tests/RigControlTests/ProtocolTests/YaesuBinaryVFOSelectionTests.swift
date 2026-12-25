@@ -86,7 +86,7 @@ import Testing
     @Test func rigctldCurrentVFORequestSkipsSelection() async throws {
         // No VFO token = RIG_VFO_CURR: straight to the backend.
         let (radio, proto) = try await makePortable(.ft817, on: .b)
-        try await IcomCIVProtocol.$requestTargetsCurrentVFO.withValue(true) {
+        try await CurrentVFORequest.$isActive.withValue(true) {
             try await proto.setFrequency(14_230_000, vfo: .a)
         }
         #expect(await radio.writes == [Self.set14230])

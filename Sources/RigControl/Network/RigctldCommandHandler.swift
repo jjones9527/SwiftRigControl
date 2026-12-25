@@ -49,7 +49,7 @@ public actor RigctldCommandHandler {
     public func handle(_ command: RigctldCommand) async -> RigctldResponse {
         // No VFO token is Hamlib's RIG_VFO_CURR: on Icom, no `07` select
         // for an operation on the current VFO (IcomCIVProtocol+VFORestore).
-        await IcomCIVProtocol.$requestTargetsCurrentVFO.withValue(Self.requestedVFO == nil) {
+        await CurrentVFORequest.$isActive.withValue(Self.requestedVFO == nil) {
             await handleInScope(command)
         }
     }

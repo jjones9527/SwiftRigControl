@@ -48,7 +48,7 @@ import Foundation
 //   selected VFO. We throw instead of writing the wrong VFO.
 // - A rigctld request with no VFO token is RIG_VFO_CURR: nothing is read or
 //   toggled. The bridge marks those with the (Icom-named) task-local
-//   `IcomCIVProtocol.requestTargetsCurrentVFO`.
+//   `CurrentVFORequest.isActive`.
 
 /// How a portable Yaesu reads and changes its selected VFO over CAT.
 public enum YaesuPortableVFOSelection: Sendable {
@@ -75,7 +75,7 @@ extension YaesuPortableCAT {
     ///   - body: The operation on the selected VFO.
     /// - Returns: `body`'s result.
     func withVFOSelected<T: Sendable>(_ vfo: VFO, _ body: () async throws -> T) async throws -> T {
-        if IcomCIVProtocol.requestTargetsCurrentVFO {
+        if CurrentVFORequest.isActive {
             // rigctld request with no VFO token: Hamlib RIG_VFO_CURR.
             return try await body()
         }
