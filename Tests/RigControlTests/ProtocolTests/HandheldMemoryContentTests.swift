@@ -73,6 +73,22 @@ import Testing
         #expect(await writes(mock).isEmpty)
     }
 
+    /// Bench 2026-12-25 (TH-D72A, channels 1-8): the tone number is a 0-based
+    /// index into the 42-tone table, shift 1 is + and 2 is -, mode digit 0 is FM.
+    /// Hamlib reads the same (thd72.c:1276-1388 at ba5c3640c).
+    @Test(arguments: [(12, 1000), (15, 1109), (16, 1148), (18, 1230), (21, 1365)])
+    func thd72ToneNumberIsAZeroBasedIndex(number: Int, tenths: Int) throws {
+        for (digit, shift) in [("1", "+"), ("2", "-")] {
+            var record = Array(Self.thd72Record)
+            record[13] = Character(digit)
+            record.replaceSubrange(25...26, with: Array(String(format: "%02d", number)))
+            let channel = try THD72Protocol.parseTHD72Channel(record, number: 5)
+            #expect(channel.ctcssTone == tenths)
+            #expect(channel.shift == shift)
+            #expect(channel.mode == "FM")
+        }
+    }
+
     @Test func thd72ARefusesANumberOutsideItsMemoriesBeforeIO() async throws {
         let (rig, mock) = try await make(.Kenwood.thd72A)
         await #expect(throws: RigError.self) { _ = try await rig.getMemoryChannel(1000) }

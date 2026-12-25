@@ -87,11 +87,12 @@ import Testing
         #expect(await rig.supportsDCD)
         await #expect(throws: RigError.notConnected) { _ = try await rig.dcd() }
         #expect(await transport.writes.isEmpty)
+        await transport.load(["BC 0"])  // thd72_open's BC 0 at connect
         try await rig.connect()
         await transport.load(["BY 1,1", "BY 1,0"])
         #expect(try await rig.dcd(vfo: .b))
         #expect(try await rig.dcd(vfo: .b) == false)
-        #expect(await transport.writes == ["BY 1\r", "BY 1\r"])
+        #expect(await transport.writes == ["BC 0\r", "BY 1\r", "BY 1\r"])
     }
 
     @Test(arguments: [false, true], ["\\get_dcd", "\\get_dcd VFOA"])
@@ -99,7 +100,9 @@ import Testing
         let transport = DCDTransport()
         let proto = THD72Protocol(transport: transport, capabilities: .full)
         let rig = try makeController(proto)
+        await transport.load(["BC 0"])  // thd72_open's BC 0 at connect
         try await rig.connect()
+        await transport.resetWrites()
         await transport.load(["BY 0,\(active ? 1 : 0)"])
         let parser = RigctldCommandParser()
         let command = try parser.parse(request)

@@ -29,6 +29,11 @@ extension RigController {
                     await self.applyIcomAsyncState(state)
                 }
             }
+            if let handheld = proto as? THD72Protocol, let band = await handheld.establishControlBand() {
+                // `BC` at connect (TH-D72: set to A, TH-D74/D75: read), as
+                // Hamlib's open does; untargeted requests address that band.
+                await stateCache.store(band, forKey: "selected_vfo")
+            }
         } catch {
             transition(to: .disconnected)
             throw error
