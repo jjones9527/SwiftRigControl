@@ -21,6 +21,10 @@ public actor RigctldCommandHandler {
     /// handler like Hamlib rigctld's static `lock_mode`. Starts unlocked.
     private var lockMode = 0
 
+    /// Daemon-wide split state as Hamlib caches it: set by `S`, `s` and `I`,
+    /// `nil` until one of them runs (RigctldCommandHandler+SplitCache).
+    var cachedSplit: Bool?
+
     /// Whether `w` / `W` (raw bytes to the radio) are served; see
     /// ``RigControlServer/allowsRawCommands``.
     public nonisolated let allowsRawCommands: Bool
@@ -142,6 +146,13 @@ public actor RigctldCommandHandler {
     // MARK: - Command Execution
 
     func executeCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
+        if let early = await splitOffResponse(for: command) { return early }
+        let response = try await dispatchCommand(command)
+        noteSplitState(after: command, response: response)
+        return response
+    }
+
+    private func dispatchCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
         switch command {
         // Frequency control
         case .setFrequency(let hz):
