@@ -152,7 +152,7 @@ MODEL: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760,
 
 Subcommands (bench sheet rows in brackets):
   id                                      read frequency and mode (port identification)
-  ifshift                                 [1.5] set 50 (code 128), read back, refuse 101 / -1, restore
+  ifshift                                 [1.5] refused unsent without IF shift; else set 50, read back, restore
   refusals                                [1.6 5.5 5.6 7.2] K2 / TH-D72A memory refusals, no bytes sent
   health [--seconds 60] [--interval 5]    [3.7] health monitor; FAIL on any 07 select frame
   mem-export --channels A...B [--out F] [--diff F [--ignore field,field]]

@@ -16,6 +16,26 @@ extension Bench {
     // MARK: - 1.5 IF shift
 
     func ifShift() async throws {
+        // No IF shift on this radio (e.g. every bench Icom: no `14 04`
+        // command, bench 2026-12-25): read and set must be refused unsent.
+        guard radio.capabilities.supportsIFShift else {
+            let before = await wire.writeCount
+            do {
+                _ = try await rig.ifShift()
+                fail("ifShift() answered on a radio without IF shift")
+            } catch {
+                check(isUnsupported(error), "ifShift() refused (\(errorKind(error)))")
+            }
+            do {
+                try await rig.setIFShift(50)
+                fail("setIFShift(50) was accepted on a radio without IF shift")
+            } catch {
+                check(isUnsupported(error), "setIFShift(50) refused (\(errorKind(error)))")
+            }
+            let sent = await wire.writeCount - before
+            check(sent == 0, "\(sent) bytes sent")
+            return
+        }
         let original: Int
         do {
             original = try await rig.ifShift()
