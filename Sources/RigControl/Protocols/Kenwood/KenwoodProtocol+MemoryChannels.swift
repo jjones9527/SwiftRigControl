@@ -22,8 +22,13 @@ import Foundation
 //
 // `ts570_set_channel` (TS-570D/S, TS-850S) writes the transmit side of a channel without
 // split with a NUL mode character, which ends the C string mid-frame: the radio gets
-// `MW1 cc00000000000;` (ts570.c:705, 736). That is not a write a backup can rely
-// on, so those three models read channels but do not write them here.
+// `MW1 cc00000000000;` (ts570.c:705, 736; ts850.c:526, 556). That is not a write a
+// backup can rely on, so on those three models only split channels are written: with
+// a split both frames are whole (`mode_to_char` knows every mode offered here).
+// Tones are refused too: the write numbers them from 1 (ts570.c:708-714) and
+// `kenwood_get_channel` reads them from 0, so one of the two is off by one and only
+// a radio can say which (the same open question as the TH-F6A/F7E). The `0` after
+// the mode is always written, so the lockout flag is not stored either.
 
 extension KenwoodProtocol: ReportsMemoryContentAccess {
 
@@ -63,13 +68,19 @@ extension KenwoodProtocol: ReportsMemoryContentAccess {
                 maxDuplexOffset: 999_999_999,  // %09d
                 skip: true)
         case .ts570d?, .ts570s?, .ts850s?:
-            return nil
+            // `mode_to_char` (ts570.c:165-190, ts850.c's copy): every other mode is NUL.
+            return NativeChannelStorage(modes: ["LSB", "USB", "CW", "CWR", "FM", "AM", "RTTY", "RTTYR"], split: true)
         default:
             guard readsMemoryChannelFromIF else { return nil }
             // kenwood_set_channel: frequency, mode, lockout and the transmit side; these
             // models have no CTCSS list (refused in writeGenericChannel).
             return NativeChannelStorage(modes: modes, split: true, skip: true)
         }
+    }
+
+    /// The TS-570D/S and TS-850S write through `ts570_set_channel` / `ts850_set_channel`.
+    private var usesTS570ChannelWrite: Bool {
+        [.ts570d, .ts570s, .ts850s].contains(receiverSettingsModel)
     }
 
     private static let noContentAccess =
@@ -81,7 +92,9 @@ extension KenwoodProtocol: ReportsMemoryContentAccess {
     /// TS-2000, TX-500 and PiHPSDR store frequency, mode, name (7 characters),
     /// split, one of tone / tone squelch / DCS, duplex offset and scan skip
     /// (`MW0` and, for a split, `MW1`). TS-450S, TS-690S and TS-940S store
-    /// frequency, mode, split and scan skip.
+    /// frequency, mode, split and scan skip. TS-570D/S and TS-850S store
+    /// frequency and mode of split channels only (`MW0` then `MW1`): Hamlib's
+    /// `ts570_set_channel` cuts the transmit frame of a channel without split short.
     ///
     /// ```swift
     /// try await kenwood.setMemoryChannel(MemoryChannel(number: 5, frequency: 145_500_000, mode: .fm,
@@ -95,15 +108,17 @@ extension KenwoodProtocol: ReportsMemoryContentAccess {
     ///   `RigError.modeNotSupported` for a mode it cannot store. All before any I/O.
     public func setMemoryChannel(_ channel: MemoryChannel) async throws {
         guard let channels = memoryContentChannels else { throw RigError.unsupportedOperation(Self.noContentAccess) }
-        guard let storage = memoryContentStorage else {
-            throw RigError.unsupportedOperation(
-                "TS-570 and TS-850 memory writes are not supported: Hamlib's ts570_set_channel "
-                + "truncates the transmit-side frame of a channel without split")
-        }
+        guard let storage = memoryContentStorage else { throw RigError.unsupportedOperation(Self.noContentAccess) }
         guard channels.contains(channel.number) else {
             throw RigError.invalidParameter("Memory channel must be \(channels.lowerBound)...\(channels.upperBound)")
         }
-        try await writeNativeChannel(channel.nativeChannel(storing: storage, radio: "This Kenwood model"))
+        let native = try channel.nativeChannel(storing: storage, radio: "This Kenwood model")
+        if usesTS570ChannelWrite && !native.split {
+            throw RigError.unsupportedOperation(
+                "TS-570 and TS-850 memory writes need a split channel: Hamlib's ts570_set_channel "
+                + "truncates the transmit-side frame of a channel without split")
+        }
+        try await writeNativeChannel(native)
     }
 
     /// Reads channel `number`'s stored contents with the model's Hamlib `get_channel`

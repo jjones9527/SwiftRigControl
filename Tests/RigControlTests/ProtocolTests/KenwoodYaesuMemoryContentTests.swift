@@ -117,17 +117,54 @@ import Testing
 
     // MARK: - Models without a content write or read
 
-    /// ts570_set_channel truncates the transmit frame of a channel without split
-    /// (ts570.c:705, 736), so the TS-570 reads but does not write.
-    @Test func ts570DReadsButDoesNotWrite() async throws {
+    // MARK: - TS-570D/S and TS-850S (kenwood_get_channel / ts570_set_channel / ts850_set_channel)
+
+    /// With a split, ts570_set_channel writes two whole frames (ts570.c:726-736):
+    /// `MW0 cc<freq:11><mode>0<tone flag><tone:2> ` and the same for the transmit side.
+    @Test(arguments: ["TS-570D", "TS-850S"])
+    func ts570FamilyWritesASplitChannel(model: String) async throws {
+        let (rig, mock) = model == "TS-570D"
+            ? try await make(.Kenwood.ts570D, id: "ID018") : try await make(.Kenwood.ts850S, id: "ID009")
+        let channel = MemoryChannel(number: 5, frequency: 14_074_000, mode: .usb,
+                                    splitEnabled: true, txFrequency: 14_174_000)
+        try await rig.setMemoryChannel(channel)
+        let receive = ["MW0 05", "00014074000", "2", "0", "0", "00", " "].joined()
+        let transmit = ["MW1 05", "00014174000", "2", "0", "0", "00", " "].joined()
+        #expect(await writes(mock) == [receive + ";", transmit + ";"])
+
+        await reply(mock, "MR0 05", receive.replacingOccurrences(of: "MW", with: "MR"))
+        await reply(mock, "MR1 05", transmit.replacingOccurrences(of: "MW", with: "MR"))
+        #expect(try await rig.getMemoryChannel(5) == channel)
+    }
+
+    /// Without a split Hamlib's transmit frame ends at a NUL mode byte
+    /// (`MW1 0500000000000;`, ts570.c:705, 736), so such a channel is refused.
+    @Test func ts570DRefusesAChannelWithoutSplit() async throws {
         let (rig, mock) = try await make(.Kenwood.ts570D, id: "ID018")
         let channel = MemoryChannel(number: 5, frequency: 14_074_000, mode: .usb)
-        await #expect(throws: RigError.self) { try await rig.setMemoryChannel(channel) }
+        let error = await #expect(throws: RigError.self) { try await rig.setMemoryChannel(channel) }
+        guard case .unsupportedOperation? = error else { Issue.record("\(String(describing: error))"); return }
         #expect(await writes(mock).isEmpty)
 
         await reply(mock, "MR0 05", "MR0 0500014074000200" + "00 ")
         await reply(mock, "MR1 05", "MR1 0500014074000200" + "00 ")
         #expect(try await rig.getMemoryChannel(5) == channel)
+    }
+
+    /// The write numbers tones from 1 and the read from 0, so tones are refused; the
+    /// lockout byte is always `0`; modes outside `mode_to_char` would be NUL.
+    @Test func ts570SRefusesToneSkipAndUnknownModes() async throws {
+        let (rig, mock) = try await make(.Kenwood.ts570S, id: "ID018")
+        for channel in [
+            MemoryChannel(number: 5, frequency: 29_620_000, mode: .fm, splitEnabled: true, txFrequency: 29_520_000,
+                          toneFrequency: 88.5),
+            MemoryChannel(number: 5, frequency: 14_074_000, mode: .usb, splitEnabled: true, txFrequency: 14_174_000,
+                          skipScan: true),
+            MemoryChannel(number: 5, frequency: 14_074_000, mode: .dataUSB, splitEnabled: true, txFrequency: 14_174_000),
+        ] {
+            await #expect(throws: RigError.self) { try await rig.setMemoryChannel(channel) }
+        }
+        #expect(await writes(mock).isEmpty)
     }
 
     /// Hamlib has no get_channel / set_channel for the TS-590SG. Through v1.6.0
@@ -207,18 +244,19 @@ import Testing
         #expect(export.skipped.map(\.number) == [9])
     }
 
-    @Test func ts2000ImportWritesAndTS570ImportIsRefusedBeforeIO() async throws {
+    /// The TS-570 writes split channels only, so its import refuses the repeater
+    /// channel (no split, a tone) per channel, before its I/O, after writing the split one.
+    @Test func ts2000ImportWritesAndTS570ImportRefusesWhatItCannotWrite() async throws {
         let (ts2000, mock2000) = try await make(.Kenwood.ts2000, id: "ID019")
         let report = try await ts2000.importMemoryChannels(MemoryChannelSet([Self.repeater]))
         #expect(report.written == [5])
         #expect(await writes(mock2000).count == 1)
 
         let (ts570, mock570) = try await make(.Kenwood.ts570D, id: "ID018")
-        do {
-            _ = try await ts570.importMemoryChannels(MemoryChannelSet([Self.repeater]))
-            Issue.record("import should have thrown")
-        } catch RigError.unsupportedOperation {
-        }
-        #expect(await writes(mock570).isEmpty)
+        let split = MemoryChannel(number: 4, frequency: 14_074_000, mode: .usb, splitEnabled: true, txFrequency: 14_174_000)
+        let report570 = try await ts570.importMemoryChannels(MemoryChannelSet([split, Self.repeater]))
+        #expect(report570.written == [4])
+        #expect(report570.failed.map(\.number) == [5])
+        #expect(await writes(mock570).count == 2)
     }
 }
