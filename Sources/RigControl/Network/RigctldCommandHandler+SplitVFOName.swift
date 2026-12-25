@@ -31,7 +31,10 @@ import Foundation
 // get_split_vfo at all (cache only). The bridge keeps the literal for them;
 // matching would need the session to remember the last `S`. Satellite mode on
 // the IC-9100 / IC-9700, where Hamlib reports Main / Sub, is not modelled
-// either.
+// either. Nor is the IC-9700's "other" VFO: vfo_fixup returns RIG_VFO_OTHER
+// unchanged for that model (`misc.c:2172-2186`), so with split on and no `S`
+// earlier in the session Hamlib would print `otherVFO`, read from source
+// only (simic9700 does not answer `0F`); we print the other VFO.
 
 extension RigctldCommandHandler {
 
