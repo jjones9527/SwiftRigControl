@@ -12,7 +12,8 @@ import Foundation
 //   only taken on Icom, where `08 <ch>` already puts the radio in memory
 //   mode. Other radios use the `TO_VFO` route when `.memoryToVFO` is declared,
 //   and answer RPRT -12 (RIG_ENTARGET) otherwise, as Hamlib does with neither.
-// - Repeater offset, tuning step, CTCSS and DCS have no getter here and stay 0.
+// - Repeater offset, tuning step, CTCSS and DCS are read through the
+//   receiver-setting getters where the radio has them; elsewhere they stay 0.
 // - Emulating a channel read selects the memory (and, off Icom, copies it into
 //   the operating VFO), so it is refused with RPRT -9 while the transmitter
 //   is keyed (``RigController/lastKnownPTT``): the radio would transmit on the
@@ -217,10 +218,12 @@ extension RigctldCommandHandler {
            let value = try? await rigController.receiverSetting(.repeaterShift, vfo: await currentReceiverVFO()) {
             snapshot.shift = value == 0 ? "None" : value < 0 ? "-" : "+"
         }
+        if fields.has("RPTROFS") { snapshot.offset = await channelSetting(.repeaterOffset) ?? 0 }
         if fields.has("ANT") {
             let response = await handleNested(.getAntenna(antenna: 0))
             if response.returnCode == .ok, let text = response.data.first { snapshot.antenna = Int(text) ?? 0 }
         }
+        if fields.has("TS") { snapshot.step = await channelSetting(.tuningStep) ?? 0 }
         if fields.has("RIT") { snapshot.rit = Int(await handleNested(.getRIT).data.first ?? "") ?? 0 }
         if fields.has("XIT") { snapshot.xit = Int(await handleNested(.getXIT).data.first ?? "") ?? 0 }
 
@@ -240,6 +243,17 @@ extension RigctldCommandHandler {
                 if response.returnCode == .ok, response.data.first == "1" { snapshot.functions.insert(bit) }
             }
         }
+        // mem.c:488-506, in Hamlib's order; a failed read leaves the field 0.
+        if fields.has("TONE") { snapshot.ctcssTone = await channelSetting(.ctcssTone) ?? 0 }
+        if fields.has("CTCSS") { snapshot.ctcssSquelch = await channelSetting(.ctcssSquelch) ?? 0 }
+        if fields.has("DCSCODE") { snapshot.dcsCode = await channelSetting(.dcsCode) ?? 0 }
+        if fields.has("DCSSQL") { snapshot.dcsSquelch = await channelSetting(.dcsSquelch) ?? 0 }
+    }
+
+    /// A receiver setting of the current VFO for `generic_save_channel`, which
+    /// ignores each read's status (mem.c:434-506): `nil` when it fails.
+    private func channelSetting(_ setting: ReceiverSetting) async -> Int? {
+        try? await rigController.receiverSetting(setting, vfo: await currentReceiverVFO())
     }
 
     /// `dump_chan` (rigctl_parse.c:5053).
