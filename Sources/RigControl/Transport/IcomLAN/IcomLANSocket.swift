@@ -1,161 +1,130 @@
 import Foundation
-import Network
 import Darwin
 
 /// One connected UDP socket to the radio, delivering datagrams in arrival order.
 ///
-/// `NWConnection` runs its callbacks on a dispatch queue, so the receive loop
-/// feeds an `AsyncStream` from there. A single consumer reads each stream,
-/// which keeps packets in the order they arrived: the sequence tracker
-/// depends on it. (`TCPSerialTransport` is the precedent for using
-/// `NWConnection` from an actor.)
+/// A plain BSD socket, `connect()`-ed to the radio, as Hamlib's
+/// `icom_network_session_socket_open` does (`network_session.c:305`,
+/// upstream `ba5c3640c`). Before v1.7.0 this was an `NWConnection`, and on
+/// the 2026-12-25 bench (row 6.4) an IC-9700 with auto-reconnect never came
+/// back after a cable pull: once the interface had gone down and up, every
+/// new connection in the process stayed short of `.ready` until the 3 s
+/// timeout, while a fresh process connected at once. Network.framework
+/// leaves `.waiting` only on a path change it notices, and its path state
+/// lives in the process. `connect()` asks the kernel's routing table afresh
+/// each time, the same table a fresh process sees, and fails at once instead
+/// of waiting when there is no route.
+///
+/// One reader thread per socket feeds an `AsyncStream`; a single consumer
+/// reads it, which keeps packets in the order they arrived: the sequence
+/// tracker depends on it.
 struct IcomLANSocket: Sendable {
     let role: IcomLAN.SocketRole
-    /// Datagrams as they arrive; finishes when the connection fails or closes.
+    /// Datagrams as they arrive; finishes when the socket fails or is closed.
     let packets: AsyncStream<[UInt8]>
     /// The socket's local port, which the connection-info request reports to the radio.
     let localPort: UInt16
-    /// The local IPv4 address the system chose for this route.
+    /// The local IPv4 address the kernel chose for this route.
     let localIPv4: (UInt8, UInt8, UInt8, UInt8)
 
-    private let connection: NWConnection
+    private let descriptor: IcomLANDescriptor
 
-    /// Opens a UDP socket to `host:port` and waits until it is ready.
+    /// Why a socket could not be opened: the error the session reports, and
+    /// the last system error behind it, for the reconnect history.
+    struct OpenFailure: Error {
+        let error: any Error
+        let detail: String
+    }
+
+    /// Opens a UDP socket to `host:port`, retrying until `timeout` while the
+    /// network is unreachable or the local address is taken.
     ///
     /// - Parameter localPort: Bind to this local port. The CI-V and audio
     ///   sockets need a port known before they are pointed at the radio's
     ///   assigned ports, because the connection-info request has to say where
-    ///   the radio should send. Hamlib gets this by creating the socket first
-    ///   and `connect()`-ing it later; `NWConnection` cannot be re-pointed, so
-    ///   a free port is reserved with ``reserveLocalPorts(_:)`` instead.
+    ///   the radio should send; ``reserveLocalPorts(_:)`` finds free ones.
     /// - Parameter localAddress: Interface address to bind when `localPort` is given.
+    /// - Throws: ``IcomLANError/handshakeTimeout(step:)`` with step `"socket"`
+    ///   when no attempt succeeded in time, ``IcomLANError/invalidHost(_:)``
+    ///   when the host does not resolve or the system refuses the socket for
+    ///   another reason, or `CancellationError`.
     static func open(
         role: IcomLAN.SocketRole, host: String, port: UInt16,
         localPort: UInt16? = nil, localAddress: String? = nil, timeout: Duration = .seconds(3)
     ) async throws -> IcomLANSocket {
-        guard let remotePort = NWEndpoint.Port(rawValue: port) else { throw IcomLANError.invalidHost(host) }
-        let parameters = NWParameters.udp
-        if let localPort, let local = NWEndpoint.Port(rawValue: localPort) {
-            let address = localAddress.map { NWEndpoint.Host($0) } ?? .ipv4(.any)
-            parameters.requiredLocalEndpoint = .hostPort(host: address, port: local)
-            parameters.allowLocalEndpointReuse = true
+        do {
+            return try await openReportingFailure(
+                role: role, host: host, port: port, localPort: localPort, localAddress: localAddress,
+                timeout: timeout)
+        } catch let failure as OpenFailure {
+            throw failure.error
         }
-        let connection = NWConnection(host: NWEndpoint.Host(host), port: remotePort, using: parameters)
-        let (stream, continuation) = AsyncStream<[UInt8]>.makeStream(bufferingPolicy: .unbounded)
-
-        try await waitUntilReady(connection, host: host, timeout: timeout)
-
-        guard case .hostPort(let localHost, let boundPort)? = connection.currentPath?.localEndpoint,
-              case .ipv4(let address) = localHost else {
-            connection.cancel()
-            throw IcomLANError.invalidHost(host)
-        }
-        let octets = Array(address.rawValue)
-        guard octets.count == 4 else {
-            connection.cancel()
-            throw IcomLANError.invalidHost(host)
-        }
-
-        // One receive in flight at a time; each completion yields the datagram
-        // and posts the next, so arrival order is preserved.
-        @Sendable func receiveNext() {
-            connection.receiveMessage { data, _, _, error in
-                if let data, !data.isEmpty { continuation.yield(Array(data)) }
-                if error == nil { receiveNext() } else { continuation.finish() }
-            }
-        }
-        receiveNext()
-        continuation.onTermination = { _ in connection.cancel() }
-
-        return IcomLANSocket(
-            role: role, packets: stream, localPort: boundPort.rawValue,
-            localIPv4: (octets[0], octets[1], octets[2], octets[3]), connection: connection)
     }
 
-    /// Waits for `.ready`, or throws `handshakeTimeout(step: "socket")` after
-    /// `timeout`.
-    ///
-    /// An unresolvable host name or a missing network leaves the connection
-    /// in `.waiting`, which never resumes the state continuation by itself. A
-    /// task group waits for every child, so the timeout alone could not end
-    /// the wait (pre-v1.5.0 review I2): cancelling the waiting child now
-    /// cancels the connection, whose `.cancelled` state resumes it.
-    ///
-    /// A connection refused its local address with `EADDRINUSE` is restarted
-    /// until the timeout, after 20 ms and then at doubling intervals up to
-    /// 200 ms: Network.framework leaves `.waiting` only when the path changes,
-    /// never because the address came free. Network.framework sometimes gives
-    /// a new socket the local port the previous socket to the same radio
-    /// address had, and a reopen or reconnect straight after a close can find
-    /// that socket not yet gone. Seen on 2026-12-08 as about one LAN test run
-    /// in 60 failing with `handshakeTimeout(step: "socket")`; a socket that
-    /// timed out had been given the port of the control socket closed just
-    /// before it. Hamlib does not meet this: it `connect()`s a plain socket
-    /// and the kernel picks a free port (`network_session.c:309`).
-    private static func waitUntilReady(_ connection: NWConnection, host: String, timeout: Duration) async throws {
-        do {
-            try await withThrowingTaskGroup(of: Void.self) { group in
-                group.addTask {
-                    try await withTaskCancellationHandler {
-                        try await withCheckedThrowingContinuation { (resume: CheckedContinuation<Void, Error>) in
-                            let once = OnceFlag()
-                            let queue = DispatchQueue(label: "IcomLANSocket")
-                            let backoff = RestartBackoff()
-                            connection.stateUpdateHandler = { state in
-                                switch state {
-                                case .ready:
-                                    if once.take() { resume.resume() }
-                                case .failed, .cancelled:
-                                    if once.take() { resume.resume(throwing: IcomLANError.invalidHost(host)) }
-                                case .waiting(.posix(.EADDRINUSE)):
-                                    queue.asyncAfter(deadline: .now() + backoff.next()) {
-                                        if case .waiting = connection.state { connection.restart() }
-                                    }
-                                default:
-                                    break
-                                }
-                            }
-                            connection.start(queue: queue)
-                            // Cancelled before start: the handler may never
-                            // see a state change.
-                            if Task.isCancelled, once.take() { resume.resume(throwing: CancellationError()) }
-                        }
-                    } onCancel: {
-                        connection.cancel()
-                    }
-                }
-                group.addTask {
-                    try await Task.sleep(for: timeout)
-                    throw IcomLANError.handshakeTimeout(step: "socket")
-                }
-                defer { group.cancelAll() }
-                try await group.next()
-            }
-        } catch {
-            connection.cancel()
-            throw error
+    /// ``open(role:host:port:localPort:localAddress:timeout:)``, throwing an
+    /// ``OpenFailure`` that keeps the system error behind the failure.
+    static func openReportingFailure(
+        role: IcomLAN.SocketRole, host: String, port: UInt16,
+        localPort: UInt16? = nil, localAddress: String? = nil, timeout: Duration = .seconds(3)
+    ) async throws -> IcomLANSocket {
+        let deadline = ContinuousClock.now.advanced(by: timeout)
+        let remote = try await IcomLANDescriptor.resolve(host, before: deadline)
+        var local: in_addr?
+        if localPort != nil, let localAddress {
+            local = try await IcomLANDescriptor.resolve(localAddress, before: deadline)
         }
+
+        // Unreachable while an interface is down, or the address briefly in
+        // use: worth retrying until the deadline, after 20 ms and then at
+        // doubling intervals up to 200 ms. Anything else will not pass.
+        var pause = 20
+        while true {
+            switch IcomLANDescriptor.connect(to: remote, port: port, localAddress: local, localPort: localPort) {
+            case .success(let descriptor):
+                return start(descriptor, role: role)
+            case .failure(let failure):
+                let detail = "\(failure.call): \(String(cString: strerror(failure.code))) (\(failure.code))"
+                guard IcomLANDescriptor.isRetryable(failure.code) else {
+                    throw OpenFailure(error: IcomLANError.invalidHost(host), detail: detail)
+                }
+                let wait = Duration.milliseconds(pause)
+                if ContinuousClock.now.advanced(by: wait) >= deadline {
+                    throw OpenFailure(error: IcomLANError.handshakeTimeout(step: "socket"), detail: detail)
+                }
+                try await Task.sleep(for: wait)
+                pause = min(pause * 2, 200)
+            }
+        }
+    }
+
+    private static func start(_ descriptor: IcomLANDescriptor, role: IcomLAN.SocketRole) -> IcomLANSocket {
+        let (stream, continuation) = AsyncStream<[UInt8]>.makeStream(bufferingPolicy: .unbounded)
+        continuation.onTermination = { _ in descriptor.close() }
+        descriptor.startReading(role: role, into: continuation)
+        let address = descriptor.localAddress
+        return IcomLANSocket(
+            role: role, packets: stream, localPort: address.port, localIPv4: address.octets,
+            descriptor: descriptor)
     }
 
     /// Sends one datagram. UDP: a failure surfaces later as silence or a
     /// receive error, never here.
     func send(_ bytes: [UInt8]) {
-        connection.send(content: Data(bytes), completion: .idempotent)
+        descriptor.send(bytes)
     }
 
-    /// Sends one datagram and returns once the system has taken it.
-    ///
-    /// Used for the final disconnect packets: cancelling an `NWConnection`
-    /// straight after `send` can discard the queued datagram, and a radio that
-    /// never sees the disconnect keeps the session slot for about 20 seconds.
+    /// Sends one datagram. A BSD `send` has handed the datagram to the kernel
+    /// when it returns, so closing straight afterwards cannot discard it (the
+    /// reason this exists: a radio that never sees the disconnect keeps the
+    /// session slot for about 20 seconds).
     func sendAndWait(_ bytes: [UInt8]) async {
-        await withCheckedContinuation { (resume: CheckedContinuation<Void, Never>) in
-            connection.send(content: Data(bytes), completion: .contentProcessed { _ in resume.resume() })
-        }
+        descriptor.send(bytes)
     }
 
+    /// Closes the socket. The reader thread releases the descriptor, at the
+    /// latest after its 100 ms receive guard.
     func close() {
-        connection.cancel()
+        descriptor.close()
     }
 
     /// Asks the system for `count` free UDP ports, all different, and
@@ -166,12 +135,11 @@ struct IcomLANSocket: Sendable {
     /// and the CI-V and audio ports came out equal about once in 20,000
     /// tries (measured 2026-12-08), which failed the connect with
     /// `invalidHost`. The ports are released before the session's sockets
-    /// bind them: an `NWConnection` bound to a real interface address
-    /// beside a still-held probe is refused with `EADDRINUSE`, and only
-    /// loopback allows it.
+    /// bind them: a socket bound to a real interface address beside a
+    /// still-held wildcard probe is refused with `EADDRINUSE`.
     ///
     /// There is a small window before the ports are bound again; if another
-    /// socket takes one, `open` restarts until its timeout and the connect
+    /// socket takes one, `open` retries until its timeout and the connect
     /// is reported as failed.
     static func reserveLocalPorts(_ count: Int) -> [UInt16]? {
         var descriptors: [Int32] = []
@@ -199,30 +167,5 @@ struct IcomLANSocket: Sendable {
             ports.append(UInt16(bigEndian: address.sin_port))
         }
         return ports
-    }
-}
-
-/// The delays between restarts of a connection refused its local address.
-/// Used only on the connection's own serial queue.
-private final class RestartBackoff: @unchecked Sendable {
-    private var milliseconds = 20
-
-    func next() -> DispatchTimeInterval {
-        defer { milliseconds = min(milliseconds * 2, 200) }
-        return .milliseconds(milliseconds)
-    }
-}
-
-/// Lets exactly one of several racing completions resume a continuation.
-private final class OnceFlag: @unchecked Sendable {
-    private let lock = NSLock()
-    private var taken = false
-
-    func take() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        if taken { return false }
-        taken = true
-        return true
     }
 }
