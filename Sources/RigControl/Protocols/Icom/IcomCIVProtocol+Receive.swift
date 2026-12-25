@@ -24,10 +24,9 @@ extension IcomCIVProtocol {
         var collisionRetries = 0
         var echoPending = commandSet.echoesCommands && !echoSeenForLastSend
         while true {
-            let data = try await transport.readUntil(
-                terminator: CIVFrame.terminator,
-                timeout: responseTimeout
-            )
+            // Starts from any unfinished frame the idle reader left
+            // (`IcomCIVProtocol+IdleReader.swift`).
+            let data = try await nextIncomingFrame()
 
             // `FC` is the CI-V collision byte. No data byte can be 0xFC, so any
             // appearance ends the frame as a collision, as `read_icom_frame`

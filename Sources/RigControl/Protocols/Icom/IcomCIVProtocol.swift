@@ -100,7 +100,8 @@ public actor IcomCIVProtocol:
     internal var selectionReadAtConnect: VFO?
 
     /// Receives unsolicited CI-V state changes observed while a CAT
-    /// transaction is reading the bus. The controller installs this when it
+    /// transaction, or the idle reader (`IcomCIVProtocol+IdleReader.swift`),
+    /// is reading the bus. The controller installs this when it
     /// connects so async transceive frames update its cache and event stream.
     /// It runs while the wire transaction is held: callbacks decode/cache state
     /// rather than starting another gated CAT operation.
@@ -128,6 +129,9 @@ public actor IcomCIVProtocol:
 
     /// Whether the echo of `lastSentFrame` has been read.
     internal var echoSeenForLastSend = false
+
+    /// Idle reader and scope stream state (`IcomAsyncReception.swift`).
+    internal var asyncReception = IcomAsyncReception()
 
     /// Initializes a new Icom CI-V protocol instance with a command set.
     ///
@@ -165,6 +169,7 @@ public actor IcomCIVProtocol:
         currentVFO = .a
         selectionReadAtConnect = nil
         linkEchoes = nil
+        asyncReception.carry.removeAll()
         try await transport.open()
         // Flush any pending data
         try await transport.flush()

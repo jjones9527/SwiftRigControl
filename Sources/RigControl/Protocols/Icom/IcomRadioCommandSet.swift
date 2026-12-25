@@ -82,10 +82,9 @@ public protocol IcomRadioCommandSet: CIVCommandSet {
     /// Hamlib's comment notes the tradeoff: flushing before each
     /// transaction means the IC-7100 effectively cannot support
     /// operator-driven async notifications through this
-    /// controller (they get flushed away). SwiftRigControl does
-    /// not expose async transceive notifications through its
-    /// public API today, so the tradeoff is invisible to library
-    /// consumers.
+    /// controller (they get flushed away). For that reason
+    /// `RigController.startUnsolicitedUpdates()` refuses radios
+    /// that set this.
     ///
     /// Defaults to `false`; every non-IC-7100 command set
     /// inherits the default and skips the flush (Hamlib does the
