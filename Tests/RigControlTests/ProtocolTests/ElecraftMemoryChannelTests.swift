@@ -35,6 +35,19 @@ import Testing
         }
     }
 
+    /// The count is the regular memories 000-099; 100-199 are the per-band
+    /// quick memories, which recall also reaches (rev. G4, MC, p. 15). Hamlib's
+    /// K3-family chan_lists have no memory rows (k3.c:273-277 at ba5c3640c).
+    @Test(arguments: [RadioDefinition.Elecraft.k3, .Elecraft.k3S, .Elecraft.kx3, .Elecraft.kx2])
+    func k3FamilyCountsTheRegularMemories(radio: RadioDefinition) async throws {
+        let (mock, proto) = try await connect(radio)
+        #expect(try await proto.getMemoryChannelCount() == 100)
+        try await proto.recallMemoryChannel(99)
+        try await proto.recallMemoryChannel(100)
+        await #expect(throws: RigError.self) { try await proto.recallMemoryChannel(200) }
+        #expect(await sent(mock).filter { $0.hasPrefix("MC") } == ["MC099;", "MC100;"])
+    }
+
     @Test func k3FamilyReadsMemoryZero() async throws {
         let (mock, proto) = try await connect(.Elecraft.k3)
         await mock.setResponse(for: Self.ascii("MC;"), response: Self.ascii("MC000;"))

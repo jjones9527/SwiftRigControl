@@ -98,13 +98,27 @@ extension ElecraftProtocol: ReportsMemoryContentAccess {
         throw RigError.unsupportedOperation(Self.noContentAccess)
     }
 
-    /// Returns the number of available memory channels for this radio.
+    /// Returns the number of regular memories: 100 on the K3, K3S, K4, KX3
+    /// and KX2, 0 on the K2.
     ///
-    /// K3/K3S = 100, K4 = 100, KX2/KX3 = 100. The K2 reports 0: its ten
-    /// front-panel memories have no CAT command (KIO2 rev E has no `MC`), so
-    /// none are reachable, and 0 is what the Icom models without a CAT
-    /// channel list report (IC-R6). Hamlib's K2 lists no memory channels
-    /// either, only CW message slots (`k2.c:165-168` at ba5c3640c).
+    /// K3 family: the regular memories are 000-099. ``recallMemoryChannel(_:)``
+    /// also accepts 100-199, but those numbers are the per-band quick memories
+    /// M1-M4 (`100 + band × 4 + (Mn - 1)`, K3S/K3/KX3/KX2 Programmer's
+    /// Reference rev. G4, MC, p. 15), special channels this count leaves out,
+    /// as ``RigController/memoryChannelCount()`` allows. The block is numbered
+    /// by band, so counting it as 100 more memories would assume every band
+    /// number in 0-24 has quick memories, which is not established here (the
+    /// reference PDF is not in the repository). Hamlib offers no figure: its K3,
+    /// K3S, K4, KX3 and KX2 chan_lists have no memory rows at all, only CW and
+    /// voice message slots (k3.c:273-277, 436-440, 611-615, 772-776, 931-934
+    /// at ba5c3640c). The count is informational: no memory's contents can be
+    /// read or written over CAT.
+    ///
+    /// The K2 reports 0: its ten front-panel memories have no CAT command
+    /// (KIO2 rev E has no `MC`), so none are reachable, and 0 is what the Icom
+    /// models without a CAT channel list report (IC-R6). Hamlib's K2 lists no
+    /// memory channels either, only CW message slots (`k2.c:165-168` at
+    /// ba5c3640c).
     ///
     /// - Returns: Memory channel count
     public func getMemoryChannelCount() async throws -> Int {
