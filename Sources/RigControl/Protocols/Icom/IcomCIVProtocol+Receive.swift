@@ -80,7 +80,7 @@ extension IcomCIVProtocol {
             if commandSet.echoesCommands && frame.isEcho {
                 echoPending = false
                 echoSeenForLastSend = true
-                linkEchoes = true
+                noteLinkEchoes(true)
                 if skipsRemaining > 0 {
                     skipsRemaining -= 1
                     continue
@@ -127,7 +127,7 @@ extension IcomCIVProtocol {
             }
 
             // The reply came without the echo first: this link does not echo.
-            if echoPending { linkEchoes = false }
+            if echoPending { noteLinkEchoes(false) }
             return frame
         }
     }

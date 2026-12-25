@@ -18,7 +18,7 @@ extension IcomCIVProtocol: SupportsDCD {
     public func getDCD(vfo: VFO) async throws -> Bool {
         try await withCATTransaction {
             guard supportsDCD else { throw RigError.unsupportedOperation("DCD is not mapped for this Icom model") }
-            let selects = capabilities.requiresVFOSelection && commandSet.selectVFOCommand(vfo) != nil
+            let selects = capabilities.requiresVFOSelection && vfoSelectCommand(vfo) != nil
             if !selects, vfo == .b || vfo == .sub {
                 throw RigError.unsupportedOperation("DCD cannot target receiver B on this model")
             }

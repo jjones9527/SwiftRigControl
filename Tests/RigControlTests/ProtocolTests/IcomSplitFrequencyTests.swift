@@ -133,6 +133,29 @@ import Testing
         ])
     }
 
+    /// The other models Hamlib wraps the same way, measured with rigctl
+    /// against a CI-V fake at `ba5c3640c` (2026-12-25), `V VFOA` then
+    /// `I 14100000`: `0F 01`, `07 01`, `07 B0`, `03`, `05 f`, `07 B0`, `07 00`
+    /// (IC-706 / MkII / MkIIG, IC-703, IC-718, IC-746, IC-7000, IC-7200,
+    /// IC-7410); `07 D1` ... `07 D0` on the IC-756 / PRO / PROII / PROIII.
+    /// The IC-7700 sends no wrap (`0F 01`, `07 B0`, `03`, `05 f`, `07 B0`).
+    @Test(arguments: [
+        (RadioDefinition.Icom.ic706(), UInt8(0x01), UInt8(0x00)), (.Icom.ic706MKII(), 0x01, 0x00),
+        (.Icom.ic706MKIIG(), 0x01, 0x00), (.Icom.ic703(), 0x01, 0x00), (.Icom.ic718(), 0x01, 0x00),
+        (.Icom.ic746(), 0x01, 0x00), (.Icom.ic7000(), 0x01, 0x00), (.Icom.ic7200(), 0x01, 0x00),
+        (.Icom.ic7410(), 0x01, 0x00), (.Icom.ic756(), 0xD1, 0xD0), (.Icom.ic756PRO(), 0xD1, 0xD0),
+        (.Icom.ic756PROII(), 0xD1, 0xD0), (.Icom.ic756PROIII(), 0xD1, 0xD0),
+    ])
+    func measuredAssistedModelsWrapTheExchange(radio: RadioDefinition, select: UInt8, restore: UInt8) async throws {
+        let (_, handler, mock, frame) = try await make(radio)
+
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [
+            frame([0x0F]), frame([0x0F, 0x01]), frame([0x07, select]),
+            frame([0x07, 0xB0]), frame([0x05] + hz), frame([0x07, 0xB0]), frame([0x07, restore]),
+        ])
+    }
+
     /// With VFO B selected the TX VFO is A: `07 00` ... `07 01`.
     @Test func ic746PROOnVFOBWrapsWithVFOA() async throws {
         let (rig, _, mock, frame) = try await make(.Icom.ic746PRO(), split: 0x01)

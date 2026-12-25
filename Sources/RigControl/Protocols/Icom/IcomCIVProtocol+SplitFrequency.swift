@@ -34,8 +34,14 @@ import Foundation
 //   ... `07 D0` on the IC-756PROIII). Since wave 4 (2026-12-25) the
 //   IC-746PRO and IC-7400 (which Hamlib drives as the IC-746PRO) send the
 //   wrap too, as Hamlib does: `07 01` (the TX VFO), `07 B0`, `05 f`,
-//   `07 B0`, `07 00` (the receive VFO). The other models keep the
-//   IC-7100 / IC-7600 bytes. Unconfirmed on a radio: if `07 B0` swaps the
+//   `07 B0`, `07 00` (the receive VFO). Since wave 5, re-measured the same
+//   way on every XCHG model in the catalog, also the IC-706 / MkII / MkIIG,
+//   IC-703, IC-718, IC-746, IC-7000, IC-7200 and IC-7410 (`07 01` ...
+//   `07 00`) and the IC-756 / PRO / PROII / PROIII (`07 D1` ... `07 D0`).
+//   The IC-7700 gets no wrap from Hamlib (`0F 01`, `07 B0`, `03`, `05 f`,
+//   `07 B0`) and keeps the IC-7100 / IC-7600 bytes, as do those two
+//   (hardware-verified; Hamlib uses `0x25` there when the radio answers
+//   it). Unconfirmed on a radio: if `07 B0` swaps the
 //   contents of A and B, the two exchanges with B selected leave the TX
 //   frequency in VFO A, the receive VFO.
 // - If the write in 2 fails, Hamlib returns without the second XCHG,
@@ -133,7 +139,10 @@ extension IcomCIVProtocol {
 
     /// Models whose XCHG path is wrapped in Hamlib's assisted TX-VFO select
     /// (see the note at the top of this file).
-    static let assistedSplitFrequencyModels: Set<IcomRadioModel> = [.ic746pro, .ic7400]
+    static let assistedSplitFrequencyModels: Set<IcomRadioModel> = [
+        .ic746pro, .ic7400, .ic706, .ic706mkii, .ic706mkiig, .ic703, .ic718, .ic746, .ic7000, .ic7200,
+        .ic7410, .ic756, .ic756pro, .ic756proII, .ic756proIII,
+    ]
 
     /// `07 B0`, `05 f`, `07 B0`; a failed write exchanges back first.
     private func exchangeWriteExchange(_ hz: UInt64) async throws {
@@ -148,7 +157,7 @@ extension IcomCIVProtocol {
     }
 
     /// `05 f` on whatever the radio has selected, with no `07` select.
-    private func writeFrequencyOnSelectedVFO(_ hz: UInt64) async throws {
+    func writeFrequencyOnSelectedVFO(_ hz: UInt64) async throws {
         let (command, data) = commandSet.setFrequencyCommand(frequency: hz)
         try await sendFrame(CIVFrame(to: civAddress, command: command, data: data))
         guard try await receiveFrame().isAck else {

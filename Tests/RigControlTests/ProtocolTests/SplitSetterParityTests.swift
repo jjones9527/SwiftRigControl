@@ -110,8 +110,10 @@ import Testing
         #expect(await mock.recordedWrites == expected.map { Data($0.utf8) })
     }
 
+    // Icom `S 1 VFOA` / `S 1 Main` is a reverse split since wave 5
+    // (IcomReverseSplitTests); `unknown` / `MEM` stay refused there too.
     @Test(arguments: [
-        RadioDefinition.Kenwood.ts990S, .Elecraft.k3, .Yaesu.ft991A, .Icom.ic7300(),
+        RadioDefinition.Kenwood.ts990S, .Elecraft.k3, .Yaesu.ft991A,
     ], ["VFOA", "Main", "unknown", "MEM"])
     func unimplementedOrUnknownTXTargetsDoNotChangeRadio(definition: RadioDefinition, target: String) async throws {
         let rig = try RigController(radio: definition, connection: .mock)

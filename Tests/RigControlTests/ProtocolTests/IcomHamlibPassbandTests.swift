@@ -121,4 +121,68 @@ import Testing
         let frame = { (body: [UInt8]) in Data([0xFE, 0xFE, 0x60, 0xE0] + body + [0xFD]) }
         #expect(await mock.recordedWrites == [frame([0x07, 0x00]), frame([0x06, 0x01]), frame([0x1A, 0x03, 0x28])])
     }
+
+    // MARK: - rigctld `M` / `X`
+
+    private func bridge(_ radio: RadioDefinition) async throws
+        -> (RigctldCommandHandler, MockTransport, (([UInt8]) -> Data)) {
+        let mock = MockTransport()
+        let rig = try RigController(radio: radio, transport: mock)
+        let address = await (try #require(await rig.rawProtocol as? IcomCIVProtocol)).civAddress
+        try await rig.connect()
+        await mock.reset()
+        return (RigctldCommandHandler(rigController: rig), mock, { Data([0xFE, 0xFE, address, 0xE0] + $0 + [0xFD]) })
+    }
+
+    private func run(_ line: String, _ handler: RigctldCommandHandler) async throws -> RigctldResponse {
+        await handler.handle(try RigctldRequest.parse(line, parser: RigctldCommandParser()))
+    }
+
+    /// rigctld `M` passes the passband on the IC-9100: the frames rigctl
+    /// sent (above), with no `07` select for a request without a VFO token.
+    /// Until this change the bridge dropped the passband (`M USB 3000` sent
+    /// `06 01`, `1A 03 28`, `1A 06 00 00`).
+    @Test(arguments: [
+        ("M USB 0", [[0x06, 0x01], [0x1A, 0x03, 0x28], [0x1A, 0x06, 0x00, 0x00]] as [[UInt8]]),
+        ("M USB 3000", [[0x06, 0x01, 0x01], [0x1A, 0x03, 0x34], [0x1A, 0x06, 0x00, 0x00], [0x1A, 0x03, 0x34]]),
+        ("M USB 2400", [[0x06, 0x01, 0x02], [0x1A, 0x03, 0x28], [0x1A, 0x06, 0x00, 0x00], [0x1A, 0x03, 0x28]]),
+        ("M CW 500", [[0x06, 0x03, 0x03], [0x1A, 0x03, 0x09], [0x1A, 0x06, 0x00, 0x00], [0x1A, 0x03, 0x09]]),
+        ("M USB -1", [[0x06, 0x01], [0x1A, 0x06, 0x00, 0x00]]),
+    ])
+    func bridgeSetModePassesThePassbandOnIC9100(line: String, frames: [[UInt8]]) async throws {
+        let (handler, mock, frame) = try await bridge(.Icom.ic9100())
+        #expect(try await run(line, handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == frames.map(frame))
+    }
+
+    /// IC-910H: no filter byte, the width from the passband.
+    @Test func bridgeSetModePassesThePassbandOnIC910H() async throws {
+        let (handler, mock, frame) = try await bridge(.Icom.ic910H())
+        #expect(try await run("M LSB 3000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [frame([0x06, 0x00]), frame([0x1A, 0x03, 0x34])])
+    }
+
+    /// rigctld `X` writes the TX VFO (Main's VFO B, IcomCIVProtocol+SplitMode)
+    /// with the same passband rule.
+    @Test func bridgeSplitModePassesThePassbandOnIC9100() async throws {
+        let (handler, mock, frame) = try await bridge(.Icom.ic9100())
+        #expect(try await run("X USB 3000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [
+            frame([0x07, 0x01]), frame([0x06, 0x01, 0x01]), frame([0x1A, 0x03, 0x34]),
+            frame([0x1A, 0x06, 0x00, 0x00]), frame([0x1A, 0x03, 0x34]), frame([0x07, 0x00]),
+        ])
+    }
+
+    /// Every other radio keeps its bytes: the hardware-verified IC-7600 and
+    /// IC-7100 still send their explicit filter byte and no `1A 03`.
+    @Test(arguments: [RadioDefinition.Icom.ic7600(), .Icom.ic7100()])
+    func bridgeOtherIcomsIgnoreThePassband(radio: RadioDefinition) async throws {
+        let (handler, mock, _) = try await bridge(radio)
+        #expect(try await run("M USB 0", handler).returnCode == .ok)
+        let normal = await mock.recordedWrites
+        await mock.reset()
+        #expect(try await run("M USB 3000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == normal)
+        #expect(!normal.contains { $0.count > 5 && $0[4] == 0x1A && $0[5] == 0x03 })
+    }
 }

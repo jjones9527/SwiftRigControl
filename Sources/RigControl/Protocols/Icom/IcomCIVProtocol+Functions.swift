@@ -121,6 +121,8 @@ extension IcomCIVProtocol {
                 "Radio rejected setFunction '\(function.rawValue)'"
             )
         }
+        // As icom_set_func caches it (icom.c:7561-7580).
+        if function == .satelliteMode { noteSatelliteMode(enabled) }
     }
 
     public func getFunction(_ function: RigFunction) async throws -> Bool {
@@ -130,6 +132,13 @@ extension IcomCIVProtocol {
     }
 
     func getFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
+        let value = try await readFunctionInTransaction(function)
+        // As icom_get_func caches it (icom.c:7832-7856).
+        if function == .satelliteMode { noteSatelliteMode(value) }
+        return value
+    }
+
+    private func readFunctionInTransaction(_ function: RigFunction) async throws -> Bool {
         let (command, _) = try icomWireCommand(for: function, write: false, payload: nil)
         let frame = CIVFrame(to: civAddress, command: command, data: [])
         try await sendFrame(frame)
