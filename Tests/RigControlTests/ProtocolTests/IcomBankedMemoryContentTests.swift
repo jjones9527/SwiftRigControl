@@ -39,6 +39,31 @@ import Testing
             + Array("VE3RPT".utf8) + [UInt8](repeating: 0x20, count: 10)
     }
 
+    /// The IC-9700 record has one block (bench, 2026-12-25).
+    private func ic9700Record(group: UInt8) -> [UInt8] {
+        [group, 0x00, 0x12, 0x00] + block(frequency: rxFrequency)
+            + Array("VE3RPT".utf8) + [UInt8](repeating: 0x20, count: 10)
+    }
+
+    /// The reply the bench IC-9700 gave for `1A 00 01 00 01` on 2026-12-25:
+    /// 146.745 MHz FM FIL1, duplex -, offset 600 kHz, 67 bytes.
+    @Test func ic9700ReadsTheBenchRecord() async throws {
+        let (proto, mock, address) = try await make(.Icom.ic9700())
+        let bench: [UInt8] = [
+            0x01, 0x00, 0x01, 0x00, 0x00, 0x50, 0x74, 0x46, 0x01, 0x05, 0x01, 0x00, 0x17, 0x00,
+            0x00, 0x11, 0x09, 0x00, 0x11, 0x09, 0x00, 0x00, 0x23, 0x00, 0x00, 0x60, 0x00,
+            0x43, 0x51, 0x43, 0x51, 0x43, 0x51, 0x20, 0x20,
+        ] + [UInt8](repeating: 0x20, count: 16) + Array("VE2RAO Aylmer   ".utf8)
+        #expect(bench.count == 67)
+        await mock.setResponse(for: frame(address, [0x1A, 0x00, 0x01, 0x00, 0x01]),
+                               response: reply(address, [0x1A, 0x00] + bench))
+        let channel = try await proto.getMemoryChannel(1, band: .vhf144)
+        #expect(channel.frequency == 146_745_000)
+        #expect(channel.mode == .fm)
+        #expect(channel.name == "VE2RAO Aylmer")
+        #expect(channel.duplexOffset == -600_000)
+    }
+
     @Test func ic7100WritesTheRecordWithItsBank() async throws {
         let (proto, mock, address) = try await make(.Icom.ic7100())
         let expected = frame(address, [0x1A, 0x00] + record(group: 0x02))
@@ -69,7 +94,8 @@ import Testing
 
     @Test func ic9700UsesItsBandAndRefusesSplit() async throws {
         let (proto, mock, address) = try await make(.Icom.ic9700())
-        let expected = frame(address, [0x1A, 0x00] + record(group: 0x02))
+        let expected = frame(address, [0x1A, 0x00] + ic9700Record(group: 0x02))
+        #expect(ic9700Record(group: 0x02).count == 67)
         await mock.setResponse(for: expected, response: ack(address))
         try await proto.setMemoryChannel(repeater, band: .uhf430)
         #expect(await mock.recordedWrites == [expected])

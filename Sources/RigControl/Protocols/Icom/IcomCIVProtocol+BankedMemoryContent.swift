@@ -84,8 +84,16 @@ extension IcomCIVProtocol {
     /// Length of one IC-7100 / IC-9700 channel block.
     static let bankedBlockLength = 47
 
-    /// Length of the whole record, bank / band byte included.
-    static let bankedRecordLength = 4 + 2 * bankedBlockLength + 16
+    /// Channel blocks in a record: the IC-7100 stores a receive and a
+    /// transmit (split) block, the IC-9700 a single one. Bench, 2026-12-25:
+    /// the IC-9700 answered `1A 00 01 00 01` with 67 bytes (address, select
+    /// byte, one 47-byte block, 16-byte name); the two-block reading this
+    /// shipped with in wave 4 came from the IC-7100 layout and rejected it.
+    var bankedBlockCount: Int { radioModel == .ic9700 ? 1 : 2 }
+
+    /// Length of the whole record, bank / band byte included: 114 bytes on
+    /// the IC-7100, 67 on the IC-9700.
+    var bankedRecordLength: Int { 4 + bankedBlockCount * Self.bankedBlockLength + 16 }
 
     /// Reads an IC-7100 memory channel from `bank` with `1A 00`, leaving the
     /// radio as it was.
@@ -264,14 +272,16 @@ extension IcomCIVProtocol {
         var record = [group] + encodeChannelNumber(channel.number)
         record.append(split ? 0x10 : 0x00)
         record.append(contentsOf: block(channel.frequency))
-        record.append(contentsOf: block(split ? channel.txFrequency ?? channel.frequency : channel.frequency))
+        if bankedBlockCount == 2 {
+            record.append(contentsOf: block(split ? channel.txFrequency ?? channel.frequency : channel.frequency))
+        }
         record.append(contentsOf: Array(name.utf8) + [UInt8](repeating: 0x20, count: 16 - name.utf8.count))
         return record
     }
 
-    /// Decodes a 114-byte record (bank / band byte first).
+    /// Decodes a record (bank / band byte first; see ``bankedRecordLength``).
     func decodeBankedRecord(_ record: [UInt8], number: Int) throws -> MemoryChannel {
-        guard record.count == Self.bankedRecordLength else { throw RigError.invalidResponse }
+        guard record.count == bankedRecordLength else { throw RigError.invalidResponse }
         let rx = Array(record[4..<4 + Self.bankedBlockLength])
         let frequency = try BCDEncoding.decodeFrequency(Array(rx[0...4]))
         guard rx[7] <= 1 else { throw RigError.invalidResponse }
@@ -290,7 +300,7 @@ extension IcomCIVProtocol {
             let tx = 4 + Self.bankedBlockLength
             txFrequency = try BCDEncoding.decodeFrequency(Array(record[tx..<tx + 5]))
         }
-        let name = String(decoding: record[(4 + 2 * Self.bankedBlockLength)...], as: UTF8.self)
+        let name = String(decoding: record[(4 + bankedBlockCount * Self.bankedBlockLength)...], as: UTF8.self)
             .trimmingCharacters(in: .whitespaces)
 
         return MemoryChannel(
