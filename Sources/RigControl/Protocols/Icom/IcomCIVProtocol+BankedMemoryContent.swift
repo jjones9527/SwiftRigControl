@@ -52,12 +52,16 @@ import Foundation
 // repeater channel (byte 8 = 0x17). Its `1A 00` table lists only 0-3 (CI-V
 // manual p. 14), but its `16 5D` tone squelch function lists 00-03 and 06-09
 // (p. 5): 06 DTCS(T), 07 TONE(T)/DTCS(R), 08 DTCS(T)/TSQL(R), 09 TONE(T)/TSQL(R).
-// Reading the memory nibble with the `16 5D` values is inferred, not stated.
-// `MemoryChannel` has one tone, one tone squelch and one DCS code, none of
-// them per direction, so it cannot hold a split type: reading one would lose
-// the receive side and a write back would store a different tone type. Such a
-// channel is refused (`unsupportedOperation`, naming the type) rather than read
-// without it. Any other nibble above 3 is not a tone type (`invalidResponse`).
+// Reading the memory nibble with the `16 5D` values is inferred, not stated,
+// as is which stored value each direction uses: a transmit or receive tone
+// is taken from the repeater tone field (10-12) or the tone squelch field
+// (13-15) as TONE and TSQL use them, and DTCS from 16-18 both ways. They map
+// to `MemoryChannel.crossToneMode` (6 `.dcsTransmitOnly`, 7 `.toneToDCS`,
+// 8 `.dcsToTone`, 9 `.toneToTone`) and are written back from it. The IC-7100
+// has no such types (its `1A 00` table, CI-V manual p. 20-16, lists 0-3 and
+// it has no `16 5D`): it refuses to read 6-9 or write a cross mode
+// (`unsupportedOperation`). Any other nibble above 3 is not a tone type
+// (`invalidResponse`).
 //
 // Not carried by `MemoryChannel`, so neither read nor kept on a rewrite: the
 // select-memory setting (written as off), digital squelch and its code, the
@@ -119,8 +123,8 @@ extension IcomCIVProtocol {
     ///   - bank: The memory bank.
     /// - Returns: The channel.
     /// - Throws: `RigError.unsupportedOperation` on other radios or for a
-    ///   channel whose tone type `MemoryChannel` cannot hold (the IC-9700's
-    ///   split types such as TONE(T)/DTCS(R)),
+    ///   channel holding a tone type the IC-7100 CI-V manual does not list
+    ///   (the IC-9700's split types 6-9),
     ///   `RigError.invalidParameter` for a channel out of range,
     ///   `RigError.commandFailed` for an empty or refused channel,
     ///   `RigError.invalidResponse` for a reply that is not the record.
@@ -149,28 +153,38 @@ extension IcomCIVProtocol {
     }
 
     /// Reads an IC-9700 memory channel from `band` with `1A 00`, leaving the
-    /// radio as it was.
+    /// radio as it was. A split tone type (TONE(T)/DTCS(R) and the like) reads
+    /// as ``MemoryChannel/crossToneMode``.
     ///
     /// ```swift
     /// let channel = try await ic9700.getMemoryChannel(3, band: .uhf430)
+    /// if channel.crossToneMode == .toneToDCS { print(channel.toneFrequency!, channel.dcsCode!) }
     /// ```
     ///
     /// - Parameters:
     ///   - number: 1...99, 100...105 scan edges, 106...107 call channels.
     ///   - band: The band whose channel to read.
     /// - Returns: The channel.
-    /// - Throws: As ``getMemoryChannel(_:bank:)``.
+    /// - Throws: `RigError.unsupportedOperation` on other radios,
+    ///   `RigError.invalidParameter` for a channel out of range,
+    ///   `RigError.commandFailed` for an empty or refused channel,
+    ///   `RigError.invalidResponse` for a reply that is not the record.
     public func getMemoryChannel(_ number: Int, band: IcomMemoryBand) async throws -> MemoryChannel {
         try requireBankedModel(.ic9700, number: number, last: 107)
         return try await readBankedRecord(number, group: band.rawValue)
     }
 
     /// Stores an IC-9700 memory channel in `band` with `1A 00`. The record has
-    /// no split setting, so a split channel is refused.
+    /// no split setting, so a split channel is refused. A
+    /// ``MemoryChannel/crossToneMode`` is stored as the matching split tone type.
     ///
     /// ```swift
     /// try await ic9700.setMemoryChannel(
     ///     MemoryChannel(number: 3, frequency: 432_100_000, mode: .usb), band: .uhf430)
+    /// try await ic9700.setMemoryChannel(
+    ///     MemoryChannel(number: 4, frequency: 146_745_000, mode: .fm, toneFrequency: 110.9,
+    ///                   dcsCode: 23, crossToneMode: .toneToDCS, duplexOffset: -600_000),
+    ///     band: .vhf144)
     /// ```
     ///
     /// - Parameters:
@@ -233,12 +247,14 @@ extension IcomCIVProtocol {
         if channel.skipScan == true { unsupported.append("scan skip") }
         if channel.lockout == true { unsupported.append("lockout") }
         if channel.powerLevel != nil { unsupported.append("power level") }
+        if channel.crossToneMode != nil && radioModel != .ic9700 { unsupported.append("cross tone") }
         let tones = [channel.toneFrequency != nil, channel.toneSqelchFrequency != nil, channel.dcsCode != nil]
-        if tones.filter({ $0 }).count > 1 { unsupported.append("more than one tone type") }
+        if channel.crossToneMode == nil, tones.filter({ $0 }).count > 1 { unsupported.append("more than one tone type") }
         guard unsupported.isEmpty else {
             throw RigError.unsupportedOperation(
                 "\(radioModel.rawValue) memory channels cannot store \(unsupported.joined(separator: ", "))")
         }
+        try channel.validateCrossTone()
         let split = channel.splitEnabled == true
         if channel.txFrequency != nil && !split { throw RigError.invalidParameter("txFrequency needs splitEnabled") }
         if split && channel.number >= 100 {
@@ -258,8 +274,11 @@ extension IcomCIVProtocol {
         guard abs(channel.duplexOffset ?? 0) % 100 == 0, offsetUnits <= 99_999 else {
             throw RigError.invalidParameter("Duplex offset must be a multiple of 100 Hz below 10 MHz")
         }
-        let toneType: UInt8 = channel.toneFrequency != nil ? 1 : channel.toneSqelchFrequency != nil ? 2
-            : channel.dcsCode != nil ? 3 : 0
+        let toneType: UInt8 = if let cross = channel.crossToneMode {
+            Self.crossToneType(cross)
+        } else {
+            channel.toneFrequency != nil ? 1 : channel.toneSqelchFrequency != nil ? 2 : channel.dcsCode != nil ? 3 : 0
+        }
         let dcs = channel.dcsCode ?? 23
         guard (0...777).contains(dcs), String(dcs).allSatisfy({ ("0"..."7").contains($0) }) else {
             throw RigError.invalidParameter("DCS code digits must be octal")
@@ -293,11 +312,20 @@ extension IcomCIVProtocol {
         return record
     }
 
-    /// Split tone types by memory nibble, named as the IC-9700 CI-V manual's
-    /// `16 5D` table names them (p. 5). See the file header.
-    static let splitToneTypes: [UInt8: String] = [
-        6: "DTCS(T)", 7: "TONE(T)/DTCS(R)", 8: "DTCS(T)/TSQL(R)", 9: "TONE(T)/TSQL(R)",
-    ]
+    /// IC-9700 split tone types by memory nibble, as the CI-V manual's `16 5D`
+    /// table numbers them (p. 5: 06 DTCS(T), 07 TONE(T)/DTCS(R), 08 DTCS(T)/TSQL(R),
+    /// 09 TONE(T)/TSQL(R)). See the file header.
+    static func crossToneType(_ cross: CrossToneMode) -> UInt8 {
+        switch cross {
+        case .dcsTransmitOnly: 6
+        case .toneToDCS: 7
+        case .dcsToTone: 8
+        case .toneToTone: 9
+        }
+    }
+
+    /// ``crossToneType(_:)`` by nibble.
+    static let crossToneTypes = Dictionary(uniqueKeysWithValues: CrossToneMode.allCases.map { (crossToneType($0), $0) })
 
     /// Decodes a record (bank / band byte first; see ``bankedRecordLength``).
     func decodeBankedRecord(_ record: [UInt8], number: Int) throws -> MemoryChannel {
@@ -309,12 +337,13 @@ extension IcomCIVProtocol {
         let mode = try icomCodeToMode(rx[5], filter: rx[6], isData: isData)
         let duplex = rx[8] >> 4
         let toneType = rx[8] & 0x0F
-        if let split = Self.splitToneTypes[toneType] {
+        let cross = Self.crossToneTypes[toneType]
+        if cross != nil, radioModel != .ic9700 {
             throw RigError.unsupportedOperation(
-                "\(radioModel.rawValue) memory channel \(number) uses tone type \(split) (\(toneType)), "
-                + "which MemoryChannel cannot hold; reading it without the receive side would not write back")
+                "\(radioModel.rawValue) memory channel \(number) holds tone type \(toneType), "
+                + "which its CI-V manual does not list")
         }
-        guard toneType <= 3 else { throw RigError.invalidResponse }
+        guard toneType <= 3 || cross != nil else { throw RigError.invalidResponse }
         let tone = Double(try Self.decodeBCD(Array(rx[10...12]))) / 10
         let squelch = Double(try Self.decodeBCD(Array(rx[13...15]))) / 10
         let dcs = try Self.decodeBCD(Array(rx[17...18]))
@@ -336,9 +365,10 @@ extension IcomCIVProtocol {
             name: name.isEmpty ? nil : name,
             splitEnabled: split ? true : nil,
             txFrequency: txFrequency,
-            toneFrequency: toneType == 1 ? tone : nil,
-            toneSqelchFrequency: toneType == 2 ? squelch : nil,
-            dcsCode: toneType == 3 ? dcs : nil,
+            toneFrequency: toneType == 1 || cross?.transmitsTone == true ? tone : nil,
+            toneSqelchFrequency: toneType == 2 || cross?.receivesTone == true ? squelch : nil,
+            dcsCode: toneType == 3 || cross?.usesDCS == true ? dcs : nil,
+            crossToneMode: cross,
             duplexOffset: duplex == 1 ? -offset : duplex == 2 ? offset : nil,
             filterSelection: Int(rx[6]),
             dataMode: isData ? true : nil

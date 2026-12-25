@@ -59,9 +59,16 @@ extension MemoryChannel {
 
     /// The channel a native read returned, as a ``MemoryChannel``.
     ///
+    /// - Parameters:
+    ///   - native: The record.
+    ///   - crossTones: Whether the backend reports a cross tone in the four
+    ///     tone fields as `thd74_channel_tones` does (thd74.c:2234 at
+    ///     ba5c3640c). Other backends fill them independently (`thd72` sets
+    ///     only `dcs_code` for plain DCS, thd72.c:1380; `ftx1` both CTCSS
+    ///     fields for TSQL), so their combinations are not read as cross.
     /// - Throws: `RigError.invalidResponse` for a mode ``Mode`` has no case for
     ///   (the record's mode field did not decode).
-    init(native: NativeChannel) throws {
+    init(native: NativeChannel, crossTones: Bool = false) throws {
         guard let mode = HamlibModeName.modes[native.mode] else { throw RigError.invalidResponse }
         // kenwood_get_channel reports a split with a zero transmit frequency when
         // the MW1 side holds zeros (kenwood.c:6673-6682 at ba5c3640c); zero is not a frequency.
@@ -75,6 +82,7 @@ extension MemoryChannel {
         default: nil
         }
         let dcs = native.dcsCode != 0 ? native.dcsCode : native.dcsSquelch
+        let cross = crossTones ? Self.crossToneMode(native) : nil
         self.init(
             number: native.number,
             frequency: UInt64(native.frequency.rounded()),
@@ -85,9 +93,26 @@ extension MemoryChannel {
             toneFrequency: native.ctcssTone > 0 ? Double(native.ctcssTone) / 10 : nil,
             toneSqelchFrequency: native.ctcssSquelch > 0 ? Double(native.ctcssSquelch) / 10 : nil,
             dcsCode: dcs > 0 ? dcs : nil,
+            crossToneMode: cross,
             duplexOffset: duplex,
             skipScan: native.skip ? true : nil
         )
+    }
+
+    /// The cross tone in Hamlib's four tone fields, as `thd74_channel_tones`
+    /// sets them for cross selectors 0-3 (thd74.c:2244-2265 at ba5c3640c) and
+    /// `thd75_channel_tones_to_me` reads them back (thd74.c:2097-2121); nil for
+    /// TONE (`ctcss_tone`), TSQL (`ctcss_sql`), DCS (both DCS fields) or none.
+    static func crossToneMode(_ native: NativeChannel) -> CrossToneMode? {
+        let tone = native.ctcssTone > 0, squelch = native.ctcssSquelch > 0
+        let code = native.dcsCode > 0, codeSquelch = native.dcsSquelch > 0
+        switch (tone, squelch, code, codeSquelch) {
+        case (true, true, false, false): return .toneToTone
+        case (true, false, false, true): return .toneToDCS
+        case (false, true, true, false): return .dcsToTone
+        case (false, false, true, false): return .dcsTransmitOnly
+        default: return nil
+        }
     }
 
     /// The native record for this channel, or a refusal before any I/O.
@@ -108,6 +133,9 @@ extension MemoryChannel {
         if toneFrequency != nil && storage.ctcssTones == nil { refused.append("tone") }
         if toneSqelchFrequency != nil && storage.ctcssSquelchTones == nil { refused.append("tone squelch") }
         if dcsCode != nil && storage.dcsCodes == nil { refused.append("DCS code") }
+        // No native writer ported here stores a cross tone (the TH-D74/D75,
+        // whose Hamlib routine does, have no CAT write; see THD72Protocol).
+        if crossToneMode != nil { refused.append("cross tone") }
         if hasOffset && storage.maxDuplexOffset == nil { refused.append("duplex offset") }
         if skipScan == true && !storage.skip { refused.append("scan skip") }
         if lockout == true { refused.append("lockout") }
