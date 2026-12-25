@@ -73,7 +73,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .vox, .vfoSync, .civTransceive],
         // P.AMP 1 is 12 dB (Hamlib dae8f61); no priority scan
         // (Hamlib 4197119).
-        preampLevels: [12, 20]
+        preampLevels: [12, 20],
+        supportsIFShift: false
     )
 
     // MARK: - Icom IC-7300MK2
@@ -180,7 +181,8 @@ extension RadioCapabilitiesDatabase.Icom {
         // (Hamlib `IC7300_VFO_OPS` is shared between both models).
         supportedVFOOperations: .icomStandard,
         supportedFunctions: .icomIC7300Funcs.union([.civTransceive]),
-        preampLevels: [1, 2]
+        preampLevels: [1, 2],
+        supportsIFShift: false
     )
 
     // MARK: - D-STAR Handhelds (v1.1 parity additions)
@@ -222,7 +224,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         // Hamlib id31.c:45-50 — TONE/TSQL/CSQL/DSQL/VOX.
-        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox],
+        supportsIFShift: false
     )
 
     /// Icom ID-51A/E / ID-51A Plus2 — 2012/2016 dual-band V/U
@@ -272,7 +275,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         // Hamlib id51.c:47-52 — TONE/TSQL/CSQL/DSQL/VOX.
-        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox],
+        supportsIFShift: false
     )
 
     /// Icom ID-52A/E / ID-52A Plus2 — 2020/2024 dual-band V/U
@@ -319,7 +323,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         // Hamlib id52plus.c:50-55 — TONE/TSQL/CSQL/DSQL/VOX.
-        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssTone, .ctcssSquelch, .vox],
+        supportsIFShift: false
     )
 
     /// Icom IC-92AD / IC-E92D — 2008 dual-band D-STAR handheld
@@ -372,7 +377,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportedFunctions: [
             .mute, .monitor, .ctcssTone, .ctcssSquelch,
             .lock, .autoFrequencyControl,
-        ]
+        ],
+        supportsIFShift: false
     )
 
     /// Icom IC-R30 — 2018 wideband digital handheld receiver
@@ -419,6 +425,7 @@ extension RadioCapabilitiesDatabase.Icom {
         // (NB/ANL/SCEN are receiver-internal modes we don't expose.)
         supportedFunctions: [.dcsSquelch,
             .ctcssSquelch, .autoFrequencyControl, .voiceSquelch,
-        ]
+        ],
+        supportsIFShift: false
     )
 }

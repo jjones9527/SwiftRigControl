@@ -124,7 +124,11 @@ extension IcomCIVProtocol {
 
     // VOX delay: IcomCIVProtocol+VOXDelay.swift.
 
+    // IF shift is `14 04` (S_LVL_IF), which only radios with a single IF
+    // shift knob define. Twin-PBT radios NAK it (bench IC-7100 and IC-7600,
+    // 2026-12-25), so `capabilities.supportsIFShift` refuses it before I/O.
     public func setIFShift(_ level: Int) async throws {
+        try requireIFShift()
         try await withCATTransaction {
             try await setIFShiftInTransaction(level)
         }
@@ -135,13 +139,20 @@ extension IcomCIVProtocol {
     }
 
     public func getIFShift() async throws -> Int {
-        try await withCATTransaction {
+        try requireIFShift()
+        return try await withCATTransaction {
             try await getIFShiftInTransaction()
         }
     }
 
     func getIFShiftInTransaction() async throws -> Int {
         try await percentLevel(.ifShift, label: "IF shift")
+    }
+
+    func requireIFShift() throws {
+        guard capabilities.supportsIFShift else {
+            throw RigError.unsupportedOperation("IF shift (14 04) is not available on the \(radioModel.rawValue); use PBT")
+        }
     }
 
     // The G90 manual's CI-V table does not list NR or compressor levels;

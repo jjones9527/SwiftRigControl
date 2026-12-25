@@ -48,7 +48,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .tuner, .voiceSquelch, .vox],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-7800 - HF/6m 200W flagship transceiver
@@ -95,7 +96,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .tuner, .voiceSquelch, .vox],
-        preampLevels: [10, 16]
+        preampLevels: [10, 16],
+        supportsIFShift: false
     )
 
     // MARK: - Legacy Icom HF Transceivers
@@ -139,7 +141,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsProgrammedScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .voiceSquelch, .vox],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
 
     /// Icom IC-756PRO - HF/6m transceiver
@@ -179,7 +182,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.rttyFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .vox],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-756PROII - HF/6m transceiver
@@ -219,7 +223,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.rttyFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .vox],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-756PROIII - HF/6m transceiver
@@ -263,7 +268,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.rttyFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .manualNotch, .monitor, .tuner, .vox],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-746 - HF/6m/2m receive base station transceiver
@@ -311,7 +317,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.rttyFilter, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .vox],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-746PRO - HF/6m/2m receive base station transceiver (enhanced)
@@ -359,7 +366,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.rttyFilter, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .tuner, .voiceSquelch, .vox],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
 

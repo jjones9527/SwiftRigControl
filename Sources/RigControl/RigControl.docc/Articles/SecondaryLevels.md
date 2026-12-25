@@ -86,6 +86,14 @@ try await rig.setIFShift(70)   // shift up to reject a station below
 try await rig.setIFShift(50)   // back to center
 ```
 
+IF shift is `14 04` on Icom, which only single-knob radios define (the
+IC-703, IC-910H and IC-F8101 among Icoms). Radios with twin PBT, including
+the IC-7100, IC-7600 and IC-9700, NAK it, so they report
+``RigCapabilities/supportsIFShift`` `false` and the call throws
+``RigError/unsupportedOperation(_:)`` without touching the radio. Shift
+their passband with PBT instead (``HamlibLevel/pbtInner``,
+``HamlibLevel/pbtOuter``).
+
 ## Capability gating
 
 Each level lives on its own trait protocol — ``SupportsMicGain``,

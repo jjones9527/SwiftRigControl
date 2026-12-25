@@ -91,11 +91,18 @@ extension DummyCATProtocol {
 
     public func setIFShift(_ level: Int) async throws {
         try requireConnected()
+        try requireIFShift()
         secondaryLevels["ifshift"] = level
     }
     public func getIFShift() async throws -> Int {
         try requireConnected()
+        try requireIFShift()
         return secondaryLevels["ifshift"] ?? 50  // 50 = centre
+    }
+    private func requireIFShift() throws {
+        guard capabilities.supportsIFShift else {
+            throw RigError.unsupportedOperation("IF shift not supported")
+        }
     }
 
     // MARK: - RIT / XIT

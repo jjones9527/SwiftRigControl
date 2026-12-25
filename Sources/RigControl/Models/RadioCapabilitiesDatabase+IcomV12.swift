@@ -42,7 +42,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsRIT: false,
         supportsXIT: false,
         antennaCount: 2,
-        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .voiceSquelch]
+        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .voiceSquelch],
+        supportsIFShift: false
     )
 
     /// Icom IC-R20 dual-VFO handheld wideband receiver (~2004).
@@ -78,7 +79,8 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        antennaCount: 1
+        antennaCount: 1,
+        supportsIFShift: false
     )
 
     /// Icom IC-R7100 VHF/UHF communications receiver (1993).
@@ -113,7 +115,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsMemoryScan: true,
         antennaCount: 1,
         supportedVFOOperations: [.memoryClear, .vfoToMemory],
-        supportedFunctions: [.voiceSquelch]
+        supportedFunctions: [.voiceSquelch],
+        supportsIFShift: false
     )
 
     /// Icom IC-F8101 HF SSB transceiver (2010).
@@ -189,7 +192,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsMemoryScan: true,
         antennaCount: 1,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
-        supportedFunctions: [.autoFrequencyControl, .ctcssSquelch, .ctcssTone, .lock, .monitor, .mute]
+        supportedFunctions: [.autoFrequencyControl, .ctcssSquelch, .ctcssTone, .lock, .monitor, .mute],
+        supportsIFShift: false
     )
 
     /// Icom IC-RX7 compact handheld wideband receiver (2007).
@@ -225,7 +229,8 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        antennaCount: 1
+        antennaCount: 1,
+        supportsIFShift: false
     )
 
     // MARK: - Icom D-STAR Mobiles
@@ -260,7 +265,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
-        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .dualWatch, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .dualWatch, .vox],
+        supportsIFShift: false
     )
 
     /// Icom ID-4100 - VHF/UHF D-STAR mobile transceiver
@@ -293,7 +299,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
-        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .vox]
+        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .vox],
+        supportsIFShift: false
     )
 
     // MARK: - Icom Receivers
@@ -326,7 +333,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 3,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.advancedInterceptionPoint, .dcsSquelch, .autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch, .civTransceive],
-        preampLevels: [20]
+        preampLevels: [20],
+        supportsIFShift: false
     )
 
     /// Icom IC-R75 - HF communications receiver
@@ -354,7 +362,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.autoNotch],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-R9500 - Professional communications receiver
@@ -384,7 +393,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 3,
         supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.autoNotch, .ctcssSquelch, .lock, .manualNotch, .voiceSquelch],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
 }
