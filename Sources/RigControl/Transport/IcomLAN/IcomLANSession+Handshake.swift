@@ -12,6 +12,7 @@ import Foundation
 
 extension IcomLANSession {
     func handshake() async throws {
+        socketFailureDetail = nil
         try await stageControl()
         try await stageLogin()
         try await stageCapabilities()
@@ -24,8 +25,7 @@ extension IcomLANSession {
     /// Opens the control socket and completes the discovery exchange the radio
     /// requires before it will accept a login.
     private func stageControl() async throws {
-        let socket = try await IcomLANSocket.open(
-            role: .control, host: configuration.host, port: configuration.controlPort)
+        let socket = try await openSocket(.control, port: configuration.controlPort)
         addChannel(.control, makeChannel(socket))
         startReader(.control)
         startKeepalive()
@@ -144,9 +144,8 @@ extension IcomLANSession {
         guard status.civPort != 0 else { throw IcomLANError.invalidResponse("status reply has no CI-V port") }
 
         let localAddress = channels[.control].map { Self.dotted($0.socket.localIPv4) }
-        let civSocket = try await IcomLANSocket.open(
-            role: .civ, host: configuration.host, port: status.civPort,
-            localPort: localCIVPort, localAddress: localAddress)
+        let civSocket = try await openSocket(
+            .civ, port: status.civPort, localPort: localCIVPort, localAddress: localAddress)
         addChannel(.civ, makeChannel(civSocket))
         startReader(.civ)
 
@@ -170,6 +169,21 @@ extension IcomLANSession {
     }
 
     // MARK: Helpers
+
+    /// Opens a socket to the radio, keeping the system error behind a
+    /// failure for the reconnect history (``socketFailureDetail``).
+    private func openSocket(
+        _ role: IcomLAN.SocketRole, port: UInt16, localPort: UInt16? = nil, localAddress: String? = nil
+    ) async throws -> IcomLANSocket {
+        do {
+            return try await IcomLANSocket.openReportingFailure(
+                role: role, host: configuration.host, port: port, localPort: localPort,
+                localAddress: localAddress)
+        } catch let failure as IcomLANSocket.OpenFailure {
+            socketFailureDetail = "\(role) \(failure.detail)"
+            throw failure.error
+        }
+    }
 
     /// A channel for a newly opened socket, with the id the radio will know it by.
     private func makeChannel(_ socket: IcomLANSocket) -> Channel {

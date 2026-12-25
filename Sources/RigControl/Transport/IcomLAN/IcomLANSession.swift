@@ -150,6 +150,10 @@ actor IcomLANSession {
     /// The most recent background reconnect attempts, oldest first (see
     /// ``IcomLANTransport/reconnectAttempts``).
     var reconnectAttempts: [IcomLANReconnectAttempt] = []
+    /// The system error behind the last socket that would not open (for
+    /// example `control connect: Network is unreachable (51)`), cleared when
+    /// a handshake starts. Appended to a failed reconnect attempt's reason.
+    var socketFailureDetail: String?
     /// True while stale CI-V frames are being drained after a (re)connect.
     var draining = false
     /// Set by `disconnect()` during `connect()`: the handshake stops retrying
