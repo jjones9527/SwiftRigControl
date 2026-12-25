@@ -202,11 +202,15 @@ struct RigctldTest {
                     try await rig.connect()
                     print("✓ Connected to radio")
 
-                    // Test basic communication
-                    if let freq = try? await rig.frequency(vfo: .a, cached: false) {
+                    // Test basic communication. Skipped with --trace: this
+                    // is an explicit VFO A read, which selects VFO A (`07 00`)
+                    // and so moved a bench IC-7100 off VFO B before the
+                    // current-VFO rows ran (2026-12-25). With --trace the tool
+                    // sends nothing of its own.
+                    if !trace, let freq = try? await rig.frequency(vfo: .a, cached: false) {
                         print("  Current frequency: \(Double(freq) / 1_000_000.0) MHz")
                     }
-                    if let mode = try? await rig.mode(vfo: .a, cached: false) {
+                    if !trace, let mode = try? await rig.mode(vfo: .a, cached: false) {
                         print("  Current mode: \(mode.rawValue)")
                     }
                     print("")
