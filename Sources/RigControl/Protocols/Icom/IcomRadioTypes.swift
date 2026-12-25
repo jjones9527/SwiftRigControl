@@ -60,6 +60,11 @@ public enum VFOOperationModel: Sendable {
     /// IC-R75, IC-R9500, IC-R20, IC-R6, ...) except the dual-watch
     /// IC-R30.
     ///
+    /// The dual-band IC-9100 and IC-910H use it too: Hamlib names their
+    /// VFOs A / B on the selected band and maps Main to A and Sub to B
+    /// (`07 00` / `07 01`); their bands are selected with
+    /// `IcomCIVProtocol.selectBand(_:)` (see `IcomCIVProtocol+DualVFO.swift`).
+    ///
     /// **v1.2.6 change:** IC-7000 previously shipped as `.targetable`;
     /// audit surfaced that Hamlib treats it as non-targetable (and
     /// forbids the mode filter byte and DATA-mode dispatch), so it was
@@ -80,7 +85,7 @@ public enum VFOOperationModel: Sendable {
     ///
     /// Used by the dual-receiver HF flagships (IC-7600 / IC-7610 /
     /// IC-7800 / IC-7851), the V/U dual-band base rigs and mobiles
-    /// (IC-9100 class, IC-910H, IC-970, IC-2730, ID-4100, ID-5100), the
+    /// (IC-905, IC-820H, IC-970, IC-2730, ID-4100, ID-5100), the
     /// ID-51 / ID-52 handhelds, the IC-R30, and the dedicated
     /// `IC756CommandSet`. The IC-9700 uses `.mainSubDualVFO` instead.
     /// The single-receiver IC-7400 is `.targetable` (VFO A/B) through
@@ -105,8 +110,9 @@ public enum VFOOperationModel: Sendable {
     ///   per receiver).
     ///
     /// Used only by the dedicated `IC9700CommandSet` (IC-9700). No
-    /// `StandardIcomCommandSet` uses it — the IC-9100, which has a
-    /// matching architecture, is plain `.mainSub`. See
+    /// `StandardIcomCommandSet` uses it — the IC-9100 and IC-910H, which
+    /// have a matching architecture, are `.currentOnly` because Hamlib
+    /// sends `07 00` / `07 01` for their Main / Sub. See
     /// `Documentation/VFO_MODEL_AUDIT.md` for the deferred question.
     case mainSubDualVFO
 
@@ -156,7 +162,7 @@ public enum VFOCodeHelper {
     /// Get VFO A/B selection code for dual-VFO radios (4-state model)
     /// - Parameter vfo: The VFO to convert (.a or .b)
     /// - Returns: VFO selection code if valid, nil if Main/Sub used
-    /// - Note: Used by IC-9700, IC-9100 to select VFO A/B on current receiver
+    /// - Note: Used by the IC-9700 to select VFO A/B on the current receiver
     public static func dualVFOCode(for vfo: VFO) -> UInt8? {
         switch vfo {
         case .a:

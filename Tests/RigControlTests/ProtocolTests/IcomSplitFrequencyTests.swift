@@ -141,16 +141,31 @@ import Testing
         #expect(await mock.recordedWrites == [frame([0x07, 0x01]), frame([0x05] + hz), frame([0x07, 0x00])])
     }
 
-    /// With Sub selected the Main/Sub path is kept (a stated divergence:
-    /// Hamlib would send `07 00`, `05 f`, `07 01`).
-    @Test func ic9100OnSubKeepsTheMainSubPath() async throws {
-        let (rig, _, mock, frame) = try await make(.Icom.ic9100(), split: 0x01)
+    /// With Sub selected the TX VFO is Main, which these radios reach as
+    /// VFO A: `07 00`, `05 f`, `07 01`. Hamlib `ba5c3640c` (rigctl against a
+    /// CI-V fake, PARITY_STATUS_2026-12-24_wave3.md): `07 00`, `16 5A`,
+    /// `07 00`, `05 f`, `07 01`, `07 01`. Until wave 4 (2026-12-25) this sent
+    /// `07 D0`, `05 f`, `07 D1`.
+    @Test(arguments: [RadioDefinition.Icom.ic9100(), .Icom.ic910H()])
+    func mainSubABModelsOnSubWriteVFOA(radio: RadioDefinition) async throws {
+        let (rig, _, mock, frame) = try await make(radio, split: 0x01)
         let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
         try await proto.selectVFO(.sub)
+        #expect(await mock.recordedWrites == [frame([0x07, 0x01])])
         await mock.reset()
 
         #expect(try await proto.setSplitTransmitFrequency(14_080_000) == .main)
-        #expect(await mock.recordedWrites == [frame([0x07, 0xD0]), frame([0x05] + hz), frame([0x07, 0xD1])])
+        #expect(await mock.recordedWrites == [frame([0x07, 0x00]), frame([0x05] + hz), frame([0x07, 0x01])])
+    }
+
+    /// Through the bridge: `V Sub` then `I` (Hamlib frames as above).
+    @Test func ic9100BridgeOnSubWritesVFOA() async throws {
+        let (_, handler, mock, frame) = try await make(.Icom.ic9100(), split: 0x01)
+        #expect(try await run("V Sub", handler).returnCode == .ok)
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [
+            frame([0x07, 0x01]), frame([0x0F]), frame([0x07, 0x00]), frame([0x05] + hz), frame([0x07, 0x01]),
+        ])
     }
 
     /// Split mode on the IC-9100 reaches the same VFO as the split TX

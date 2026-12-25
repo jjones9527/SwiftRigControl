@@ -166,7 +166,11 @@ extension RadioDefinition.Icom {
                     transport: transport,
                     civAddress: civAddress,
                     radioModel: .ic905,
-                    commandSet: StandardIcomCommandSet.ic9100,
+                    // The IC-9100 command set through v1.6.0 (Main / Sub as
+                    // `07 D0` / `07 D1`); the IC-9100 itself now maps them
+                    // to VFO A / B, as Hamlib does.
+                    commandSet: StandardIcomCommandSet(civAddress: 0x7C, vfoModel: .mainSub,
+                                                       echoesCommands: true),
                     capabilities: RadioCapabilitiesDatabase.Icom.ic905
                 )
             },

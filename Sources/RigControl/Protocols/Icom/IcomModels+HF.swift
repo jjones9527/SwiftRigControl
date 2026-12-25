@@ -380,7 +380,11 @@ extension RadioDefinition.Icom {
                     transport: transport,
                     civAddress: civAddress,
                     radioModel: .ic820h,
-                    commandSet: StandardIcomCommandSet.ic910H,  // Uses similar command set
+                    // The IC-910H command set through v1.6.0 (Main / Sub as
+                    // `07 D0` / `07 D1`); the IC-910H itself now maps them
+                    // to VFO A / B, as Hamlib does.
+                    commandSet: StandardIcomCommandSet(civAddress: 0x60, vfoModel: .mainSub,
+                                                       echoesCommands: true, supportsDataMode: false),
                     capabilities: RadioCapabilitiesDatabase.Icom.ic820H
                 )
             },
