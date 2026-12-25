@@ -39,6 +39,82 @@ import Testing
             + Array("VE3RPT".utf8) + [UInt8](repeating: 0x20, count: 10)
     }
 
+    /// The IC-9700 record has one block (bench, 2026-12-25).
+    private func ic9700Record(group: UInt8) -> [UInt8] {
+        [group, 0x00, 0x12, 0x00] + block(frequency: rxFrequency)
+            + Array("VE3RPT".utf8) + [UInt8](repeating: 0x20, count: 10)
+    }
+
+    /// The reply the bench IC-9700 gave for `1A 00 01 00 01` on 2026-12-25:
+    /// 146.745 MHz FM FIL1, duplex -, tone type 7, tone 110.9 / 110.9 Hz,
+    /// DTCS 023, offset 600 kHz, 67 bytes.
+    private func benchRecord(duplexTone: UInt8 = 0x17) -> [UInt8] {
+        [
+            0x01, 0x00, 0x01, 0x00, 0x00, 0x50, 0x74, 0x46, 0x01, 0x05, 0x01, 0x00, duplexTone, 0x00,
+            0x00, 0x11, 0x09, 0x00, 0x11, 0x09, 0x00, 0x00, 0x23, 0x00, 0x00, 0x60, 0x00,
+            0x43, 0x51, 0x43, 0x51, 0x43, 0x51, 0x20, 0x20,
+        ] + [UInt8](repeating: 0x20, count: 16) + Array("VE2RAO Aylmer   ".utf8)
+    }
+
+    /// Tone type 7 is TONE(T)/DTCS(R) by the IC-9700's `16 5D` table (CI-V
+    /// manual p. 5; the `1A 00` table on p. 14 lists only 0-3). MemoryChannel
+    /// has no per-direction tones, so the channel is refused, naming the type,
+    /// instead of read as plain duplex with the tones dropped (as before).
+    @Test func ic9700RefusesTheBenchRecordsSplitToneType() async throws {
+        let (proto, mock, address) = try await make(.Icom.ic9700())
+        #expect(benchRecord().count == 67)
+        await mock.setResponse(for: frame(address, [0x1A, 0x00, 0x01, 0x00, 0x01]),
+                               response: reply(address, [0x1A, 0x00] + benchRecord()))
+        do {
+            _ = try await proto.getMemoryChannel(1, band: .vhf144)
+            Issue.record("tone type 7 was read")
+        } catch RigError.unsupportedOperation(let message) {
+            #expect(message.contains("TONE(T)/DTCS(R)"), "\(message)")
+        }
+    }
+
+    /// Each split type is refused; a nibble that is no tone type is garbage.
+    @Test(arguments: [(UInt8(0x06), "DTCS(T)"), (0x07, "TONE(T)/DTCS(R)"), (0x08, "DTCS(T)/TSQL(R)"),
+                      (0x09, "TONE(T)/TSQL(R)")])
+    func ic9700SplitToneTypesAreRefused(_ nibble: UInt8, _ name: String) async throws {
+        let (proto, _, _) = try await make(.Icom.ic9700())
+        do {
+            _ = try await proto.decodeBankedRecord(benchRecord(duplexTone: 0x10 | nibble), number: 1)
+            Issue.record("tone type \(nibble) was read")
+        } catch RigError.unsupportedOperation(let message) {
+            #expect(message.contains("\(name) (\(nibble))"), "\(message)")
+        }
+        for garbage: UInt8 in [0x04, 0x05, 0x0A, 0x0F] {
+            await #expect(throws: RigError.invalidResponse) {
+                _ = try await proto.decodeBankedRecord(benchRecord(duplexTone: 0x10 | garbage), number: 1)
+            }
+        }
+    }
+
+    /// The same record with a plain TONE (0x11) reads fully, and writing it
+    /// back gives the bytes the radio sent for every field MemoryChannel holds.
+    @Test func ic9700BenchRecordWithPlainToneRoundTrips() async throws {
+        let (proto, mock, address) = try await make(.Icom.ic9700())
+        let record = benchRecord(duplexTone: 0x11)
+        await mock.setResponse(for: frame(address, [0x1A, 0x00, 0x01, 0x00, 0x01]),
+                               response: reply(address, [0x1A, 0x00] + record))
+        let channel = try await proto.getMemoryChannel(1, band: .vhf144)
+        #expect(channel.frequency == 146_745_000)
+        #expect(channel.mode == .fm)
+        #expect(channel.name == "VE2RAO Aylmer")
+        #expect(channel.duplexOffset == -600_000)
+        #expect(channel.toneFrequency == 110.9)
+        #expect(channel.toneSqelchFrequency == nil && channel.dcsCode == nil)
+
+        let written = try await proto.bankedRecord(channel, group: 0x01, hasSplit: false)
+        // Frequency, mode, filter, DATA, duplex | tone type, repeater tone.
+        #expect(Array(written[0...15]) == Array(record[0...15]))
+        // Offset and name; the unused tone squelch is written as 88.5 Hz and
+        // the D-STAR call signs as spaces (not carried; see the file header).
+        #expect(Array(written[24...26]) == Array(record[24...26]))
+        #expect(Array(written[51...]) == Array(record[51...]))
+    }
+
     @Test func ic7100WritesTheRecordWithItsBank() async throws {
         let (proto, mock, address) = try await make(.Icom.ic7100())
         let expected = frame(address, [0x1A, 0x00] + record(group: 0x02))
@@ -69,7 +145,8 @@ import Testing
 
     @Test func ic9700UsesItsBandAndRefusesSplit() async throws {
         let (proto, mock, address) = try await make(.Icom.ic9700())
-        let expected = frame(address, [0x1A, 0x00] + record(group: 0x02))
+        let expected = frame(address, [0x1A, 0x00] + ic9700Record(group: 0x02))
+        #expect(ic9700Record(group: 0x02).count == 67)
         await mock.setResponse(for: expected, response: ack(address))
         try await proto.setMemoryChannel(repeater, band: .uhf430)
         #expect(await mock.recordedWrites == [expected])

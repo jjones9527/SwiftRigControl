@@ -9,6 +9,10 @@ import Testing
 /// runs the echo stage only once the link has echoed (`frame.c:303`,
 /// `455-459`); the select before each read here is echoed, so the read's echo
 /// stage runs. Mock-tested only.
+///
+/// These cover one try (`icom_one_transaction`), so transaction retries are
+/// off here; `IcomTransactionRetryTests` covers `icom_transaction` resending
+/// the whole exchange after `.busy`.
 @Suite struct IcomCollisionRetryTests {
 
     private static let radio: UInt8 = 0x88   // IC-7100 (echoes every command)
@@ -33,6 +37,7 @@ import Testing
         try await mock.open()
         await mock.reset()
         await proto.setCollisionRetryDelay(.zero)
+        await proto.setExchangeRetries(0)
         return (mock, proto)
     }
 

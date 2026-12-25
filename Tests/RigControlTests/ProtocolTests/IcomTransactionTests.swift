@@ -132,7 +132,9 @@ import Testing
             second: { try await radio.setPTT(false) })
         #expect(throws: RigError.self) { try results.0.get() }
         try results.1.get()
-        #expect(await transport.bodies == [[0x12], [0x1C, 0x00, 0x00]])
+        // A reply timeout is written again up to three times
+        // (`icom_transaction`, IcomCIVProtocol+Exchange.swift).
+        #expect(await transport.bodies == Array(repeating: [0x12], count: 4) + [[0x1C, 0x00, 0x00]])
     }
 
     @Test func reconnectWaitsForPendingReplyBeforeOpeningAndFlushing() async throws {

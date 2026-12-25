@@ -245,8 +245,8 @@ IC-7600, IC-9700, K2, TH-D72A, ID-51); zero runtime dependencies.
 - ✅ **RIT/XIT Support**: Receiver/Transmitter incremental tuning across all protocols, on radios whose capabilities declare it
 - ✅ **Memory Channels**: Universal memory channel model with manufacturer-specific features
 - ✅ **Memory channel backup**: Back up, restore, diff and merge memory channels as versioned JSON (`MemoryChannelSet`, `exportMemoryChannels`, `importMemoryChannels`) on Icom, the Kenwood TS-2000 family and older Kenwood HF models, Yaesu newcat radios, and the Kenwood handhelds (export only on most); CHIRP-compatible CSV import and export (`csvString()`, `MemoryChannelSet(csv:)`; mock-tested)
-- ✅ **Icom extras**: live front-panel updates between commands (`startUnsolicitedUpdates()`) and spectrum-scope streaming as `AsyncStream<ScopeFrame>` (IC-7300 / IC-7610 / IC-9700 and others; mock-tested)
-- ✅ **Satellite Doppler helper**: range rate in, corrected RX/TX dial frequencies out, with Main/Sub tuning that leaves your band selection alone (mock-tested)
+- ✅ **Icom extras**: live front-panel updates between commands (`startUnsolicitedUpdates()`) and spectrum-scope streaming as `AsyncStream<ScopeFrame>` (IC-7300 / IC-7610 / IC-9700 and others; benched on the IC-9700 over USB and LAN, 2026-12-25, mock-tested elsewhere)
+- ✅ **Satellite Doppler helper**: range rate in, corrected RX/TX dial frequencies out, with Main/Sub tuning that leaves your band selection alone (benched on the IC-9700, 2026-12-25; mock-tested elsewhere)
 - ✅ **Level & DSP Controls**: AF/RF gain, squelch, preamp, attenuator, AGC, NB, NR, IF filter
 - ✅ **Open Source**: LGPL v3.0 licensed
 

@@ -21,9 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 4 (2026-12-24 and 25); not
-> yet benched. Everything below is mock-tested only (2917 tests pass) unless it says it was measured
-> against Hamlib simulators; none of it has been on a real radio.
+> Still planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 4 (2026-12-24 and
+> 25). Benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2, ID-51A Plus and
+> TH-D72A (see `Documentation/BENCH_RUN_SHEET_v1.7.0.md`); 2959 tests pass. Items say "Mock-tested
+> only" unless the bench exercised them.
 
 ### Added
 
@@ -34,13 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the radio's transceive setting; turn that on with `setFunction(.civTransceive, enabled: true)`.
   Refused on non-Icom radios and on the IC-7100 and IC-705 (the library flushes the port before
   each command there). Unsolicited `0x03` broadcasts are decoded as frequency updates, as Hamlib.
-  Mock-tested only.
+  Bench 2026-12-25: works on the IC-9700 (USB and LAN) and on the IC-7600 with CI-V transceive on in its menu (no events with it off); the IC-7100 refuses it; the ID-51A Plus sends no transceive frames.
 - **Spectrum scope.** `RigController.startSpectrumScope() -> AsyncStream<ScopeFrame>` /
   `stopSpectrumScope()` / `isStreamingSpectrumScope` and the `ScopeFrame` type: Icom `27 00` sweeps
   reassembled from USB divisions or single LAN frames, with Main/Sub scope, Center/Fixed/Scroll
   modes, edges, centre, span, out-of-range flag and amplitudes. IC-7300, IC-7300MK2, IC-7610,
   IC-7760, IC-7850/7851, IC-905, IC-9700 and IC-R8600 (Hamlib's scope caps); the IC-705 is not
-  included (refused, see above). No rendering. Mock-tested only.
+  included (refused, see above). No rendering. Bench 2026-12-25 on the IC-9700: over USB at 115200 baud 4.1 sweeps/s, over LAN 29.5 sweeps/s, 475 amplitudes per sweep; stop, cancel and disconnect each send `27 11 00`. The IC-7100 and IC-7600 refuse it.
 - **Satellite Doppler helper.** `DopplerCorrection` (receive = downlink * (1 - v/c), transmit =
   uplink * (1 + v/c) from an app-supplied range rate, positive = receding; no orbit prediction or
   TLE parsing), `LinearTransponder`, `DopplerTracker` / `DopplerUpdatePolicy` (`.linear` 20 Hz,
@@ -49,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `setSatelliteFrequencies(receive:transmit:routing:)`, `defaultSatelliteRouting()`. On the
   IC-9700, IC-9100 and IC-910H an update is `07 D0`, `05 rx`, `07 D1`, `05 tx`, `07 D0` (Main
   receive, Sub transmit, per Hamlib `icom.c:3070-3077`); it never keys the radio and leaves the
-  selected band as it was. Mock-tested only.
+  selected band as it was. Bench 2026-12-25 on the IC-9700: SAT on, Main downlink and Sub uplink with Main still selected, a 20-step pass applied, SAT off and the frequencies restored.
 - **CSV for memory channel sets.** `MemoryChannelSet.csvString()`, `MemoryChannelSet(csv:)`,
   `MemoryChannelSet.importCSV(_:)` (CHIRP-compatible generic CSV, written from the format's column
   set, not checked against a CHIRP release; RFC 4180 quoting; the import result lists skipped rows
@@ -101,6 +102,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`HAMLIB_SMARTSDR_DIFF_2026-12-24.json`) and serial-audit (`HAMLIB_SERIAL_AUDIT_2026-12-24.json`)
   harnesses, plus the level, Icom LAN and receiver baselines (`HAMLIB_LEVELS_2026-12-24.json`,
   `HAMLIB_ICOM_LAN_2026-12-24.json`, `HAMLIB_RECEIVER_DIFF_2026-12-24.json`, updated).
+- **`RigCapabilities.supportsIFShift`** (default `true`; `false` on every Icom and Xiegu entry except
+  the IC-703, IC-910H and IC-F8101). The dummy radio honours it. Mock-tested only.
+- **Tools.** `Bench170`, the bench driver for the run sheet (`id`, `ifshift`, `refusals`, `health`,
+  `mem-export`, `mem-import`, `mem-read`, `listen`, `scope`, `doppler`, `ptt-latency`, `sat-tx`);
+  `RigctldEmulator --trace` and `-r TH-D72A`. `Bench170 sat-tx` needs `--uplink-band` and refuses
+  to key unless the SAT transmit band reads inside it. `THD72Validator` puts the power level back.
+  `IcomReleaseValidator --baud N`.
+- **Documentation.** The IC-9700 spectrum scope over USB needs CI-V USB baud 115200 and "CI-V USB
+  Port" set to "Unlink from [REMOTE]" (at 19200 it NAKs `27 11 01`).
 
 ### Fixed
 
@@ -114,20 +124,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when it opens) no longer moves an operator on VFO B or Sub back to A or Main. Library calls are
   unchanged (`rig.frequency()` still defaults to `.a` and selects). Kept divergence: an explicit
   token naming the current VFO (`f VFOA`) still sends the select; Hamlib skips it
-  (`icom.c:10177-10179`). Mock-tested only.
+  (`icom.c:10177-10179`). Bench 2026-12-25: IC-7100 on VFO B and IC-7600 on Sub send plain reads with no `07`.
 - **IC-7600, IC-7610, IC-7760, IC-7800 and IC-785x read the selected receiver (`07 D2`) when
   connecting**, as Hamlib's `rig_open` does (`rig.c:2180-2184`; `icom_get_vfo` is registered only in
   `ic7600.c:335`, `ic7610.c:471`, `ic7760.c:459`, `ic7800.c:313`, `ic785x.c:459`), so an operator
   who was on Sub stays on Sub after operations on the other receiver. A NAK is retried once after a
   `03` read (`icom.c:3027-3045`); a radio that does not answer still connects, assuming Main.
-  Mock-tested only.
+  Bench 2026-12-25 on the IC-7600: `07 D2` at connect reports Sub and the radio stays on Sub.
 - **rigctld `I` (split TX frequency) on Icom now follows `icom_set_split_freq`**
   (`icom.c:6004-6200`): `25 01` on the IC-7300/IC-7300MK2/IC-705 (absolute Main/Sub `25` on the
   IC-7610/7760/785x), exchange-write-exchange (`07 B0`, `05`, `07 B0`) on radios with VFO exchange
   such as the IC-7100 and IC-7600, and select-write-restore otherwise. Known divergences: Hamlib
   wraps the exchange in `07 01` ... `07 00` on the IC-746PRO/IC-7400 class (`rig.c:5495-5560`) and
   we do not (unconfirmed which is right on a radio); a failed write exchanges back before reporting
-  the error; the IC-9100 path is unchanged. Mock-tested only.
+  the error; the IC-9100 path is unchanged. Bench 2026-12-25: IC-7100 and IC-7600 send `0F`, `0F 01`, `07 B0`, `05`, `07 B0`.
 - **Every Icom and Xiegu definition except the IC-92D now skips its own command echo**
   (`echoesCommands: true`), as Hamlib does for every Icom (`icom.c:1095`, `728-765`; `frame.c:303`,
   `504-508`; only the IC-92D is `serial_full_duplex`, `ic92d.c:93`). Before, on a link that echoes
@@ -164,7 +174,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **IC-9100 / IC-910H: the split transmit frequency and mode go to Main's VFO B** (`07 01` ...
   `07 00`), as Hamlib does; they were written to the Sub band. Mock-tested only.
 - **K2: `memoryChannelCount()` returns 0**, consistent with memory recall and read being
-  unsupported (the KIO2 reference has no `MC` command). Mock-tested only.
+  unsupported (the KIO2 reference has no `MC` command). Bench 2026-12-25: K2 returns 0.
 - **FT-100, FT-817, FT-818, FT-857, FT-857D and FT-897D: frequency and mode for another VFO select
   it, operate and select the previous VFO again**, as Hamlib does; previously the `vfo` argument was
   ignored and the selected VFO was written. The FT-897 has no CAT VFO read in Hamlib, so VFO B (and
@@ -176,28 +186,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **rigctld: `\get_dcd`, the `b` (send_morse) mode check and receiver settings sent without a VFO
   (`c`, `n`, `\get_ctcss_sql`, ...) read the current VFO**, as rigctld does, instead of VFO A. An
   Icom on VFO B or Sub is no longer switched to A and back, and a TH-D72 on band B reads band B.
-  Mock-tested only.
+  Bench 2026-12-25: IC-7100 on VFO B sends no `07` for `c`, `get_ctcss_sql` or `b`; TH-D72A `\get_dcd` sends `BY 0` on band A and `BY 1` after `V VFOB`.
 - **rigctld: `\dump_state` lists each radio's Hamlib filter widths** instead of a fixed 3000/500 Hz
   for every mode, and `\get_modes` / `\get_mode_bandwidths` report real Narrow and Wide widths. A
   Hamlib `rigctl -m 2` client now caches the radio's normal width (for example 2400 Hz on the
   IC-7100 in USB). Generated from Hamlib (reference build `814b01163`; no filter changes in `rigs/`
   up to `ba5c3640c`) for every radio in the Hamlib catalog; the truSDX and QCX/QDX keep nominal
-  per-mode widths. Mock-tested only.
+  per-mode widths. Bench 2026-12-25: filter lines and mode lists equal Hamlib on the K2, IC-7600, IC-7100, IC-9700 and ID-51A Plus; the TH-D72A matches Hamlib's model 2033 (AM FM FMN); IC-7100 `m` reads USB 2400.
 - **rigctld: `h` (get_channel) on radios where it is emulated reads the repeater offset, tuning
   step, CTCSS and DCS values**, as Hamlib's `generic_save_channel` does, instead of printing 0.
   Mock-tested only.
 - **rigctld: `y` (get_ant) answers `RPRT -11` for any antenna number on Icom and Kenwood radios that
   have no antenna switching**, and `RPRT -1` for a named port on Icoms with more than two antennas
-  other than the IC-785x, matching rigctld. Mock-tested only.
+  other than the IC-785x, matching rigctld. Bench 2026-12-25: IC-7100 and IC-9700 answer `RPRT -11`.
 - **Health monitor: the heartbeat reads the radio's current VFO with no select.** It read VFO A
   explicitly, so on an Icom sitting on VFO B or Sub every probe was `07 00`, `03`, `07 01`.
-  Mock-tested only.
+  Bench 2026-12-25: IC-7100 and IC-7600 send plain `03` reads at 5 s, no `07` select.
 - **rigctld: text after the last `set_channel` (`H`) value on its line now runs as the next
   command**, as in rigctld; it was dropped. Mock-tested only.
 - **Ten-Tec Jupiter: setting the frequency reads it back with `?A` / `?B` and retries up to three
   times on a mismatch**, as Hamlib `tt538_set_freq` does (`jupiter.c:445-476`). Mock-tested only.
 - **K3 family: the memory count (100 regular memories) is documented** against the `MC` recall range
   0-199, which also covers the per-band quick memories. No behaviour change.
+- **IC-9700 banked memory records are 67 bytes with one channel block**, not the 114 bytes (two
+  blocks) of the IC-7100, so `getMemoryChannel(_:band:)` / `setMemoryChannel(_:band:)` failed with
+  `invalidResponse` on the first read on the real radio. Fixed and re-read on the bench IC-9700
+  2026-12-25.
+- **Icom CI-V: a failed exchange is now retried as Hamlib's `icom_transaction` does**
+  (`frame.c:658-697` at `ba5c3640c`, `.retry = 3`): up to 3 more tries after a 100 ms pause and a
+  flush, on `busy`, `invalidResponse` or timeout; never after a NAK, a missing echo on an echoing
+  link, a port error, cancellation or a queued unkey; 0 retries on the ID-5100 and over Icom LAN.
+  Found on the bench IC-7100 with CI-V transceive on (22 of 132 polls failed on collisions with the
+  radio's own frames). A set command whose acknowledgement was lost can be applied twice, as in
+  Hamlib. Mock-tested; idle polling re-checked on the IC-7100 and IC-9700 (2026-12-25); the dial-turn
+  retest is still to do.
+- **Icom LAN: auto-reconnect now recovers after the network cable is pulled and replugged.** Before,
+  every later attempt timed out at the socket step until the process was restarted (IC-9700 bench,
+  2026-12-25). Each attempt now opens a plain UDP socket and `connect()`s it, as Hamlib does
+  (`network_session.c:305`), instead of an `NWConnection`, so it uses the kernel's current routes. A
+  failed attempt's entry in `reconnectAttempts` now gives the system error behind a socket failure.
+  A host name that does not resolve now fails at once with `invalidHost`. The cause is inferred (not
+  reproducible on loopback); fake-radio tested, not yet re-benched.
+- **IF shift (`setIFShift` / `ifShift()`, rigctld `IF_SHIFT`, `L IF` / `l IF`) throws
+  `unsupportedOperation` before any I/O on Icom radios without a `14 04` IF shift command**; only
+  the IC-703, IC-910H and IC-F8101 keep it. The IC-7100 and IC-7600 NAKed `14 04` on the bench. The
+  IC-7100 overrides Hamlib's `RIG_LEVEL_IF` declaration (`ic7100.c:71`), which its CI-V manual and
+  the bench radio contradict. `h` no longer reads IF on these radios; `dump_state` still prints
+  Hamlib's masks. Mock-tested only.
+- **Reading the scan-resume function on Icom no longer sends `0E D3`**, which turned scan resume on;
+  rigctld `h currVFO` did this on the bench IC-7100. RESUME is now set-only, as in Hamlib
+  (`icom.c:7807-7810`), and left out of the bridge's readable-function mask except on the
+  IC-746/746PRO/R8600. Mock-tested only.
+- **IC-9700 banked memory reads refuse a channel whose tone type is a split type (6-9, e.g.
+  TONE(T)/DTCS(R))** with `unsupportedOperation`; before, it read as "no tone" and a write back
+  would have changed the channel. Other nibbles above 3 are `invalidResponse`. The numbering is
+  inferred from the `16 5D` table of the IC-9700 CI-V manual and one bench record. Mock-tested only.
 
 ### Changed
 
@@ -212,14 +255,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Hamlib level manifest now includes get-only levels** (14 radios); the Ten-Tec Eagle reports
   `rfGain` as readable. Mock-tested only.
 - **rigctld `S 1 VFOA` is a reverse split on Icom radios**, as Hamlib (select VFO B or Sub, then
-  `0F 01`); on the IC-9700, IC-9100 and IC-910H it turns split on. It was `RPRT -11`. Mock-tested
-  only.
+  `0F 01`); on the IC-9700, IC-9100 and IC-910H it turns split on. It was `RPRT -11`. Bench 2026-12-25: IC-9700 and IC-7100 pass.
 - **rigctld `i` and `x` answer `0`** (and an empty mode with width 0) while the cached split is off
   (after `S 0` or an `s` that read off), with no CAT traffic, as rigctld; K3 / K3S still read the
   radio. Mock-tested only.
 - **rigctld `s`: Icom, FT-847, FT-817/818 and Jupiter radios report the TX VFO their Hamlib backend
   reports** (e.g. `Sub` on an IC-7600 with Main selected and split on; `0 VFOB` on an IC-7100 on
-  VFO B with split off). Mock-tested only.
+  VFO B with split off). Bench 2026-12-25: IC-7600 answers `1` / `Sub`; IC-7100 answers `0` / `VFOB` on VFO B.
 - **IC-9100 / IC-910H now follow Hamlib** (measured against `simic9100` / `simic910`): VFO A/B and
   Main/Sub select `07 00` / `07 01`; `V MainA` / `MainB` / `SubA` / `SubB` select the band then the
   VFO; split-TX writes with Sub selected go to VFO A; bridge `M` / `X` pass their passband (e.g.
@@ -258,6 +300,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The IC-9700 hardware tests and `IcomReleaseValidator` check first** that Sub is not on 2 m and
   that Main is not in DV, and fail with what to change on the radio instead of failing part-way with
   "Radio rejected frequency/mode". Mock-tested only.
+- **Kenwood TH-D72/TH-D72A, TH-D74 and TH-D75 set up the control band when they connect**, as
+  Hamlib's open does: the TH-D72 is set to band A with `BC 0` (`thd72.c:149-160`); the TH-D74/D75
+  read `BC` (`rig.c:2182`, `thd74.c:240-281`). `currentVFO()` and the bridge's `v` now read `BC`,
+  and untargeted bridge requests go to that band. Connecting to a TH-D72 now moves its control band
+  to A. If the radio does not answer `BC`, the connect still succeeds with band A assumed.
+  Mock-tested only.
 
 ## [1.6.0] - 2026-12-24
 

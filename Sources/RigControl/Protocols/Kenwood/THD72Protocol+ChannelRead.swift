@@ -104,9 +104,11 @@ private extension Array {
 // offsets, not by field: frequency from 0, step digit at 11, shift digit at 13, tone / TSQL / DCS status
 // digits at 17, 19, 21 and their numbers at 25, 28, 31 (a status other than `0` needs a number there,
 // else RIG_EPROTO), offset from 37, mode digit at 46. The tone numbers index `kenwood42_ctcss_list`
-// directly (1...41 only) and the DCS number is the code itself. These offsets are Hamlib's; they disagree
-// with this library's own `KenwoodFOLayout.thd72` for the tone fields, which is unverified on
-// hardware either way, so the port follows Hamlib. The name is the text after `MN nnn,`.
+// directly (1...41 only, so 0 = 67.0 Hz reads as no tone, as in Hamlib) and the DCS number is the code
+// itself. These offsets are Hamlib's; they disagree with this library's own `KenwoodFOLayout.thd72` for
+// the tone fields, so the port follows Hamlib. A TH-D72A bench read (2026-12-25, channels 1-8) agrees:
+// the tone number is a 0-based index (12 = 100.0 Hz, 21 = 136.5 Hz), shift 1 is + and 2 is -, mode 0 is
+// FM. The name is the text after `MN nnn,`.
 
 extension THD72Protocol {
 

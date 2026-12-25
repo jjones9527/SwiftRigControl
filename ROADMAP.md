@@ -2034,77 +2034,119 @@ scheduled:
 
 ### 5.10.7 Backlog recorded 2026-12-24 (after waves 1 to 4)
 
-Waves 1 to 4 are mock-tested only (2917 tests pass); none of it has been on a radio.
+Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2, ID-51A Plus and TH-D72A: 41 of 51 sheet rows passed, 3 failed and were fixed (retest pending), 2 partial, 5 not run. Boxes below are ticked where the bench passed them.
 
 - [ ] **Bench before the next release** ([BENCH_RUN_SHEET_v1.7.0](Documentation/BENCH_RUN_SHEET_v1.7.0.md);
       the wave-1 and wave-2 changes reach verified radios):
-  - [ ] Bridge `f` with no VFO sends no select: IC-7100 on VFO B, IC-7600 and
+  - [x] Bridge `f` with no VFO sends no select: IC-7100 on VFO B, IC-7600 and
         IC-9700 on Sub; connect `rigctl -m 2` and check the radio stays put.
-  - [ ] `07 D2` at connect on the IC-7600 with Sub selected.
-  - [ ] rigctld `I` split TX frequency on the IC-7100 and IC-7600:
+        Bench 2026-12-25: passed (IC-7100 on VFO B, IC-7600 on Sub, IC-9700 on Sub send no `07`).
+  - [x] `07 D2` at connect on the IC-7600 with Sub selected.
+        Bench 2026-12-25: passed.
+  - [x] rigctld `I` split TX frequency on the IC-7100 and IC-7600:
         exchange-write-exchange leaves VFO A and the display as before.
-  - [ ] `echoesCommands: true` on the ID-51A Plus (`ID51Validator`).
+        Bench 2026-12-25: passed.
+  - [x] `echoesCommands: true` on the ID-51A Plus (`ID51Validator`).
+        Bench 2026-12-25: passed (`ID51Validator` 4 of 4; no echo frames, replies about 40 ms).
   - [ ] IF shift 50% on the IC-7100 and IC-7600 reads 50 and centres the knob.
-  - [ ] K2 `setMemoryChannel` now refuses (still refused after wave 3: no bytes sent).
+        Bench 2026-12-25: failed: both radios NAK `14 04`. Fixed after the bench (refused, nothing sent); retest pending.
+  - [x] K2 `setMemoryChannel` now refuses (still refused after wave 3: no bytes sent).
+        Bench 2026-12-25: passed (0 bytes sent).
   - [ ] Wave 2: collision/echo change: all four Icoms unchanged in normal
         operation (validators, 5-minute poll, no `.busy`); ID-51A Plus over
         its cable completes without waiting out a timeout.
+        Bench 2026-12-25: partial: IC-7600 15/0/2, IC-7100 16/0/2, ID-51A Plus 4/4 and no echo timeouts; the IC-9700 validator needs a rerun at 115200; the 5-minute polls were not run.
   - [ ] Wave 2: `\get_dcd` on the IC-7100 on VFO B and IC-7600/IC-9700 on Sub
         sends `15 01` only; TH-D72A on band B sends `BY 1`.
-  - [ ] Wave 2: untokened `c` / `\get_ctcss_sql` (and `b`, operator present)
+        Bench 2026-12-25: partial: IC-7100 and IC-7600 send `15 01` only with the squelch open; TH-D72A `BY 0` / `BY 1` pass; the squelch-closed half was not run.
+  - [x] Wave 2: untokened `c` / `\get_ctcss_sql` (and `b`, operator present)
         on the IC-7100 on VFO B send no `07`.
-  - [ ] Wave 2: `\dump_state` / `\get_modes` filter lines equal
+        Bench 2026-12-25: passed (`b` on the IC-7100 in CW, 10% on a dummy load, no `07`).
+  - [x] Wave 2: `\dump_state` / `\get_modes` filter lines equal
         `rigctl -m <model> -u` on the six verified radios; `rigctl -m 2`
         caches the normal width.
+        Bench 2026-12-25: passed on all six, the TH-D72A included (an earlier fail was a measurement artifact).
   - [ ] Wave 2: IC-7100 `h currVFO 0` prints the actual tone values.
-  - [ ] Wave 2: `y 2` on the IC-7100 and IC-9700 answers `RPRT -11`.
-  - [ ] Wave 2: health monitor (5 s heartbeat, one minute) never moves the
+        Bench 2026-12-25: no `07`, but the read sent `0E D3` (a SET). Fixed after the bench; retest pending.
+  - [x] Wave 2: `y 2` on the IC-7100 and IC-9700 answers `RPRT -11`.
+        Bench 2026-12-25: passed.
+  - [x] Wave 2: health monitor (5 s heartbeat, one minute) never moves the
         IC-7100 off VFO B or the IC-7600 off Sub.
-  - [ ] Wave 2: memory channel sets on the IC-7600 (full records) and IC-7100
+        Bench 2026-12-25: passed (IC-7100 and IC-7600, plain reads, no `07`).
+  - [x] Wave 2: memory channel sets on the IC-7600 (full records) and IC-7100
         (frequency and mode): export, change, import, diff; K2 export refused.
-  - [ ] Wave 2: K2 `memoryChannelCount()` is 0.
+        Bench 2026-12-25: passed (IC-7600 channel 90, IC-7100 bank D channel 90, K2 refused).
+  - [x] Wave 2: K2 `memoryChannelCount()` is 0.
+        Bench 2026-12-25: passed.
   - [ ] Wave 3: TH-D72A `exportMemoryChannels(5...6)` (channel 5 stored as
         145.500 MHz FM, +600 kHz, tone 88.5 Hz, name "RPTR"; channel 6 blank):
         channel 5 decodes, channel 6 is skipped, the raw `ME 005` reply shows
         the mode digit (offset 46) and tone number (offset 25, 0- or 1-based);
         import is refused before any I/O.
-  - [ ] Wave 3: `\get_modes` through `rigctl -m 2` equals `rigctl -m <model>`
+        Bench 2026-12-25: channels 1-8 decode, tone index 0-based, import refused with 0 bytes; the blank-to-skipped path was not exercised, so left open.
+  - [x] Wave 3: `\get_modes` through `rigctl -m 2` equals `rigctl -m <model>`
         on the IC-7100, IC-7600, IC-9700, K2, ID-51A Plus and TH-D72A; IC-9700
         `M PKTUSB 0` and IC-7100 `M WFM 0` still answer `RPRT 0`.
+        Bench 2026-12-25: passed on all six; `M PKTUSB 0` and `M WFM 0` answer `RPRT 0`.
   - [ ] Wave 3: IC-7100 from `nc`: `H 1`, then `<freq> USB 2400 f` on one line
         gives two replies, the second the frequency (writes a scratch channel).
-  - [ ] Wave 3: K2 memory content read/write and export are refused with no
+        Bench 2026-12-25: not run (no scratch channel named).
+  - [x] Wave 3: K2 memory content read/write and export are refused with no
         bytes sent.
-  - [ ] Wave 4: IC-9700 unsolicited updates over USB and LAN (transceive on,
+        Bench 2026-12-25: passed (0 bytes sent).
+  - [x] Wave 4: IC-9700 unsolicited updates over USB and LAN (transceive on,
         `startUnsolicitedUpdates()`, turn the dial, change mode: `frequencyChanged`
         / `modeChanged` events); restore the transceive menu afterwards.
-  - [ ] Wave 4: IC-9700 commands while listening (poll frequency and
+        Bench 2026-12-25: passed on USB and LAN; transceive restored off.
+  - [x] Wave 4: IC-9700 commands while listening (poll frequency and
         `isPTTEnabled()` for a minute, no `invalidResponse` / `commandFailed`;
         key and unkey into a dummy load, the unkey lands promptly).
-  - [ ] Wave 4: IC-9700 scope over USB (sweeps per second, 475 amplitudes,
+        Bench 2026-12-25: passed (308 polls USB, 218 LAN, no errors; unkey 30 ms).
+  - [x] Wave 4: IC-9700 scope over USB (sweeps per second, 475 amplitudes,
         edges match the display in Center and Fixed, `.sub` sweeps with the Sub
         scope shown) and LAN; `stopSpectrumScope()`, task cancellation and
         `disconnect()` each send `27 11 00`.
-  - [ ] Wave 4: IC-7100 refuses `startUnsolicitedUpdates()` and
+        Bench 2026-12-25: passed: USB at 115200 4.1 sweeps/s, LAN 29.5 sweeps/s, 475 amplitudes; Scroll-F not checked. USB needs 115200 baud.
+  - [x] Wave 4: IC-7100 refuses `startUnsolicitedUpdates()` and
         `startSpectrumScope()`; IC-7600 updates need transceive on in its menu and
         scope is refused; ID-51A Plus: note whether it sends transceive frames.
-  - [ ] Wave 4: IC-9700 Doppler: `prepareSatelliteOperation()` shows SAT;
+        Bench 2026-12-25: passed; IC-7600 transceive on gives events, off none; ID-51A Plus sends no transceive frames.
+  - [x] Wave 4: IC-9700 Doppler: `prepareSatelliteOperation()` shows SAT;
         `applyDopplerCorrection` at range rate 0 puts the downlink on Main and the
         uplink on Sub with Main still selected; tracker at 1 Hz; confirm SAT
         transmits on Sub and an uplink retune while transmitting does not unkey
         (dummy load, low power).
-  - [ ] Wave 4: IC-7100 `getMemoryChannel(1, bank: .a)` and IC-9700
+        Bench 2026-12-25: passed; SAT transmit and uplink retune while keyed rerun safely (see the sheet's findings).
+  - [x] Wave 4: IC-7100 `getMemoryChannel(1, bank: .a)` and IC-9700
         `getMemoryChannel(1, band: .vhf144)` return the stored channel; capture the
         raw `1A 00` reply (the read request form is inferred).
-  - [ ] Wave 4: bridge levels: K2 `L AF 0.5` -> `RPRT -11`, `l AF` -> `RPRT -1`,
+        Bench 2026-12-25: passed after a fix: the IC-9700 record is 67 bytes, one block.
+  - [x] Wave 4: bridge levels: K2 `L AF 0.5` -> `RPRT -11`, `l AF` -> `RPRT -1`,
         nothing on the wire, `l STRENGTH` still reads; ID-51 `L RF 0.5` -> `RPRT -11`;
         IC-7100 `\dump_state` level lines.
+        Bench 2026-12-25: passed.
   - [ ] Wave 4: bridge split: `S 1 VFOA` on the IC-9700 (Main), IC-7100 (VFO A) and
         IC-7600 (Main); IC-7600 `S 1 VFOB` then `s`; IC-7100 `V VFOB` then `s`.
-  - [ ] Wave 4: bridge `i` / `x` with split off answer from the cache with no CAT
+        Bench 2026-12-25: passed except IC-7600 `S 1 VFOA` (not run).
+  - [x] Wave 4: bridge `i` / `x` with split off answer from the cache with no CAT
         traffic; after `S 1 VFOB`, `i` reads VFO B.
+        Bench 2026-12-25: passed on the IC-7600 only.
   - [ ] Wave 4: IC-7100 with CI-V transceive on in the menu: commands still
         succeed while the dial is turned.
+        Bench 2026-12-25: failed: 22 of 132 polls failed on collisions. Transaction retry added; idle polling clean; dial-turn retest pending.
+  - [ ] After the 2026-12-25 bench (retests and open findings, see the sheet):
+    - [ ] 8.17 dial turn on the IC-7100 with transceive on (transaction retry).
+    - [ ] 6.4 / 6.5 IC-9700 LAN cable pull with auto-reconnect, a plain LAN smoke test and 10 quick close/reopen cycles.
+    - [ ] 1.5 IF shift refusal and `h currVFO 0` (no `0E` frame) on the IC-7100 and IC-7600.
+    - [ ] TH-D72A control band at connect; `Bench170 sat-tx --uplink-band` refusal; `THD72Validator` power restore.
+    - [ ] IC-9700 memory tone types: `MemoryChannel` cannot hold the split types (6-9); decide how to carry them.
+    - [ ] `THD72Validator` has no `RIGCONTROL_PTT_CONFIRM` gate.
+    - [ ] `THD72Protocol.getSplit` parses `BC n,m` but the radio answers `BC n` (Hamlib `thd72.c:315-330` has the same inconsistency).
+    - [ ] TM-D710/TM-V71 and TH-F6A/F7E do not read the control band at connect.
+    - [ ] TH-D72 `dump_state` differs from Hamlib: TX range modes (ours include AM), 7 RX ranges against 2, low-power floor 1 W against 50 mW, tuning steps (ours have 100 kHz, lack 8.33 kHz).
+    - [ ] Hamlib keeps receiving after a hard LAN receive error; we end the socket's stream.
+    - [ ] A trailing `FC` jam with no frame after it ends as a timeout.
+    - [ ] Rerun the IC-9700 validator at 115200 and the 5-minute polls (rows 2.1, 3.1 squelch-closed, 7.1 blank channel, 7.5, 8.13, 6.1, 6.6 not run).
 - [x] FT-100 and FT-817/857/897 `vfo` argument: select, write and restore as
       Hamlib does (`targetable_vfo = 0`, `ft100.c:353`, `ft817.c:354`,
       `ft857.c:305`); FT-897 VFO B throws `unsupportedOperation`. Done 2026-12-24 wave 2, mock-tested.

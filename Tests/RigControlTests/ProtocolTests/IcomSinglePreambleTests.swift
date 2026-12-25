@@ -58,9 +58,11 @@ import Testing
     }
 
     /// Hamlib takes a shortened frame as the echo only on an exact match with
-    /// what was sent, so a different shortened frame still fails.
+    /// what was sent, so a different shortened frame still fails the try
+    /// (and the exchange is written again, IcomCIVProtocol+Exchange.swift).
     @Test func aShortenedFrameThatIsNotOurEchoStillFails() async throws {
         let (mock, radio) = try await connect(RadioDefinition.Icom.ic7100())
+        await radio.setExchangeRetries(0)
         await mock.setChunkedResponse([
             Data([0xFE, Self.ic7100, 0xE0, 0x0F, 0x00, 0xFD]),        // `0F 00`, but we sent `0F 01`
             Data([0xFE, 0xFE, 0xE0, Self.ic7100, 0xFB, 0xFD]),
@@ -71,6 +73,7 @@ import Testing
     /// Single-`FE` frames addressed to another station are left alone.
     @Test func aSinglePreambleFrameForAnotherStationStillFails() async throws {
         let (mock, radio) = try await connect(RadioDefinition.Icom.ic7600())
+        await radio.setExchangeRetries(0)
         await mock.setChunkedResponse([Data([0xFE, 0x94, Self.ic7600, 0xFB, 0xFD])])
         await #expect(throws: RigError.self) { try await radio.setSplit(true) }
     }

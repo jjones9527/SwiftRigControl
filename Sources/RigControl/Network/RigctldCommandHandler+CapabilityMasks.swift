@@ -70,7 +70,7 @@ extension RigctldCommandHandler {
         if proto is any SupportsAFGain { readWrite.append(3) }               // AF
         if proto is any SupportsRFGain { readWrite.append(4) }               // RF
         if proto is any SupportsSquelch { readWrite.append(5) }              // SQL
-        if proto is any SupportsIFShift { readWrite.append(6) }              // IF
+        if proto is any SupportsIFShift, caps.supportsIFShift { readWrite.append(6) } // IF
         if proto is any SupportsNoiseReductionLevel || proto is any SupportsNoiseReduction {
             readWrite.append(8)                                              // NR
         }

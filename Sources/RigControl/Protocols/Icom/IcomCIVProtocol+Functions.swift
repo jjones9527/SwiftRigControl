@@ -259,7 +259,18 @@ extension IcomCIVProtocol {
             // than an on/off payload: 0x0E 0xD3 (on) / 0x0E 0xD0
             // (off). Special-cased here so callers see a uniform
             // setFunction API.
-            return ([0x0E, write ? (payload == 0x01 ? 0xD3 : 0xD0) : 0xD3], [])
+            //
+            // It cannot be read. Both bytes are set commands: through
+            // v1.7.0 a read sent 0E D3, turning scan resume on (bench
+            // IC-7100, `h currVFO`, 2026-12-25). Hamlib sets it only
+            // (icom_set_func, icom.c:7445-7449 at ba5c3640c); icom_get_func
+            // has no case for it and returns -RIG_EINVAL before any I/O
+            // (icom.c:7807-7810), and rig_get_func refuses it first where
+            // has_get_func omits it (settings.c:607; ic7100.c:242-243).
+            guard write else {
+                throw RigError.unsupportedOperation("Scan resume (0E D3/D0) can be set but not read")
+            }
+            return ([0x0E, payload == 0x01 ? 0xD3 : 0xD0], [])
         case .automaticRepeaterOffset, .reverseSplit, .mute, .beatCancel, .beatCancel2, .noiseBlanker2, .diversity:
             // No Icom CI-V equivalent. Surface this as an
             // explicit unsupported even when the caller has set
@@ -269,5 +280,18 @@ extension IcomCIVProtocol {
                 "Function '\(function.rawValue)' has no Icom CI-V equivalent"
             )
         }
+    }
+}
+
+// Scan resume is set-only (see icomWireCommand), so the rigctld bridge
+// leaves it out of has_get_func and `h` does not read it. Hamlib's
+// has_get_func omits it on the IC-7100, IC-910H, IC-9100 and IC-F8101
+// (ic7100.c:242, ic910.c:223, ic9100.c:139, icf8101.c:436 at ba5c3640c).
+// The IC-746, IC-746PRO and IC-R8600 declare it readable (IC746_FUNC_ALL,
+// ic746.c:55; icr8600.c:40) though icom_get_func cannot read it, so their
+// mask keeps it, as rigctld's dump_state would; a read is still refused here.
+extension IcomCIVProtocol: WriteOnlyFunctions {
+    nonisolated var writeOnlyFunctions: Set<RigFunction> {
+        [.ic746, .ic746pro, .icr8600].contains(radioModel) ? [] : [.scanResume]
     }
 }

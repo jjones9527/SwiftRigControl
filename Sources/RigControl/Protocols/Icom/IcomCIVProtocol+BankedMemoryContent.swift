@@ -25,7 +25,8 @@ import Foundation
 //   5, 6   mode and filter, as `04` / `06`
 //   7      DATA, 00 / 01
 //   8      high digit duplex (0 off, 1 -, 2 +; IC-9700 3 = RPS), low digit tone
-//          type (0 off, 1 TONE, 2 TSQL, 3 DTCS)
+//          type (0 off, 1 TONE, 2 TSQL, 3 DTCS; the IC-9700 also stores 6-9,
+//          see below)
 //   9      high digit digital squelch (0 off, 1 DSQL, 2 CSQL), low digit 0
 //   10-12  repeater tone, 13-15 tone squelch, as `1B 00` / `1B 01` (00 08 85 = 88.5 Hz)
 //   16-18  DTCS, as `1B 02`: polarity (high TX, low RX; 0 normal, 1 reverse),
@@ -46,6 +47,17 @@ import Foundation
 // manual gives for reading `1A 01` band-stacking registers (band then
 // register, p. 15). A blank channel is taken to read `<bank> <ch ch> FF`,
 // the manuals' clear form. Unconfirmed on a radio.
+//
+// Split tone types. Bench, 2026-12-25: the IC-9700 held tone type 7 in a
+// repeater channel (byte 8 = 0x17). Its `1A 00` table lists only 0-3 (CI-V
+// manual p. 14), but its `16 5D` tone squelch function lists 00-03 and 06-09
+// (p. 5): 06 DTCS(T), 07 TONE(T)/DTCS(R), 08 DTCS(T)/TSQL(R), 09 TONE(T)/TSQL(R).
+// Reading the memory nibble with the `16 5D` values is inferred, not stated.
+// `MemoryChannel` has one tone, one tone squelch and one DCS code, none of
+// them per direction, so it cannot hold a split type: reading one would lose
+// the receive side and a write back would store a different tone type. Such a
+// channel is refused (`unsupportedOperation`, naming the type) rather than read
+// without it. Any other nibble above 3 is not a tone type (`invalidResponse`).
 //
 // Not carried by `MemoryChannel`, so neither read nor kept on a rewrite: the
 // select-memory setting (written as off), digital squelch and its code, the
@@ -84,8 +96,16 @@ extension IcomCIVProtocol {
     /// Length of one IC-7100 / IC-9700 channel block.
     static let bankedBlockLength = 47
 
-    /// Length of the whole record, bank / band byte included.
-    static let bankedRecordLength = 4 + 2 * bankedBlockLength + 16
+    /// Channel blocks in a record: the IC-7100 stores a receive and a
+    /// transmit (split) block, the IC-9700 a single one. Bench, 2026-12-25:
+    /// the IC-9700 answered `1A 00 01 00 01` with 67 bytes (address, select
+    /// byte, one 47-byte block, 16-byte name); the two-block reading this
+    /// shipped with in wave 4 came from the IC-7100 layout and rejected it.
+    var bankedBlockCount: Int { radioModel == .ic9700 ? 1 : 2 }
+
+    /// Length of the whole record, bank / band byte included: 114 bytes on
+    /// the IC-7100, 67 on the IC-9700.
+    var bankedRecordLength: Int { 4 + bankedBlockCount * Self.bankedBlockLength + 16 }
 
     /// Reads an IC-7100 memory channel from `bank` with `1A 00`, leaving the
     /// radio as it was.
@@ -98,7 +118,9 @@ extension IcomCIVProtocol {
     ///   - number: 1...99, 100...105 scan edges, 106...109 call channels.
     ///   - bank: The memory bank.
     /// - Returns: The channel.
-    /// - Throws: `RigError.unsupportedOperation` on other radios,
+    /// - Throws: `RigError.unsupportedOperation` on other radios or for a
+    ///   channel whose tone type `MemoryChannel` cannot hold (the IC-9700's
+    ///   split types such as TONE(T)/DTCS(R)),
     ///   `RigError.invalidParameter` for a channel out of range,
     ///   `RigError.commandFailed` for an empty or refused channel,
     ///   `RigError.invalidResponse` for a reply that is not the record.
@@ -264,14 +286,22 @@ extension IcomCIVProtocol {
         var record = [group] + encodeChannelNumber(channel.number)
         record.append(split ? 0x10 : 0x00)
         record.append(contentsOf: block(channel.frequency))
-        record.append(contentsOf: block(split ? channel.txFrequency ?? channel.frequency : channel.frequency))
+        if bankedBlockCount == 2 {
+            record.append(contentsOf: block(split ? channel.txFrequency ?? channel.frequency : channel.frequency))
+        }
         record.append(contentsOf: Array(name.utf8) + [UInt8](repeating: 0x20, count: 16 - name.utf8.count))
         return record
     }
 
-    /// Decodes a 114-byte record (bank / band byte first).
+    /// Split tone types by memory nibble, named as the IC-9700 CI-V manual's
+    /// `16 5D` table names them (p. 5). See the file header.
+    static let splitToneTypes: [UInt8: String] = [
+        6: "DTCS(T)", 7: "TONE(T)/DTCS(R)", 8: "DTCS(T)/TSQL(R)", 9: "TONE(T)/TSQL(R)",
+    ]
+
+    /// Decodes a record (bank / band byte first; see ``bankedRecordLength``).
     func decodeBankedRecord(_ record: [UInt8], number: Int) throws -> MemoryChannel {
-        guard record.count == Self.bankedRecordLength else { throw RigError.invalidResponse }
+        guard record.count == bankedRecordLength else { throw RigError.invalidResponse }
         let rx = Array(record[4..<4 + Self.bankedBlockLength])
         let frequency = try BCDEncoding.decodeFrequency(Array(rx[0...4]))
         guard rx[7] <= 1 else { throw RigError.invalidResponse }
@@ -279,6 +309,12 @@ extension IcomCIVProtocol {
         let mode = try icomCodeToMode(rx[5], filter: rx[6], isData: isData)
         let duplex = rx[8] >> 4
         let toneType = rx[8] & 0x0F
+        if let split = Self.splitToneTypes[toneType] {
+            throw RigError.unsupportedOperation(
+                "\(radioModel.rawValue) memory channel \(number) uses tone type \(split) (\(toneType)), "
+                + "which MemoryChannel cannot hold; reading it without the receive side would not write back")
+        }
+        guard toneType <= 3 else { throw RigError.invalidResponse }
         let tone = Double(try Self.decodeBCD(Array(rx[10...12]))) / 10
         let squelch = Double(try Self.decodeBCD(Array(rx[13...15]))) / 10
         let dcs = try Self.decodeBCD(Array(rx[17...18]))
@@ -290,7 +326,7 @@ extension IcomCIVProtocol {
             let tx = 4 + Self.bankedBlockLength
             txFrequency = try BCDEncoding.decodeFrequency(Array(record[tx..<tx + 5]))
         }
-        let name = String(decoding: record[(4 + 2 * Self.bankedBlockLength)...], as: UTF8.self)
+        let name = String(decoding: record[(4 + bankedBlockCount * Self.bankedBlockLength)...], as: UTF8.self)
             .trimmingCharacters(in: .whitespaces)
 
         return MemoryChannel(

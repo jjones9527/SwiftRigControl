@@ -41,6 +41,24 @@ import Testing
         #expect(try await filterLines(.Kenwood.thd72A) == ["0x20 14000", "0x200000 7000", "0x1 9000"])
     }
 
+    /// Bench rows 4.1 / 7.3 (2026-12-25) reported the TH-D72A bridge listing
+    /// generic modes. `rigctl -m 2033 -u` (Hamlib 4.7.2, 40f63488f) prints
+    /// `Mode list: AM FM FMN` and these three Bandwidths records; 2034 / 2035
+    /// (TM-D710(G), TM-V71(A)) the same modes at 4 / 15 / 5 kHz. Both TH-D72
+    /// definitions and both mobiles must answer that, not a capability list.
+    @Test(arguments: [
+        (RadioDefinition.Kenwood.thd72A, [9000, 14000, 7000]), (RadioDefinition.Kenwood.thd72, [9000, 14000, 7000]),
+        (RadioDefinition.Kenwood.tmD710, [4000, 15000, 5000]), (RadioDefinition.Kenwood.tmV71, [4000, 15000, 5000]),
+    ])
+    func fmHandheldsAndMobilesListHamlibsModesAndWidths(radio: RadioDefinition, widths: [Int]) async throws {
+        func khz(_ hz: Int) -> String { String(format: "%.4f kHz", Double(hz) / 1000) }
+        let text = try await reply("\\get_modes", radio: radio)
+        #expect(text == "AM FM FMN\nBandwidths:\n"
+            + "\tAM\tNormal: \(khz(widths[0])),\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n"
+            + "\tFM\tNormal: \(khz(widths[1])),\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n"
+            + "\tFMN\tNormal: \(khz(widths[2])),\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n")
+    }
+
     @Test func ic7100ModeRecordsMatchRigctld() async throws {
         let text = try await reply("\\get_modes", radio: .Icom.ic7100())
         for record in [

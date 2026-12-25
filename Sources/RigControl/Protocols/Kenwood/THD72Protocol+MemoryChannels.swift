@@ -20,7 +20,8 @@ import Foundation
 // TH-D74/D75), name (TH-D72/D72A), CTCSS tone and squelch, DCS, duplex offset and,
 // on the TH-D74/D75, odd split and scan skip. The tuning step and the D-STAR fields
 // are dropped. The TH-D72 record is decoded at Hamlib's fixed offsets
-// (thd72_parse_channel, thd72.c:1276), which are not bench-verified.
+// (thd72_parse_channel, thd72.c:1276); frequency, mode, tone, shift, offset and
+// name matched a TH-D72A on the bench (2026-12-25, channels 1-8).
 
 extension THD72Protocol: SupportsMemoryChannels, ReportsMemoryContentAccess {
 

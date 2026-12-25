@@ -44,6 +44,7 @@ let package = Package(
         .executable(name: "IC9700Validator", targets: ["IC9700Validator"]),
         .executable(name: "K2Validator", targets: ["K2Validator"]),
         .executable(name: "RigctldEmulator", targets: ["RigctldEmulator"]),
+        .executable(name: "Bench170", targets: ["Bench170"]),
         .executable(name: "RadioDiscoveryValidator", targets: ["RadioDiscoveryValidator"]),
         .executable(name: "THD72Validator", targets: ["THD72Validator"]),
         .executable(name: "ID51Validator", targets: ["ID51Validator"]),
@@ -117,7 +118,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "RigctldEmulator",
-            dependencies: [.product(name: "RigControl", package: "SwiftRigControl")],
+            dependencies: [
+                .product(name: "RigControl", package: "SwiftRigControl"),
+                "ValidationHelpers",
+            ],
             path: "HardwareValidation/RigctldEmulator"
         ),
         .executableTarget(
@@ -145,6 +149,15 @@ let package = Package(
                 "ValidationHelpers",
             ],
             path: "HardwareValidation/IcomReleaseValidator"
+        ),
+
+        .executableTarget(
+            name: "Bench170",
+            dependencies: [
+                .product(name: "RigControl", package: "SwiftRigControl"),
+                "ValidationHelpers",
+            ],
+            path: "HardwareValidation/Bench170"
         ),
 
         // MARK: - Interactive Validators (Icom)

@@ -65,7 +65,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.rttyFilter, .audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .manualNotch, .monitor, .scanResume, .tuner, .voiceSquelch, .vox],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
     // MARK: - Icom IC-735
@@ -107,7 +108,8 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        supportedVFOOperations: [.memoryToVFO, .vfoToMemory]
+        supportedVFOOperations: [.memoryToVFO, .vfoToMemory],
+        supportsIFShift: false
     )
 
     /// Icom IC-751 HF all-mode transceiver (classic)
@@ -148,7 +150,8 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        supportedVFOOperations: [.memoryToVFO, .vfoToMemory]
+        supportedVFOOperations: [.memoryToVFO, .vfoToMemory],
+        supportsIFShift: false
     )
 
     /// Icom IC-9100 - HF/VHF/UHF all-mode transceiver
@@ -232,7 +235,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.autoFrequencyControl, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .satelliteMode, .scanResume, .voiceSquelch, .vox],
-        preampLevels: [20]
+        preampLevels: [20],
+        supportsIFShift: false
     )
 
     /// Icom IC-7200 - HF/6m all-mode transceiver
@@ -305,7 +309,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsProgrammedScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .tuner, .vox],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
 
     /// Icom IC-718 - HF 100W budget transceiver
@@ -368,7 +373,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsMemoryScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .vox],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
 
     /// Icom IC-7410 - HF/6m all-mode transceiver
@@ -444,7 +450,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .lock, .manualNotch, .monitor, .tuner, .voiceSquelch, .vox],
-        preampLevels: [10, 20]
+        preampLevels: [10, 20],
+        supportsIFShift: false
     )
 
     // The IC-9000 and IC-2820H entries that previously lived

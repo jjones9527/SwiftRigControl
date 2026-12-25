@@ -7,6 +7,37 @@ Standalone validation tools for testing the hardware-verified radios with SwiftR
 > SwiftRigControl package. Library consumers do not pull them
 > transitively. To use them, `cd Tools/SwiftRigControlTools` first.
 
+
+## v1.7.0 bench driver (`Bench170`) and bridge wire trace
+
+`Bench170` runs the library rows of `Documentation/BENCH_RUN_SHEET_v1.7.0.md` non-interactively
+(over `ssh test-mac`). Every run traces the wire to stderr (`TX` / `RX`, hex and ASCII; `--quiet`
+turns it off), prints `PASS` / `FAIL` / `RECORD` / `NOTE` lines, exits 1 on any FAIL, restores what
+it changed and always disconnects.
+
+```bash
+swift run Bench170 <subcommand> --radio <MODEL> (--serial <PORT> [--baud N] | --lan <host[:port]>) [options]
+```
+
+| Subcommand | Rows | Notes |
+| --- | --- | --- |
+| `id` | — | Read frequency and mode (which radio is on this port) |
+| `ifshift` | 1.5 | Set 50 (code 128), read back, refuse 101 / -1, restore |
+| `refusals` | 1.6, 5.5, 5.6, 7.2 | K2 / TH-D72A memory refusals with no bytes sent |
+| `health [--seconds 60] [--interval 5]` | 3.7 | FAIL on any `07` select frame |
+| `mem-export --channels A...B [--out F] [--diff F [--ignore filterSelection,...]]` | 5.1, 5.3, 5.4, 6.1, 7.1 | Read only |
+| `mem-import --in F --confirm-write` | 5.2, 5.4 | **Writes** memory; never clears |
+| `mem-read --channel N [--bank a..e \| --band vhf144\|uhf430\|shf1200]` | 6.1, 8.9 | Read only |
+| `listen [--seconds N] [--enable-transceive] [--poll] [--no-listen]` | 8.1, 8.2, 8.6, 8.17 | Restores CI-V transceive |
+| `scope [--seconds 30] [--end stop\|cancel\|disconnect] [--poll]` | 8.4, 8.5, 8.6 | Checks `27 11 00` and a quiet port |
+| `doppler [--downlink HZ] [--uplink HZ] [--seconds 30] [--leave-sat-on]` | 8.7 | Turns SAT off after unless `--leave-sat-on` |
+| `ptt-latency` | 8.3 | **Keys**: needs `RIGCONTROL_PTT_CONFIRM=<radio>` |
+| `sat-tx [--leave-sat-on]` | 8.8 | **Keys**: needs `RIGCONTROL_PTT_CONFIRM=<radio>`; SAT must be on |
+
+`RigctldEmulator --trace` wraps the bridge's serial or Icom LAN transport in the same
+`TracingTransport` (`Shared/TracingTransport.swift`), for the "watch the wire" bridge rows.
+Icom LAN credentials come only from `ICOM_LAN_USER` / `ICOM_LAN_PASSWORD`.
+
 ## Overview
 
 These tools provide comprehensive hardware validation for supported radios. They are designed for:

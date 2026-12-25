@@ -155,8 +155,10 @@ extension IcomLANSession {
                 return
             } catch {
                 draining = false
-                recordReconnectAttempt(started: started, duration: .now - clock,
-                                       failure: String(describing: error))
+                let reason = String(describing: error)
+                recordReconnectAttempt(
+                    started: started, duration: .now - clock,
+                    failure: socketFailureDetail.map { "\(reason) [\($0)]" } ?? reason)
                 await abortConnect()
                 delay = min(delay * 2, timing.reconnectMaximum)
             }

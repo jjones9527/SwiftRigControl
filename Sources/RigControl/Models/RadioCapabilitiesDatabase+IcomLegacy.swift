@@ -39,7 +39,8 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory]
+        supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
+        supportsIFShift: false
     )
 
     /// Icom IC-706MKII - HF/6m/2m mobile transceiver (enhanced)
@@ -78,7 +79,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsRIT: false,
         supportsXIT: false,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
 
     /// Icom IC-706MKIIG - HF/VHF/UHF mobile transceiver (adds UHF)
@@ -126,7 +128,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsMemoryScan: true,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.compressor, .ctcssSquelch, .ctcssTone, .vox],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
 
     /// Icom IC-756 - HF/6m base station transceiver (original model)
@@ -168,7 +171,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 2,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .vfoToMemory],
         supportedFunctions: [.dualWatch],
-        preampLevels: [10]
+        preampLevels: [10],
+        supportsIFShift: false
     )
 
     /// Icom IC-7851 - HF/6m flagship transceiver with spectrum scope
@@ -216,7 +220,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox, .civTransceive],
-        preampLevels: [12, 20]
+        preampLevels: [12, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-7850 HF/6m 200W flagship (50th Anniversary Limited Edition)
@@ -264,7 +269,8 @@ extension RadioCapabilitiesDatabase.Icom {
         antennaCount: 4,
         supportedVFOOperations: [.copyVFO, .exchange, .memoryClear, .memoryToVFO, .tune, .vfoToMemory],
         supportedFunctions: [.audioPeakFilter, .autoNotch, .compressor, .ctcssSquelch, .ctcssTone, .dualWatch, .lock, .manualNotch, .monitor, .scope, .tuner, .voiceSquelch, .vox, .civTransceive],
-        preampLevels: [12, 20]
+        preampLevels: [12, 20],
+        supportsIFShift: false
     )
 
     /// Icom IC-910H - VHF/UHF satellite transceiver
@@ -330,7 +336,8 @@ extension RadioCapabilitiesDatabase.Icom {
         powerUnits: .percentage,
         supportsRIT: false,
         supportsXIT: false,
-        supportedVFOOperations: [.memoryToVFO, .vfoToMemory]
+        supportedVFOOperations: [.memoryToVFO, .vfoToMemory],
+        supportsIFShift: false
     )
 
     /// Icom IC-820H VHF/UHF dual-band satellite transceiver
@@ -356,7 +363,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsRIT: false,
         supportsXIT: false,
         supportsMemoryScan: true,
-        supportedVFOOperations: [.copyVFO, .memoryClear, .memoryToVFO, .vfoToMemory]
+        supportedVFOOperations: [.copyVFO, .memoryClear, .memoryToVFO, .vfoToMemory],
+        supportsIFShift: false
     )
 
     /// Icom IC-2730 - VHF/UHF dual-band mobile transceiver
@@ -387,7 +395,8 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsDCS: true,
         supportsDuplex: true,
         availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
-        supportedFunctions: [.ctcssSquelch, .ctcssTone, .vox]
+        supportedFunctions: [.ctcssSquelch, .ctcssTone, .vox],
+        supportsIFShift: false
     )
 
 }

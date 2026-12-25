@@ -1,5 +1,6 @@
 import Foundation
 import RigControl
+import ValidationHelpers
 
 /// Simple test tool for rigctld server
 ///
@@ -27,6 +28,7 @@ struct RigctldTest {
         var icomLANHost: String?
         var autoReconnect = false
         var stopBitsOverride: Int?
+        var trace = false
 
         var i = 1
         while i < arguments.count {
@@ -77,6 +79,9 @@ struct RigctldTest {
             case "-o", "--vfo":
                 // Like rigctld -o: clients send a VFO with each command.
                 vfoMode = true
+            case "--trace":
+                // Print every byte written and read (TracingTransport, stderr).
+                trace = true
             case "--allow-raw":
                 // Serve w / W (raw CAT bytes); off by default in the library.
                 allowsRawCommands = true
@@ -124,6 +129,10 @@ struct RigctldTest {
             // Serial only (4800 baud by default on the K2): bench run sheet
             // step 5, e.g. `G TUNE` (SW20, KIO2 rev E; keys the transmitter).
             radio = RadioDefinition.Elecraft.k2
+        case "TH-D72A", "THD72A", "TH-D72", "THD72", "D72":
+            // v1.7.0 bench run sheet steps 3.2, 4.1 and 7.3 (PC PORT on,
+            // Menu 350).
+            radio = RadioDefinition.Kenwood.thd72A
         default:
             // Refuse rather than fall back: an IC-7600 definition on another
             // radio's port sends the wrong CI-V address (and, through
@@ -168,28 +177,40 @@ struct RigctldTest {
                     password: environment["ICOM_LAN_PASSWORD"] ?? "",
                     autoReconnect: autoReconnect)
                 let lanTransport = try IcomLANTransport(configuration: configuration, for: radio)
-                rig = try RigController(radio: radio, transport: lanTransport)
+                rig = try RigController(
+                    radio: radio,
+                    transport: trace ? TracingTransport(wrapping: lanTransport) : lanTransport)
                 watchLink(lanTransport)
                 print("Connecting to radio over the LAN...")
                 try await rig.connect()
                 print("✓ Connected to radio")
                 print("")
             } else if let serialPort = serialPort {
-                rig = try RigController(
-                    radio: radio,
-                    connection: .serial(path: serialPort, baudRate: Int(baudRate))
-                )
+                if trace {
+                    // Same configuration as `.serial(path:baudRate:)`, wrapped.
+                    let port = TracingTransport.serialPort(for: radio, path: serialPort, baudRate: Int(baudRate))
+                    rig = try RigController(radio: radio, transport: TracingTransport(wrapping: port))
+                } else {
+                    rig = try RigController(
+                        radio: radio,
+                        connection: .serial(path: serialPort, baudRate: Int(baudRate))
+                    )
+                }
 
                 print("Connecting to radio...")
                 do {
                     try await rig.connect()
                     print("✓ Connected to radio")
 
-                    // Test basic communication
-                    if let freq = try? await rig.frequency(vfo: .a, cached: false) {
+                    // Test basic communication. Skipped with --trace: this
+                    // is an explicit VFO A read, which selects VFO A (`07 00`)
+                    // and so moved a bench IC-7100 off VFO B before the
+                    // current-VFO rows ran (2026-12-25). With --trace the tool
+                    // sends nothing of its own.
+                    if !trace, let freq = try? await rig.frequency(vfo: .a, cached: false) {
                         print("  Current frequency: \(Double(freq) / 1_000_000.0) MHz")
                     }
-                    if let mode = try? await rig.mode(vfo: .a, cached: false) {
+                    if !trace, let mode = try? await rig.mode(vfo: .a, cached: false) {
                         print("  Current mode: \(mode.rawValue)")
                     }
                     print("")
@@ -318,6 +339,7 @@ struct RigctldTest {
           -C, --set-conf stop_bits=<1|2>
                                    Override the radio's serial stop bits, as rigctld -C
           -o, --vfo                VFO-argument mode, as rigctld -o
+          --trace                  Print every byte on the wire to stderr (TX / RX, hex and ASCII)
           --allow-raw              Serve w / W raw CAT commands (rigctld always does; off by default here)
           -r, --radio <model>      Radio model (default: IC-7600)
                                    Supported: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760, IC-905, ID-51, K2, DUMMY (in-memory)

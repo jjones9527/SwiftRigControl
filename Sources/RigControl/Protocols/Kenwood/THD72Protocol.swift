@@ -54,8 +54,7 @@ public actor THD72Protocol:
     /// has a native channel write (`thd74_set_channel`, thd74.c:2148).
     public let isTHD75: Bool
 
-    /// Band last selected with `BC`; Hamlib's thd72_vfoc / thd74_vfoc
-    /// resolve the current VFO from this cached selection.
+    /// Band last selected or read with `BC` (Hamlib's current VFO for thd72_vfoc / thd74_vfoc).
     var selectedBand: VFO = .a
 
     let responseTimeout: TimeInterval = 2.0

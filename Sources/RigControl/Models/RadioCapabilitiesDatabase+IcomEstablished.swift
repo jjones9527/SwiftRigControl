@@ -89,7 +89,8 @@ extension RadioCapabilitiesDatabase.Icom {
         // (CPY|XCHG|FROM_VFO|TO_VFO|MCL|TUNE).
         supportedVFOOperations: .icomStandard,
         supportedFunctions: .icomIC7600Funcs,
-        preampLevels: [10, 16]
+        preampLevels: [10, 16],
+        supportsIFShift: false
     )
 
     /// Icom IC-7100 - HF/VHF/UHF all-mode transceiver
@@ -188,7 +189,10 @@ extension RadioCapabilitiesDatabase.Icom {
         // (FROM_VFO|TO_VFO|CPY|MCL|XCHG|TUNE).
         supportedVFOOperations: .icomStandard,
         supportedFunctions: .icomIC7100Funcs,
-        preampLevels: [1, 2]
+        preampLevels: [1, 2],
+        // Hamlib declares RIG_LEVEL_IF (ic7100.c:71 at ba5c3640c), but the
+        // IC-7100 CI-V reference has no 14 04 and the bench radio NAKs it.
+        supportsIFShift: false
     )
 
     /// Icom IC-705 - HF/VHF/UHF portable transceiver
@@ -277,7 +281,8 @@ extension RadioCapabilitiesDatabase.Icom {
         // (rigs/icom/ic7300.c:1824).
         supportedVFOOperations: .icomStandard,
         supportedFunctions: .icomIC7300Funcs.union([.civTransceive]),
-        preampLevels: [1, 2]
+        preampLevels: [1, 2],
+        supportsIFShift: false
     )
 
     /// Icom IC-703 - Portable HF/6m 10W QRP transceiver

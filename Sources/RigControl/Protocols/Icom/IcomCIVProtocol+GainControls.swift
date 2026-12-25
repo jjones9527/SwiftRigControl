@@ -259,7 +259,13 @@ extension IcomCIVProtocol {
         }
     }
 
+    // Hamlib turns transaction retries off for power on/off and the
+    // power probe (`icom.c:8421`, `8640` at `ba5c3640c`).
     func setPowerStateInTransaction(_ on: Bool) async throws {
+        try await withoutExchangeRetries { try await sendPowerState(on) }
+    }
+
+    private func sendPowerState(_ on: Bool) async throws {
         let frame = CIVFrame(
             to: civAddress,
             command: [0x18],
@@ -296,7 +302,7 @@ extension IcomCIVProtocol {
 
     func getPowerStateInTransaction() async throws -> Bool {
         do {
-            _ = try await getFrequencyInTransaction(vfo: .a)
+            _ = try await withoutExchangeRetries { try await getFrequencyInTransaction(vfo: .a) }
             return true
         } catch RigError.timeout {
             return false

@@ -334,6 +334,25 @@ public struct RigCapabilities: Sendable, Codable {
     /// Optional so `RigCapabilities` encoded before v1.4 still decodes.
     private let preampLevelStorage: [Int]?
 
+    // MARK: - IF shift (v1.7)
+
+    /// Radio accepts the IF shift control (``RigController/setIFShift(_:)``,
+    /// ``RigController/ifShift()``, rigctld `IF` / `IF_SHIFT`). When `false`
+    /// the request throws ``RigError/unsupportedOperation(_:)`` before any
+    /// I/O.
+    ///
+    /// Defaults to `true`, matching the full-featured profile the other
+    /// defaults describe. Icom CI-V entries set it from Hamlib's
+    /// `RIG_LEVEL_IF` declaration: only the IC-703, IC-910H and IC-F8101
+    /// keep it. Icom radios with twin PBT (IC-7600, IC-9700, ...) have no
+    /// `14 04` and NAK it. The IC-7100 declares `RIG_LEVEL_IF`
+    /// (`ic7100.c:71` at ba5c3640c) but its CI-V reference has no `14 04`
+    /// and the bench radio NAKs it (2026-12-25), so it is `false` too.
+    public var supportsIFShift: Bool { ifShiftStorage ?? true }
+
+    /// Optional so `RigCapabilities` encoded before v1.7 still decodes.
+    private let ifShiftStorage: Bool?
+
     /// Creates a capability set. Every parameter has a sensible
     /// default — the defaults describe a typical full-featured HF
     /// transceiver. Override only the fields that differ for the
@@ -384,7 +403,8 @@ public struct RigCapabilities: Sendable, Codable {
         antennaCount: Int = 1,
         supportedVFOOperations: Set<VFOOperation> = [],
         supportedFunctions: Set<RigFunction> = [],
-        preampLevels: [Int] = []
+        preampLevels: [Int] = [],
+        supportsIFShift: Bool = true
     ) {
         self.hasVFOB = hasVFOB
         self.hasSplit = hasSplit
@@ -425,6 +445,7 @@ public struct RigCapabilities: Sendable, Codable {
         self.supportedVFOOperations = supportedVFOOperations
         self.supportedFunctions = supportedFunctions
         self.preampLevelStorage = preampLevels.isEmpty ? nil : preampLevels
+        self.ifShiftStorage = supportsIFShift ? nil : false
     }
 
     /// Full-featured radio capabilities (for high-end transceivers)

@@ -71,6 +71,32 @@ Stopping, cancelling the task that reads the stream, or disconnecting
 turns the radio's scope data output off. The scope display itself stays
 on.
 
+### IC-9700 over USB needs 115200 baud
+
+Scope data over the IC-9700's USB port needs the radio's CI-V USB baud
+rate at 115200 and its "CI-V USB Port" setting at "Unlink from [REMOTE]",
+with the serial port opened at 115200. At 19200 the radio refuses
+`27 11 01` (data output on) with a NAK, and
+``RigController/startSpectrumScope()`` throws
+``RigError/commandFailed(_:)``. The IC-9700 definition defaults to
+19200, the radio's factory setting, so pass the rate:
+
+```swift
+let rig = try RigController(
+    radio: .Icom.ic9700(),
+    connection: .serial(path: "/dev/cu.usbmodem14201", baudRate: 115_200))
+```
+
+Even at 115200, USB is much slower than LAN. Measured on the bench
+IC-9700 on 2026-12-25:
+
+| Link | Sweeps per second |
+| --- | --- |
+| USB at 115200 (11 pieces a sweep, about 240 ms on the wire) | 4.1 |
+| LAN | 29.5 |
+
+For a live waterfall on an IC-9700, use the LAN connection.
+
 ### Supported radios
 
 | Feature | Radios |
@@ -80,8 +106,9 @@ on.
 
 The IC-7100 and IC-705 are excluded because this library clears the port
 before every command on them, which would discard the reports. Other
-radios throw ``RigError/unsupportedOperation(_:)``. Neither feature has
-been checked on a real radio yet.
+radios throw ``RigError/unsupportedOperation(_:)``. Both features were
+run on the bench IC-9700, over USB and LAN, on 2026-12-25; on the other
+radios they are mock-tested only.
 
 ## Topics
 

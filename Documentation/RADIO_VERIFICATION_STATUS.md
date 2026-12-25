@@ -118,3 +118,34 @@ Known limits found:
 - A TM-D710GP was connected through the control-head COM jack and answered only `ID`, `FV` and `TY`;
   it was not benched and stays `.definition`.
 - Not benched: 3.3 (IC-7600 front-panel channel read; no tool), 6.3, 7.4 (TH-D72A).
+
+## Bench run 2026-12-25 (v1.7.0 candidate)
+
+**Result: no radio's status changes.** The IC-7100, IC-7600, IC-9700 (USB and LAN), K2, ID-51A Plus and
+TH-D72A were run against [BENCH_RUN_SHEET_v1.7.0](BENCH_RUN_SHEET_v1.7.0.md) on branch
+`bench/v170-driver` over `ssh test-mac` with the operator present, with Hamlib 4.7.2 (Homebrew) for
+comparison. Of 51 rows, 41 passed, 3 failed (1.5, 6.4, 8.17; each since fixed, retest pending), 2
+were partial and 5 were not run. Per-step results are in the sheet.
+
+| Radio | Step | Result |
+| --- | --- | --- |
+| IC-7100 | Bridge reads on VFO B, `I` split, health monitor, `c` / `get_ctcss_sql` / `b` | Pass: no `07` select, the radio stays on VFO B |
+| IC-7100 | Memory sets (bank D channel 90), `getMemoryChannel(1, bank: .a)`, `M WFM 0`, `L RFPOWER 0` | Pass; the first write stored 50.122 not 50.125 because the dial was being turned |
+| IC-7100 | 1.5 IF shift | Fail: `14 04` NAKed. Fixed after the bench (refused, nothing sent); retest pending |
+| IC-7100 | 8.17 CI-V transceive on, polling | Fail: 22 of 132 polls failed on collisions with the radio's own frames. Transaction retry added; idle polling clean (84 polls); dial-turn retest pending |
+| IC-7100 | `h currVFO 0` | No `07`, but a `0E D3` SET was sent. Fixed after the bench; retest pending |
+| IC-7600 | `07 D2` at connect, bridge reads on Sub, `I` split, `s`, `i` / `x`, health monitor | Pass |
+| IC-7600 | Memory sets (channel 90), unsolicited updates with transceive on in its menu | Pass; scope refused |
+| IC-7600 | 1.5 IF shift | Fail as the IC-7100; same fix, retest pending |
+| IC-9700 (USB) | Unsolicited updates, commands while listening, `ptt-latency`, scope, Doppler, SAT transmit | Pass. Scope needs CI-V USB baud 115200 (4.1 sweeps/s; NAK at 19200). Validator group for Sub band off failed on radio state and was not rerun |
+| IC-9700 (USB) | `getMemoryChannel(1, band: .vhf144)` | Failed first (the record is 67 bytes, one block); fixed and re-read on the radio |
+| IC-9700 (LAN) | Unsolicited updates, commands while listening, scope (29.5 sweeps/s), stop / cancel / disconnect | Pass |
+| IC-9700 (LAN) | 6.4 auto-reconnect after a cable pull | Fail: never reconnected in 5 minutes. Plain UDP socket per attempt written after the bench; retest pending (6.5 not run) |
+| K2 | Memory and `memoryChannelCount()` refusals, bridge levels, `--stop-bits 1` | Pass |
+| ID-51A Plus | `ID51Validator` | 4 of 4; the operator confirmed it transmitted. No echo frames, no timeouts, no transceive frames |
+| TH-D72A | `THD72Validator` | 6 of 6; the operator confirmed it keyed |
+| TH-D72A | Memory export (channels 1-8), import refused, `get_dcd` on bands A and B, mode list and bandwidths | Pass; the mode list equals Hamlib model 2033. The control band is now set at connect (`BC 0`); retest pending |
+
+Not run: IC-7600 front-panel channel read (6.1), TM-D710GP (6.6), IC-7100 `H 1` channel write (7.5),
+IC-7600 `S 1 VFOA` (8.13), the 5-minute polls. Open findings and the retests still needed are listed
+in the sheet.
