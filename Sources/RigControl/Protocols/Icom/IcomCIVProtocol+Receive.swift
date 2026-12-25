@@ -19,7 +19,10 @@ extension IcomCIVProtocol {
     /// capped at ``asyncFrameSkipBudget`` per receive so a
     /// mis-behaving bus can't stall the transaction; each
     /// individual read still honors ``responseTimeout``.
-    internal func receiveFrame() async throws -> CIVFrame {
+    ///
+    /// This is one try, Hamlib's `icom_one_transaction` after the write;
+    /// ``receiveFrame()`` (`IcomCIVProtocol+Exchange.swift`) retries it.
+    internal func receiveOneReply() async throws -> CIVFrame {
         var skipsRemaining = Self.asyncFrameSkipBudget
         var collisionRetries = 0
         var echoPending = commandSet.echoesCommands && !echoSeenForLastSend
@@ -29,10 +32,21 @@ extension IcomCIVProtocol {
         // budget, and returning one as the reply would fail the command.
         let clock = ContinuousClock()
         let asyncDeadline = clock.now.advanced(by: .seconds(responseTimeout))
+        // Hamlib's echo stage runs while `serial_USB_echo_off` is 0
+        // (`frame.c:303`); see the collision note below.
+        var inEchoStage: Bool { echoPending && linkEchoes == true }
         while true {
             // Starts from any unfinished frame the idle reader left
             // (`IcomCIVProtocol+IdleReader.swift`).
-            let data = try await nextIncomingFrame()
+            let data: Data
+            do {
+                data = try await nextIncomingFrame()
+            } catch RigError.timeout where inEchoStage {
+                // "Nothing received, CI-V interface is not echoing":
+                // -RIG_BUSERROR, which `icom_transaction` does not retry
+                // (`frame.c:318-323`, `677`).
+                throw IcomExchangeFailure.echoMissing
+            }
 
             // `FC` is the CI-V collision byte. No data byte can be 0xFC, so any
             // appearance ends the frame as a collision, as `read_icom_frame`
@@ -40,7 +54,8 @@ extension IcomCIVProtocol {
             // resends, up to 20 times at 500 ms (`frame.c:379-393`; the IC-746
             // answers FC while it tunes). A collision in the reply stage is
             // -RIG_EBUSBUSY (`frame.c:560-563`), which is `.busy` here, with
-            // no resend.
+            // no resend in this try; `icom_transaction` then retries the whole
+            // exchange, as ``receiveFrame()`` does.
             //
             // Hamlib runs the echo stage only while `serial_USB_echo_off` is 0
             // (`frame.c:303`), which it learns from the link: it starts at -1
@@ -69,11 +84,26 @@ extension IcomCIVProtocol {
                 continue
             }
 
-            let frame = try CIVFrame.parse(
-                Self.restoringSinglePreamble(
-                    data, echoOf: echoPending ? lastSentFrame : nil,
-                    controller: commandSet.controllerAddress)
-            )
+            let restored = Self.restoringSinglePreamble(
+                data, echoOf: echoPending ? lastSentFrame : nil,
+                controller: commandSet.controllerAddress)
+            guard let frame = try? CIVFrame.parse(restored) else {
+                // A frame not starting `FE` is -RIG_EPROTO from
+                // `read_icom_frame` (`frame.c:775-778`), which is retried.
+                // In the reply stage Hamlib skips an `FE` frame longer than
+                // an ACK whose command is not ours (`frame.c:483-491`).
+                // Divergence: in the echo stage Hamlib skips that too
+                // (`frame.c:352-358`) and fails without a retry if no reply
+                // follows (bus error, `frame.c:318-323`); a garbled echo
+                // means our command met a collision on the bus, so it is a
+                // protocol error here and the exchange is retried.
+                if !inEchoStage, let sent = lastSentFrame,
+                   Self.isForeignGarble([UInt8](restored), after: sent), skipsRemaining > 0 {
+                    skipsRemaining -= 1
+                    continue
+                }
+                throw RigError.invalidResponse
+            }
 
             // Skip our own command echo (radios like IC-7100
             // echo every command on the bus before their reply).
@@ -108,8 +138,15 @@ extension IcomCIVProtocol {
                     continue
                 } else if clock.now < asyncDeadline {
                     continue
+                } else if inEchoStage {
+                    throw IcomExchangeFailure.echoMissing
                 } else {
-                    return frame
+                    // Never the reply: Hamlib skips async frames
+                    // (`frame.c:465-469`) and ends the try with -RIG_ETIMEOUT
+                    // once they have run past the timeout (`frame.c:613-628`).
+                    // Through v1.6.0 this frame was returned and the command
+                    // failed (`07 00` "rejected", IC-7100 bench 2026-12-25).
+                    throw RigError.timeout
                 }
             }
 
@@ -143,6 +180,16 @@ extension IcomCIVProtocol {
         guard body.count >= 2, ![CIVFrame.ack, CIVFrame.nak, 0xFC].contains(body[0]) else { return false }
         let expected = Array(sent.command.prefix(2))
         return !body.starts(with: expected)
+    }
+
+    /// True when `bytes`, a frame ``CIVFrame/parse(_:)`` rejected, is one
+    /// Hamlib's reply stage skips: it starts `FE`, is longer than an ACK
+    /// frame, and byte 4 is neither ACK, NAK, collision nor the command
+    /// `sent` carried (`frame.c:483-491`, `icom_frame_matches_cmd`).
+    static func isForeignGarble(_ bytes: [UInt8], after sent: CIVFrame) -> Bool {
+        guard bytes.count > 6, bytes[0] == 0xFE,
+              ![CIVFrame.ack, CIVFrame.nak, 0xFC].contains(bytes[4]) else { return false }
+        return !bytes[4...].starts(with: sent.command.prefix(2))
     }
 
     /// Maximum number of echo/async frames `receiveFrame` will
