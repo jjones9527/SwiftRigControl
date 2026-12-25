@@ -65,6 +65,18 @@ struct Options {
         return n
     }
 
+    /// `--uplink-band` for `sat-tx` (required): the band the caller expects
+    /// the IC-9700 to transmit on.
+    func uplinkBand() throws -> UplinkBand {
+        guard let name = values["--uplink-band"] else {
+            throw BenchError.usage("sat-tx needs --uplink-band \(UplinkBand.names) (the band the dummy load is on)")
+        }
+        guard let band = UplinkBand(rawValue: name) else {
+            throw BenchError.usage("bad --uplink-band \(name) (use \(UplinkBand.names))")
+        }
+        return band
+    }
+
     /// `A...B`, `A-B` or `A`.
     func range(_ key: String) throws -> ClosedRange<Int> {
         guard let s = values[key] else { throw BenchError.usage("\(key) is required") }
@@ -74,6 +86,22 @@ struct Options {
             throw BenchError.usage("bad \(key) \(s) (use A...B)")
         }
         return lo...hi
+    }
+}
+
+/// An IC-9700 band, as `sat-tx --uplink-band` names it (the `IcomMemoryBand`
+/// names), with the band edges of the IC-9700 (144-148, 430-450, 1240-1300 MHz).
+enum UplinkBand: String, CaseIterable {
+    case vhf144, uhf430, shf1200
+
+    static var names: String { allCases.map(\.rawValue).joined(separator: "|") }
+
+    var range: ClosedRange<UInt64> {
+        switch self {
+        case .vhf144: 144_000_000...148_000_000
+        case .uhf430: 430_000_000...450_000_000
+        case .shf1200: 1_240_000_000...1_300_000_000
+        }
     }
 }
 
@@ -139,7 +167,9 @@ Subcommands (bench sheet rows in brackets):
   doppler [--downlink HZ] [--uplink HZ] [--seconds 30] [--leave-sat-on]
                                           [8.7] SAT mode, Doppler pair, simulated pass
   ptt-latency                             [8.3] KEYS: needs RIGCONTROL_PTT_CONFIRM=<radio>
-  sat-tx [--leave-sat-on]                 [8.8] KEYS: needs RIGCONTROL_PTT_CONFIRM=<radio>
+  sat-tx --uplink-band vhf144|uhf430|shf1200 [--leave-sat-on]
+                                          [8.8] KEYS: needs RIGCONTROL_PTT_CONFIRM=<radio>; refuses
+                                          unless Sub (the SAT transmit band) reads in --uplink-band
 
 Examples:
   Bench170 ifshift --radio IC-7600 --serial /dev/cu.usbserial-141320 --baud 19200

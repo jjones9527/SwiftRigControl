@@ -138,11 +138,31 @@ extension Bench {
             fail("SAT is not on; run `doppler --leave-sat-on` first")
             return
         }
+        let expected = try options.uplinkBand()
         let start = await readMainSub("before")
         guard let downlink = start.main, let uplink = start.sub else {
-            fail("could not read Main / Sub")
+            fail("could not read Main / Sub; not keying")
             return
         }
+        // In SAT the IC-9700 transmits on Sub. Key only when Sub reads in the
+        // band the caller named: on 2026-12-25 a failed setup step left the
+        // other band as uplink and the radio keyed into the wrong port.
+        guard expected.range.contains(uplink) else {
+            fail("refused: Sub (transmit) reads \(mhz(uplink)), not in --uplink-band \(expected.rawValue) "
+                 + "(\(mhz(expected.range.lowerBound))-\(mhz(expected.range.upperBound))); not keying")
+            return
+        }
+        // The IC-9700 keeps one RF power setting per band and `14 0A` reads the
+        // selected band's, which in SAT is normally Main, not the transmit band.
+        let selected = (try? await rig.currentVFO()).map { "\($0)" } ?? "?"
+        guard let power = try? await rig.power() else {
+            fail("could not read the RF power setting; not keying")
+            return
+        }
+        record("about to key: transmit (Sub) \(mhz(uplink)) in \(expected.rawValue); RF power setting "
+               + "\(power)% read from the selected band (\(selected)); check the Sub band's power on the display")
+        note("keying in 3 s; Ctrl-C now to stop without keying")
+        try await pause(3)  // throws on Ctrl-C, before anything is keyed
         do {
             _ = try await timed("key") { try await rig.setPTT(true) }
             record("keyed: check it transmits on Sub")

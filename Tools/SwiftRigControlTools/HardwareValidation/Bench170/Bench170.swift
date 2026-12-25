@@ -156,6 +156,7 @@ struct Bench170Main {
                 throw BenchError.refused(
                     "\(subcommand) keys the transmitter; set \(ValidationHelpers.pttConfirmKey)=\(radio.model) (dummy load, 10 W or less, operator present)")
             }
+            if subcommand == "sat-tx" { _ = try options.uplinkBand() }
         case "mem-import":
             guard options.has("--confirm-write") else {
                 throw BenchError.refused("mem-import WRITES memory channels; add --confirm-write")

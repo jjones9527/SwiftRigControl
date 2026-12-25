@@ -21,7 +21,9 @@ import ValidationHelpers
 /// swift run IcomReleaseValidator ic7600 /dev/cu.usbserial-XXXX
 /// swift run IcomReleaseValidator ic9700 /dev/cu.usbserial-XXXX
 /// ```
-/// Add `--no-prompt` to skip the front-panel and PTT steps.
+/// Add `--no-prompt` to skip the front-panel and PTT steps, and `--baud N`
+/// when the radio's CI-V rate differs from the definition's default
+/// (e.g. `--baud 115200` for an IC-9700 set to 115200).
 ///
 /// The radio's frequency, mode and AGC are restored at the end.
 @main
@@ -51,12 +53,36 @@ struct IcomReleaseValidator {
         }
     }
 
-    static func main() async {
-        let args = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("--") }
-        let prompts = !CommandLine.arguments.contains("--no-prompt")
+    /// `<model> <serial-port>`, `--no-prompt` and `--baud N`; nil on a usage error.
+    static func parseArguments(_ arguments: [String]) -> (positional: [String], prompts: Bool, baud: Int?)? {
+        var positional: [String] = []
+        var prompts = true
+        var baud: Int?
+        var i = 0
+        while i < arguments.count {
+            switch arguments[i] {
+            case "--no-prompt":
+                prompts = false
+            case "--baud", "-b":
+                // Overrides the definition's default rate (the bench IC-9700
+                // runs at 115200); stop bits and flow control stay the radio's.
+                guard i + 1 < arguments.count, let rate = Int(arguments[i + 1]), rate > 0 else { return nil }
+                baud = rate
+                i += 1
+            case let other where other.hasPrefix("-"):
+                return nil
+            case let other:
+                positional.append(other)
+            }
+            i += 1
+        }
+        return (positional, prompts, baud)
+    }
 
-        guard args.count == 2, let target = target(args[args.startIndex]) else {
-            print("Usage: swift run IcomReleaseValidator <ic7100|ic7600|ic9700> <serial-port> [--no-prompt]")
+    static func main() async {
+        guard let parsed = parseArguments(Array(CommandLine.arguments.dropFirst())),
+              parsed.positional.count == 2, let target = target(parsed.positional[0]) else {
+            print("Usage: swift run IcomReleaseValidator <ic7100|ic7600|ic9700> <serial-port> [--baud N] [--no-prompt]")
             let ports = ValidationHelpers.listSerialPorts()
             if !ports.isEmpty {
                 print("\nAvailable serial ports:")
@@ -64,17 +90,20 @@ struct IcomReleaseValidator {
             }
             Foundation.exit(2)
         }
-        let port = args[args.index(after: args.startIndex)]
+        let port = parsed.positional[1]
+        let prompts = parsed.prompts
+        let baud = parsed.baud ?? target.radio.defaultBaudRate
 
         ValidationHelpers.printHeader("\(target.name) release check (v1.2.16-v1.2.19)")
         print("  Port: \(port)")
+        print("  Baud: \(baud)\(parsed.baud == nil ? " (definition default; --baud N to change)" : "")")
         print("  Prompts: \(prompts ? "on" : "off (--no-prompt)")\n")
 
         var report = ValidationHelpers.TestReport()
 
         do {
             let rig = try RigController(radio: target.radio,
-                                        connection: .serial(path: port, baudRate: nil))
+                                        connection: .serial(path: port, baudRate: baud))
             try await rig.connect()
             ValidationHelpers.printSuccess("Connected to \(target.name)")
 
