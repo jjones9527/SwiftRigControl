@@ -116,17 +116,53 @@ import Testing
 
     // MARK: - No XCHG, no 0x25
 
-    /// IC-9100 (`no_xchg`, not targetable): select the TX VFO, write, select
-    /// the receive VFO again. This catalog's IC-9100 transmits on Sub; with
-    /// split on, Hamlib's `icom_set_vfo` maps B / Sub to Main's VFO B
-    /// (`07 01`) on Main/Sub + A/B radios. That VFO-model difference is not
-    /// changed here.
-    @Test func ic9100SelectsWritesAndRestores() async throws {
-        let (_, handler, mock, frame) = try await make(.Icom.ic9100(), split: 0x01)
+    /// IC-9100 / IC-910H (`no_xchg`, not targetable, A/B on Main and Sub):
+    /// Hamlib writes Main's VFO B, `07 01`, `05 f`, `07 00`
+    /// (`icom.c:6142-6183`, `rig.c:4136`, `misc.c:2252-2292`,
+    /// `ic9700.c:578-593` at ba5c3640c). Through v1.6.0 this wrote Sub
+    /// (`07 D1`, `05 f`, `07 D0`).
+    @Test(arguments: [RadioDefinition.Icom.ic9100(), .Icom.ic910H()])
+    func mainSubABModelsWriteMainVFOB(radio: RadioDefinition) async throws {
+        let (_, handler, mock, frame) = try await make(radio, split: 0x01)
 
         #expect(try await run("I 14080000", handler).returnCode == .ok)
         #expect(await mock.recordedWrites == [
-            frame([0x0F]), frame([0x07, 0xD1]), frame([0x05] + hz), frame([0x07, 0xD0]),
+            frame([0x0F]), frame([0x07, 0x01]), frame([0x05] + hz), frame([0x07, 0x00]),
         ])
+    }
+
+    /// A rejected write still selects VFO A again.
+    @Test func ic9100RejectedWriteRestoresVFOA() async throws {
+        let (rig, _, mock, frame) = try await make(.Icom.ic9100(), split: 0x01)
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+        await mock.setResponse(for: frame([0x05] + hz), response: Data([0xFE, 0xFE, 0xE0, 0x7C, 0xFA, 0xFD]))
+
+        await #expect(throws: RigError.self) { _ = try await proto.setSplitTransmitFrequency(14_080_000) }
+        #expect(await mock.recordedWrites == [frame([0x07, 0x01]), frame([0x05] + hz), frame([0x07, 0x00])])
+    }
+
+    /// With Sub selected the Main/Sub path is kept (a stated divergence:
+    /// Hamlib would send `07 00`, `05 f`, `07 01`).
+    @Test func ic9100OnSubKeepsTheMainSubPath() async throws {
+        let (rig, _, mock, frame) = try await make(.Icom.ic9100(), split: 0x01)
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+        try await proto.selectVFO(.sub)
+        await mock.reset()
+
+        #expect(try await proto.setSplitTransmitFrequency(14_080_000) == .main)
+        #expect(await mock.recordedWrites == [frame([0x07, 0xD0]), frame([0x05] + hz), frame([0x07, 0xD1])])
+    }
+
+    /// Split mode on the IC-9100 reaches the same VFO (`icom.c:6457-6477`).
+    @Test func ic9100SplitModeUsesMainVFOB() async throws {
+        let (rig, _, mock, frame) = try await make(.Icom.ic9100())
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+
+        try await proto.setSplitMode(.usb)
+        let writes = await mock.recordedWrites
+        #expect(writes.first == frame([0x07, 0x01]))
+        #expect(writes.last == frame([0x07, 0x00]))
+        #expect(writes.contains { $0.count > 5 && $0[4] == 0x06 && $0[5] == 0x01 })
+        #expect(!writes.contains(frame([0x07, 0xD1])))
     }
 }

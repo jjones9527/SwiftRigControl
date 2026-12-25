@@ -41,6 +41,22 @@ import Foundation
 //   uses 3 as is.
 // - XCHG availability comes from this library's capability set; Hamlib
 //   reads its own `vfo_ops`.
+//
+// IC-9100 and IC-910H (Main/Sub radios with A/B per band, `no_xchg`, not
+// targetable): path 3 goes to Main's VFO B, `07 01`, `05 f`, `07 00`.
+// Hamlib's current VFO there is Main (`icom_set_default_vfo`,
+// `icom.c:1269-1290` at ba5c3640c); the TX VFO is the other one, Sub
+// (`vfo_fixup_worker` RIG_VFO_OTHER, `misc.c:2224-2244`); and `rig_set_vfo`
+// maps Sub to VFO B and Main to VFO A on radios whose VFO list holds both
+// A/B and Main/Sub (`rig.c:4136`, `misc.c:2252-2292`), which
+// `ic9700_set_vfo` sends as `07 01` / `07 00` (`ic9700.c:578-593`; the
+// IC-9100 and IC-910H borrow it, `ic9100.c:256`, `ic910.c:328`). The
+// select-write-restore order is `icom.c:6142-6183`. Split on these radios
+// runs on Main's A/B, not across the bands (the `icom.c:5950-5951` comment
+// on the IC-9700). Through v1.6.0 this wrote Sub (`07 D1` ... `07 D0`).
+// Divergence: with Sub selected Hamlib would send `07 00`, `05 f`, `07 01`
+// (Main maps to A, Sub to B); here an operator on Sub keeps the Main/Sub
+// path (`07 D0`, `05 f`, `07 D1`).
 
 extension IcomCIVProtocol {
 
@@ -52,6 +68,38 @@ extension IcomCIVProtocol {
 
     /// Models whose `0x25` VFO byte is absolute (`00` Main, `01` Sub).
     private static let absoluteX25Models: Set<IcomRadioModel> = [.ic7610, .ic7760, .ic7850, .ic7851]
+
+    /// Main/Sub radios whose split transmit VFO is Main's VFO B (see above).
+    static let mainVFOBSplitModels: Set<IcomRadioModel> = [.ic9100, .ic910h]
+
+    /// Whether the split TX VFO is reached with `07 01` and the receive VFO
+    /// restored with `07 00` (IC-9100 / IC-910H with Main selected).
+    var usesMainVFOBForSplit: Bool {
+        Self.mainVFOBSplitModels.contains(radioModel) && (currentVFO == .a || currentVFO == .main)
+    }
+
+    /// Runs `body` with Main's VFO B selected (`07 01`) and VFO A selected
+    /// again afterwards (`07 00`), also when `body` throws.
+    func withMainVFOBSelected<T: Sendable>(_ body: () async throws -> T) async throws -> T {
+        try await sendRawVFOSelect(0x01)
+        let result: T
+        do {
+            result = try await body()
+        } catch {
+            try? await sendRawVFOSelect(0x00)
+            throw error
+        }
+        try await sendRawVFOSelect(0x00)
+        return result
+    }
+
+    /// `07 xx` without the command set's Main/Sub mapping.
+    private func sendRawVFOSelect(_ code: UInt8) async throws {
+        try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.selectVFO], data: [code]))
+        guard try await receiveFrame().isAck else {
+            throw RigError.commandFailed("Radio rejected VFO selection")
+        }
+    }
 
     /// The split transmit VFO while split is on: the one opposite ``currentVFO``.
     var splitTransmitVFO: VFO {
@@ -100,6 +148,10 @@ extension IcomCIVProtocol {
                 }
                 try await performVFOOperationInTransaction(.exchange)
                 return transmit
+            }
+            if usesMainVFOBForSplit {
+                try await withMainVFOBSelected { try await writeFrequencyOnSelectedVFO(hz) }
+                return .b
             }
             try await setFrequencyInTransaction(hz, vfo: transmit)
             return transmit
