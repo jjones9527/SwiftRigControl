@@ -227,4 +227,164 @@ extension RadioCapabilitiesDatabase.Icom {
         supportsXIT: false,
         antennaCount: 1
     )
+
+    // MARK: - Icom D-STAR Mobiles
+
+    /// Icom ID-5100 - VHF/UHF D-STAR mobile transceiver
+    public static let id5100 = RigCapabilities(
+        hasVFOB: true,
+        hasSplit: true,
+        powerControl: true,
+        maxPower: 50,
+        // FM/AM only: Hamlib lists AM/FM + DSTAR, no SSB or DATA. D-STAR
+        // DV is represented by the native `.dstar` mode.
+        supportedModes: [.fm, .fmN, .am, .dstar],
+        frequencyRange: FrequencyRange(min: 118_000_000, max: 470_000_000),
+        detailedFrequencyRanges: [
+            // Airband receive only
+            DetailedFrequencyRange(min: 118_000_000, max: 136_000_000, modes: [.am], canTransmit: false, bandName: "Airband"),
+            // 2m
+            DetailedFrequencyRange(min: 144_000_000, max: 148_000_000, modes: [.fm, .fmN, .dstar], canTransmit: true, bandName: "2m"),
+            // 70cm
+            DetailedFrequencyRange(min: 430_000_000, max: 450_000_000, modes: [.fm, .fmN, .dstar], canTransmit: true, bandName: "70cm"),
+        ],
+        hasDualReceiver: true,  // Dual band dual watch
+        hasATU: false,
+        supportsSignalStrength: true,
+        requiresVFOSelection: true,
+        requiresModeFilter: true,
+        powerUnits: .percentage,
+        supportsRIT: false,
+        supportsXIT: false,
+        supportsCTCSS: true,
+        supportsDCS: true,
+        supportsDuplex: true,
+        availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
+        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .dualWatch, .vox]
+    )
+
+    /// Icom ID-4100 - VHF/UHF D-STAR mobile transceiver
+    public static let id4100 = RigCapabilities(
+        hasVFOB: true,
+        hasSplit: true,
+        powerControl: true,
+        maxPower: 65,
+        // FM/AM only: Hamlib lists AM/FM + DSTAR, no SSB or DATA. D-STAR
+        // DV is represented by the native `.dstar` mode.
+        supportedModes: [.fm, .fmN, .am, .dstar],
+        frequencyRange: FrequencyRange(min: 118_000_000, max: 470_000_000),
+        detailedFrequencyRanges: [
+            // Airband receive only
+            DetailedFrequencyRange(min: 118_000_000, max: 136_000_000, modes: [.am], canTransmit: false, bandName: "Airband"),
+            // 2m
+            DetailedFrequencyRange(min: 144_000_000, max: 148_000_000, modes: [.fm, .fmN, .dstar], canTransmit: true, bandName: "2m"),
+            // 70cm
+            DetailedFrequencyRange(min: 430_000_000, max: 450_000_000, modes: [.fm, .fmN, .dstar], canTransmit: true, bandName: "70cm"),
+        ],
+        hasDualReceiver: true,  // Dual band dual watch
+        hasATU: false,
+        supportsSignalStrength: true,
+        requiresVFOSelection: true,
+        requiresModeFilter: true,
+        powerUnits: .percentage,
+        supportsRIT: false,
+        supportsXIT: false,
+        supportsCTCSS: true,
+        supportsDCS: true,
+        supportsDuplex: true,
+        availableTuningSteps: [5000, 6250, 10000, 12500, 15000, 20000, 25000, 30000, 50000, 100000],
+        supportedFunctions: [.dcsSquelch, .ctcssSquelch, .ctcssTone, .vox]
+    )
+
+    // MARK: - Icom Receivers
+
+    /// Icom IC-R8600 - Wideband communications receiver
+    public static let icR8600 = RigCapabilities(
+        hasVFOB: true,
+        hasSplit: false,  // Receiver only
+        powerControl: false,  // No transmit power
+        maxPower: 0,
+        supportedModes: [.lsb, .usb, .cw, .am, .fm, .fmN, .wfm, .dstar, .p25, .dpmr, .nxdnVN, .nxdnN, .dcr],
+        frequencyRange: FrequencyRange(min: 10_000, max: 3_000_000_000),
+        detailedFrequencyRanges: [
+            // Wideband coverage
+            DetailedFrequencyRange(min: 10_000, max: 3_000_000_000, modes: [.lsb, .usb, .cw, .am, .fm, .fmN, .wfm, .dstar], canTransmit: false, bandName: "Wideband"),
+        ],
+        hasDualReceiver: false,
+        hasATU: false,
+        supportsSignalStrength: true,
+        requiresVFOSelection: true,
+        requiresModeFilter: true,
+        powerUnits: .percentage,
+        supportsRIT: false,
+        supportsXIT: false,
+        supportsVFOScan: true,
+        supportsMemoryScan: true,
+        supportsSelectedMemoryScan: true,
+        supportsPriorityScan: true,
+        supportsDeltaFScan: true,
+        antennaCount: 3,
+        supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
+        supportedFunctions: [.advancedInterceptionPoint, .dcsSquelch, .autoFrequencyControl, .autoNotch, .ctcssSquelch, .lock, .manualNotch, .scanResume, .scope, .voiceSquelch, .civTransceive],
+        preampLevels: [20]
+    )
+
+    /// Icom IC-R75 - HF communications receiver
+    public static let icR75 = RigCapabilities(
+        hasVFOB: false,  // Single VFO
+        hasSplit: false,  // Receiver only
+        powerControl: false,  // No transmit power
+        maxPower: 0,
+        supportedModes: [.lsb, .usb, .cw, .rtty, .am, .fm, .amSync],
+        frequencyRange: FrequencyRange(min: 30_000, max: 60_000_000),
+        detailedFrequencyRanges: [
+            // HF general coverage
+            DetailedFrequencyRange(min: 30_000, max: 60_000_000, modes: [.lsb, .usb, .cw, .rtty, .am, .fm], canTransmit: false, bandName: "HF"),
+        ],
+        hasDualReceiver: false,
+        hasATU: false,
+        supportsSignalStrength: true,
+        requiresVFOSelection: false,  // Single VFO
+        requiresModeFilter: true,
+        powerUnits: .percentage,
+        supportsRIT: false,
+        supportsXIT: false,
+        supportsVFOScan: true,
+        supportsMemoryScan: true,
+        antennaCount: 2,
+        supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
+        supportedFunctions: [.autoNotch],
+        preampLevels: [10, 20]
+    )
+
+    /// Icom IC-R9500 - Professional communications receiver
+    public static let icR9500 = RigCapabilities(
+        hasVFOB: true,
+        hasSplit: false,  // Receiver only
+        powerControl: false,  // No transmit power
+        maxPower: 0,
+        supportedModes: [.lsb, .usb, .cw, .rtty, .rttyR, .am, .fm, .fmN, .wfm, .amSync],
+        frequencyRange: FrequencyRange(min: 5_000, max: 3_335_000_000),
+        detailedFrequencyRanges: [
+            // Wideband coverage
+            DetailedFrequencyRange(min: 5_000, max: 3_335_000_000, modes: [.lsb, .usb, .cw, .rtty, .rttyR, .am, .fm, .fmN, .wfm], canTransmit: false, bandName: "Wideband"),
+        ],
+        hasDualReceiver: true,  // Dual receiver
+        hasATU: false,
+        supportsSignalStrength: true,
+        requiresVFOSelection: true,
+        requiresModeFilter: true,
+        powerUnits: .percentage,
+        supportsRIT: false,
+        supportsXIT: false,
+        supportsVFOScan: true,
+        supportsMemoryScan: true,
+        supportsSelectedMemoryScan: true,
+        supportsPriorityScan: true,
+        antennaCount: 3,
+        supportedVFOOperations: [.memoryClear, .memoryToVFO, .vfoToMemory],
+        supportedFunctions: [.autoNotch, .ctcssSquelch, .lock, .manualNotch, .voiceSquelch],
+        preampLevels: [10, 20]
+    )
+
 }
