@@ -81,11 +81,11 @@ import Testing
         #expect(mainSubSelects(writes).isEmpty)
     }
 
-    /// A rigctld split TX frequency (`I`) with split on reaches VFO B by
-    /// XCHG / `05` / XCHG (`icom_set_split_freq`, `icom.c:6088-6107`, Hamlib
-    /// `ba5c3640c`), with no Main/Sub `07 D1`. Hamlib wraps this in
-    /// `07 01` ... `07 00` on this non-targetable model (`rig.c:5495-5560`),
-    /// which carries the write to VFO A; see IcomCIVProtocol+SplitFrequency.
+    /// A rigctld split TX frequency (`I`) with split on: XCHG / `05` / XCHG
+    /// (`icom_set_split_freq`, `icom.c:6088-6107`, Hamlib `ba5c3640c`) inside
+    /// `rig_set_split_freq`'s assisted `07 01` ... `07 00` (`rig.c:5495-5562`),
+    /// with no Main/Sub `07 D1`. Until wave 4 (2026-12-25) the wrap was left
+    /// out (`0F`, `07 B0`, `05 f`, `07 B0`); see IcomCIVProtocol+SplitFrequency.
     @Test func splitFrequencyTargetsVFOB() async throws {
         let rig = try RigController(radio: .Icom.ic7400(), connection: .mock)
         try await rig.connect()
@@ -95,8 +95,9 @@ import Testing
         await mock.setResponse(for: frame([0x0F]), response: Data([0xFE, 0xFE, 0xE0, Self.address, 0x0F, 0x01, 0xFD]))
         try await rig.setRigctldSplitFrequency(14_076_000)
         #expect(await mock.recordedWrites == [
-            frame([0x0F]),
+            frame([0x0F]), frame([0x07, 0x01]),
             frame([0x07, 0xB0]), frame([0x05, 0x00, 0x60, 0x07, 0x14, 0x00]), frame([0x07, 0xB0]),
+            frame([0x07, 0x00]),
         ])
     }
 }

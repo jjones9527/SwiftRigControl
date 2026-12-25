@@ -114,6 +114,51 @@ import Testing
         #expect(await mock.recordedWrites == [frame([0x0F]), frame([0x25, number] + hz)])
     }
 
+    // MARK: - Assisted XCHG (IC-746PRO / IC-7400)
+
+    /// Hamlib wraps XCHG in `rig_set_split_freq`'s assisted select of the TX
+    /// VFO and back (`rig.c:5495-5562` at ba5c3640c). rigctl against a CI-V
+    /// fake, IC-746PRO, `V VFOA` then `I 14100000` with split off:
+    /// `0F 01`, `07 01`, `07 B0`, `03`, `05 f`, `07 B0`, `07 00` (`03` is
+    /// Hamlib's unused read, see the file note). Until wave 4 (2026-12-25)
+    /// this sent `0F 01`, `07 B0`, `05 f`, `07 B0`.
+    @Test(arguments: [RadioDefinition.Icom.ic746PRO(), .Icom.ic7400()])
+    func assistedModelsWrapTheExchange(radio: RadioDefinition) async throws {
+        let (_, handler, mock, frame) = try await make(radio)
+
+        #expect(try await run("I 14080000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [
+            frame([0x0F]), frame([0x0F, 0x01]), frame([0x07, 0x01]),
+            frame([0x07, 0xB0]), frame([0x05] + hz), frame([0x07, 0xB0]), frame([0x07, 0x00]),
+        ])
+    }
+
+    /// With VFO B selected the TX VFO is A: `07 00` ... `07 01`.
+    @Test func ic746PROOnVFOBWrapsWithVFOA() async throws {
+        let (rig, _, mock, frame) = try await make(.Icom.ic746PRO(), split: 0x01)
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+        try await proto.selectVFO(.b)
+        await mock.reset()
+
+        #expect(try await proto.setSplitTransmitFrequency(14_080_000) == .a)
+        #expect(await mock.recordedWrites == [
+            frame([0x07, 0x00]), frame([0x07, 0xB0]), frame([0x05] + hz), frame([0x07, 0xB0]), frame([0x07, 0x01]),
+        ])
+    }
+
+    /// A rejected write exchanges back, then selects the receive VFO.
+    @Test func ic746PRORejectedWriteRestores() async throws {
+        let (rig, _, mock, frame) = try await make(.Icom.ic746PRO(), split: 0x01)
+        let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+        let address = await proto.civAddress
+        await mock.setResponse(for: frame([0x05] + hz), response: Data([0xFE, 0xFE, 0xE0, address, 0xFA, 0xFD]))
+
+        await #expect(throws: RigError.self) { _ = try await proto.setSplitTransmitFrequency(14_080_000) }
+        #expect(await mock.recordedWrites == [
+            frame([0x07, 0x01]), frame([0x07, 0xB0]), frame([0x05] + hz), frame([0x07, 0xB0]), frame([0x07, 0x00]),
+        ])
+    }
+
     // MARK: - No XCHG, no 0x25
 
     /// IC-9100 / IC-910H (`no_xchg`, not targetable, A/B on Main and Sub):

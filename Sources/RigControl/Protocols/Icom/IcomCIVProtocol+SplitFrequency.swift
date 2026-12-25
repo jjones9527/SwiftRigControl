@@ -25,14 +25,19 @@ import Foundation
 // - Hamlib's `03` before the `05` in 2 is `icom_set_freq` reading the
 //   frequency it just dropped from its cache after XCHG (`icom.c:1515`);
 //   the value is unused and no other write here sends it.
-// - On the models Hamlib does not mark RIG_TARGETABLE_FREQ (IC-746PRO,
-//   IC-7410, IC-718, IC-7200, IC-7000, ...), `rig_set_split_freq` wraps 2
-//   in its "assisted" select of the TX VFO and back (`rig.c:5495-5560`):
-//   measured on IC-746PRO, `07 01`, `07 B0`, `03`, `05 f`, `07 B0`,
-//   `07 00`. With the TX VFO selected, the two exchanges carry the write
-//   to the receive VFO (A ends up holding the TX frequency), so those
-//   models get the same bytes as the IC-7100 / IC-7600 instead. Not
-//   confirmed on a radio.
+// - On the models Hamlib does not mark RIG_TARGETABLE_FREQ,
+//   `rig_set_split_freq` wraps 2 in its "assisted" select of the TX VFO
+//   and back (`rig.c:5495-5562` at ba5c3640c). Measured with rigctl
+//   against a CI-V fake (2026-12-25), after `V VFOA`, split off:
+//   `0F 01`, `07 01`, `07 B0`, `03`, `05 f`, `07 B0`, `07 00` on the
+//   IC-746PRO (and the IC-7410, IC-718, IC-7200, IC-7000, IC-746; `07 D1`
+//   ... `07 D0` on the IC-756PROIII). Since wave 4 (2026-12-25) the
+//   IC-746PRO and IC-7400 (which Hamlib drives as the IC-746PRO) send the
+//   wrap too, as Hamlib does: `07 01` (the TX VFO), `07 B0`, `05 f`,
+//   `07 B0`, `07 00` (the receive VFO). The other models keep the
+//   IC-7100 / IC-7600 bytes. Unconfirmed on a radio: if `07 B0` swaps the
+//   contents of A and B, the two exchanges with B selected leave the TX
+//   frequency in VFO A, the receive VFO.
 // - If the write in 2 fails, Hamlib returns without the second XCHG,
 //   leaving the VFOs exchanged; this exchanges back first, as the split
 //   mode path does (IcomCIVProtocol+SplitMode).
@@ -106,20 +111,40 @@ extension IcomCIVProtocol {
                     throw RigError.commandFailed("Radio rejected frequency \(hz) Hz")
                 }
             }
-            if usesExchangeForSplitMode {
-                try await performVFOOperationInTransaction(.exchange)
+            if usesExchangeForSplitMode, Self.assistedSplitFrequencyModels.contains(radioModel) {
+                try await selectVFOInTransaction(transmit)
                 do {
-                    try await writeFrequencyOnSelectedVFO(hz)
+                    try await exchangeWriteExchange(hz)
                 } catch {
-                    try? await performVFOOperationInTransaction(.exchange)
+                    try? await selectVFOInTransaction(currentVFO)
                     throw error
                 }
-                try await performVFOOperationInTransaction(.exchange)
+                try await selectVFOInTransaction(currentVFO)
+                return transmit
+            }
+            if usesExchangeForSplitMode {
+                try await exchangeWriteExchange(hz)
                 return transmit
             }
             try await setFrequencyInTransaction(hz, vfo: transmit)
             return transmit
         }
+    }
+
+    /// Models whose XCHG path is wrapped in Hamlib's assisted TX-VFO select
+    /// (see the note at the top of this file).
+    static let assistedSplitFrequencyModels: Set<IcomRadioModel> = [.ic746pro, .ic7400]
+
+    /// `07 B0`, `05 f`, `07 B0`; a failed write exchanges back first.
+    private func exchangeWriteExchange(_ hz: UInt64) async throws {
+        try await performVFOOperationInTransaction(.exchange)
+        do {
+            try await writeFrequencyOnSelectedVFO(hz)
+        } catch {
+            try? await performVFOOperationInTransaction(.exchange)
+            throw error
+        }
+        try await performVFOOperationInTransaction(.exchange)
     }
 
     /// `05 f` on whatever the radio has selected, with no `07` select.
