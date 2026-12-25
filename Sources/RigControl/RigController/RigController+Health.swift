@@ -201,7 +201,14 @@ extension RigController {
         guard connected else { return .stop }
 
         do {
-            _ = try await proto.getFrequency(vfo: .a)
+            // Probe the VFO the radio is already on, as a rigctld request
+            // with no VFO token does (Hamlib RIG_VFO_CURR). An explicit
+            // `.a` made every heartbeat select A and back on an Icom
+            // sitting on VFO B / Sub, and toggle an FT-817 family radio.
+            let vfo = await lastSelectedVFO()
+            _ = try await IcomCIVProtocol.$requestTargetsCurrentVFO.withValue(true) {
+                try await proto.getFrequency(vfo: vfo)
+            }
             if consecutiveFailures > 0 {
                 // Recovered from degraded state.
                 transition(to: .connected)
