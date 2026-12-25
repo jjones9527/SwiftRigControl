@@ -21,11 +21,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 3 (2026-12-24 and 25); not
-> yet benched. Everything below is mock-tested only (2748 tests pass) unless it says it was measured
+> Planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 4 (2026-12-24 and 25); not
+> yet benched. Everything below is mock-tested only (2917 tests pass) unless it says it was measured
 > against Hamlib simulators; none of it has been on a real radio.
 
 ### Added
+
+- **Unsolicited updates.** `RigController.startUnsolicitedUpdates()` / `stopUnsolicitedUpdates()` /
+  `isListeningForUnsolicitedUpdates`: an opt-in background reader that publishes Icom CI-V
+  transceive reports (frequency, mode, PTT) on `events` between commands (Hamlib's `async`
+  option). It takes turns with commands (an unkey waits at most one 20 ms read) and never changes
+  the radio's transceive setting; turn that on with `setFunction(.civTransceive, enabled: true)`.
+  Refused on non-Icom radios and on the IC-7100 and IC-705 (the library flushes the port before
+  each command there). Unsolicited `0x03` broadcasts are decoded as frequency updates, as Hamlib.
+  Mock-tested only.
+- **Spectrum scope.** `RigController.startSpectrumScope() -> AsyncStream<ScopeFrame>` /
+  `stopSpectrumScope()` / `isStreamingSpectrumScope` and the `ScopeFrame` type: Icom `27 00` sweeps
+  reassembled from USB divisions or single LAN frames, with Main/Sub scope, Center/Fixed/Scroll
+  modes, edges, centre, span, out-of-range flag and amplitudes. IC-7300, IC-7300MK2, IC-7610,
+  IC-7760, IC-7850/7851, IC-905, IC-9700 and IC-R8600 (Hamlib's scope caps); the IC-705 is not
+  included (refused, see above). No rendering. Mock-tested only.
+- **Satellite Doppler helper.** `DopplerCorrection` (receive = downlink * (1 - v/c), transmit =
+  uplink * (1 + v/c) from an app-supplied range rate, positive = receding; no orbit prediction or
+  TLE parsing), `LinearTransponder`, `DopplerTracker` / `DopplerUpdatePolicy` (`.linear` 20 Hz,
+  `.fm` 1 kHz), `SatelliteFrequencyPair`, `SatelliteVFORouting`, and
+  `RigController.prepareSatelliteOperation(routing:)`, `applyDopplerCorrection(_:routing:)`,
+  `setSatelliteFrequencies(receive:transmit:routing:)`, `defaultSatelliteRouting()`. On the
+  IC-9700, IC-9100 and IC-910H an update is `07 D0`, `05 rx`, `07 D1`, `05 tx`, `07 D0` (Main
+  receive, Sub transmit, per Hamlib `icom.c:3070-3077`); it never keys the radio and leaves the
+  selected band as it was. Mock-tested only.
+- **CSV for memory channel sets.** `MemoryChannelSet.csvString()`, `MemoryChannelSet(csv:)`,
+  `MemoryChannelSet.importCSV(_:)` (CHIRP-compatible generic CSV, written from the format's column
+  set, not checked against a CHIRP release; RFC 4180 quoting; the import result lists skipped rows
+  and dropped values by line). The JSON format is unchanged. Mock-tested only.
+- **IC-7100 / IC-9700 full memory records by bank / band.** `IcomMemoryBank` (A to E),
+  `IcomMemoryBand` (144/430/1200), `getMemoryChannel(_:bank:)` / `setMemoryChannel(_:bank:)`
+  (IC-7100, channels 1-109) and `getMemoryChannel(_:band:)` / `setMemoryChannel(_:band:)` (IC-9700,
+  channels 1-107; split refused). Layout from the Icom CI-V manuals; the read request form
+  `1A 00 <group> <channel>` is inferred. Mock-tested only.
+- **`IcomCIVProtocol.setMode(_:passband:vfo:)` / `RigController.setMode(_:passband:vfo:)`**
+  (Hamlib's passband rule; implemented for the IC-9100 and IC-910H). Mock-tested only.
+- **`Scripts/hamlib-diff-audit.py --rows-json`** writes per-row results that
+  `hamlib-parity-compare.py` can compare between runs.
 
 - **`MemoryChannelSet`: back up, restore, diff and merge memory channels.** A `Codable`, `Sendable`
   set of memory channels with a stable, versioned JSON form (`jsonData()` / `init(jsonData:)`).
@@ -37,8 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   skipped channels, take a stop or continue-and-report failure policy and an off-by-default option
   to clear unlisted channels, and stop cleanly on task cancellation. Supported on Icom (full records
   on the IC-7600 and IC-7300MK2, frequency and mode on the others) and the Dummy radio. Refused
-  before any I/O on Kenwood, Yaesu and Elecraft, whose memory commands only recall a channel. No CSV
-  form. Mock-tested only.
+  before any I/O on Kenwood, Yaesu and Elecraft, whose memory commands only recall a channel. CSV
+  form added later (see below). Mock-tested only.
 - **`CIVCommandSet.controllerAddress`** (default `0xE0`) and a `controllerAddress:` parameter on
   `StandardIcomCommandSet`. Mock-tested only.
 - **`YaesuPortableVFOSelection`** (`.ft817`, `.ft857`, `.currentOnly`) and a `vfoSelection:` init
@@ -67,6 +104,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **rigctld `H` (set_channel): after a refused value, the rest of the line is read as commands**,
+  as rigctld does. Mock-tested only.
+- **IC-9100: the Doppler/satellite path and VFO selects use a satellite-mode flag** (see Changed).
+  Mock-tested only.
 - **rigctld bridge: a command with no VFO (or `currVFO`) no longer sends a VFO select on Icom
   radios.** `f` is a plain `03` on the IC-7100 and IC-7600, as in Hamlib (`rig.c:3300-3314`,
   `icom.c:10142-10148` at `ba5c3640c`), so a client connecting (`rigctl -m 2` reads the frequency
@@ -160,6 +201,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **rigctld bridge, levels: every catalog radio refuses a level its Hamlib backend does not
+  declare**, as rigctld does (`L` answers `RPRT -11`, `l` answers `RPRT -1`, nothing is sent), and
+  `dump_state` reports Hamlib's level masks. The earlier Xiegu-only gate answered -11 to `l`;
+  measured rigctld answers -1. The K2 bridge no longer serves AF, RF, NR, NB or RAWSTR; the ID-51
+  bridge no longer serves ATT, COMP, MONITOR_GAIN, NB, NR, PREAMP or RF; definition-only examples:
+  TS-2000 / TS-480 `RFPOWER_METER_WATTS`, FT-817/857 `RFPOWER_METER`, Flex 6000 STRENGTH. RFPOWER,
+  STRENGTH, SWR and ALC are unaffected on the verified radios. The library API is unchanged.
+  Mock-tested only.
+- **The Hamlib level manifest now includes get-only levels** (14 radios); the Ten-Tec Eagle reports
+  `rfGain` as readable. Mock-tested only.
+- **rigctld `S 1 VFOA` is a reverse split on Icom radios**, as Hamlib (select VFO B or Sub, then
+  `0F 01`); on the IC-9700, IC-9100 and IC-910H it turns split on. It was `RPRT -11`. Mock-tested
+  only.
+- **rigctld `i` and `x` answer `0`** (and an empty mode with width 0) while the cached split is off
+  (after `S 0` or an `s` that read off), with no CAT traffic, as rigctld; K3 / K3S still read the
+  radio. Mock-tested only.
+- **rigctld `s`: Icom, FT-847, FT-817/818 and Jupiter radios report the TX VFO their Hamlib backend
+  reports** (e.g. `Sub` on an IC-7600 with Main selected and split on; `0 VFOB` on an IC-7100 on
+  VFO B with split off). Mock-tested only.
+- **IC-9100 / IC-910H now follow Hamlib** (measured against `simic9100` / `simic910`): VFO A/B and
+  Main/Sub select `07 00` / `07 01`; `V MainA` / `MainB` / `SubA` / `SubB` select the band then the
+  VFO; split-TX writes with Sub selected go to VFO A; bridge `M` / `X` pass their passband (e.g.
+  IC-9100 `M USB 3000`: `06 01 01`, `1A 03 34`, `1A 06 00 00`, `1A 03 34`); the IC-9100 in
+  satellite mode selects `07 D0` / `07 D1` and reads satellite mode (`16 5A`) at connect. Kept
+  divergence: split-mode `X` writes the transmit VFO. Mock-tested only.
+- **Icom split TX frequency: `I` wraps the VFO exchange in a select of the TX VFO** (`07 01`,
+  `07 B0`, `05`, `07 B0`, `07 00`) on the IC-703, IC-706 family, IC-718, IC-746, IC-746PRO,
+  IC-7400, IC-7000, IC-7200 and IC-7410, and `07 D1` ... `07 D0` on the IC-756 family, as Hamlib.
+  Mock-tested only.
+- **IC-7400: rigctld `h` / `H` use the native IC-746PRO channel record**, as Hamlib (one Hamlib
+  model). Mock-tested only.
+- **TS-570D/S and TS-850S: `setMemoryChannel` writes split channels** (`MW0` then `MW1`), as
+  Hamlib; channels without split, tones and scan skip are still refused before any I/O.
+  Mock-tested only.
+- **KX2 / KX3: antenna selection `AN1` / `AN2` is allowed** (`antennaCount` 2), as Hamlib registers
+  for both (`k3.c:873-874`, `1031-1032`). Mock-tested only.
+- **TH-D74 / TH-D75: PTT sends `TX` / `RX` without a preceding `BC 0`, and `setFrequency` rounds to
+  the band's tuning step**, as Hamlib `thd74_set_ptt` / `thd74_set_freq`. TH-D72(A) bytes are
+  unchanged. Mock-tested only.
+- **Ten-Tec Jupiter (and the RX-320 signal read) discard unread input before each command**, as
+  Hamlib's `tentec_transaction` (`tentec.c:65`). Mock-tested only.
+- **Dummy radio: `.toggle` selects the other VFO** instead of swapping frequencies, as Hamlib's
+  dummy. Mock-tested only.
+- **While unsolicited reading is active, Icom commands skip any number of unsolicited frames** for
+  up to one response timeout.
+- **Internal: every source file is now at or under the 500-line cap** (Dummy, capability databases,
+  model catalogs, `RadioDefinition`, `RigCapabilities`, Yaesu quirks, rigctld parser and handler,
+  `StandardIcomCommandSet` split by pure moves; `RadioCapabilitiesDatabase+Icom.swift` and
+  `+Yaesu.swift` emptied into family files); `linkEchoes` is `private(set)` again.
 - **PTT hardware tests and validators can be confirmed without a prompt.**
   `RIGCONTROL_PTT_CONFIRM=<radio>[,<radio>]` confirms them (the variable must name the radio, e.g.
   `IC-7600`; there is no `all`), and `RIGCONTROL_PTT_OBSERVED=<radio>` answers the "did it transmit"

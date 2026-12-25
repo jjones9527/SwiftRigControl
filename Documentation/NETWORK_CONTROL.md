@@ -300,6 +300,14 @@ Other named levels include `AF`, `RF`, `SQL`, `PREAMP`, `ATT`, `RFPOWER`,
 `VD_METER` and `ID_METER`. 0..1 levels whose nearest 0-255 code is out of
 range get `RPRT -1` and nothing is sent.
 
+On every radio in the catalog, a level the radio's Hamlib backend does not
+declare is refused as rigctld refuses it: `L` answers `RPRT -11` and `l`
+answers `RPRT -1`, with nothing sent to the radio, and `\dump_state` reports
+Hamlib's level masks. The named levels above are therefore served only where
+that radio's backend declares them (for example the K2 serves no `AF`, `RF`,
+`NR`, `NB` or `RAWSTR` through the bridge). The library API is not gated by
+this.
+
 **Examples:**
 ```
 l AGC               # Get current AGC: 2 means FAST
@@ -332,7 +340,9 @@ of the [ongoing split audit](SPLIT_STATUS_PARITY_2026-11-30.md).
 
 The current split setter accepts an omitted TX argument or B/Sub when
 enabling the legacy route; explicit A/Main reverse split is not implemented
-and returns an error before I/O. Under `vfo_opt=1`, only A/Main receive
+and returns an error before I/O, except on Icom radios, where `S 1 VFOA` is a
+reverse split as in Hamlib (select VFO B or Sub, then `0F 01`; on the IC-9700,
+IC-9100 and IC-910H it turns split on). Under `vfo_opt=1`, only A/Main receive
 prefixes are accepted for this setter; other prefixes, including `currVFO`,
 are rejected rather than discarded. Disabling split validates a supplied
 TX name but rejoins RX/TX through the model's existing path. TS-990 uses
@@ -357,6 +367,12 @@ S 1 VFOB            # Enable split, TX on VFO B
 I 14235000          # Set TX frequency
 X LSB 2400          # Set TX mode to LSB
 ```
+
+While the cached split is off (after `S 0`, or an `s` that read off), `i` and
+`x` answer `0` (`x` with an empty mode and width 0) with no CAT traffic, as
+rigctld does; K3 / K3S still read the radio. On Icom, FT-847, FT-817/818 and
+Jupiter radios `s` reports the TX VFO the Hamlib backend reports (for example
+`Sub` on an IC-7600 with Main selected and split on).
 
 ### Information Commands
 
