@@ -83,8 +83,8 @@ public protocol IcomRadioCommandSet: CIVCommandSet {
     /// transaction means the IC-7100 effectively cannot support
     /// operator-driven async notifications through this
     /// controller (they get flushed away). For that reason
-    /// `RigController.startUnsolicitedUpdates()` refuses radios
-    /// that set this.
+    /// `RigController.startUnsolicitedUpdates()` and
+    /// `startSpectrumScope()` refuse radios that set this.
     ///
     /// Defaults to `false`; every non-IC-7100 command set
     /// inherits the default and skips the flush (Hamlib does the

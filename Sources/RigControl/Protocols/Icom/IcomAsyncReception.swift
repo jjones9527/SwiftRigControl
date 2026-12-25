@@ -1,7 +1,8 @@
 import Foundation
 
 /// State for CI-V frames the radio sends on its own: the idle reader
-/// (`IcomCIVProtocol+IdleReader.swift`). Kept in one stored property so
+/// (`IcomCIVProtocol+IdleReader.swift`) and the spectrum-scope stream
+/// (`IcomCIVProtocol+SpectrumScope.swift`). Kept in one stored property so
 /// `IcomCIVProtocol.swift` stays under the file-size cap.
 internal struct IcomAsyncReception: Sendable {
 
@@ -9,6 +10,8 @@ internal struct IcomAsyncReception: Sendable {
     enum Client: Sendable, Hashable {
         /// `RigController.startUnsolicitedUpdates()`.
         case unsolicitedUpdates
+        /// `RigController.startSpectrumScope()`.
+        case spectrumScope
     }
 
     /// Longest the idle reader holds the CAT gate per read, and its pause
@@ -31,6 +34,11 @@ internal struct IcomAsyncReception: Sendable {
     var task: Task<Void, Never>?
     var generation = 0
     var slice: Duration = defaultSlice
+
+    /// The scope stream's continuation and reassembly state.
+    var scopeContinuation: AsyncStream<ScopeFrame>.Continuation?
+    var scopeStreamID: UUID?
+    var scopeAssembler: IcomSpectrumScopeAssembler?
 
     /// The carry is capped so a port that never sends `FD` cannot grow it.
     static let carryLimit = 4096

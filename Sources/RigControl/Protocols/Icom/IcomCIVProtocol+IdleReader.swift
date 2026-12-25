@@ -27,8 +27,8 @@ import Foundation
 //   and keeps an unfinished frame in `IcomAsyncReception.carry` for the
 //   next read or `receiveFrame` to finish. `readUntil` would drop the head
 //   of a frame when its timeout fell mid-frame (`IOKitSerialPort`).
-// - passes broadcasts to the same `asyncFrameHandler` `receiveFrame` uses,
-//   and drops anything else (a late
+// - passes broadcasts to the same `asyncFrameHandler` `receiveFrame` uses
+//   and scope data to the scope stream, and drops anything else (a late
 //   reply, an echo, a collision): no command is waiting for it. It never
 //   touches `linkEchoes` or the collision state, which describe replies.
 //
@@ -90,8 +90,10 @@ extension IcomCIVProtocol {
         }
     }
 
-    /// Stops the idle reader before the transport closes.
+    /// Ends every use of unsolicited frames before the transport closes:
+    /// turns scope output off if it is streaming, and stops the idle reader.
     func endAsyncReception() async {
+        await endSpectrumScopeForDisconnect()
         asyncReception.clients.removeAll()
         asyncReception.task?.cancel()
         asyncReception.task = nil
@@ -162,7 +164,9 @@ extension IcomCIVProtocol {
                 Data(bytes), echoOf: nil, controller: commandSet.controllerAddress)) else {
             return
         }
-        if frame.isUnsolicitedAsync {
+        if frame.isSpectrumScopeData {
+            ingestScopeData(frame)
+        } else if frame.isUnsolicitedAsync {
             await asyncFrameHandler?(frame)
         }
     }
@@ -170,15 +174,36 @@ extension IcomCIVProtocol {
     /// The next frame for `receiveFrame`: from the carry when it holds a
     /// whole one, else the carry's unfinished frame completed by the port.
     func nextIncomingFrame() async throws -> Data {
-        if let end = asyncReception.carry.firstIndex(of: CIVFrame.terminator) {
-            let frame = Data(asyncReception.carry[...end])
-            asyncReception.carry.removeFirst(end + 1)
-            return frame
+        if let frame = takeCarriedFrame() { return frame }
+        guard !asyncReception.clients.isEmpty else {
+            let head = asyncReception.carry
+            asyncReception.carry.removeAll()
+            let rest = try await transport.readUntil(terminator: CIVFrame.terminator, timeout: responseTimeout)
+            return head.isEmpty ? rest : Data(head) + rest
         }
-        let head = asyncReception.carry
-        asyncReception.carry.removeAll()
-        let rest = try await transport.readUntil(terminator: CIVFrame.terminator, timeout: responseTimeout)
-        return head.isEmpty ? rest : Data(head) + rest
+        // While the reader runs, a command reads in chunks as the reader
+        // does. `IOKitSerialPort.readUntil` takes one byte per 1 ms poll,
+        // about 1 kB/s, slower than scope data arrives over USB, so a reply
+        // queued behind sweeps would not be reached before its timeout.
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(responseTimeout))
+        while true {
+            let remaining = deadline - clock.now
+            guard remaining > .zero else { throw RigError.timeout }
+            let chunk = try await transport.read(timeout: Self.seconds(remaining))
+            asyncReception.carry.append(contentsOf: chunk)
+            if let frame = takeCarriedFrame() { return frame }
+            if asyncReception.carry.count > IcomAsyncReception.carryLimit {
+                asyncReception.carry.removeAll()
+            }
+        }
+    }
+
+    private func takeCarriedFrame() -> Data? {
+        guard let end = asyncReception.carry.firstIndex(of: CIVFrame.terminator) else { return nil }
+        let frame = Data(asyncReception.carry[...end])
+        asyncReception.carry.removeFirst(end + 1)
+        return frame
     }
 
     private static func quiet(since start: ContinuousClock.Instant, slice: Duration,
