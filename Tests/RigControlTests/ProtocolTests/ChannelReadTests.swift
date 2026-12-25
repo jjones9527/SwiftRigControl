@@ -62,9 +62,10 @@ import Testing
     @Test func refusalsHappenBeforeAnyIO() async throws {
         let (handler, mock, _) = try await make(.Icom.ic7600())
         #expect(await handler.handle(.getChannel(target: "Bogus", readOnly: 0)).returnCode == .invalidParam)
-        // IC-7400 has Hamlib's own get_channel, not ported yet.
+        // IC-7400: ic746pro_get_channel answers RIG_ENIMPL for read_only = 0
+        // after its read; refused before the I/O (RPRT -11 until wave 4).
         let (ic7400, mock7400, _) = try await make(.Icom.ic7400())
-        #expect(await ic7400.handle(.getChannel(target: "5", readOnly: 0)).returnCode == .notSupported)
+        #expect(await ic7400.handle(.getChannel(target: "5", readOnly: 0)).returnCode == .notImplemented)
         #expect(await mock.recordedWrites.isEmpty)
         #expect(await mock7400.recordedWrites.isEmpty)
         // K2 has no set_mem (and no chan_list), so any channel is ENAVAIL.
@@ -148,9 +149,10 @@ import Testing
         // No declared fields: Hamlib would write zeros everywhere, so refuse.
         let (ic7600, mock7600, _) = try await make(.Icom.ic7600())
         #expect(await ic7600.handle(.setChannel(target: "5", body: [])).returnCode == .notSupported)
-        // Backend-native set_channel is not ported.
+        // IC-7400 (ic746pro_set_channel): a body without the fields is RPRT -1
+        // with no I/O (RPRT -11 until wave 4, when the routine was not ported).
         let (ic7400, mock7400, _) = try await make(.Icom.ic7400())
-        #expect(await ic7400.handle(.setChannel(target: "5", body: [])).returnCode == .notSupported)
+        #expect(await ic7400.handle(.setChannel(target: "5", body: [])).returnCode == .invalidParam)
         #expect(await mock.recordedWrites.isEmpty)
         #expect(await mock7600.recordedWrites.isEmpty)
         #expect(await mock7400.recordedWrites.isEmpty)
@@ -394,8 +396,11 @@ extension ChannelReadTests {
 
 extension ChannelReadTests {
 
-    @Test func ic746proDecodesTheRecordAtHamlibsOffsets() async throws {
-        let (handler, mock, address) = try await make(.Icom.ic746PRO())
+    /// The IC-7400 is the same Hamlib model (`ic746pro_caps`, ic746.c:418);
+    /// until wave 4 (2026-12-25) its `h` answered `RPRT -11` with no I/O.
+    @Test(arguments: [RadioDefinition.Icom.ic746PRO(), .Icom.ic7400()])
+    func ic746proDecodesTheRecordAtHamlibsOffsets(radio: RadioDefinition) async throws {
+        let (handler, mock, address) = try await make(radio)
         var p = [UInt8](repeating: 0, count: 46)
         p[0] = 0x10                                   // split
         p[1...5] = [0x00, 0x40, 0x07, 0x07, 0x00]     // 7.074 MHz, little-endian BCD
@@ -419,8 +424,9 @@ extension ChannelReadTests {
         #expect(response.data[5].hasPrefix("CTCSS: 88.5Hz, CTCSSsql: 0.0Hz"))
     }
 
-    @Test func ic746proBlankChannelIsEmptyAndWritableReadsAreRefused() async throws {
-        let (handler, mock, address) = try await make(.Icom.ic746PRO())
+    @Test(arguments: [RadioDefinition.Icom.ic746PRO(), .Icom.ic7400()])
+    func ic746proBlankChannelIsEmptyAndWritableReadsAreRefused(radio: RadioDefinition) async throws {
+        let (handler, mock, address) = try await make(radio)
         await mock.setResponse(for: frame(address, [0x1A, 0x00, 0x00, 0x09]), response: reply(address, [0x1A, 0x00, 0x00, 0x09, 0xFF]))
         let response = await handler.handle(.getChannel(target: "9", readOnly: 1))
         #expect(response.returnCode == .ok)
@@ -449,6 +455,25 @@ extension ChannelReadTests {
         #expect(response.data[1] == "VFO: MEM, Antenna: 0, Split: OFF")
         #expect(response.data[2].contains("Mode:   LSB"))
         #expect(response.data[5].hasPrefix("CTCSS: 71.9Hz"))
+    }
+
+    /// The rigctld line itself: `h 1 1` reaches pihspdr_get_channel's read
+    /// (pihpsdr.c:304-305, "Can get Channel: Y") and answers the content, not
+    /// RPRT -11. A VFO target is refused with RPRT -1 before any I/O, as the
+    /// TS-2000 routine refuses it.
+    @Test func pihpsdrGetChannelLineAnswersTheChannel() async throws {
+        let (handler, mock) = try await makeKenwood(.Flex.pihpsdr)
+        let reply = ["MR0001", "00007074000", "1", "0", "0", "00", "00", "000", "0", "0", "000000000", "00", "0", "FT8"].joined()
+        await mock.setResponse(for: Data("MR0001;".utf8), response: Data((reply + ";").utf8))
+        let tx = ["MR1001", "00007074000", "1", "0", "0", "00", "00", "000", "0", "0", "000000000", "00", "0"].joined()
+        await mock.setResponse(for: Data("MR1001;".utf8), response: Data((tx + ";").utf8))
+        let response = await handler.handle(try RigctldRequest.parse("h 1 1", parser: RigctldCommandParser()))
+        #expect(response.returnCode == .ok)
+        #expect(response.data.first == "Channel: 1, Name: 'FT8'")
+        await mock.reset()
+        let vfo = await handler.handle(try RigctldRequest.parse("h VFOA 1", parser: RigctldCommandParser()))
+        #expect(vfo.returnCode == .invalidParam)
+        #expect(await mock.recordedWrites.isEmpty)
     }
 }
 

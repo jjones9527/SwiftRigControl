@@ -21,6 +21,10 @@ public actor RigctldCommandHandler {
     /// handler like Hamlib rigctld's static `lock_mode`. Starts unlocked.
     private var lockMode = 0
 
+    /// Daemon-wide split state as Hamlib caches it: set by `S`, `s` and `I`,
+    /// `nil` until one of them runs (RigctldCommandHandler+SplitCache).
+    var cachedSplit: Bool?
+
     /// Whether `w` / `W` (raw bytes to the radio) are served; see
     /// ``RigControlServer/allowsRawCommands``.
     public nonisolated let allowsRawCommands: Bool
@@ -103,36 +107,16 @@ public actor RigctldCommandHandler {
         }
     }
 
-    // A current-VFO mode command cannot safely serve rigctld's VFO-B
-    // split mode request until receive-VFO switching and restoration exist.
-    private func supportsDirectSplitMode() async -> Bool {
-        let proto = await rigController.rawProtocol
-        if let yaesu = proto as? YaesuCATProtocol {
-            return yaesu.quirks.hasTargetableMode || yaesu.quirks.supportsReceiveVFOSelection
-                || yaesu.receiverSettingsModel == .ft891
-        }
-        if proto is KenwoodProtocol {
-            return true
-        }
-        if proto is QRPLabsQMXProtocol {
-            // One MD is shared by both VFOs, so the controller's `.b` mode
-            // path serves split mode without switching VFO (Hamlib fa018a65c,
-            // qmx.c:293-321 and RIG_TARGETABLE_MODE at qmx.c:628@c615128f2).
-            return true
-        }
-        if let elecraft = proto as? ElecraftProtocol {
-            return elecraft.family == .k3
-        }
-        if let icom = proto as? IcomCIVProtocol {
-            // 26 01, XCHG or select-and-restore (icom_set_split_mode).
-            return await icom.supportsSplitModeTargeting
-        }
-        return true
-    }
-
     // MARK: - Command Execution
 
     func executeCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
+        if let early = await splitOffResponse(for: command) { return early }
+        let response = try await dispatchCommand(command)
+        noteSplitState(after: command, response: response)
+        return response
+    }
+
+    private func dispatchCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
         switch command {
         // Frequency control
         case .setFrequency(let hz):
@@ -144,9 +128,13 @@ public actor RigctldCommandHandler {
             return .frequency(freq, command: command)
 
         // Mode control
-        case .setMode(let modeStr, _):
+        case .setMode(let modeStr, let passband):
             let mode = try parseMode(modeStr)
-            try await rigController.setMode(mode, vfo: await targetVFO())
+            if let passband, await followsHamlibPassband() {
+                try await rigController.setMode(mode, passband: passband, vfo: await targetVFO())
+            } else {
+                try await rigController.setMode(mode, vfo: await targetVFO())
+            }
             return .ok(command: command)
 
         case .getMode:
@@ -157,6 +145,10 @@ public actor RigctldCommandHandler {
 
         // VFO control
         case .setVFO(let vfoStr):
+            if let (band, vfo) = Self.bandVFOTokens[vfoStr] {
+                try await selectBandVFO(band: band, vfo: vfo, token: vfoStr)
+                return .ok(command: command)
+            }
             let vfo = try parseVFO(vfoStr)
             try await rigController.selectVFO(vfo)
             return .ok(command: command)
@@ -190,57 +182,10 @@ public actor RigctldCommandHandler {
             let text = setting == .repeaterShift ? (value == 0 ? "None" : value < 0 ? "-" : "+") : String(value)
             return RigctldResponse(data: [text], command: command, suppressRPRTTrailer: true)
 
-        // Split operation
-        case .setSplitVFO(let enabled, let requestedTX):
-            if let requestedTX {
-                let target = try parseVFO(requestedTX)
-                // The current bridge exposes the legacy A/Main RX, B/Sub TX
-                // split path. Reverse split is not implemented. Hamlib ignores
-                // the TX argument when disabling split (RX and TX are joined).
-                if enabled && target != .b && target != .sub {
-                    throw RigError.unsupportedOperation("Requested split TX VFO is not implemented")
-                }
-            }
-            let caps = await rigController.capabilities
-            if caps.hasSplit {
-                try await rigController.setSplit(enabled)
-                return .ok(command: command)
-            } else {
-                return .error(.notSupported, command: command)
-            }
-
-        case .getSplitVFO:
-            let caps = await rigController.capabilities
-            if caps.hasSplit {
-                if let elecraft = await rigController.rawProtocol as? ElecraftProtocol {
-                    let routing = try await elecraft.getSplitRouting()
-                    let txVFO = routing.txVFO == .b ? "VFOB" : "VFOA"
-                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
-                }
-                if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
-                    let routing = try await kenwood.getSplitRouting()
-                    let ts570 = kenwood.splitProfile == .ts570
-                    let txVFO = ts570 && !routing.enabled ? "currVFO" : routing.txVFO.rigctldName
-                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
-                }
-                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
-                    let routing = try await yaesu.getSplitRouting()
-                    let txVFO = routing.txVFO.rigctldName
-                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
-                }
-                if let qmx = await rigController.rawProtocol as? QRPLabsQMXProtocol {
-                    // FT is the TX VFO, B on simplex B (qmx.c:426-446@c615128f2).
-                    let routing = try await qmx.getSplitRouting()
-                    return .splitVFO(enabled: routing.enabled, txVFO: routing.txVFO.rigctldName,
-                                     command: command)
-                }
-                let split = try await rigController.isSplitEnabled()
-                // Hamlib reports the receive VFO as the TX VFO when split
-                // is off (`kenwood_get_split_vfo`, `icom_get_split_vfo`).
-                return .splitVFO(enabled: split, txVFO: split ? "VFOB" : "VFOA", command: command)
-            } else {
-                return .error(.notSupported, command: command)
-            }
+        // Split operation (RigctldCommandHandler+SplitCommands)
+        case .setSplitVFO, .getSplitVFO, .setSplitFrequency, .getSplitFrequency,
+             .setSplitMode, .getSplitMode:
+            return try await executeSplitCommand(command)
 
         // RIT / XIT. Hamlib's offset of 0 resets the clarifier; we turn
         // it off. `j` / `z` report the offset, 0 when off.
@@ -269,71 +214,6 @@ public actor RigctldCommandHandler {
             try await requireCurrentVFOTarget()
             let state = try await rigController.getXIT(cached: false)
             return RigctldResponse(value: String(state.enabled ? state.offset : 0), command: command)
-
-        case .setSplitFrequency(let hz):
-            let caps = await rigController.capabilities
-            if caps.hasSplit {
-                try await rigController.setRigctldSplitFrequency(hz)
-                return .ok(command: command)
-            } else {
-                return .error(.notSupported, command: command)
-            }
-
-        case .getSplitFrequency:
-            let caps = await rigController.capabilities
-            if caps.hasSplit {
-                let freq = try await rigController.frequency(vfo: try await rigController.rigctldTransmitVFO(), cached: false)
-                return .frequency(freq, command: command)
-            } else {
-                return .error(.notSupported, command: command)
-            }
-
-        case .setSplitMode(let modeStr, _):
-            let caps = await rigController.capabilities
-            if caps.hasSplit {
-                guard await supportsDirectSplitMode() else {
-                    return .error(.notSupported, command: command)
-                }
-                let mode = try parseMode(modeStr)
-                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
-                    try await yaesu.setSplitMode(mode)
-                } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
-                    try await kenwood.setSplitMode(mode)
-                } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
-                    try await icom.setSplitMode(mode, selectedVFO: rigController.currentVFO())
-                } else if let elecraft = await rigController.rawProtocol as? ElecraftProtocol,
-                          elecraft.model == .k4 {
-                    // VFO B mode, keeping split (Hamlib 5ea476381 k4_set_split_mode).
-                    try await elecraft.setK4SplitMode(mode)
-                } else {
-                    try await rigController.setMode(mode, vfo: .b)
-                }
-                return .ok(command: command)
-            } else {
-                return .error(.notSupported, command: command)
-            }
-
-        case .getSplitMode:
-            let caps = await rigController.capabilities
-            if caps.hasSplit {
-                guard await supportsDirectSplitMode() else {
-                    return .error(.notSupported, command: command)
-                }
-                let mode: Mode
-                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
-                    mode = try await yaesu.getSplitMode()
-                } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
-                    mode = try await kenwood.getSplitMode()
-                } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
-                    mode = try await icom.getSplitMode(selectedVFO: rigController.currentVFO())
-                } else {
-                    mode = try await rigController.mode(vfo: .b, cached: false)
-                }
-                let passband = defaultPassband(for: mode)
-                return .mode(formatMode(mode), passband: passband, command: command)
-            } else {
-                return .error(.notSupported, command: command)
-            }
 
         // Power conversion
         case .power2mW(let power, let frequency, let mode):
@@ -490,146 +370,6 @@ public actor RigctldCommandHandler {
         // VFO operations (v1.1)
         case .vfoOp(let op):
             return try await runVFOOp(op: op, command: command)
-        }
-    }
-
-    // MARK: - Mode Conversion
-
-    func parseMode(_ modeStr: String) throws -> Mode {
-        let normalized = modeStr.uppercased()
-
-        // Hamlib's mode_str[] (misc.c:460-480) also accepts the dashed
-        // spellings: CW-R, RTTY-R, LSB-D, USB-D and FM-D. It prints PKTFM
-        // as FM-D, so newer clients echo that back. We still print PKTFM,
-        // which every Hamlib version parses. AM-D / PKTAM is .dataAM
-        // (misc.c:463, 490).
-        switch normalized {
-        case "LSB": return .lsb
-        case "USB": return .usb
-        case "CW", "CWL": return .cw
-        case "CWR", "CW-R", "CWU": return .cwR
-        case "AM": return .am
-        case "AMN", "AM-N": return .amN
-        case "FM": return .fm
-        case "FMN": return .fmN
-        case "WFM": return .wfm
-        case "RTTY", "RTTYL": return .rtty
-        case "RTTYR", "RTTY-R", "RTTYU": return .rttyR
-        case "PKTLSB", "LSB-D", "DATA-LSB", "DATALSB": return .dataLSB
-        case "PKTUSB", "USB-D", "DATA-USB", "DATAUSB": return .dataUSB
-        case "PKTFM", "FM-D", "DATA-FM", "DATAFM": return .dataFM
-        case "PKTFMN", "DATA-FMN", "DATA-FM-N", "DATAFMN": return .dataFMN
-        case "PKTAM", "AM-D", "DATA-AM", "DATAAM": return .dataAM
-        case "C4FM": return .c4fm
-        case "D-STAR", "DSTAR", "DV": return .dstar
-        // misc.c:475-512 (rig_strrmode names).
-        case "PSK": return .psk
-        case "PSKR", "PSK-R": return .pskR
-        case "AMS", "AM-S": return .amSync
-        case "P25": return .p25
-        case "DPMR": return .dpmr
-        case "NXDN-VN", "NXDNVN": return .nxdnVN
-        case "NXDN-N", "NXDNN": return .nxdnN
-        case "DCR": return .dcr
-        // IC-F8101 DATA profiles; D1 is the ordinary DATA mode.
-        case "USBD1": return .dataUSB
-        case "LSBD1": return .dataLSB
-        case "USBD2": return .dataUSB2
-        case "USBD3": return .dataUSB3
-        case "LSBD2": return .dataLSB2
-        case "LSBD3": return .dataLSB3
-        default:
-            throw RigError.invalidParameter("Unknown mode: \(modeStr)")
-        }
-    }
-
-    func formatMode(_ mode: Mode) -> String {
-        switch mode {
-        case .lsb: return "LSB"
-        case .usb: return "USB"
-        case .cw: return "CW"
-        case .cwR: return "CWR"
-        case .am: return "AM"
-        case .amN: return "AMN"
-        case .fm: return "FM"
-        case .fmN: return "FMN"
-        case .wfm: return "WFM"
-        case .rtty: return "RTTY"
-        case .rttyR: return "RTTYR"
-        case .dataLSB: return "PKTLSB"
-        case .dataUSB: return "PKTUSB"
-        case .dataFM: return "PKTFM"
-        case .dataFMN: return "PKTFMN"
-        case .dataAM: return "PKTAM"
-        case .c4fm: return "C4FM"
-        case .dstar: return "D-STAR"
-        case .psk: return "PSK"
-        case .pskR: return "PSKR"
-        case .amSync: return "AMS"
-        case .p25: return "P25"
-        case .dpmr: return "DPMR"
-        case .nxdnVN: return "NXDN-VN"
-        case .nxdnN: return "NXDN-N"
-        case .dcr: return "DCR"
-        case .dataUSB2: return "USBD2"
-        case .dataUSB3: return "USBD3"
-        case .dataLSB2: return "LSBD2"
-        case .dataLSB3: return "LSBD3"
-        }
-    }
-
-    /// The passband `m` reports: the radio's actual filter width where the
-    /// backend can read it (Icom `0x1A 0x03`, as Hamlib `icom_get_mode`
-    /// does for the current VFO, `icom.c:2804-2823`), else the nominal
-    /// width for the mode.
-    func passband(for mode: Mode, vfo: VFO) async -> Int {
-        // The radio reports the width of the selected receiver only;
-        // Hamlib uses its cache for any other VFO (`icom.c:2812-2821`).
-        if vfo.isSameReceiver(as: await rigController.lastSelectedVFO()),
-           let icom = await rigController.rawProtocol as? IcomCIVProtocol,
-           let width = try? await icom.getPassband(for: mode) {
-            return width
-        }
-        return defaultPassband(for: mode)
-    }
-
-    func defaultPassband(for mode: Mode) -> Int {
-        // Return typical passband widths for each mode
-        switch mode {
-        case .lsb, .usb: return 2400
-        case .cw, .cwR: return 500
-        case .am: return 6000
-        case .amN: return 3000
-        case .fm: return 15000
-        case .fmN: return 10000
-        case .wfm: return 150000
-        case .rtty, .rttyR: return 500
-        case .dataLSB, .dataUSB: return 2400
-        case .dataFM: return 15000
-        case .dataFMN: return 10000
-        case .dataAM: return 6000
-        case .c4fm: return 12500
-        case .dstar: return 6000
-        case .psk, .pskR: return 500
-        case .amSync: return 6000
-        case .p25, .dpmr, .nxdnN, .dcr: return 12500
-        case .nxdnVN: return 6250
-        case .dataUSB2, .dataUSB3, .dataLSB2, .dataLSB3: return 2400
-        }
-    }
-
-    // MARK: - VFO Conversion
-
-    func parseVFO(_ vfoStr: String) throws -> VFO {
-        let normalized = vfoStr.uppercased()
-
-        switch normalized {
-        case "VFOA", "A": return .a
-        case "VFOB", "B": return .b
-        case "MAIN": return .main
-        case "SUB": return .sub
-        default:
-            throw RigError.invalidParameter("Unknown VFO: \(vfoStr)")
         }
     }
 

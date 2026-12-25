@@ -42,15 +42,17 @@ import Foundation
 // a channel (IC-7300MK2 p. 17) and the IC-7600's bench reply for channel 99
 // (2026-12-10).
 //
-// Not given a layout, though their manuals define one:
+// Not given a layout here, though their manuals define one:
 //
 // - IC-7100 (CI-V manual p. 20-16) and IC-9700 (CI-V manual p. 14) lead the record
 //   with a byte `MemoryChannel.number` cannot carry: the memory bank (A-E, the
 //   IC-7100 has 5 banks of 99) or the frequency band (144 / 430 / 1200 MHz, each
-//   with its own channels). Neither manual says whether a read request carries that
-//   byte, and Hamlib's IC-7100 `chan_list` (1-396, marked "TBC", `ic7100.c:289`)
-//   does not settle how channels map to banks. Both radios keep the emulated path,
-//   which works on the selected bank or band.
+//   with its own channels). Hamlib's IC-7100 `chan_list` (1-396, marked "TBC",
+//   `ic7100.c:289`) does not settle how channels map to banks. `getMemoryChannel(_:)`
+//   / `setMemoryChannel(_:)` keep the emulated path, which works on the selected
+//   bank or band; the records are read and written with an explicit bank or band
+//   by `getMemoryChannel(_:bank:)` / `(_:band:)` and `setMemoryChannel(_:bank:)` /
+//   `(_:band:)` (`IcomCIVProtocol+BankedMemoryContent.swift`).
 
 /// The `1A 00` memory-content record of one Icom model.
 struct IcomMemoryContentLayout: Sendable, Equatable {

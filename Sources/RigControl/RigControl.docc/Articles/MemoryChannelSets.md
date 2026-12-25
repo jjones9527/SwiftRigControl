@@ -1,7 +1,7 @@
 # Backing up and restoring memory channels
 
 Read a range of memory channels into a ``MemoryChannelSet``, save it as
-JSON, compare or combine sets, and write a set back to a radio.
+JSON or CSV, compare or combine sets, and write a set back to a radio.
 
 ## Overview
 
@@ -68,6 +68,66 @@ let combined = saved.merging(clubRepeaters, onConflict: .keepExisting)
 ``MemoryChannelSet/merging(_:onConflict:)`` are pure functions on the
 value type; they need no radio.
 
+### Exchange with CHIRP and spreadsheets (CSV)
+
+``MemoryChannelSet/csvString()`` writes, and
+``MemoryChannelSet/importCSV(_:)`` and ``MemoryChannelSet/init(csv:)``
+read, CHIRP-compatible generic CSV: the column set CHIRP's "Export to CSV"
+uses (``MemoryChannelSet/csvColumns``), with frequencies and offsets in MHz
+to six decimals. It was written from the format's published shape and has
+not been checked against a particular CHIRP release. The JSON form remains
+the lossless backup; CSV is for interchange.
+
+```swift
+// Export for CHIRP.
+try set.csvString().write(to: csvURL, atomically: true, encoding: .utf8)
+
+// Import, keeping the rows that can be read.
+let result = try MemoryChannelSet.importCSV(String(contentsOf: csvURL, encoding: .utf8))
+for row in result.skippedRows { print("line \(row.line): \(row.message)") }
+for note in result.warnings { print("line \(note.line): \(note.message)") }
+let report = try await rig.importMemoryChannels(result.channelSet)
+```
+
+``MemoryChannelSet/init(csv:)`` is the strict form: it throws
+``MemoryChannelCSVError/rowSkipped(_:)`` if any row cannot be imported.
+Both forms find columns by header name, ignore columns they do not know,
+and accept a byte-order mark, CRLF or LF line endings and RFC 4180 quoting.
+
+| CSV column | ``MemoryChannel`` |
+| --- | --- |
+| `Location` | `number` |
+| `Name` | `name` (empty is `nil`) |
+| `Frequency` | `frequency` |
+| `Duplex` `+` / `-`, `Offset` | `duplexOffset` (positive / negative) |
+| `Duplex` `split`, `Offset` | `splitEnabled` and `txFrequency` |
+| `Tone` `Tone`, `rToneFreq` | `toneFrequency` |
+| `Tone` `TSQL`, `cToneFreq` | `toneSqelchFrequency` |
+| `Tone` `Cross`, `CrossMode` `Tone->Tone` | both tones (`Tone->` and `->Tone` set one) |
+| `Tone` `DTCS`, `DtcsCode` | `dcsCode` (`"023"` is `23`) |
+| `Mode` | `mode` (see below) |
+| `Skip` `S` | `skipScan` |
+
+Modes: `LSB`, `USB`, `CW`, `CWR`, `FM`, `NFM`, `WFM`, `AM`, `NAM`, `RTTY`,
+`RTTYR`, `DV` (D-STAR), `DN` (C4FM) and `P25` map one to one. On import
+`FSK` / `FSKR` read as RTTY / RTTY-R; `DIG` (as DATA-USB), `PKT` (as
+DATA-FM), `NCW` and `NCWR` (as CW, CW-R) are approximated with a warning;
+`Auto`, `DMR` and unknown names skip the row. On export data sub-modes are
+written as their voice mode, AM-S as `AM`, and PSK, dPMR, NXDN and DCR as
+`DIG`.
+
+Not carried: `lockout`, `filterSelection`, `dataMode`, `powerLevel` and the
+set's `radioName` are not exported; `TStep`, `Power`, `Comment` and the
+D-STAR call-sign columns are ignored on import (export writes `5.00` and
+empty values). Imported with a warning and the value dropped: `Duplex`
+`off` (transmit inhibit), reversed tone modes (`TSQL-R`, `DTCS-R`), other
+cross modes, a DCS polarity other than `NN` or a different receive DCS
+code, and `Skip` `P`. Skipped: a row whose location, frequency, offset or
+mode cannot be read, and a row whose location repeats an earlier one. A
+channel with equal tone and tone-squelch frequencies exports as `TSQL` and
+reads back with the tone squelch only; a channel with a DCS code exports
+`DTCS` and its tones are not written.
+
 ### Cancellation
 
 Both operations check for task cancellation between channels. Cancel the
@@ -95,13 +155,19 @@ memory API does not read and write channel contents by number:
     offset and scan skip.
   - TS-450S, TS-690S (0-99) and TS-940S (0-9): frequency, mode, split and
     scan skip.
-  - TS-570D, TS-570S and TS-850S (0-99): read only. Hamlib's write for them
-    truncates the transmit-side frame of a channel without split, so
-    importing is refused.
+  - TS-570D, TS-570S and TS-850S (0-99): read, and written for split
+    channels only (frequency and mode). Hamlib's write truncates the
+    transmit-side frame of a channel without split, so those channels,
+    tones and scan skip are refused before any I/O.
   - Every other Kenwood HF radio (TS-480, TS-590S/SG, TS-890S, TS-990S, ...)
     and the Kenwood-protocol Flex, QRP Labs, Hamgeek and DL2MAN radios:
     refused. Recall a channel with ``RigController/selectMemoryChannel(_:vfo:)``
     where the model supports it.
+- **Icom IC-7100 and IC-9700 full records.** Batch export and import use
+  frequency and mode on these radios. The full `1A 00` record, addressed
+  by bank (IC-7100, A-E) or band (IC-9700), is read and written one
+  channel at a time with `IcomCIVProtocol.getMemoryChannel(_:bank:)` /
+  `setMemoryChannel(_:bank:)` and the `band:` forms.
 - **Yaesu (newcat).** FT-450/450D, FT-710, FT-891, FT-950, FT-991/991A,
   FT-2000 and the FTDX-10, -101D, -101MP, -1200, -3000, -5000 and -9000:
   frequency, mode and one CTCSS tone or tone squelch (`MR`/`MT` read,

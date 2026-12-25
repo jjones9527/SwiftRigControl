@@ -131,12 +131,43 @@ unset. Record the channel's original contents first and put them back afterwards
 | 7.4 (U) | IC-9700 (not in DV / DR): `M PKTUSB 0`; IC-7100: `M WFM 0` | Both answer `RPRT 0` even though the mode list omits them. Put the IC-9700 and IC-7100 back on their previous mode | |
 | 7.5 (U) | IC-7100, from `nc`: `H 1`, then `<freq> USB 2400 f` on one line. Use a scratch channel the operator names (write its original contents down first) | Two replies: the `H` reply, then the frequency. **This WRITES a memory channel.** Put it back afterwards by importing the saved export of that channel (or re-entering it on the front panel) | |
 
+## 8. Wave 4: unsolicited updates, scope, Doppler, banked memory, bridge levels and split
+
+Several rows change the radio's VFO, split or SAT state. Each says how to put it back; note the
+starting state first. Over `ssh test-mac` use a small script or the validators for the library
+rows. Rows 8.1-8.9 call new library API, so run them from a scratch Swift snippet against
+the bench build.
+
+| # | Do | Pass looks like | Result |
+| --- | --- | --- | --- |
+| 8.1 (U) | IC-9700, USB then LAN: `setFunction(.civTransceive, enabled: true)`, `startUnsolicitedUpdates()`, then turn the dial and change mode with no commands running | `frequencyChanged` and `modeChanged` events arrive for each change. Restore the CI-V transceive menu setting afterwards | |
+| 8.2 (U) | IC-9700 while listening: poll `frequency()` and `isPTTEnabled()` for a minute while turning the dial | No `invalidResponse` or `commandFailed`; every poll returns | |
+| 8.3 🔴 | IC-9700 while listening, dummy load, 10 W or less: key and unkey | The unkey lands promptly (no more than about 20 ms of added wait) | |
+| 8.4 (U) | IC-9700 over USB: `startSpectrumScope()` for 30 s. Count sweeps per second, check amplitudes per sweep, compare edges with the display in Center and Fixed (and Scroll-F if settable); show the Sub scope; run commands meanwhile | Each sweep has 475 amplitudes; edges match the display; `.sub` sweeps appear with the Sub scope shown; commands still succeed. Record sweeps per second | |
+| 8.5 (U) | IC-9700 over LAN: `startSpectrumScope()` for 30 s; then `stopSpectrumScope()`; repeat and end by cancelling the reading task; repeat and end with `disconnect()` | Single-division frames reassemble into sweeps. `stopSpectrumScope()`, cancellation and `disconnect()` each send `27 11 00`; after the stop the port goes quiet | |
+| 8.6 (U) | IC-7100: `startUnsolicitedUpdates()` and `startSpectrumScope()`. IC-7600: `startUnsolicitedUpdates()` with transceive off, then on in the radio's menu, and `startSpectrumScope()`. ID-51A Plus: `startUnsolicitedUpdates()` | IC-7100 throws `unsupportedOperation` for both. IC-7600 updates work only with transceive on in its menu; scope is refused. ID-51A Plus: record whether it sends transceive frames at all | |
+| 8.7 (U) | IC-9700 with SAT off: `prepareSatelliteOperation()`; then `applyDopplerCorrection` for a known pair at range rate 0; then the tracker at 1 Hz over a simulated pass | SAT shows on the display; Main shows the downlink and Sub the uplink with Main still selected; the tracker moves both within the update policy. Turn SAT off afterwards | |
+| 8.8 🔴 | IC-9700 in SAT mode, dummy load, low power: transmit; then retune the uplink while transmitting | It transmits on Sub; the uplink retune neither unkeys nor glitches. Turn SAT off afterwards | |
+| 8.9 (U) | IC-7100 `getMemoryChannel(1, bank: .a)`; IC-9700 `getMemoryChannel(1, band: .vhf144)`; capture the raw `1A 00` reply for each | Each returns the stored channel (read only). No writes unless the operator names a scratch channel | |
+| 8.10 (U) | Bridge levels: K2 `L AF 0.5` and `l AF`, then `l STRENGTH`; ID-51 `L RF 0.5`; IC-7100 `\dump_state` | K2 `L AF 0.5` answers `RPRT -11` and `l AF` answers `RPRT -1` with nothing on the wire; `l STRENGTH` still reads. ID-51 `L RF 0.5` answers `RPRT -11`. The IC-7100 level lines are `0x1000ff74637fff` / `0x10007000637fff` | |
+| 8.11 (U) | Bridge split, each starting from split off. IC-9700 with Main selected: `S 1 VFOA`. Put back: `S 0 VFOA` and reselect Main | `RPRT 0`; SPLIT on; selection unchanged | |
+| 8.12 (U) | IC-7100 on VFO A: `S 1 VFOA`, then `s`. Put back: `S 0 VFOA` and `V VFOA` | `RPRT 0`; the radio is on VFO B with SPLIT on; `s` answers `1` / `VFOA` | |
+| 8.13 (U) | IC-7600 with Main selected: `S 1 VFOA`. Put back: `S 0 VFOA` and select Main | `RPRT 0`; the radio is on Sub with SPLIT on | |
+| 8.14 (U) | IC-7600: `S 1 VFOB`, then `s`. Put back: `S 0 VFOA` and select Main | `s` answers `1` / `Sub` | |
+| 8.15 (U) | IC-7100: `V VFOB`, then `s`. Put back: `V VFOA` | `s` answers `0` / `VFOB` | |
+| 8.16 (U) | IC-7100, IC-7600 or IC-9700: `S 0 VFOA`, then `i` and `x` (watch the wire); then `S 1 VFOB` and `i`. Put back: `S 0 VFOA` | `i` answers `0`; `x` answers an empty line then `0`; no CAT traffic for either. After `S 1 VFOB`, `i` reads VFO B's frequency | |
+| 8.17 (U) | IC-7100 with CI-V transceive on in the menu, no wave-4 API started: poll frequency and mode while turning the dial | Unchanged behaviour: every command succeeds | |
+
 ## Not on this sheet
 
 The FT-100 / FT-817 family, Ten-Tec (Orion, Orion II, Eagle, Jupiter), IC-92D, IC-9100 / IC-910H and
 X6100 changes are for radios we do not own; they stay definition-only and mock-tested. This includes
 the wave-3 Kenwood HF and Yaesu newcat memory content, the Jupiter frequency read-back and the
-IC-9100 findings.
+IC-9100 findings. Wave 4 adds, with the same status: the IC-9100 / IC-910H Hamlib-following VFO
+selects, split and passband changes; the IC-746 family split-TX exchange wrap; TS-570 / TS-850
+split-channel writes; KX2 / KX3 antenna selection; TH-D74 / TH-D75 PTT and step rounding; the
+Jupiter port flush; and CSV import and export of memory channel sets (no real CHIRP export has been
+compared).
 
 ## After the bench
 

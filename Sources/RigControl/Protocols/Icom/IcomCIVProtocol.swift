@@ -99,8 +99,16 @@ public actor IcomCIVProtocol:
     /// (`IcomCIVProtocol+SelectedVFORead.swift`).
     internal var selectionReadAtConnect: VFO?
 
+    /// Satellite mode as last set, read or read at `connect`; it decides the
+    /// IC-9100's VFO selects (`IcomCIVProtocol+SatelliteMode.swift`).
+    internal private(set) var satelliteModeActive = false
+
+    /// Records a satellite-mode set or read (`IcomCIVProtocol+Functions.swift`).
+    internal func noteSatelliteMode(_ active: Bool) { satelliteModeActive = active }
+
     /// Receives unsolicited CI-V state changes observed while a CAT
-    /// transaction is reading the bus. The controller installs this when it
+    /// transaction, or the idle reader (`IcomCIVProtocol+IdleReader.swift`),
+    /// is reading the bus. The controller installs this when it
     /// connects so async transceive frames update its cache and event stream.
     /// It runs while the wire transaction is held: callbacks decode/cache state
     /// rather than starting another gated CAT operation.
@@ -124,10 +132,17 @@ public actor IcomCIVProtocol:
     /// one (an ID-51 on its USB cable, an IC-7300 with "CI-V USB Echo Back"
     /// off, Icom LAN), `nil` until a command has been answered. Only a `true`
     /// link resends after a collision; see `receiveFrame`.
-    internal var linkEchoes: Bool?
+    internal private(set) var linkEchoes: Bool?
+
+    /// Records what the receive loop learned about echoes
+    /// (`IcomCIVProtocol+Receive.swift`); `connect` clears it.
+    internal func noteLinkEchoes(_ echoes: Bool?) { linkEchoes = echoes }
 
     /// Whether the echo of `lastSentFrame` has been read.
     internal var echoSeenForLastSend = false
+
+    /// Idle reader and scope stream state (`IcomAsyncReception.swift`).
+    internal var asyncReception = IcomAsyncReception()
 
     /// Initializes a new Icom CI-V protocol instance with a command set.
     ///
@@ -164,11 +179,14 @@ public actor IcomCIVProtocol:
         dspFilterWidthCommandRejected = false
         currentVFO = .a
         selectionReadAtConnect = nil
+        satelliteModeActive = false
         linkEchoes = nil
+        asyncReception.carry.removeAll()
         try await transport.open()
         // Flush any pending data
         try await transport.flush()
         await readSelectedVFOAtConnect()
+        await readSatelliteModeAtConnect()
     }
 
     public func disconnect() async {
@@ -181,36 +199,6 @@ public actor IcomCIVProtocol:
         _ handler: (@Sendable (CIVFrame) async -> Void)?
     ) {
         asyncFrameHandler = handler
-    }
-
-    internal func asyncState(for frame: CIVFrame) throws -> AsyncState? {
-        guard frame.isAsyncBroadcast else { return nil }
-
-        // Transceive broadcasts use 0x00 (frequency) and 0x01 (mode).
-        // Those differ from the normal CAT read commands, 0x03 and 0x04.
-        if frame.command == [0x00] {
-            return .frequency(
-                vfo: .a,
-                hz: try BCDEncoding.decodeFrequency(frame.data)
-            )
-        }
-
-        if frame.command == [0x01], !frame.data.isEmpty {
-            let modeCode = frame.data[0]
-            let filter = frame.data.count >= 2 ? frame.data[1] : CIVFrame.FilterCode.fil1
-            let isData = commandSet.parseDataModeFlag(frame) ??
-                (filter == CIVFrame.FilterCode.data && modeCode != CIVFrame.ModeCode.am)
-            return .mode(
-                vfo: .a,
-                mode: try icomCodeToMode(modeCode, filter: filter, isData: isData)
-            )
-        }
-
-        if frame.command == [CIVFrame.Command.ptt, 0x00], !frame.data.isEmpty {
-            return .ptt(enabled: try commandSet.parsePTTResponse(frame))
-        }
-
-        return nil
     }
 
     // See IcomCIVProtocol+Frequency.swift.
@@ -278,7 +266,7 @@ public actor IcomCIVProtocol:
         // emits the right bytes. Dual-receiver radios like the
         // IC-7600 reject `0x07 0x00` (VFO A) and require
         // `0x07 0xD0` (Main); the command set encodes that mapping.
-        guard let (command, data) = commandSet.selectVFOCommand(vfo) else {
+        guard let (command, data) = vfoSelectCommand(vfo) else {
             throw RigError.unsupportedOperation(
                 "VFO selection not supported on this radio"
             )

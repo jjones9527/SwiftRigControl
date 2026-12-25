@@ -147,6 +147,31 @@ import Testing
         #expect(try await client.request("+H VFOA") == "set_channel: VFOA\nRPRT -2\n")
     }
 
+    /// After a refused value rigctld reads what it did not consume as
+    /// commands (`rigctld -m 1` at ba5c3640c: `H 0` + `1 1 fz f` answers
+    /// RPRT -1 then the frequency). `%127s` has consumed the frequency word.
+    @Test func textAfterARefusedFrequencyRunsAsTheNextCommand() async throws {
+        let (server, port, mock) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        try await client.sendRaw("H 5\nabc T 0\n")
+        #expect(try await receive(client, "RPRT -1\nRPRT 0\n") == "RPRT -1\nRPRT 0\n")
+        #expect(await mock.recordedWrites.map { $0[4] } == [0x1C])
+    }
+
+    /// `%ld` consumes nothing it cannot convert, so the refused word itself
+    /// is the next command (`H 0` + `f` answers RPRT -1 then the frequency).
+    @Test func aRefusedWidthIsReadAsTheNextCommand() async throws {
+        let (server, port, mock) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        try await client.sendRaw("H 5\n14074000 USB T 0\n")
+        #expect(try await receive(client, "RPRT -1\nRPRT 0\n") == "RPRT -1\nRPRT 0\n")
+        #expect(await mock.recordedWrites.map { $0[4] } == [0x1C])
+    }
+
     @Test func aBadBodyValueIsInvalid() async throws {
         let (server, port, mock) = try await start(.Icom.ic735())
         defer { Task { await server.stop() } }

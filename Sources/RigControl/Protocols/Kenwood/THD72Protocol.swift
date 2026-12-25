@@ -164,6 +164,7 @@ public actor THD72Protocol:
 
     func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         var info = try await fetchFOString(vfo: vfo)
+        let hz = family == .thd74 ? Self.thd74RoundedToStep(hz, record: info) : hz
         // Frequency occupies characters 5–14 (10 digits) in the FO string
         let freqString = String(format: "%010llu", hz)
         let chars = Array(info)
@@ -249,9 +250,9 @@ public actor THD72Protocol:
     }
 
     func setPTTInTransaction(_ enabled: Bool) async throws {
-        if enabled {
-            // Transmit on band A, as Hamlib's thd72_set_ptt selects the band
-            // first (thd72.c:193-216, 8e7062d).
+        if enabled && family == .thd72 {
+            // TH-D72: band A first, as thd72_set_ptt (thd72.c:193-216). The TH-D74/D75
+            // send `TX` / `RX` alone (thd74_set_ptt, thd74.c:1009-1028 at ba5c3640c).
             try await sendCommand("BC 0")
             _ = try await receiveResponse()
         }

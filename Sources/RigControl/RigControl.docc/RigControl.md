@@ -87,6 +87,7 @@ For the SwiftUI / reactive-state pattern, see
 - <doc:RigctldBridge>
 - <doc:TraitProtocols>
 - <doc:MemoryChannelSets>
+- <doc:SatelliteDoppler>
 
 ### The radio controller
 
@@ -98,8 +99,10 @@ For the SwiftUI / reactive-state pattern, see
 
 ### Reactive state
 
+- <doc:UnsolicitedUpdatesAndScope>
 - ``RigStateEvent``
 - ``ConnectionState``
+- ``ScopeFrame``
 
 ### Transports
 
@@ -118,11 +121,20 @@ For the SwiftUI / reactive-state pattern, see
 - ``MemoryChannelSet``
 - ``MemoryChannelSetDiff``
 - ``MemoryChannelField``
+- ``MemoryChannelCSVImport``
+- ``MemoryChannelCSVIssue``
+- ``MemoryChannelCSVError``
 - ``MemoryImportOptions``
 - ``MemoryImportReport``
 - ``MemoryExportReport``
 - ``MemoryChannelFailure``
 - ``MemoryTransferProgress``
+- ``SatelliteFrequencyPair``
+- ``DopplerCorrection``
+- ``LinearTransponder``
+- ``DopplerUpdatePolicy``
+- ``DopplerTracker``
+- ``SatelliteVFORouting``
 - ``AGCSpeed``
 - ``NoiseBlanker``
 - ``NoiseReduction``

@@ -23,11 +23,16 @@ extension IcomCIVProtocol {
         var skipsRemaining = Self.asyncFrameSkipBudget
         var collisionRetries = 0
         var echoPending = commandSet.echoesCommands && !echoSeenForLastSend
+        // Unsolicited frames past the skip budget are still skipped until
+        // this deadline: with scope data on, an IC-7300 sends 11 frames a
+        // sweep over USB (one header and 475 points in 50s), more than the
+        // budget, and returning one as the reply would fail the command.
+        let clock = ContinuousClock()
+        let asyncDeadline = clock.now.advanced(by: .seconds(responseTimeout))
         while true {
-            let data = try await transport.readUntil(
-                terminator: CIVFrame.terminator,
-                timeout: responseTimeout
-            )
+            // Starts from any unfinished frame the idle reader left
+            // (`IcomCIVProtocol+IdleReader.swift`).
+            let data = try await nextIncomingFrame()
 
             // `FC` is the CI-V collision byte. No data byte can be 0xFC, so any
             // appearance ends the frame as a collision, as `read_icom_frame`
@@ -75,7 +80,7 @@ extension IcomCIVProtocol {
             if commandSet.echoesCommands && frame.isEcho {
                 echoPending = false
                 echoSeenForLastSend = true
-                linkEchoes = true
+                noteLinkEchoes(true)
                 if skipsRemaining > 0 {
                     skipsRemaining -= 1
                     continue
@@ -93,9 +98,15 @@ extension IcomCIVProtocol {
             // updates its cache with these; our callback updates the
             // controller's cache/events while retaining wire ownership.
             if frame.isUnsolicitedAsync {
-                await asyncFrameHandler?(frame)
+                if frame.isSpectrumScopeData {
+                    ingestScopeData(frame)
+                } else {
+                    await asyncFrameHandler?(frame)
+                }
                 if skipsRemaining > 0 {
                     skipsRemaining -= 1
+                    continue
+                } else if clock.now < asyncDeadline {
                     continue
                 } else {
                     return frame
@@ -116,7 +127,7 @@ extension IcomCIVProtocol {
             }
 
             // The reply came without the echo first: this link does not echo.
-            if echoPending { linkEchoes = false }
+            if echoPending { noteLinkEchoes(false) }
             return frame
         }
     }
@@ -136,7 +147,9 @@ extension IcomCIVProtocol {
 
     /// Maximum number of echo/async frames `receiveFrame` will
     /// skip before returning whatever it just read (letting the
-    /// caller's isAck check surface the error).  Hamlib does not
+    /// caller's isAck check surface the error). Unsolicited frames
+    /// past it are still skipped until one `responseTimeout` has
+    /// passed since the receive began.  Hamlib does not
     /// bound this explicitly — each read is bounded by the port
     /// timeout instead.  We use an explicit cap so a mis-behaving
     /// bus can't stall a transaction indefinitely at the actor

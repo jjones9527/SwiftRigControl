@@ -25,14 +25,25 @@ import Foundation
 // - Hamlib's `03` before the `05` in 2 is `icom_set_freq` reading the
 //   frequency it just dropped from its cache after XCHG (`icom.c:1515`);
 //   the value is unused and no other write here sends it.
-// - On the models Hamlib does not mark RIG_TARGETABLE_FREQ (IC-746PRO,
-//   IC-7410, IC-718, IC-7200, IC-7000, ...), `rig_set_split_freq` wraps 2
-//   in its "assisted" select of the TX VFO and back (`rig.c:5495-5560`):
-//   measured on IC-746PRO, `07 01`, `07 B0`, `03`, `05 f`, `07 B0`,
-//   `07 00`. With the TX VFO selected, the two exchanges carry the write
-//   to the receive VFO (A ends up holding the TX frequency), so those
-//   models get the same bytes as the IC-7100 / IC-7600 instead. Not
-//   confirmed on a radio.
+// - On the models Hamlib does not mark RIG_TARGETABLE_FREQ,
+//   `rig_set_split_freq` wraps 2 in its "assisted" select of the TX VFO
+//   and back (`rig.c:5495-5562` at ba5c3640c). Measured with rigctl
+//   against a CI-V fake (2026-12-25), after `V VFOA`, split off:
+//   `0F 01`, `07 01`, `07 B0`, `03`, `05 f`, `07 B0`, `07 00` on the
+//   IC-746PRO (and the IC-7410, IC-718, IC-7200, IC-7000, IC-746; `07 D1`
+//   ... `07 D0` on the IC-756PROIII). Since wave 4 (2026-12-25) the
+//   IC-746PRO and IC-7400 (which Hamlib drives as the IC-746PRO) send the
+//   wrap too, as Hamlib does: `07 01` (the TX VFO), `07 B0`, `05 f`,
+//   `07 B0`, `07 00` (the receive VFO). Since wave 5, re-measured the same
+//   way on every XCHG model in the catalog, also the IC-706 / MkII / MkIIG,
+//   IC-703, IC-718, IC-746, IC-7000, IC-7200 and IC-7410 (`07 01` ...
+//   `07 00`) and the IC-756 / PRO / PROII / PROIII (`07 D1` ... `07 D0`).
+//   The IC-7700 gets no wrap from Hamlib (`0F 01`, `07 B0`, `03`, `05 f`,
+//   `07 B0`) and keeps the IC-7100 / IC-7600 bytes, as do those two
+//   (hardware-verified; Hamlib uses `0x25` there when the radio answers
+//   it). Unconfirmed on a radio: if `07 B0` swaps the
+//   contents of A and B, the two exchanges with B selected leave the TX
+//   frequency in VFO A, the receive VFO.
 // - If the write in 2 fails, Hamlib returns without the second XCHG,
 //   leaving the VFOs exchanged; this exchanges back first, as the split
 //   mode path does (IcomCIVProtocol+SplitMode).
@@ -43,20 +54,20 @@ import Foundation
 //   reads its own `vfo_ops`.
 //
 // IC-9100 and IC-910H (Main/Sub radios with A/B per band, `no_xchg`, not
-// targetable): path 3 goes to Main's VFO B, `07 01`, `05 f`, `07 00`.
-// Hamlib's current VFO there is Main (`icom_set_default_vfo`,
-// `icom.c:1269-1290` at ba5c3640c); the TX VFO is the other one, Sub
-// (`vfo_fixup_worker` RIG_VFO_OTHER, `misc.c:2224-2244`); and `rig_set_vfo`
-// maps Sub to VFO B and Main to VFO A on radios whose VFO list holds both
-// A/B and Main/Sub (`rig.c:4136`, `misc.c:2252-2292`), which
-// `ic9700_set_vfo` sends as `07 01` / `07 00` (`ic9700.c:578-593`; the
-// IC-9100 and IC-910H borrow it, `ic9100.c:256`, `ic910.c:328`). The
-// select-write-restore order is `icom.c:6142-6183`. Split on these radios
-// runs on Main's A/B, not across the bands (the `icom.c:5950-5951` comment
-// on the IC-9700). Through v1.6.0 this wrote Sub (`07 D1` ... `07 D0`).
-// Divergence: with Sub selected Hamlib would send `07 00`, `05 f`, `07 01`
-// (Main maps to A, Sub to B); here an operator on Sub keeps the Main/Sub
-// path (`07 D0`, `05 f`, `07 D1`).
+// targetable): path 3 on the selected band's A / B. Hamlib maps Main to VFO A
+// and Sub to VFO B on these radios (`rig.c:4136`, `misc.c:2252-2292`,
+// `ic9700_set_vfo`, `ic9700.c:578-593`), and so do their command sets here
+// (IcomCIVProtocol+DualVFO), so the TX VFO opposite the current one is
+// reached with a plain select. The select-write-restore order is
+// `icom.c:6142-6183`. Measured at ba5c3640c against a CI-V fake
+// (Documentation/PARITY_STATUS_2026-12-24_wave3.md), split on:
+// - Main selected, `I 14100000`: Hamlib `07 01`, `16 5A`, `07 01`,
+//   `05 00 00 10 14 00`, `07 00`, `07 00`; here `07 01`, `05 ...`, `07 00`.
+// - Sub selected: Hamlib `07 00`, `16 5A`, `07 00`, `05 ...`, `07 01`,
+//   `07 01`; here `07 00`, `05 ...`, `07 01`.
+// Hamlib's repeated selects and its `16 5A` satellite-mode read change
+// nothing on the radio. Through v1.6.0 Main wrote Sub (`07 D1` ... `07 D0`);
+// until wave 4 (2026-12-25) Sub wrote Main (`07 D0` ... `07 D1`).
 
 extension IcomCIVProtocol {
 
@@ -68,38 +79,6 @@ extension IcomCIVProtocol {
 
     /// Models whose `0x25` VFO byte is absolute (`00` Main, `01` Sub).
     private static let absoluteX25Models: Set<IcomRadioModel> = [.ic7610, .ic7760, .ic7850, .ic7851]
-
-    /// Main/Sub radios whose split transmit VFO is Main's VFO B (see above).
-    static let mainVFOBSplitModels: Set<IcomRadioModel> = [.ic9100, .ic910h]
-
-    /// Whether the split TX VFO is reached with `07 01` and the receive VFO
-    /// restored with `07 00` (IC-9100 / IC-910H with Main selected).
-    var usesMainVFOBForSplit: Bool {
-        Self.mainVFOBSplitModels.contains(radioModel) && (currentVFO == .a || currentVFO == .main)
-    }
-
-    /// Runs `body` with Main's VFO B selected (`07 01`) and VFO A selected
-    /// again afterwards (`07 00`), also when `body` throws.
-    func withMainVFOBSelected<T: Sendable>(_ body: () async throws -> T) async throws -> T {
-        try await sendRawVFOSelect(0x01)
-        let result: T
-        do {
-            result = try await body()
-        } catch {
-            try? await sendRawVFOSelect(0x00)
-            throw error
-        }
-        try await sendRawVFOSelect(0x00)
-        return result
-    }
-
-    /// `07 xx` without the command set's Main/Sub mapping.
-    private func sendRawVFOSelect(_ code: UInt8) async throws {
-        try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.selectVFO], data: [code]))
-        guard try await receiveFrame().isAck else {
-            throw RigError.commandFailed("Radio rejected VFO selection")
-        }
-    }
 
     /// The split transmit VFO while split is on: the one opposite ``currentVFO``.
     var splitTransmitVFO: VFO {
@@ -138,28 +117,47 @@ extension IcomCIVProtocol {
                     throw RigError.commandFailed("Radio rejected frequency \(hz) Hz")
                 }
             }
-            if usesExchangeForSplitMode {
-                try await performVFOOperationInTransaction(.exchange)
+            if usesExchangeForSplitMode, Self.assistedSplitFrequencyModels.contains(radioModel) {
+                try await selectVFOInTransaction(transmit)
                 do {
-                    try await writeFrequencyOnSelectedVFO(hz)
+                    try await exchangeWriteExchange(hz)
                 } catch {
-                    try? await performVFOOperationInTransaction(.exchange)
+                    try? await selectVFOInTransaction(currentVFO)
                     throw error
                 }
-                try await performVFOOperationInTransaction(.exchange)
+                try await selectVFOInTransaction(currentVFO)
                 return transmit
             }
-            if usesMainVFOBForSplit {
-                try await withMainVFOBSelected { try await writeFrequencyOnSelectedVFO(hz) }
-                return .b
+            if usesExchangeForSplitMode {
+                try await exchangeWriteExchange(hz)
+                return transmit
             }
             try await setFrequencyInTransaction(hz, vfo: transmit)
             return transmit
         }
     }
 
+    /// Models whose XCHG path is wrapped in Hamlib's assisted TX-VFO select
+    /// (see the note at the top of this file).
+    static let assistedSplitFrequencyModels: Set<IcomRadioModel> = [
+        .ic746pro, .ic7400, .ic706, .ic706mkii, .ic706mkiig, .ic703, .ic718, .ic746, .ic7000, .ic7200,
+        .ic7410, .ic756, .ic756pro, .ic756proII, .ic756proIII,
+    ]
+
+    /// `07 B0`, `05 f`, `07 B0`; a failed write exchanges back first.
+    private func exchangeWriteExchange(_ hz: UInt64) async throws {
+        try await performVFOOperationInTransaction(.exchange)
+        do {
+            try await writeFrequencyOnSelectedVFO(hz)
+        } catch {
+            try? await performVFOOperationInTransaction(.exchange)
+            throw error
+        }
+        try await performVFOOperationInTransaction(.exchange)
+    }
+
     /// `05 f` on whatever the radio has selected, with no `07` select.
-    private func writeFrequencyOnSelectedVFO(_ hz: UInt64) async throws {
+    func writeFrequencyOnSelectedVFO(_ hz: UInt64) async throws {
         let (command, data) = commandSet.setFrequencyCommand(frequency: hz)
         try await sendFrame(CIVFrame(to: civAddress, command: command, data: data))
         guard try await receiveFrame().isAck else {

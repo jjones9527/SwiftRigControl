@@ -460,8 +460,10 @@ import Testing
         await mock.setResponse(for: Self.cr("SQ 0"), response: Self.cr("SQ 0,4"))
         let handler = RigctldCommandHandler(rigController: rig)
         #expect(await handler.handle(.getLevel(name: "SQL")).formatDefault() == "0.800000\n")
+        // dump_state reports Hamlib's TH-D72 masks, which declare SQL settable
+        // (`thd72.c:1682` at ba5c3640c); the bridge still does not set it.
         let masks = await handler.hamlibLevelMasks()
-        #expect(masks.get & (UInt64(1) << 5) != 0 && masks.set & (UInt64(1) << 5) == 0)
+        #expect(masks.get & (UInt64(1) << 5) != 0 && masks.set & (UInt64(1) << 5) != 0)
         #expect(await handler.handle(.setLevel(name: "SQL", value: "0.5")).returnCode != .ok)
         #expect(await mock.recordedWrites == [Self.cr("SQ 0")])
     }

@@ -25,6 +25,32 @@ extension THD72Protocol {
         _ = try await receiveResponse()  // consume echo
     }
 
+    /// TH-D74/D75: `freq` rounded to the band's tuning step, as Hamlib's
+    /// `thd74_set_freq` (thd74.c:495-526 at ba5c3640c): the fine step
+    /// (`thd74tuningstep_fine`) when fine tuning is on, else the receive step
+    /// (`thd74tuningstep`), read from the same `FO` record
+    /// (`b,freq,offset,rx step,tx step,mode,fine on,fine step,...`, `thd7x_parse_fo`).
+    /// Hamlib answers RIG_EPROTO for a record it cannot parse; here an
+    /// unreadable step leaves the frequency as given (the radio decides).
+    static func thd74RoundedToStep(_ hz: UInt64, record: String) -> UInt64 {
+        let fields = record.dropFirst(3).split(separator: ",", omittingEmptySubsequences: false)
+        guard fields.count > 7, fields[3].count == 1, fields[6].count == 1, fields[7].count == 1,
+              let fine = Int(fields[6]), (0...1).contains(fine) else { return hz }
+        let step: Int
+        if fine == 1 {
+            guard let index = Int(fields[7]), fineSteps.indices.contains(index) else { return hz }
+            step = fineSteps[index]
+        } else {
+            // `thd7x_step_field`: 0-9, then A and B for 10 and 11.
+            guard let code = fields[3].first, let index = Int(String(code), radix: 12),
+                  code.isNumber || code == "A" || code == "B", steps.indices.contains(index) else { return hz }
+            step = steps[index]
+        }
+        // `round(freq / ts) * ts`: halves round away from zero.
+        let units = (Double(hz) / Double(step)).rounded(.toNearestOrAwayFromZero)
+        return UInt64(units) * UInt64(step)
+    }
+
     /// Parses the 10-digit frequency from an FO response string.
     /// Frequency starts at character index 5 (after "FO n,").
     func parseFrequency(from foString: String) throws -> UInt64 {

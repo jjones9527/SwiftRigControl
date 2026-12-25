@@ -154,7 +154,7 @@ public actor TenTecLegacyProtocol:
         bytes.append(UInt8(truncatingIfNeeded: btf & 0xFF))
         bytes.append(Self.cr)
 
-        try await transport.write(Data(bytes))
+        try await writeCommand(Data(bytes))
         cachedFrequency = hz
         // Legacy protocol does not respond to set commands
     }
@@ -170,8 +170,8 @@ public actor TenTecLegacyProtocol:
     /// is thrown at once. A frequency still different after the last try is
     /// not an error: Hamlib returns the read-back's `RIG_OK`.
     ///
-    /// Divergence: Hamlib's `tentec_transaction` flushes the port before
-    /// every write (tentec.c:65); no Jupiter command here flushes.
+    /// Each write is preceded by an input flush, as in Hamlib's
+    /// `tentec_transaction` (tentec.c:65; see `writeCommand(_:flushingInput:)`).
     private func setJupiterFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         guard let value = UInt32(exactly: hz) else { throw RigError.invalidParameter("Unsupported Jupiter frequency") }
         let code = Self.jupiterVFOCode(vfo)
@@ -180,7 +180,7 @@ public actor TenTecLegacyProtocol:
         var readBack: UInt64?
         for attempt in 0...Self.jupiterSetFrequencyRetries {
             do {
-                try await transport.write(command)
+                try await writeCommand(command)
             } catch let error as RigError {
                 if attempt == Self.jupiterSetFrequencyRetries { throw error }
                 continue
@@ -249,7 +249,7 @@ public actor TenTecLegacyProtocol:
         if isJupiter {
             // `?A` / `?B`; the reply echoes the VFO letter (tt538_get_freq).
             let code = Self.jupiterVFOCode(vfo)
-            try await transport.write(Data([0x3F, code, Self.cr]))
+            try await writeCommand(Data([0x3F, code, Self.cr]))
             let reply = [UInt8](try await transport.readExact(count: 6, timeout: responseTimeout))
             guard reply.count == 6, reply[0] == code, reply[5] == Self.cr else { throw RigError.invalidResponse }
             return reply[1...4].reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
@@ -273,15 +273,15 @@ public actor TenTecLegacyProtocol:
             // `*M<A mode><B mode>`: keep the other VFO's mode (tt538_set_mode).
             let modes = try await jupiterModesInTransaction()
             if Self.jupiterVFOCode(vfo) == 0x42 {
-                try await transport.write(Data([0x2A, 0x4D, modes[0], modeChar, Self.cr]))
+                try await writeCommand(Data([0x2A, 0x4D, modes[0], modeChar, Self.cr]))
                 return
             }
-            try await transport.write(Data([0x2A, 0x4D, modeChar, modes[1], Self.cr]))
+            try await writeCommand(Data([0x2A, 0x4D, modeChar, modes[1], Self.cr]))
             cachedMode = mode
             return
         }
         let bytes: [UInt8] = [0x4D, modeChar, Self.cr]  // 'M', modeChar, CR
-        try await transport.write(Data(bytes))
+        try await writeCommand(Data(bytes))
         cachedMode = mode
     }
 
@@ -319,7 +319,7 @@ public actor TenTecLegacyProtocol:
     }
 
     private func jupiterModesInTransaction() async throws -> [UInt8] {
-        try await transport.write(Data([0x3F, 0x4D, Self.cr]))
+        try await writeCommand(Data([0x3F, 0x4D, Self.cr]))
         let reply = [UInt8](try await transport.readExact(count: 4, timeout: responseTimeout))
         guard reply.count == 4, reply[0] == 0x4D, reply[3] == Self.cr,
               (0x30...0x34).contains(reply[1]), (0x30...0x34).contains(reply[2]) else { throw RigError.invalidResponse }
@@ -337,7 +337,7 @@ public actor TenTecLegacyProtocol:
     func setPTTInTransaction(_ enabled: Bool) async throws {
         // Jupiter: `Q1` / `Q0`, no reply (tt538_set_ptt, jupiter.c:746).
         if isJupiter {
-            try await transport.write(Data([0x51, enabled ? 0x31 : 0x30, Self.cr]))
+            try await writeCommand(Data([0x51, enabled ? 0x31 : 0x30, Self.cr]))
             return
         }
         // The other legacy Ten-Tecs use hardware PTT only.
@@ -376,7 +376,7 @@ public actor TenTecLegacyProtocol:
 
     func getSignalStrengthInTransaction() async throws -> SignalStrength {
         if isJupiter {
-            try await transport.write(Data([0x3F, 0x53, Self.cr]))
+            try await writeCommand(Data([0x3F, 0x53, Self.cr]))
             let reply = [UInt8](try await transport.readExact(count: 6, timeout: responseTimeout))
             guard reply.count == 6, reply[0] == 0x53, reply[5] == Self.cr,
                   reply[1...4].allSatisfy({ (0x30...0x39).contains($0) }),
@@ -385,7 +385,8 @@ public actor TenTecLegacyProtocol:
         }
         // X\r queries signal strength — returns 3 bytes
         let bytes: [UInt8] = [0x58, Self.cr]  // 'X', CR
-        try await transport.write(Data(bytes))
+        // RX-320 `tentec_get_level` reads through `tentec_transaction` (tentec.c:484), which flushes first.
+        try await writeCommand(Data(bytes), flushingInput: true)
 
         let data = try await transport.readUntil(terminator: Self.cr, timeout: responseTimeout)
         var response = [UInt8](data)

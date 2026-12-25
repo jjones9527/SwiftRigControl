@@ -92,6 +92,28 @@ extension RigctldCommandHandler {
             }
         }
 
+        /// How rigctld's `scanfc` reads the field (rigctl_parse.c:1236-1505 at ba5c3640c).
+        enum Scan: Equatable {
+            /// `%d` / `%ld`.
+            case integer
+            /// `%lx`.
+            case hex
+            /// `%<width>s`; `scan_protocol_freq` reads `%127s`.
+            case string(width: Int)
+        }
+
+        /// The conversion rigctld uses for this field.
+        var scan: Scan {
+            switch self {
+            case .frequency, .txFrequency: return .string(width: 127)
+            case .mode, .txMode: return .string(width: 10)
+            case .shift: return .string(width: 12)
+            case .name: return .string(width: 29)
+            case .functions: return .hex
+            default: return .integer
+            }
+        }
+
         /// Whether `token` scans as this field's value (`CHECK_PREPARED_ARG`).
         func accepts(_ token: String) -> Bool {
             RigctldCommandHandler.parseChannelBody([self], [token]) != nil

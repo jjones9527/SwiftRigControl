@@ -161,25 +161,30 @@ actor ClientSession {
     /// RIG_EINVAL (`CHECK_PREPARED_ARG`, rigctl_parse.c:1229), and whatever
     /// the client sends next is read as commands.
     ///
-    /// rigctld scans whitespace-separated values (`scanfc`), so they may
-    /// share lines, and text after the last value on its line is read as the
-    /// next command (``RigctldChannelBodyScanner``): it goes back to the
-    /// front of the line buffer. Divergence: after a refused value the rest
-    /// of that line is dropped; rigctld would read it character by character
-    /// as commands.
+    /// rigctld scans the values with `fscanf` conversions (`scanfc`), so they
+    /// may share lines, and the text it has not consumed when it stops (after
+    /// the last value, or at a refused one) is read as the next command
+    /// (``RigctldChannelBodyScanner``): it goes back to the front of the line
+    /// buffer.
     private func readChannelBody(_ fields: [RigctldCommandHandler.ChannelBodyField],
                                  prompting: Bool) async throws -> [String]? {
         var scanner = RigctldChannelBodyScanner()
         var body: [String] = []
+        defer { if let rest = scanner.remainder { lineBuffer.pushFront(rest) } }
         for field in fields {
             if prompting { try await send(field.prompt) }
             while scanner.needsLine {
                 scanner.feed(try await receiveLine())
             }
-            guard let token = scanner.nextToken(), field.accepts(token) else { return nil }
+            let token: String?
+            switch field.scan {
+            case .integer: token = scanner.nextInteger(hex: false)
+            case .hex: token = scanner.nextInteger(hex: true)
+            case .string(let width): token = scanner.nextString(maxLength: width)
+            }
+            guard let token, field.accepts(token) else { return nil }
             body.append(token)
         }
-        if let rest = scanner.remainder { lineBuffer.pushFront(rest) }
         return body
     }
 

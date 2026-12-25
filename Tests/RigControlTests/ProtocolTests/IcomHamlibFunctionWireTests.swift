@@ -183,15 +183,20 @@ import Testing
         #expect(levels.set & (UInt64(1) << 14) == 0)
     }
 
+    /// The library keeps the IC-703's CW pitch (`14 09`); the bridge answers
+    /// as rigctld does, since Hamlib's IC-703 caps declare neither CWPITCH nor
+    /// KEYSPD: `L` is -11 and `l` is -1, before any I/O
+    /// (`rigctl_parse.c:4398-4407`, `4505-4514` at ba5c3640c).
     @Test func ic703CWKeyerPitchAndSpeedUseCIvLevels() async throws {
         let (rig, _, mock, address) = try await make(.Icom.ic703())
         let handler = RigctldCommandHandler(rigController: rig)
+        #expect(await handler.handle(.setLevel(name: "CWPITCH", value: "600")).returnCode == .notSupported)
+        #expect(await handler.handle(.getLevel(name: "KEYSPD")).returnCode == .invalidParam)
+        #expect(await mock.recordedWrites.isEmpty)
         let pitch = frame(address, [0x14, 0x09, 0x01, 0x28])
         await mock.setResponse(for: pitch, response: ack(address))
-        #expect(await handler.handle(.setLevel(name: "CWPITCH", value: "600")).returnCode == .ok)
-        let speedQuery = frame(address, [0x14, 0x0C])
-        await mock.setResponse(for: speedQuery, response: Data([0xFE, 0xFE, 0xE0, address, 0x14, 0x0C, 0x01, 0x28, 0xFD]))
-        #expect(await handler.handle(.getLevel(name: "KEYSPD")).returnCode == .ok)
+        try await rig.setCWPitch(CWPitch(hz: 600))
+        #expect(await mock.recordedWrites == [pitch])
     }
 
     @Test(arguments: [RadioDefinition.Icom.icR8600(), .Icom.icR9500()])
@@ -402,7 +407,7 @@ import Testing
         let set = await handler.handle(.setLevel(name: "PREAMP", value: "1"))
         let get = await handler.handle(.getLevel(name: "PREAMP"))
         #expect(set.returnCode == .notSupported)
-        #expect(get.returnCode == .notSupported)
+        #expect(get.returnCode == .invalidParam)        // rigctld: not in has_get_level
         #expect(await mock.recordedWrites.isEmpty)
     }
 

@@ -28,13 +28,10 @@ extension RigctldCommandHandler {
             return RigctldResponse(value: String(format: "%.6f", Double(level) / 255.0), command: command)
 
         case "RF":
-            // RF gain: return 0.0-1.0 float
-            // Eagle: tt599 caps omit RF, but rigctl reads it through the
-            // shared tt565_get_level `?RMG` (orion.c:1632).
-            if let orion = await rigController.rawProtocol as? TenTecOrionProtocol, orion.radioModel == .eagle {
-                let value = try await orion.hamlibLevel(.rfGain, model: await rigController.radioName)
-                return RigctldResponse(value: String(format: "%.6f", value), command: command)
-            }
+            // RF gain: return 0.0-1.0 float. The Eagle reads it through the
+            // HamlibLevel path (`?RMG`, tt565_get_level, orion.c:1632): its
+            // caps declare RF readable (orion.h:456 at ba5c3640c), and the
+            // regenerated manifest now carries that get-only level.
             if await rigController.readableHamlibLevels.contains(.rfGain) {
                 let value = try await rigController.level(.rfGain)
                 return RigctldResponse(value: String(format: "%.6f", value), command: command)

@@ -74,7 +74,7 @@ import Testing
         #expect(await handler.handle(.getLevel(name: "RFPOWER_METER")).data == ["1.200000"])
         #expect(await handler.handle(.getLevel(name: "RFPOWER_METER_WATTS")).data == ["120.000000"])
         #expect(await handler.handle(.getLevel(name: "SWR")).data == ["2.500000"])
-        #expect(await handler.handle(.getLevel(name: "ALC")).returnCode.rawValue == -11)
+        #expect(await handler.handle(.getLevel(name: "ALC")).returnCode.rawValue == -1)   // undeclared: rigctl_parse.c:4505-4514
     }
 
     @Test func rigctldPiHPSDRRejectsTXMetersWithoutCommands() async throws {
@@ -84,7 +84,7 @@ import Testing
         await mock.reset()
         let handler = RigctldCommandHandler(rigController: rig)
         for name in ["RFPOWER_METER", "RFPOWER_METER_WATTS", "SWR", "ALC", "COMP_METER"] {
-            #expect(await handler.handle(.getLevel(name: name)).returnCode.rawValue == -11)
+            #expect(await handler.handle(.getLevel(name: name)).returnCode.rawValue == -1)
         }
         #expect(await mock.recordedWrites.isEmpty)
         #expect(RadioDefinition.Flex.pihpsdr.capabilities.powerControl)
@@ -462,7 +462,7 @@ import Testing
         await mock.setResponse(for: Data("SM0;".utf8), response: Data(powerReply.utf8))
         #expect(await handler.handle(.getLevel(name: "RFPOWER_METER")).data == ["0.500000"])
         let watts = await handler.handle(.getLevel(name: "RFPOWER_METER_WATTS"))
-        #expect(watts.returnCode.rawValue == -11)
+        #expect(watts.returnCode.rawValue == -1)   // undeclared: rigctl_parse.c:4505-4514
         #expect(watts.data.isEmpty)
     }
 
@@ -576,7 +576,7 @@ import Testing
         }
         let handler = RigctldCommandHandler(rigController: rig)
         #expect(await handler.handle(.getLevel(name: "RFPOWER_METER_WATTS")).data == ["100.000000"])
-        #expect(await handler.handle(.getLevel(name: "RFPOWER_METER")).returnCode.rawValue == -11)
+        #expect(await handler.handle(.getLevel(name: "RFPOWER_METER")).returnCode.rawValue == -1)   // undeclared: rigctl_parse.c:4505-4514
         await mock.setChunkedResponse(["ID024;", "RM5065;", "ID024;"].map { Data($0.utf8) })
         #expect(await handler.handle(.getLevel(name: "VD_METER")).data == ["15.000000"])
     }
@@ -594,7 +594,7 @@ import Testing
         #expect(await handler.handle(.getLevel(name: "RFPOWER_METER")).data == ["0.500000"])
         #expect(await handler.handle(.getLevel(name: "RFPOWER_METER_WATTS")).data == ["7.500000"])
         #expect(await handler.handle(.getLevel(name: "SWR")).data == ["1.500000"])
-        #expect(await handler.handle(.getLevel(name: "ALC")).returnCode.rawValue == -11)
+        #expect(await handler.handle(.getLevel(name: "ALC")).returnCode.rawValue == -1)   // undeclared: rigctl_parse.c:4505-4514
     }
 
     @Test func rigctldTS590ReportsHamlibUnits() async throws {

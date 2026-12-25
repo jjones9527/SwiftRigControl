@@ -165,6 +165,14 @@ Sets the operating mode.
 try await rig.setMode(.usb, vfo: .a)
 ```
 
+##### setMode(_:passband:vfo:) (v1.7.0)
+
+```swift
+public func setMode(_ mode: Mode, passband: Int, vfo: VFO = .a) async throws
+```
+
+Sets the mode and a passband width in Hz, applying Hamlib's passband rule. Implemented for the IC-9100 and IC-910H only (also on `IcomCIVProtocol.setMode(_:passband:vfo:)`); mock-tested only. The rigctld bridge `M` / `X` use it on those radios.
+
 ##### mode(vfo:cached:)
 
 ```swift
@@ -753,7 +761,7 @@ Memory channels allow storing complete radio configurations (frequency, mode, na
 
 **Icom radios (v1.5.0):** the IC-7600 reads and writes the whole record with `1A 00` (manual p. 159). Other Icom radios store and read only frequency and mode, through the VFO (`08`, `07`, `09` / `08`, read, `07`), and refuse a channel that sets any other field with `RigError.unsupportedOperation`. Icom radios cannot report VFO/memory mode or the selected channel, so these calls leave the radio in VFO mode with the channel selected; a write puts the VFO's frequency and mode back.
 
-**Kenwood, Yaesu and Elecraft (v1.7.0, mock-tested only):** `getMemoryChannel(_:)` and `setMemoryChannel(_:)` read and write the channel's stored contents through Hamlib's `get_channel` / `set_channel` records. They do not recall the channel or read the VFO. This works on the Kenwood TS-2000, TX-500, PiHPSDR, TS-450S, TS-690S and TS-940S (the TS-570D/S and TS-850S are read only), on the Yaesu newcat models (frequency, mode, one CTCSS tone; the FTX-1 is refused) and, for reading, on the Kenwood handhelds and mobiles. Other Kenwood models and every Elecraft radio throw `RigError.unsupportedOperation`. To recall a channel there, use `selectMemoryChannel(_:vfo:)` or, on Elecraft, `ElecraftProtocol.recallMemoryChannel(_:)` (`MCnnn;`, 0-199; refused on the K2). The per-radio table is in `Sources/RigControl/RigControl.docc/Articles/MemoryChannelSets.md`.
+**Kenwood, Yaesu and Elecraft (v1.7.0, mock-tested only):** `getMemoryChannel(_:)` and `setMemoryChannel(_:)` read and write the channel's stored contents through Hamlib's `get_channel` / `set_channel` records. They do not recall the channel or read the VFO. This works on the Kenwood TS-2000, TX-500, PiHPSDR, TS-450S, TS-690S and TS-940S (the TS-570D/S and TS-850S write split channels as `MW0` then `MW1`; channels without split, tones and scan skip are refused there, because Hamlib's frame is truncated), on the Yaesu newcat models (frequency, mode, one CTCSS tone; the FTX-1 is refused) and, for reading, on the Kenwood handhelds and mobiles. Other Kenwood models and every Elecraft radio throw `RigError.unsupportedOperation`. To recall a channel there, use `selectMemoryChannel(_:vfo:)` or, on Elecraft, `ElecraftProtocol.recallMemoryChannel(_:)` (`MCnnn;`, 0-199; refused on the K2). The per-radio table is in `Sources/RigControl/RigControl.docc/Articles/MemoryChannelSets.md`.
 
 ##### setMemoryChannel(_:)
 
@@ -906,7 +914,7 @@ public func importMemoryChannels(
 ) async throws -> MemoryImportReport
 ```
 
-Back up and restore a range of memory channels, one channel at a time, through a `MemoryChannelSet`: a `Codable`, `Sendable` set with a versioned JSON form (`jsonData()` / `init(jsonData:)`), `diff(to:ignoring:)` and `merging(_:onConflict:)`. Export lists empty channels as skipped; import takes a stop or continue-and-report failure policy and an off-by-default option to clear channels the set does not hold, and both stop cleanly on task cancellation. Supported on Icom (full records on the IC-7600 and IC-7300MK2, frequency and mode on the others) and the Dummy radio; refused with `RigError.unsupportedOperation` before any I/O on Kenwood, Yaesu and Elecraft. There is no CSV form. Mock-tested only.
+Back up and restore a range of memory channels, one channel at a time, through a `MemoryChannelSet`: a `Codable`, `Sendable` set with a versioned JSON form (`jsonData()` / `init(jsonData:)`), `diff(to:ignoring:)` and `merging(_:onConflict:)`. Export lists empty channels as skipped; import takes a stop or continue-and-report failure policy and an off-by-default option to clear channels the set does not hold, and both stop cleanly on task cancellation. Supported on Icom (full records on the IC-7600 and IC-7300MK2, frequency and mode on the others) and the Dummy radio; on Kenwood, Yaesu and Elecraft it works where the radio has a Hamlib channel record and is otherwise refused with `RigError.unsupportedOperation` before any I/O (per-radio table in the DocC article). `MemoryChannelSet.csvString()`, `MemoryChannelSet(csv:)` and `MemoryChannelSet.importCSV(_:)` give a CHIRP-compatible generic CSV with RFC 4180 quoting; the import result lists skipped rows and dropped values by line, and the column set has not been checked against a real CHIRP export. Mock-tested only.
 
 **Throws:** `RigError.unsupportedOperation` on a radio without channel read/write by number; `RigError` for link errors.
 
@@ -917,6 +925,16 @@ try export.channelSet.jsonData().write(to: backupURL)
 ```
 
 See the DocC article `Sources/RigControl/RigControl.docc/Articles/MemoryChannelSets.md` for restore, diff and merge examples.
+
+#### Icom extras and satellite operation (v1.7.0, mock-tested only)
+
+None of this has been on a real radio. Each item has a DocC article with examples.
+
+- **Unsolicited updates:** `startUnsolicitedUpdates()`, `stopUnsolicitedUpdates()` and `isListeningForUnsolicitedUpdates`. An opt-in background reader that publishes Icom CI-V transceive reports (frequency, mode, PTT) on `events` between commands. It never changes the radio's transceive setting (use `setFunction(.civTransceive, enabled: true)`) and throws `RigError.unsupportedOperation` on non-Icom radios, the IC-7100 and the IC-705.
+- **Spectrum scope:** `startSpectrumScope() -> AsyncStream<ScopeFrame>`, `stopSpectrumScope()` and `isStreamingSpectrumScope`. Each `ScopeFrame` is one whole `27 00` sweep (Main or Sub, Center/Fixed/Scroll, edges, centre, span, out-of-range flag, amplitudes). IC-7300, IC-7300MK2, IC-7610, IC-7760, IC-7850/7851, IC-905, IC-9700 and IC-R8600; no rendering. See `Sources/RigControl/RigControl.docc/Articles/UnsolicitedUpdatesAndScope.md`.
+- **Satellite Doppler:** `DopplerCorrection`, `LinearTransponder`, `DopplerTracker` with `DopplerUpdatePolicy` (`.linear` 20 Hz, `.fm` 1 kHz), `SatelliteFrequencyPair` and `SatelliteVFORouting`, driven through `prepareSatelliteOperation(routing:)`, `applyDopplerCorrection(_:routing:)`, `setSatelliteFrequencies(receive:transmit:routing:)` and `defaultSatelliteRouting()`. The app supplies the range rate (positive = receding); there is no orbit prediction or TLE parsing. On the IC-9700, IC-9100 and IC-910H an update never keys the radio and leaves the selected band as it was. See `Sources/RigControl/RigControl.docc/Articles/SatelliteDoppler.md`.
+- **Banked Icom memory records:** `getMemoryChannel(_:bank:)` / `setMemoryChannel(_:bank:)` with `IcomMemoryBank` (A to E) on the IC-7100 (channels 1-109), and `getMemoryChannel(_:band:)` / `setMemoryChannel(_:band:)` with `IcomMemoryBand` (144/430/1200) on the IC-9700 (channels 1-107; split refused). The read request form `1A 00 <group> <channel>` is inferred. The rigctld bridge does not use these.
+- **CSV for memory channel sets:** see `exportMemoryChannels` below.
 
 #### Batch Configuration (v1.1.0)
 

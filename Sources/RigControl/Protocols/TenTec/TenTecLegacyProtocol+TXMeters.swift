@@ -35,7 +35,7 @@ extension TenTecLegacyProtocol {
     }
 
     private func jupiterPowerByte(query: UInt8) async throws -> UInt8 {
-        try await transport.write(Data([0x3F, query, Self.cr]))
+        try await writeCommand(Data([0x3F, query, Self.cr]))
         let reply = [UInt8](try await transport.readExact(count: 3, timeout: responseTimeout))
         guard reply.count == 3, reply[0] == query, reply[2] == Self.cr else { throw RigError.invalidResponse }
         return reply[1]

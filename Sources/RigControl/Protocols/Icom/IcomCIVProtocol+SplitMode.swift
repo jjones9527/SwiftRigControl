@@ -33,7 +33,7 @@ extension IcomCIVProtocol {
     /// Whether this radio has a safe way to address the split TX VFO's mode.
     var supportsSplitModeTargeting: Bool {
         Self.hamlibTargetableModeModels.contains(radioModel) || usesExchangeForSplitMode
-            || (capabilities.requiresVFOSelection && commandSet.selectVFOCommand(.b) != nil)
+            || (capabilities.requiresVFOSelection && vfoSelectCommand(.b) != nil)
     }
 
     var usesExchangeForSplitMode: Bool {
@@ -53,6 +53,14 @@ extension IcomCIVProtocol {
     /// - Throws: `RigError.unsupportedOperation` when the radio offers no
     ///   safe way to address the TX VFO, or a command error.
     public func setSplitMode(_ mode: Mode, selectedVFO: VFO = .a) async throws {
+        try await setSplitMode(mode, passband: nil, selectedVFO: selectedVFO)
+    }
+
+    /// ``setSplitMode(_:selectedVFO:)`` with rigctld `X`'s passband: on the
+    /// IC-9100 / IC-910H it picks the filter byte and `1A 03` width as `M`
+    /// does (`IcomCIVProtocol+HamlibPassband.swift`); `nil` is the normal
+    /// passband. Other radios ignore it.
+    func setSplitMode(_ mode: Mode, passband: Int?, selectedVFO: VFO) async throws {
         try await withCATTransaction {
             if Self.hamlibTargetableModeModels.contains(radioModel) {
                 let selector: UInt8 = Self.absoluteModeModels.contains(radioModel) && (selectedVFO == .b || selectedVFO == .sub) ? 0x00 : 0x01
@@ -66,7 +74,7 @@ extension IcomCIVProtocol {
                 return
             }
             try await withTransmitVFOSelected(selectedVFO) {
-                try await self.setModeInTransaction(mode, vfo: $0, selectingVFO: $1)
+                try await self.setModeInTransaction(mode, vfo: $0, selectingVFO: $1, passband: passband)
             }
         }
     }
@@ -115,17 +123,18 @@ extension IcomCIVProtocol {
             try await performVFOOperationInTransaction(.exchange)
             return result
         }
-        // IC-9100 / IC-910H: Main's VFO B, `07 01` ... `07 00`, the VFO the
-        // split TX frequency goes to (IcomCIVProtocol+SplitFrequency).
-        // Divergence from Hamlib, measured at ba5c3640c against a CI-V
-        // fake (Documentation/PARITY_STATUS_2026-12-24_wave3.md): rigctl
-        // `X` turns split off before the backend call (`rig.c:5962`), so
+        // IC-9100 / IC-910H: `.b` / `.sub` are VFO B (`07 01`) on these
+        // radios (IcomCIVProtocol+DualVFO), so with Main selected this is
+        // `07 01` ... `07 00`, the VFO the split TX frequency goes to
+        // (IcomCIVProtocol+SplitFrequency). Divergence from Hamlib, measured
+        // at ba5c3640c against a CI-V fake
+        // (Documentation/PARITY_STATUS_2026-12-24_wave3.md): rigctl `X`
+        // turns split off before the backend call (`rig.c:5962`), so
         // `icom_set_split_mode` selects the receive VFO (`icom.c:6459`,
-        // `07 00`) and writes the TX mode there. We write the transmit VFO.
-        if Self.mainVFOBSplitModels.contains(radioModel), selectedVFO == .a || selectedVFO == .main {
-            return try await withMainVFOBSelected { try await body(.b, false) }
-        }
-        guard capabilities.requiresVFOSelection, commandSet.selectVFOCommand(.b) != nil else {
+        // `07 00`) and writes the TX mode there; with Sub selected it then
+        // fails (`RPRT -1`). We write the transmit VFO: `07 01` ... `07 00`
+        // from Main, `07 00` ... `07 01` from Sub.
+        guard capabilities.requiresVFOSelection, vfoSelectCommand(.b) != nil else {
             throw RigError.unsupportedOperation("Split mode is not safely targetable on this radio")
         }
         let target: VFO = (selectedVFO == .a || selectedVFO == .main) ? .b : .a

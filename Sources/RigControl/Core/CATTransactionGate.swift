@@ -38,6 +38,15 @@ internal actor CATTransactionGate {
         }
     }
 
+    /// Takes the gate only if it is free, never queueing. The idle reader
+    /// (`IcomCIVProtocol+IdleReader.swift`) uses it so it is never ahead of
+    /// a command in the queue: a free gate has no waiters.
+    func tryAcquire() -> Bool {
+        guard available else { return false }
+        available = false
+        return true
+    }
+
     func release() {
         if !unkeyWaiters.isEmpty {
             unkeyWaiters.removeFirst().resume()

@@ -96,6 +96,7 @@ Baselines are the dated JSON files under `Documentation/`. The newest date wins.
 | `hamlib-yaesu-antenna-diff.py` | `HAMLIB_YAESU_ANTENNA_<date>.json` |
 | `hamlib-smartsdr-diff.py` | `HAMLIB_SMARTSDR_DIFF_<date>.json` |
 | `hamlib-serial-audit.py` | `HAMLIB_SERIAL_AUDIT_<date>.json` |
+| `hamlib-diff-audit.py --rows-json` | `HAMLIB_DIFF_AUDIT_ROWS_<date>.json` (by hand; not in the workflow) |
 
 To refresh one, download the run's artifact and copy `parity-run/<kind>.json` to the dated name
 (the date the run measured, and the Hamlib SHA in the commit message).
@@ -156,3 +157,22 @@ The harnesses find `HamlibDiffClient` and `RigctldEmulator` relative to the scri
 so they use the exported build. `HAMLIB_BUILD` can stay pointed at the worktree's reference.
 To run every harness the workflow runs, copy the `Run harnesses` loop from `hamlib-parity.yml`
 (the same names, exit codes and time limits).
+
+### The diff audit's per-row file
+
+`hamlib-diff-audit.py` runs by hand (every radio against every simulator takes over an hour).
+Its `--json` and `--markdown` outputs are grouped per radio, so a row that moved between two
+runs could not be named. `--rows-json <path>` also writes one row per radio and command in the
+baseline shape the other harnesses use: `{"reference": <SHA>, "version": <rigctl --version>,
+"results": [...]}`, each row carrying `radio`, `hamlib_model`, `simulator`, `command`, `status`
+and the compared bytes and values. A command the plan sends twice for one radio gets a `case`
+(`"2"`, `"3"`, ...) from its second occurrence, so every row has its own key.
+
+```sh
+python3 Scripts/hamlib-diff-audit.py --radio "Xiegu G90" --rows-json parity-run/diff-audit.json
+python3 Scripts/hamlib-parity-compare.py --run-dir parity-run   # against HAMLIB_DIFF_AUDIT_ROWS_<date>.json
+```
+
+`hamlib-parity-compare.py` maps the `diff-audit` kind to `HAMLIB_DIFF_AUDIT_ROWS`; until a dated
+baseline is committed it reports the run's tally only. Compare runs of the same radio set: a
+`--radio` run lists every other radio's rows as missing.

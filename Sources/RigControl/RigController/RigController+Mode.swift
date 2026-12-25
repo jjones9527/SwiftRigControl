@@ -27,6 +27,40 @@ extension RigController {
         emit(.modeChanged(vfo: vfo, mode: mode))
     }
 
+    /// Sets the operating mode with a passband, as Hamlib's `rig_set_mode`
+    /// (rigctl `M <mode> <passband>`).
+    ///
+    /// On the IC-9100 and IC-910H the passband picks the `06` filter byte
+    /// and sets the DSP filter width (`1A 03`) as Hamlib does; see
+    /// ``IcomCIVProtocol/setMode(_:passband:vfo:)``. On every other radio the
+    /// passband is not used and this is ``setMode(_:vfo:)``.
+    ///
+    /// - Parameters:
+    ///   - mode: The desired operating mode.
+    ///   - passband: The passband in hertz; 0 for the radio's normal
+    ///     passband, -1 to keep the current filter (Hamlib
+    ///     `RIG_PASSBAND_NORMAL` / `RIG_PASSBAND_NOCHANGE`).
+    ///   - vfo: The VFO to set (defaults to VFO A).
+    /// - Throws: `RigError` if the operation fails.
+    ///
+    /// - Example:
+    /// ```swift
+    /// try await rig.setMode(.usb, passband: 2400, vfo: .a)
+    /// ```
+    public func setMode(_ mode: Mode, passband: Int, vfo: VFO = .a) async throws {
+        guard connected else {
+            throw RigError.notConnected
+        }
+        if let icom = proto as? IcomCIVProtocol {
+            try await icom.setMode(mode, passband: passband, vfo: vfo)
+        } else {
+            try await proto.setMode(mode, vfo: vfo)
+        }
+        await invalidateModeCache()
+        await notePublishedMode(mode, vfo: vfo)
+        emit(.modeChanged(vfo: vfo, mode: mode))
+    }
+
     /// Gets the current operating mode of the specified VFO.
     ///
     /// - Parameters:

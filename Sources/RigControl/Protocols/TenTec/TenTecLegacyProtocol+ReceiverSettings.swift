@@ -66,7 +66,7 @@ extension TenTecLegacyProtocol: SupportsHamlibLevels {
             default: throw RigError.unsupportedOperation("Unsupported RX-320 level")
             }
             try await withCATTransaction {
-                try await transport.write(Data(bytes))
+                try await writeCommand(Data(bytes))
                 cachedHamlibLevels[level] = value
             }
             return
@@ -76,7 +76,7 @@ extension TenTecLegacyProtocol: SupportsHamlibLevels {
                 guard value.rounded() == value, (-8192...8192).contains(value) else { throw RigError.invalidParameter("Jupiter IF must be -8192...8192 Hz") }
                 let raw = UInt16(bitPattern: Int16(value))
                 try await withCATTransaction {
-                    try await transport.write(Data([0x2A, 0x50, UInt8(raw >> 8), UInt8(raw & 0xFF), 0x0D]))
+                    try await writeCommand(Data([0x2A, 0x50, UInt8(raw >> 8), UInt8(raw & 0xFF), 0x0D]))
                 }
                 return
             }
@@ -97,7 +97,7 @@ extension TenTecLegacyProtocol: SupportsHamlibLevels {
                 code = value == 2 ? 0x33 : value == 3 ? 0x31 : 0x32
             default: throw RigError.unsupportedOperation("Unsupported Jupiter level")
             }
-            try await withCATTransaction { try await transport.write(Data([0x2A, prefix, code, 0x0D])) }
+            try await withCATTransaction { try await writeCommand(Data([0x2A, prefix, code, 0x0D])) }
             return
         }
         let bytes: [UInt8]
@@ -136,7 +136,7 @@ extension TenTecLegacyProtocol: SupportsHamlibLevels {
             bytes = prefix + [UInt8(value * scale), 0x0D]
         }
         try await withCATTransaction {
-            try await transport.write(Data(bytes))
+            try await writeCommand(Data(bytes))
             cachedHamlibLevels[level] = value
         }
     }
@@ -157,7 +157,7 @@ extension TenTecLegacyProtocol: SupportsHamlibLevels {
                 case .ifShift: prefix = 0x50
                 default: throw RigError.unsupportedOperation("Unsupported Jupiter level")
                 }
-                try await transport.write(Data([0x3F, prefix, 0x0D]))
+                try await writeCommand(Data([0x3F, prefix, 0x0D]))
                 let length = level == .ifShift ? 4 : 3
                 let reply = [UInt8](try await transport.readExact(count: length, timeout: 2))
                 guard reply.count == length, reply[0] == prefix, reply[length - 1] == 0x0D else { throw RigError.invalidResponse }
@@ -203,7 +203,7 @@ extension TenTecLegacyProtocol: SupportsFunctions {
         }
         try await withCATTransaction {
             let command = function == .vox ? "U\(enabled ? 1 : 0)" : "K\(cachedPegasusNR ? 1 : 0)\(enabled ? 1 : 0)"
-            try await transport.write(Data((command + "\r").utf8))
+            try await writeCommand(Data((command + "\r").utf8))
             if function == .vox { cachedPegasusVOX = enabled } else { cachedPegasusANF = enabled }
         }
     }
@@ -222,7 +222,7 @@ extension TenTecLegacyProtocol: SupportsFunctions {
         guard supportsLocalTuningStep else { throw RigError.unsupportedOperation("Unsupported Pegasus function") }
         try await withCATTransaction {
             let command = "K\(enabled ? 1 : 0)\(cachedPegasusANF ? 1 : 0)\r"
-            try await transport.write(Data(command.utf8))
+            try await writeCommand(Data(command.utf8))
             cachedPegasusNR = enabled
         }
     }
@@ -236,7 +236,7 @@ extension TenTecLegacyProtocol: SupportsFunctions {
     /// On the observed firmware the latter two fields are reversed from
     /// the programmer guide, as documented in Hamlib's tt538 backend.
     private func readJupiterNoiseState() async throws -> [UInt8] {
-        try await transport.write(Data([0x3F, 0x4B, 0x0D]))
+        try await writeCommand(Data([0x3F, 0x4B, 0x0D]))
         let response = [UInt8](try await transport.readExact(count: 5, timeout: 2))
         guard response.count == 5, response[0] == 0x4B, response[4] == 0x0D,
               response[1] <= 7, response[2] <= 1, response[3] <= 1 else { throw RigError.invalidResponse }
@@ -259,7 +259,7 @@ extension TenTecLegacyProtocol: SupportsFunctions {
             // A write encodes NB strength in bits 1...3 and its enable in bit 0.
             state[0] = index == 0 ? (enabled ? 5 : 1) : (state[0] << 1) | 1
             if index != 0 { state[index] = enabled ? 1 : 0 }
-            try await transport.write(Data([0x2A, 0x4B] + state + [0x0D]))
+            try await writeCommand(Data([0x2A, 0x4B] + state + [0x0D]))
         }
     }
 }
