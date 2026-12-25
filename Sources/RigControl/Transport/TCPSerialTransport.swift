@@ -180,15 +180,31 @@ public actor TCPSerialTransport: SerialTransport {
     }
 
     public func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
+        try await readUntil(terminator: terminator, orAnyOf: [], timeout: timeout)
+    }
+
+    /// Reads until `terminator` or any byte in `alternates` arrives, leaving
+    /// the bytes after it buffered for the next read.
+    ///
+    /// - Parameters:
+    ///   - terminator: The byte that normally ends a frame.
+    ///   - alternates: Further bytes that end the read early.
+    ///   - timeout: Maximum time to wait for an ending byte.
+    /// - Returns: The bytes read, ending with `terminator` or an alternate.
+    /// - Throws: `RigError.timeout` if no ending byte arrives within `timeout`.
+    public func readUntil(
+        terminator: UInt8, orAnyOf alternates: Set<UInt8>, timeout: TimeInterval
+    ) async throws -> Data {
         try checkOpen()
-        if let idx = receiveBuffer.firstIndex(of: terminator) {
+        let isEnd: @Sendable (UInt8) -> Bool = { $0 == terminator || alternates.contains($0) }
+        if let idx = receiveBuffer.firstIndex(where: isEnd) {
             let endExclusive = receiveBuffer.index(after: idx)
             let frame = Data(receiveBuffer[..<endExclusive])
             receiveBuffer.removeSubrange(..<endExclusive)
             return frame
         }
         return try await waitForBytes(timeout: timeout) { buffer in
-            guard let idx = buffer.firstIndex(of: terminator) else { return nil }
+            guard let idx = buffer.firstIndex(where: isEnd) else { return nil }
             let endExclusive = buffer.index(after: idx)
             let frame = Data(buffer[..<endExclusive])
             return (frame, buffer.distance(from: buffer.startIndex, to: endExclusive))
