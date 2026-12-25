@@ -9,19 +9,17 @@
       "results": [
         {
           "command": "N 5000",
-          "status": "SET-MATCH-WITH-VFO-SELECTION",
+          "status": "MATCH",
           "hamlib_tx": [
             "FE FE 94 E0 10 03 FD"
           ],
           "ours_tx": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 10 03 FD"
           ],
           "hamlib_set": [
             "FE FE 94 E0 10 03 FD"
           ],
           "ours_set": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 10 03 FD"
           ],
           "hamlib_query": [],
@@ -36,10 +34,8 @@
             "FE FE E0 94 FB FD"
           ],
           "ours_rx": [
-            "FE FE E0 94 FB FD",
             "FE FE E0 94 FB FD"
-          ],
-          "difference": "Swift explicitly selects A; Hamlib argv defaults to its current VFO. Selection is retained in raw frames."
+          ]
         },
         {
           "command": "n",
@@ -48,13 +44,10 @@
             "FE FE 94 E0 10 FD"
           ],
           "ours_tx": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 10 FD"
           ],
           "hamlib_set": [],
-          "ours_set": [
-            "FE FE 94 E0 07 00 FD"
-          ],
+          "ours_set": [],
           "hamlib_query": [
             "FE FE 94 E0 10 FD"
           ],
@@ -75,25 +68,22 @@
             "FE FE E0 94 10 03 FD"
           ],
           "ours_rx": [
-            "FE FE E0 94 FB FD",
             "FE FE E0 94 10 03 FD"
           ]
         },
         {
           "command": "C 885",
-          "status": "SET-MATCH-WITH-VFO-SELECTION",
+          "status": "MATCH",
           "hamlib_tx": [
             "FE FE 94 E0 1B 00 00 08 85 FD"
           ],
           "ours_tx": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 1B 00 00 08 85 FD"
           ],
           "hamlib_set": [
             "FE FE 94 E0 1B 00 00 08 85 FD"
           ],
           "ours_set": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 1B 00 00 08 85 FD"
           ],
           "hamlib_query": [],
@@ -108,10 +98,8 @@
             "FE FE E0 94 FB FD"
           ],
           "ours_rx": [
-            "FE FE E0 94 FB FD",
             "FE FE E0 94 FB FD"
-          ],
-          "difference": "Swift explicitly selects A; Hamlib argv defaults to its current VFO. Selection is retained in raw frames."
+          ]
         },
         {
           "command": "c",
@@ -120,13 +108,10 @@
             "FE FE 94 E0 1B 00 FD"
           ],
           "ours_tx": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 1B 00 FD"
           ],
           "hamlib_set": [],
-          "ours_set": [
-            "FE FE 94 E0 07 00 FD"
-          ],
+          "ours_set": [],
           "hamlib_query": [
             "FE FE 94 E0 1B 00 FD"
           ],
@@ -147,25 +132,22 @@
             "FE FE E0 94 1B 00 00 08 85 FD"
           ],
           "ours_rx": [
-            "FE FE E0 94 FB FD",
             "FE FE E0 94 1B 00 00 08 85 FD"
           ]
         },
         {
           "command": "\\set_ctcss_sql 885",
-          "status": "SET-MATCH-WITH-VFO-SELECTION",
+          "status": "MATCH",
           "hamlib_tx": [
             "FE FE 94 E0 1B 01 00 08 85 FD"
           ],
           "ours_tx": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 1B 01 00 08 85 FD"
           ],
           "hamlib_set": [
             "FE FE 94 E0 1B 01 00 08 85 FD"
           ],
           "ours_set": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 1B 01 00 08 85 FD"
           ],
           "hamlib_query": [],
@@ -180,10 +162,8 @@
             "FE FE E0 94 FB FD"
           ],
           "ours_rx": [
-            "FE FE E0 94 FB FD",
             "FE FE E0 94 FB FD"
-          ],
-          "difference": "Swift explicitly selects A; Hamlib argv defaults to its current VFO. Selection is retained in raw frames."
+          ]
         },
         {
           "command": "\\get_ctcss_sql",
@@ -192,13 +172,10 @@
             "FE FE 94 E0 1B 01 FD"
           ],
           "ours_tx": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 1B 01 FD"
           ],
           "hamlib_set": [],
-          "ours_set": [
-            "FE FE 94 E0 07 00 FD"
-          ],
+          "ours_set": [],
           "hamlib_query": [
             "FE FE 94 E0 1B 01 FD"
           ],
@@ -219,7 +196,6 @@
             "FE FE E0 94 1B 01 00 08 85 FD"
           ],
           "ours_rx": [
-            "FE FE E0 94 FB FD",
             "FE FE E0 94 1B 01 00 08 85 FD"
           ]
         },
@@ -230,13 +206,10 @@
             "FE FE 94 E0 15 01 FD"
           ],
           "ours_tx": [
-            "FE FE 94 E0 07 00 FD",
             "FE FE 94 E0 15 01 FD"
           ],
           "hamlib_set": [],
-          "ours_set": [
-            "FE FE 94 E0 07 00 FD"
-          ],
+          "ours_set": [],
           "hamlib_query": [
             "FE FE 94 E0 15 01 FD"
           ],
@@ -257,7 +230,6 @@
             "FE FE E0 94 15 01 01 FD"
           ],
           "ours_rx": [
-            "FE FE E0 94 FB FD",
             "FE FE E0 94 15 01 01 FD"
           ]
         }
@@ -270,19 +242,17 @@
       "results": [
         {
           "command": "N 5000",
-          "status": "SET-MATCH-WITH-VFO-SELECTION",
+          "status": "MATCH",
           "hamlib_tx": [
             "FE FE A2 E0 10 04 FD"
           ],
           "ours_tx": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 10 04 FD"
           ],
           "hamlib_set": [
             "FE FE A2 E0 10 04 FD"
           ],
           "ours_set": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 10 04 FD"
           ],
           "hamlib_query": [],
@@ -297,10 +267,8 @@
             "FE FE E0 A2 FB FD"
           ],
           "ours_rx": [
-            "FE FE E0 A2 FB FD",
             "FE FE E0 A2 FB FD"
-          ],
-          "difference": "Swift explicitly selects A; Hamlib argv defaults to its current VFO. Selection is retained in raw frames."
+          ]
         },
         {
           "command": "n",
@@ -309,13 +277,10 @@
             "FE FE A2 E0 10 FD"
           ],
           "ours_tx": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 10 FD"
           ],
           "hamlib_set": [],
-          "ours_set": [
-            "FE FE A2 E0 07 00 FD"
-          ],
+          "ours_set": [],
           "hamlib_query": [
             "FE FE A2 E0 10 FD"
           ],
@@ -336,25 +301,22 @@
             "FE FE E0 A2 10 03 FD"
           ],
           "ours_rx": [
-            "FE FE E0 A2 FB FD",
             "FE FE E0 A2 10 03 FD"
           ]
         },
         {
           "command": "R +",
-          "status": "SET-MATCH-WITH-VFO-SELECTION",
+          "status": "MATCH",
           "hamlib_tx": [
             "FE FE A2 E0 0F 12 FD"
           ],
           "ours_tx": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 0F 12 FD"
           ],
           "hamlib_set": [
             "FE FE A2 E0 0F 12 FD"
           ],
           "ours_set": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 0F 12 FD"
           ],
           "hamlib_query": [],
@@ -369,10 +331,8 @@
             "FE FE E0 A2 FB FD"
           ],
           "ours_rx": [
-            "FE FE E0 A2 FB FD",
             "FE FE E0 A2 FB FD"
-          ],
-          "difference": "Swift explicitly selects A; Hamlib argv defaults to its current VFO. Selection is retained in raw frames."
+          ]
         },
         {
           "command": "r",
@@ -381,13 +341,10 @@
             "FE FE A2 E0 0F FD"
           ],
           "ours_tx": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 0F FD"
           ],
           "hamlib_set": [],
-          "ours_set": [
-            "FE FE A2 E0 07 00 FD"
-          ],
+          "ours_set": [],
           "hamlib_query": [
             "FE FE A2 E0 0F FD"
           ],
@@ -408,25 +365,22 @@
             "FE FE E0 A2 0F 10 FD"
           ],
           "ours_rx": [
-            "FE FE E0 A2 FB FD",
             "FE FE E0 A2 0F 10 FD"
           ]
         },
         {
           "command": "O 600000",
-          "status": "SET-MATCH-WITH-VFO-SELECTION",
+          "status": "MATCH",
           "hamlib_tx": [
             "FE FE A2 E0 0D 00 60 00 FD"
           ],
           "ours_tx": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 0D 00 60 00 FD"
           ],
           "hamlib_set": [
             "FE FE A2 E0 0D 00 60 00 FD"
           ],
           "ours_set": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 0D 00 60 00 FD"
           ],
           "hamlib_query": [],
@@ -441,10 +395,8 @@
             "FE FE E0 A2 FB FD"
           ],
           "ours_rx": [
-            "FE FE E0 A2 FB FD",
             "FE FE E0 A2 FB FD"
-          ],
-          "difference": "Swift explicitly selects A; Hamlib argv defaults to its current VFO. Selection is retained in raw frames."
+          ]
         },
         {
           "command": "o",
@@ -453,13 +405,10 @@
             "FE FE A2 E0 0C FD"
           ],
           "ours_tx": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 0C FD"
           ],
           "hamlib_set": [],
-          "ours_set": [
-            "FE FE A2 E0 07 00 FD"
-          ],
+          "ours_set": [],
           "hamlib_query": [
             "FE FE A2 E0 0C FD"
           ],
@@ -480,7 +429,6 @@
             "FE FE E0 A2 0C 00 60 00 FD"
           ],
           "ours_rx": [
-            "FE FE E0 A2 FB FD",
             "FE FE E0 A2 0C 00 60 00 FD"
           ]
         },
@@ -491,13 +439,10 @@
             "FE FE A2 E0 15 01 FD"
           ],
           "ours_tx": [
-            "FE FE A2 E0 07 00 FD",
             "FE FE A2 E0 15 01 FD"
           ],
           "hamlib_set": [],
-          "ours_set": [
-            "FE FE A2 E0 07 00 FD"
-          ],
+          "ours_set": [],
           "hamlib_query": [
             "FE FE A2 E0 15 01 FD"
           ],
@@ -518,7 +463,6 @@
             "FE FE E0 A2 15 01 01 FD"
           ],
           "ours_rx": [
-            "FE FE E0 A2 FB FD",
             "FE FE E0 A2 15 01 01 FD"
           ]
         }
@@ -2319,7 +2263,6 @@
           "command": "n",
           "status": "MATCH-OTHER-QUERY",
           "hamlib_tx": [
-            "?KV\\r",
             "?RMI\\r",
             "?AF\\r",
             "?RMM\\r",
@@ -2336,7 +2279,6 @@
             "?RMI\\r"
           ],
           "hamlib_query": [
-            "?KV\\r",
             "?AF\\r",
             "?RMM\\r",
             "?BF\\r",
@@ -2354,7 +2296,6 @@
           "hamlib_error": null,
           "ours_error": null,
           "hamlib_rx": [
-            "?KV\\r",
             "@RMI100\\r",
             "?AF\\r",
             "?RMM\\r",
