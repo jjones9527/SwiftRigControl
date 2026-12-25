@@ -15,6 +15,9 @@ internal actor CATTransactionGate {
     private var available = true
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private var unkeyWaiters: [CheckedContinuation<Void, Never>] = []
+    /// Set by the current holder through ``onUnkeyQueued(_:)``; cleared on
+    /// release.
+    private var unkeyQueuedHandler: (@Sendable () -> Void)?
 
     /// Number of operations waiting for the current transaction to finish.
     var waitingCount: Int { waiters.count + unkeyWaiters.count }
@@ -32,9 +35,22 @@ internal actor CATTransactionGate {
         await withCheckedContinuation { continuation in
             if urgent {
                 unkeyWaiters.append(continuation)
+                unkeyQueuedHandler?()
             } else {
                 waiters.append(continuation)
             }
+        }
+    }
+
+    /// Lets the current holder hear about an unkey queued behind it: runs
+    /// `handler` when one queues before ``release()``, or at once if one is
+    /// already waiting. The idle reader cancels its read with it, so an unkey
+    /// does not wait for the rest of the read (`IcomCIVProtocol+IdleReader.swift`).
+    func onUnkeyQueued(_ handler: @escaping @Sendable () -> Void) {
+        if unkeyWaiting {
+            handler()
+        } else {
+            unkeyQueuedHandler = handler
         }
     }
 
@@ -48,6 +64,7 @@ internal actor CATTransactionGate {
     }
 
     func release() {
+        unkeyQueuedHandler = nil
         if !unkeyWaiters.isEmpty {
             unkeyWaiters.removeFirst().resume()
         } else if !waiters.isEmpty {

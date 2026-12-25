@@ -21,8 +21,15 @@ import Foundation
 // - takes the gate only when it is free (`tryAcquire`), so it is never in
 //   the queue ahead of a command, and holds it for one read of at most
 //   `IcomAsyncReception.defaultSlice` (20 ms) before releasing it. A command
-//   or an unkey that arrives during that read waits for the rest of it, at
-//   most one slice; nothing waits behind the reader beyond that.
+//   that arrives during that read waits for the rest of it, at most one
+//   slice; nothing waits behind the reader beyond that. An unkey cancels the
+//   read (`CATTransactionGate.onUnkeyQueued`) and so does not wait for it on
+//   transports whose reads stop on cancellation (`IOKitSerialPort`, whose
+//   read sleeps with `Task.sleep` between polls). `TCPSerialTransport` and
+//   `IcomLANTransport` reads ignore cancellation; there an unkey still waits
+//   up to one slice. Cancelling a read loses no bytes: those transports
+//   return bytes as soon as they arrive, and are only cancelled while
+//   waiting.
 // - reads with `read(timeout:)`, which returns whatever bytes have arrived,
 //   and keeps an unfinished frame in `IcomAsyncReception.carry` for the
 //   next read or `receiveFrame` to finish. `readUntil` would drop the head
@@ -139,15 +146,29 @@ extension IcomCIVProtocol {
         let clock = ContinuousClock()
         let start = clock.now
         let outcome: IdleReadOutcome
+        // The read runs in its own task so an unkey can cancel it without
+        // stopping the reader. Outside a transaction, so `pause` honours it.
+        let readTask = Task { [transport] in
+            try await CATTransactionGate.$inTransaction.withValue(false) {
+                try await transport.read(timeout: Self.seconds(slice))
+            }
+        }
+        await transactionGate.onUnkeyQueued { readTask.cancel() }
         do {
-            let chunk = try await transport.read(timeout: Self.seconds(slice))
+            let chunk = try await withTaskCancellationHandler {
+                try await readTask.value
+            } onCancel: {
+                readTask.cancel()
+            }
             asyncReception.carry.append(contentsOf: chunk)
             for bytes in asyncReception.takeCompleteFrames() {
                 await dispatchIdleFrame(bytes)
             }
             outcome = chunk.isEmpty ? Self.quiet(since: start, slice: slice, clock: clock) : .read
         } catch is CancellationError {
-            outcome = .read   // The reader is stopping; the loop sees the cancellation.
+            // An unkey cut the read short, or the reader is stopping (the loop
+            // sees that cancellation). Read again at once: the gate is taken.
+            outcome = .read
         } catch RigError.timeout {
             outcome = Self.quiet(since: start, slice: slice, clock: clock)
         } catch {
