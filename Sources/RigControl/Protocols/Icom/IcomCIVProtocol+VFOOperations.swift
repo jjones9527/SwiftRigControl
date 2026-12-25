@@ -3,7 +3,7 @@ import Foundation
 // MARK: - VFO operations (v1.1 parity)
 //
 // CI-V command map, cross-checked against Hamlib `icom.c::icom_vfo_op`
-// (rigs/icom/icom.c:8710-8800) and `icom_defs.h`:
+// (rigs/icom/icom.c:8959-9054 at ba5c3640c) and `icom_defs.h`:
 //
 //   0x07 (C_SET_VFO) sub-commands:
 //     0xA0 = S_BTOA      — VFO A=B (CPY on radios with A/B VFOs)
@@ -36,7 +36,7 @@ extension IcomCIVProtocol {
         case .copyVFO:
             // Hamlib picks the sub-command from the radio's VFO list:
             // S_BTOA with A/B VFOs, S_SUBTOMAIN with Main/Sub only
-            // (icom.c:8773-8791). Through v1.3.1 we sent 07 A0 to all.
+            // (icom.c:8971-8990 at ba5c3640c). Through v1.3.1 we sent 07 A0 to all.
             command = [0x07, radioModel.hasMainSubVFOsOnly ? 0xB1 : 0xA0]
         case .exchange, .toggle:
             // Icom exposes only XCHG (0x07 0xB0); .toggle aliases
