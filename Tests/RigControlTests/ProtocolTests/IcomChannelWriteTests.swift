@@ -19,8 +19,10 @@ struct IcomChannelWriteTests {
     private func ack(_ address: UInt8) -> Data { Data([0xFE, 0xFE, 0xE0, address, 0xFB, 0xFD]) }
 
     // MEM row caps: FREQ MODE WIDTH TXFREQ TXMODE TXWIDTH SPLIT RPTRSHIFT FUNC? TONE CTCSS DCSCODE FLAG NAME.
-    @Test func writesTheRecordAtHamlibsOffsets() async throws {
-        let (handler, mock, address) = try await make()
+    /// The IC-7400 is the same Hamlib model (`ic746pro_caps`, ic746.c:418).
+    @Test(arguments: [RadioDefinition.Icom.ic746PRO(), .Icom.ic7400()])
+    func writesTheRecordAtHamlibsOffsets(radio: RadioDefinition) async throws {
+        let (handler, mock, address) = try await make(radio)
         // 7.074 MHz LSB 2.4 kHz (medium), TX 7.2 MHz USB 1.8 kHz (narrow), split, shift +, tone 88.5 Hz, skip+data flags, name.
         let body = ["7074000", "LSB", "2400", "7200000", "USB", "1800", "1", "+", "885", "0", "0", "3", "TESTNAME"]
         let rx: [UInt8] = [0x00, 0x40, 0x07, 0x07, 0x00, 0x00, 0x02, 0x01, 0x02, 0x00, 0x08, 0x85, 0x00, 0x08, 0x85, 0x00, 0x23]

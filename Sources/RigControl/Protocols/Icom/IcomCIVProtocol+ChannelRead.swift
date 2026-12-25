@@ -25,18 +25,23 @@ import Foundation
 //   the table has none), 2 the normal one when a wide exists else the narrow one,
 //   3 the narrow one, from this radio's filter list (ic746.c:523). The VFO of the request
 //   is ignored: a VFO target reads channel 0 and prints `VFO: MEM`.
-// IC-7400 shares the callback in the catalog but its backend is not in the current
-// Hamlib source, so it is not ported. `read_only = 0` is refused before any I/O.
+// The IC-7400 is the IC-746PRO sold outside the US and Hamlib has one model for
+// both (`ic746pro_caps`, ic746.c:418 at ba5c3640c), so it reads the same way. Through
+// wave 3 it was left out on the belief that its backend was missing, and the bridge
+// answered `h` with an error. `read_only = 0` is refused before any I/O.
 
 extension IcomCIVProtocol: SupportsNativeChannelRead {
 
     /// Only the ported model refuses `read_only = 0`; the others fall through to RPRT -11.
-    public var refusesWritableChannelRead: Bool { radioModel == .ic746pro || radioModel == .icr75 }
+    public var refusesWritableChannelRead: Bool { Self.ic746proChannelModels.contains(radioModel) || radioModel == .icr75 }
+
+    /// The models Hamlib drives with `ic746pro_get_channel` / `ic746pro_set_channel`.
+    static let ic746proChannelModels: Set<IcomRadioModel> = [.ic746pro, .ic7400]
 
     /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         if radioModel == .icr75 { return try await readR75Channel(number) }
-        guard radioModel == .ic746pro else {
+        guard Self.ic746proChannelModels.contains(radioModel) else {
             throw RigError.unsupportedOperation("Channel reads are not implemented for \(radioModel.rawValue)")
         }
         guard (0...9999).contains(number) else { throw RigError.invalidParameter("Channel must be 0...9999") }
