@@ -177,15 +177,75 @@ import Testing
         #expect(sweeps.first?.maxAmplitude == 200)
     }
 
-    /// Divergence from Hamlib, which fills a lost division with zeros: a
-    /// gap drops the sweep, and the next whole one is delivered.
-    @Test func missingDivisionDropsTheSweep() {
+    /// As Hamlib (`icom.c:9622-9684`): a lost middle division leaves zeros at
+    /// its offset and the sweep is still delivered, marked as filled.
+    @Test func missingDivisionIsZeroFilledAndMarked() throws {
+        var assembler = IcomSpectrumScopeAssembler(caps: Self.ic7300)
+        let points = Array(repeating: UInt8(7), count: 475)
+        var bodies = Self.usbSweep(header: Self.scrollFHeader, points: points)
+        bodies.remove(at: 5)   // division 6: points 200..<250
+        let sweeps = bodies.compactMap { assembler.ingest($0) }
+        let sweep = try #require(sweeps.count == 1 ? sweeps.first : nil)
+        var expected = points
+        expected.replaceSubrange(200..<250, with: repeatElement(0, count: 50))
+        #expect(sweep.amplitudes == expected)
+        #expect(sweep.filledRanges == [200..<250])
+        #expect(sweep.isGapFilled)
+    }
+
+    /// Adjacent lost divisions are one range; separate ones stay separate.
+    @Test func filledRangesMergeAdjacentDivisions() throws {
         var assembler = IcomSpectrumScopeAssembler(caps: Self.ic7300)
         let bodies = Self.usbSweep(header: Self.scrollFHeader, points: Self.ramp(475, max: 160))
-        var broken = bodies
-        broken.remove(at: 5)
-        #expect(broken.compactMap { assembler.ingest($0) }.isEmpty)
-        #expect(bodies.compactMap { assembler.ingest($0) }.count == 1)
+        // Drop divisions 2, 3 and 7 (bodies 1, 2, 6).
+        let kept = bodies.enumerated().filter { ![1, 2, 6].contains($0.offset) }.map(\.element)
+        let sweeps = kept.compactMap { assembler.ingest($0) }
+        let sweep = try #require(sweeps.first)
+        #expect(sweep.filledRanges == [0..<100, 250..<300])
+        #expect(sweep.amplitudes.count == 475)
+    }
+
+    /// Divisions out of order land at their own offsets (`icom.c:9641-9661`).
+    @Test func outOfOrderDivisionsAreReassembled() throws {
+        var assembler = IcomSpectrumScopeAssembler(caps: Self.ic7300)
+        let points = Self.ramp(475, max: 160)
+        var bodies = Self.usbSweep(header: Self.scrollFHeader, points: points)
+        bodies.swapAt(3, 4)
+        let sweeps = bodies.compactMap { assembler.ingest($0) }
+        let sweep = try #require(sweeps.first)
+        #expect(sweep.amplitudes == points)
+        #expect(!sweep.isGapFilled)
+    }
+
+    /// Hamlib fires only at the last division (`icom.c:9663`): a sweep whose
+    /// last division is lost is not delivered, and the next one is.
+    @Test func lostLastDivisionDropsTheSweep() {
+        var assembler = IcomSpectrumScopeAssembler(caps: Self.ic7300)
+        let bodies = Self.usbSweep(header: Self.scrollFHeader, points: Self.ramp(475, max: 160))
+        #expect(bodies.dropLast().compactMap { assembler.ingest($0) }.isEmpty)
+        let next = bodies.compactMap { assembler.ingest($0) }
+        #expect(next.count == 1)
+        #expect(next.first?.isGapFilled == false)
+    }
+
+    /// A division that would overrun the line is refused and the sweep kept
+    /// (`icom.c:9648-9656`).
+    @Test func overrunningDivisionIsIgnored() throws {
+        var assembler = IcomSpectrumScopeAssembler(caps: Self.ic7300)
+        let points = Self.ramp(475, max: 160)
+        var bodies = Self.usbSweep(header: Self.scrollFHeader, points: points)
+        bodies.insert([0x00, 0x11, 0x11] + Array(repeating: 1, count: 30), at: 5)  // 450 + 30 > 475
+        let sweeps = bodies.compactMap { assembler.ingest($0) }
+        let sweep = try #require(sweeps.first)
+        #expect(sweep.amplitudes == points)
+    }
+
+    /// A whole sweep is not marked.
+    @Test func wholeSweepHasNoFilledRanges() throws {
+        var assembler = IcomSpectrumScopeAssembler(caps: Self.ic7300)
+        let sweep = assembler.ingest(Self.lanSweep(header: Self.scrollFHeader, points: Self.ramp(475, max: 160)))
+        let lan = try #require(sweep)
+        #expect(lan.filledRanges.isEmpty)
     }
 
     @Test func malformedDataIsIgnored() {
