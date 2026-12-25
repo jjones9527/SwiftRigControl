@@ -125,7 +125,11 @@ public actor IcomCIVProtocol:
     /// one (an ID-51 on its USB cable, an IC-7300 with "CI-V USB Echo Back"
     /// off, Icom LAN), `nil` until a command has been answered. Only a `true`
     /// link resends after a collision; see `receiveFrame`.
-    internal var linkEchoes: Bool?
+    internal private(set) var linkEchoes: Bool?
+
+    /// Records what the receive loop learned about echoes
+    /// (`IcomCIVProtocol+Receive.swift`); `connect` clears it.
+    internal func noteLinkEchoes(_ echoes: Bool?) { linkEchoes = echoes }
 
     /// Whether the echo of `lastSentFrame` has been read.
     internal var echoSeenForLastSend = false
