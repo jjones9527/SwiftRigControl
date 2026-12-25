@@ -101,6 +101,32 @@ import Testing
         #expect(try await client.request("H 5\n14074000 USB\n2400") == "RPRT 0\n")
     }
 
+    @Test func textAfterTheLastValueRunsAsTheNextCommand() async throws {
+        let (server, port, mock) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        await mock.setResponse(for: frame([0x08, 0x05]), response: reply([0xFB]))
+        await mock.setResponse(for: frame([0x07, 0x00]), response: reply([0xFB]))
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        // rigctld's stream reader leaves "T 0" for the next command
+        // (scanfc, rigctl_parse.c:657-685 at ba5c3640c); it was dropped before.
+        try await client.sendRaw("H 5\n14074000 USB 2400 T 0\n")
+        #expect(try await receive(client, "RPRT 0\nRPRT 0\n") == "RPRT 0\nRPRT 0\n")
+        #expect(await mock.recordedWrites.last?[4] == 0x1C)
+    }
+
+    @Test func extendedTextAfterTheLastValueRunsAfterTheReply() async throws {
+        let (server, port, mock) = try await start(.Icom.ic735())
+        defer { Task { await server.stop() } }
+        await mock.setResponse(for: frame([0x08, 0x05]), response: reply([0xFB]))
+        await mock.setResponse(for: frame([0x07, 0x00]), response: reply([0xFB]))
+        let client = try await TestClient.connect(port: port)
+        defer { client.close() }
+        try await client.sendRaw("+H 5\n14074000 USB 2400 +T 0\n")
+        let expected = "set_channel: 5\nFrequency: mode (FM,LSB,etc...): width: RPRT 0\nset_ptt: 0\nRPRT 0\n"
+        #expect(try await receive(client, expected) == expected)
+    }
+
     @Test func extendedBadValueStopsPrompting() async throws {
         let (server, port, mock) = try await start(.Icom.ic735())
         defer { Task { await server.stop() } }
