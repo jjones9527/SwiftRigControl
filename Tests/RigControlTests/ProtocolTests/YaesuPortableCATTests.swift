@@ -84,17 +84,17 @@ import Testing
         #expect(writes[0] == Data([0x00, 0x71, 0x00, 0x00, 0x01]))
     }
 
-    @Test func setFrequencyOnVFOBIgnoresVFO() async throws {
-        // The FT-817 family has no per-VFO addressing in the set-freq
-        // command — the currently-selected VFO is always the target.
-        // We accept `vfo:` for CATProtocol conformance but emit the
-        // same bytes regardless.
+    @Test func setFrequencyOnVFOBIsRefusedWithoutAVFORead() async throws {
+        // Default `.currentOnly` (the FT-897's Hamlib caps, ft897.c:370-373):
+        // VFO B cannot be reached, so nothing is written instead of writing
+        // VFO A. Selection itself: YaesuPortableVFOSelectionTests.
         let (transport, proto) = try await makeProtocol()
 
-        try await proto.setFrequency(14_230_000, vfo: .b)
+        await #expect(throws: RigError.self) {
+            try await proto.setFrequency(14_230_000, vfo: .b)
+        }
 
-        let writes = await transport.recordedWrites
-        #expect(writes[0] == Data([0x01, 0x42, 0x30, 0x00, 0x01]))
+        #expect(await transport.recordedWrites.isEmpty)
     }
 
     @Test func getFrequencyDecodesFiveByteResponse() async throws {
@@ -282,18 +282,15 @@ import Testing
 
     // MARK: - VFO
 
-    @Test func selectVFOIsNoOpOnFT817Family() async throws {
-        // The FT-817 has no "select VFO A" or "select VFO B"
-        // command — only a toggle. Rather than issue a speculative
-        // toggle, we no-op. This test guarantees we don't emit
-        // spurious bytes on selectVFO.
+    @Test func selectVFOIsRefusedWithoutAVFORead() async throws {
+        // Hamlib rig_set_vfo returns -RIG_ENAVAIL without set_vfo
+        // (rig.c:4161-4164); the FT-897 registers none (ft897.c:373).
         let (transport, proto) = try await makeProtocol()
 
-        try await proto.selectVFO(.a)
-        try await proto.selectVFO(.b)
+        await #expect(throws: RigError.self) { try await proto.selectVFO(.a) }
+        await #expect(throws: RigError.self) { try await proto.selectVFO(.b) }
 
-        let writes = await transport.recordedWrites
-        #expect(writes.isEmpty)
+        #expect(await transport.recordedWrites.isEmpty)
     }
 
     // MARK: - Low-baud-rate framing (v1.2.1 regression)

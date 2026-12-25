@@ -66,6 +66,37 @@ extension RigctldCommandHandler {
         return await rigController.lastSelectedVFO()
     }
 
+    /// The VFO an operation Hamlib hands `RIG_VFO_CURR` reaches: the
+    /// request's target, else the current VFO on backends that address a
+    /// VFO or band per request, else `.a`.
+    ///
+    /// rigctld passes `RIG_VFO_CURR` for `get_dcd` (always: `ARG_NOVFO`,
+    /// rigctl_parse.c:442), for `send_morse`'s mode check (`rig.c:8335`)
+    /// and for any request without a VFO token. What the backend does with
+    /// it differs (Hamlib `ba5c3640c`): Icom sends no `07` select and reads
+    /// the selected VFO (`rig.c:5034-5040`, `icom.c:10142-10148`); the TH /
+    /// TM handhelds read the current band (`th.c:1818-1826`,
+    /// `tmd710_resolve_vfo`). Kenwood HF, Elecraft and Yaesu treat it as the
+    /// main receiver (`kenwood.c:5896-5904`, `k3.c:1793`,
+    /// `ftx1_tx.c:596-607`), which is what `.a` means to those protocols,
+    /// so they keep `.a`: the current VFO there can be B on a radio whose
+    /// protocol rejects B.
+    func currentReceiverVFO() async -> VFO {
+        if let requested = Self.requestedVFO { return requested }
+        let proto = await rigController.rawProtocol
+        guard proto is IcomCIVProtocol || proto is THD72Protocol
+                || proto is THFamilyCAT || proto is TMFamilyCAT else { return .a }
+        return await rigController.lastSelectedVFO()
+    }
+
+    /// The VFO for a receiver setting (`c`, `n`, `get_ctcss_sql` ...). The
+    /// parser fills in `.a` when the line names no VFO, which rigctld
+    /// passes as `RIG_VFO_CURR`; see ``currentReceiverVFO()``.
+    func receiverSettingVFO(_ parsed: VFO) async -> VFO {
+        guard Self.requestedVFO == nil, parsed == .a else { return parsed }
+        return await currentReceiverVFO()
+    }
+
     /// Rejects an explicit target other than the current VFO for commands
     /// that can only act on the current one.
     func requireCurrentVFOTarget() async throws {

@@ -129,7 +129,11 @@ extension ElecraftProtocol {
 
     /// Returns the number of available memory channels for this radio.
     ///
-    /// K2 = 10 channels, K3/K3S = 100, K4 = 100, KX2/KX3 = 100.
+    /// K3/K3S = 100, K4 = 100, KX2/KX3 = 100. The K2 reports 0: its ten
+    /// front-panel memories have no CAT command (KIO2 rev E has no `MC`), so
+    /// none are reachable, and 0 is what the Icom models without a CAT
+    /// channel list report (IC-R6). Hamlib's K2 lists no memory channels
+    /// either, only CW message slots (`k2.c:165-168` at ba5c3640c).
     ///
     /// - Returns: Memory channel count
     public func getMemoryChannelCount() async throws -> Int {
@@ -139,7 +143,7 @@ extension ElecraftProtocol {
     }
 
     func getMemoryChannelCountInTransaction() async throws -> Int {
-        return isK2 ? 10 : 100
+        return isK2 ? 0 : 100
     }
 
     /// Clears a memory channel.

@@ -16,12 +16,14 @@ import Foundation
 //   the radio lacks.
 //
 // The widths come from the backend's filter list (`rig_passband_normal`,
-// `_narrow`, `_wide`, rig.c:3852-3990). SwiftRigControl does not model each
-// radio's filter list, so the bridge's list holds one entry per mode: the
-// nominal width `m` reports (``RigctldCommandHandler/defaultPassband(for:)``).
-// Hamlib's algorithm over such a list gives Narrow and Wide 0, and CWR/RTTYR
-// fall back to CW/RTTY (rigctl_parse.c:3509-3561). Divergence: a real Hamlib
-// backend lists the radio's own narrow and wide filters.
+// `_narrow`, `_wide`, rig.c:3947-4080 at ba5c3640c, through
+// `rigctl_mode_bandwidths`, rigctl_parse.c:3516-3560), the same list
+// `dump_state` prints. For the radios in Hamlib's catalog the list is the
+// backend's own `.filters` (``HamlibFilterManifest``, generated from rigctl
+// `-u`), so Normal / Narrow / Wide match rigctld for that model. Any other
+// radio gets one entry per supported mode with the nominal width `m`
+// reports (``RigctldCommandHandler/defaultPassband(for:)``): Normal only,
+// Narrow and Wide 0, as Hamlib computes for such a list.
 
 extension RigctldCommandHandler {
 
@@ -54,20 +56,80 @@ extension RigctldCommandHandler {
         hamlibModeNames.first { $0.bit == bit }?.name
     }
 
-    /// The radio's modes by Hamlib bit, with the nominal width of each.
-    func hamlibModeWidths() async -> [Int: Int] {
-        var widths: [Int: Int] = [:]
+    /// The radio's modes as a Hamlib RIG_MODE mask (Hamlib's `mode_list`).
+    func hamlibModeMask() async -> UInt64 {
+        var mask: UInt64 = 0
         for mode in await rigController.capabilities.supportedModes {
-            guard let bit = Self.hamlibModeBit(named: formatMode(mode)), widths[bit] == nil else { continue }
-            widths[bit] = defaultPassband(for: mode)
+            if let bit = Self.hamlibModeBit(named: formatMode(mode)) { mask |= UInt64(1) << UInt64(bit) }
         }
-        return widths
+        return mask
     }
 
-    /// `rigctl_mode_bandwidths` over a filter list with one entry per mode.
-    static func bandwidths(bit: Int, in widths: [Int: Int]) -> (normal: Int, narrow: Int, wide: Int)? {
-        guard let normal = widths[bit], normal != 0 else { return nil }
-        return (normal, 0, 0)
+    /// The filter list `dump_state` prints and the passband helpers read:
+    /// the Hamlib backend's `.filters` for this model, else one entry per
+    /// supported mode at its nominal width.
+    func hamlibFilterList() async -> [HamlibFilterManifest.Filter] {
+        if let filters = HamlibFilterManifest.entries[rigController.radio.fullName] { return filters }
+        var filters: [HamlibFilterManifest.Filter] = []
+        var seen: UInt64 = 0
+        for mode in await rigController.capabilities.supportedModes {
+            guard let bit = Self.hamlibModeBit(named: formatMode(mode)) else { continue }
+            let mask = UInt64(1) << UInt64(bit)
+            guard seen & mask == 0 else { continue }
+            seen |= mask
+            filters.append(.init(modes: mask, width: defaultPassband(for: mode)))
+        }
+        return filters
+    }
+
+    /// `rig_passband_normal` (rig.c:3947-3980): the first filter for the
+    /// mode, CWR and RTTYR looked up as CW and RTTY.
+    static func passbandNormal(_ mode: UInt64, in filters: [HamlibFilterManifest.Filter]) -> Int {
+        var mode = mode
+        if mode == cwrMask { mode = cwMask }
+        if mode == rttyrMask { mode = rttyMask }
+        return filters.first { $0.modes & mode != 0 }?.width ?? 0
+    }
+
+    /// `rig_passband_narrow` / `_wide` (rig.c:3997-4080): the first later
+    /// filter for the mode narrower (wider) than the first one, else 0.
+    static func passband(_ mode: UInt64, wider: Bool, in filters: [HamlibFilterManifest.Filter]) -> Int {
+        guard let first = filters.firstIndex(where: { $0.modes & mode != 0 }) else { return 0 }
+        let normal = filters[first].width
+        return filters[(first + 1)...].first {
+            $0.modes & mode != 0 && (wider ? $0.width > normal : $0.width < normal)
+        }?.width ?? 0
+    }
+
+    private static let cwMask: UInt64 = 1 << 1
+    private static let rttyMask: UInt64 = 1 << 4
+    private static let cwrMask: UInt64 = 1 << 7
+    private static let rttyrMask: UInt64 = 1 << 8
+
+    /// `rigctl_mode_bandwidths` (rigctl_parse.c:3516-3560 at ba5c3640c), or
+    /// `nil` when Normal is 0 (the mode is skipped).
+    static func bandwidths(bit: Int, modes: UInt64, filters: [HamlibFilterManifest.Filter])
+        -> (normal: Int, narrow: Int, wide: Int)? {
+        let mode = UInt64(1) << UInt64(bit)
+        guard modes & mode != 0 else { return nil }
+        let normal = passbandNormal(mode, in: filters)
+        guard normal != 0 else { return nil }
+        var lookup = mode
+        if mode == cwrMask || mode == rttyrMask {
+            // A reverse mode with its own filters uses them (RIG_FLT_ANY aside).
+            var narrow = 0, wide = 0, hasReverseFilter = false
+            for filter in filters where filter.modes & mode != 0 && filter.width != 0 {
+                hasReverseFilter = true
+                if narrow == 0 && filter.width < normal {
+                    narrow = filter.width
+                } else if wide == 0 && filter.width > normal {
+                    wide = filter.width
+                }
+            }
+            if hasReverseFilter { return (normal, narrow, wide) }
+            lookup = mode == cwrMask ? cwMask : rttyMask
+        }
+        return (normal, passband(lookup, wider: false, in: filters), passband(lookup, wider: true, in: filters))
     }
 
     /// `sprintf_freq` (misc.c:388 at 814b01163).
@@ -81,15 +143,16 @@ extension RigctldCommandHandler {
     }
 
     func executeModeCommand(_ command: RigctldCommand) async -> RigctldResponse {
-        let widths = await hamlibModeWidths()
+        let modes = await hamlibModeMask()
+        let filters = await hamlibFilterList()
         switch command {
         case .getModes:
-            let names = Self.hamlibModeNames.filter { widths[$0.bit] != nil }.map(\.name)
+            let names = Self.hamlibModeNames.filter { modes & (UInt64(1) << UInt64($0.bit)) != 0 }.map(\.name)
             // An empty mask prints "NONE" (misc.c:586-590).
             var lines = [names.isEmpty ? "NONE" : names.joined(separator: " "), "Bandwidths:"]
             let column = Self.requestSeparator == "," ? "\t" : ",\t"
             for bit in 0..<63 {
-                guard let width = Self.bandwidths(bit: bit, in: widths),
+                guard let width = Self.bandwidths(bit: bit, modes: modes, filters: filters),
                       let name = Self.hamlibModeName(bit: bit) else { continue }
                 lines.append("\t\(name)\tNormal: \(Self.hamlibFrequencyText(width.normal))"
                              + "\(column)Narrow: \(Self.hamlibFrequencyText(width.narrow))"
@@ -98,7 +161,7 @@ extension RigctldCommandHandler {
             return RigctldResponse(data: lines, command: command)
         case .getModeBandwidths(let mode):
             guard let bit = Self.hamlibModeBit(named: mode),
-                  let width = Self.bandwidths(bit: bit, in: widths),
+                  let width = Self.bandwidths(bit: bit, modes: modes, filters: filters),
                   let name = Self.hamlibModeName(bit: bit) else {
                 return .ok(command: command)
             }

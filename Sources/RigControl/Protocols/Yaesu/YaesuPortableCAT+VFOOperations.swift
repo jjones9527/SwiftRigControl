@@ -23,6 +23,7 @@ extension YaesuPortableCAT: SupportsVFOOperations {
         try await withCATTransaction {
             try await writeCommandFrame(Data([0, 0, 0, 0, 0x81]))
             _ = try await readAckByte()
+            noteVFOToggled()
         }
         try await CATTransactionGate.pause(nanoseconds: 100_000_000)
     }

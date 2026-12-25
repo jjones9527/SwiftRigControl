@@ -148,6 +148,20 @@ extension IcomCIVProtocol {
             // Codes 2/3 are called MID/SLOW there, but p.33 lists only
             // OFF/FAST/SLOW/AUTO. Keep the ambiguous values unavailable
             // until a firmware-specific trace or corrected table resolves it.
+            //
+            // Re-checked 2026-12-24 (wave 2), still unsettled:
+            // - The p.119 table is Xiegu's shared CI-V table; its `16 12`
+            //   row carries no per-rig note, so it also claims MID/SLOW for
+            //   the G90, whose own CAT manual says SLOW=2/AUTO=3 (Hamlib
+            //   `g90_priv_caps`, `xiegu.c:892-905` at ba5c3640c). The X6200
+            //   guide says the same. That points at OFF/FAST/SLOW/AUTO but
+            //   is sibling evidence, not an X6100 reading.
+            // - Hamlib has no X6100 table: `x6100_priv_caps`
+            //   (`xiegu.c:533-546`) sets no `agc_levels`, so it sends the
+            //   generic bytes (FAST=2, SLOW=3, MID=5, AUTO=6,
+            //   `icom_defs.h:235-241`), which match neither reading: p.119
+            //   has FAST=1 and no code above 3.
+            // A `16 12` read with the radio on AGC-S and AGC-A settles it.
             return [(.off, 0x00), (.fast, 0x01)]
 
         default:

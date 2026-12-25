@@ -53,4 +53,13 @@ import Testing
         await #expect(throws: RigError.self) { _ = try await proto.getMemoryChannel(1) }
         #expect(await mock.recordedWrites.isEmpty)
     }
+
+    /// With no `MC`, the K2 reports no CAT-reachable memories: 0, the count
+    /// Icom models without a channel list report (IC-R6). Through v1.6.0 it
+    /// said 10, the K2's front-panel memories.
+    @Test func k2ReportsNoMemoryChannels() async throws {
+        let (mock, proto) = try await connect(.Elecraft.k2)
+        #expect(try await proto.getMemoryChannelCount() == 0)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
 }

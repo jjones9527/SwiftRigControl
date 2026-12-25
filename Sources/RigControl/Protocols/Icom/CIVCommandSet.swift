@@ -35,6 +35,15 @@ public protocol CIVCommandSet: Sendable {
     /// echo arrives.
     var echoesCommands: Bool { get }
 
+    /// The controller (PC) address put in the source byte of every frame.
+    ///
+    /// `0xE0` on every radio but the full-duplex IC-92D, which Hamlib
+    /// addresses from `0x80` (`icom_controller_id`, `frame.c:178-182` at
+    /// `ba5c3640c`: `serial_full_duplex ? 0x80 : CTRLID`; set only in
+    /// `ic92d.c:93`). The default implementation returns
+    /// ``CIVFrame/controllerAddress``.
+    var controllerAddress: UInt8 { get }
+
     /// Whether this radio requires explicit VFO selection before frequency/mode changes
     var requiresVFOSelection: Bool { get }
 
@@ -198,6 +207,9 @@ public protocol CIVCommandSet: Sendable {
 }
 
 extension CIVCommandSet {
+    /// Default: the standard controller address, `0xE0`.
+    public var controllerAddress: UInt8 { CIVFrame.controllerAddress }
+
     /// Default: assume the command set carries the data flag in
     /// its own `setDataModeCommand` frame (no follow-up needed).
     /// Real Icom command sets override this — see

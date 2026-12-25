@@ -20,7 +20,7 @@ import Testing
         #expect(paused && queued)
         #expect(writesWhilePaused == writesBeforeQueue)
         #expect(flushesWhilePaused == flushesBeforeQueue)
-        #expect(await transport.writes.count == 2)
+        #expect(await transport.writes.count == 2 * adapter.writesPerFrequencyRead)
         #expect(await transport.bufferedByteCount == 0)
     }
 
@@ -122,8 +122,9 @@ import Testing
         _ = try await frequency.value
         await #expect(throws: CancellationError.self) { _ = try await cancelled.value }
         #expect(paused && queued)
-        #expect(await transport.writes.count == 1)
-        #expect(await transport.flushCount == flushesBeforeResume)
+        #expect(await transport.writes.count == adapter.writesPerFrequencyRead)
+        // Only the first call's own status query (after the FT-100's flags read) flushes.
+        #expect(await transport.flushCount == flushesBeforeResume + adapter.writesPerFrequencyRead - 1)
         #expect(try await radio.getFrequency(vfo: .a) == 14_074_000)
     }
 
@@ -190,6 +191,10 @@ import Testing
 enum BinaryCATAdapter: CaseIterable, Sendable {
     case portable, ft100, ft847, ft1000mp, ft920
 
+    /// Frames a `getFrequency(vfo: .a)` sends: the FT-100 reads its flags
+    /// block for the selected VFO first (YaesuFT100CAT+VFOSelection).
+    var writesPerFrequencyRead: Int { self == .ft100 ? 2 : 1 }
+
     var status: Data {
         if self == .portable || self == .ft847 { return Data([0x01, 0x40, 0x74, 0x00, 0x01]) }
         var bytes = [UInt8](repeating: 0, count: self == .ft920 ? 28 : 32)
@@ -237,6 +242,7 @@ private actor PausedBinaryCATTransport: SerialTransport {
         }
         switch opcode {
         case 0x03, 0x13, 0x23, 0x10: buffer.append(adapter.status)
+        case 0xFA where adapter == .ft100: buffer.append(Data(count: 8))  // flags: VFO A
         default:
             if adapter == .portable { buffer.append(0) }
         }

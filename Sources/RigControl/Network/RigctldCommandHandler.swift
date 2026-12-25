@@ -175,16 +175,18 @@ public actor RigctldCommandHandler {
             return .ptt(ptt, command: command)
 
         case .getDCD:
-            let active = try await rigController.dcd(vfo: .a)
+            // ARG_NOVFO: always RIG_VFO_CURR (rigctl_parse.c:442).
+            let active = try await rigController.dcd(vfo: await currentReceiverVFO())
             return RigctldResponse(data: [active ? "1" : "0"], command: command,
                                    suppressRPRTTrailer: true)
 
         case .setReceiverSetting(let setting, let value, let vfo):
-            try await rigController.setReceiverSetting(setting, value: value, vfo: vfo)
+            try await rigController.setReceiverSetting(setting, value: value,
+                                                       vfo: await receiverSettingVFO(vfo))
             return .ok(command: command)
 
         case .getReceiverSetting(let setting, let vfo):
-            let value = try await rigController.receiverSetting(setting, vfo: vfo)
+            let value = try await rigController.receiverSetting(setting, vfo: await receiverSettingVFO(vfo))
             let text = setting == .repeaterShift ? (value == 0 ? "None" : value < 0 ? "-" : "+") : String(value)
             return RigctldResponse(data: [text], command: command, suppressRPRTTrailer: true)
 
@@ -474,7 +476,7 @@ public actor RigctldCommandHandler {
             // Hamlib's rig_send_morse refuses unless the radio is in CW or
             // CW-R (rig.c:7536-7545, -RIG_EINVAL), so a client can't key CW
             // from SSB. RigController.sendCW itself doesn't check.
-            let mode = try await rigController.mode(cached: false)
+            let mode = try await rigController.mode(vfo: await currentReceiverVFO(), cached: false)
             guard mode == .cw || mode == .cwR else {
                 return .error(.invalidParam, command: command)
             }

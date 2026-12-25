@@ -889,6 +889,33 @@ Stores the current VFO configuration to a memory channel. Convenience method tha
 try await rig.storeCurrentToMemory(5, name: "Contest")
 ```
 
+##### exportMemoryChannels(_:progress:) and importMemoryChannels(_:options:progress:)
+
+```swift
+public func exportMemoryChannels(
+    _ numbers: ClosedRange<Int>,
+    progress: (@Sendable (MemoryTransferProgress) -> Void)? = nil
+) async throws -> MemoryExportReport
+
+public func importMemoryChannels(
+    _ channelSet: MemoryChannelSet,
+    options: MemoryImportOptions = .init(),
+    progress: (@Sendable (MemoryTransferProgress) -> Void)? = nil
+) async throws -> MemoryImportReport
+```
+
+Back up and restore a range of memory channels, one channel at a time, through a `MemoryChannelSet`: a `Codable`, `Sendable` set with a versioned JSON form (`jsonData()` / `init(jsonData:)`), `diff(to:ignoring:)` and `merging(_:onConflict:)`. Export lists empty channels as skipped; import takes a stop or continue-and-report failure policy and an off-by-default option to clear channels the set does not hold, and both stop cleanly on task cancellation. Supported on Icom (full records on the IC-7600 and IC-7300MK2, frequency and mode on the others) and the Dummy radio; refused with `RigError.unsupportedOperation` before any I/O on Kenwood, Yaesu and Elecraft. There is no CSV form. Mock-tested only.
+
+**Throws:** `RigError.unsupportedOperation` on a radio without channel read/write by number; `RigError` for link errors.
+
+**Example:**
+```swift
+let export = try await rig.exportMemoryChannels(1...99)
+try export.channelSet.jsonData().write(to: backupURL)
+```
+
+See the DocC article `Sources/RigControl/RigControl.docc/Articles/MemoryChannelSets.md` for restore, diff and merge examples.
+
 #### Batch Configuration (v1.1.0)
 
 ##### configure(frequency:mode:vfo:power:)

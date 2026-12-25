@@ -54,6 +54,9 @@ public struct StandardIcomCommandSet: IcomRadioCommandSet {
     /// Whether the radio accepts `0x26` (`true` on IC-7300 / IC-7300MK2).
     /// See ``IcomRadioCommandSet/acceptsSelectedVFOModeCommand``.
     public let acceptsSelectedVFOModeCommand: Bool
+    /// The controller address frames are sent from (`0x80` on the IC-92D,
+    /// otherwise `0xE0`). See ``CIVCommandSet/controllerAddress``.
+    public let controllerAddress: UInt8
 
     /// Initialize a standard Icom command set.
     /// - Parameters:
@@ -69,14 +72,18 @@ public struct StandardIcomCommandSet: IcomRadioCommandSet {
     ///     `0x26` (default: false; Hamlib enables it only for
     ///     `x25x26_always` / `x25x26_possibly` radios). Has an effect only
     ///     with `vfoModel: .targetable`.
+    ///   - controllerAddress: The source address of every frame (default:
+    ///     `0xE0`; Hamlib uses `0x80` only for the full-duplex IC-92D).
     public init(
         civAddress: UInt8,
         vfoModel: VFOOperationModel = .targetable,
         requiresModeFilter: Bool = true,
         echoesCommands: Bool = false,
         supportsDataMode: Bool = true,
-        acceptsSelectedVFOModeCommand: Bool = false
+        acceptsSelectedVFOModeCommand: Bool = false,
+        controllerAddress: UInt8 = CIVFrame.controllerAddress
     ) {
+        self.controllerAddress = controllerAddress
         self.civAddress = civAddress
         self.vfoModel = vfoModel
         self.requiresModeFilter = requiresModeFilter
@@ -409,15 +416,20 @@ extension StandardIcomCommandSet {
     ///   treats VFO switching as select-then-set, not
     ///   per-command targeting.
     /// - No PTT (`RIG_PTT_NONE`, `RIG_TYPE_HANDHELD`).
-    /// - 9600 baud, 5 W. Predecessor to the ID-51 family.
+    /// - 38400 baud, 5 W. Predecessor to the ID-51 family.
     /// - Uses 0x01 default address (unusual — shared with ID-1;
     ///   set a custom address if both are on one CI-V bus) and
     ///   full-duplex serial.
+    /// - Controller address `0x80`, not `0xE0`: Hamlib's
+    ///   `icom_controller_id` returns `0x80` for `serial_full_duplex`
+    ///   radios (`frame.c:178-182` at `ba5c3640c`), and the IC-92D is the
+    ///   only one (`ic92d.c:93`). Through v1.6.0 this sent `0xE0`.
     ///
     /// **v1.2.7 change:** was `.targetable`; corrected to
     /// `.currentOnly` for Hamlib parity.
     public static var ic92d: StandardIcomCommandSet {
-        StandardIcomCommandSet(civAddress: 0x01, vfoModel: .currentOnly, supportsDataMode: false)
+        StandardIcomCommandSet(civAddress: 0x01, vfoModel: .currentOnly, supportsDataMode: false,
+                               controllerAddress: 0x80)
     }
 
     // MARK: - v1.2.0 Group D — receivers + specialty

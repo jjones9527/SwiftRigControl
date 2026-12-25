@@ -194,12 +194,14 @@ extension RigctldCommandHandler {
         lines.append("0 0")                                      // TS terminator
 
         // ---- Filter widths + terminator ----
-        // Same shape as tuning steps: `<modes-mask-hex> <width-hz>`.
-        // We emit two typical widths — 3 kHz "wide" (SSB/AM) and
-        // 500 Hz "narrow" (CW/RTTY) — under the all-modes mask
-        // plus terminator. Matches what the Dummy rig emits.
-        lines.append("\(modesMask) 3000")
-        lines.append("\(modesMask) 500")
+        // `0x<modes> <width>` per entry of the filter list, as rigctld
+        // prints `rs->filters` (rigctl_parse.c:5474-5480 at ba5c3640c). A
+        // master client derives rig_passband_normal / _narrow / _wide from
+        // it, and caches the normal width when it sets a mode with width 0
+        // (cache.c:451-470), so it must be the list `get_modes` reads.
+        for filter in await hamlibFilterList() {
+            lines.append("0x\(String(filter.modes, radix: 16)) \(filter.width)")
+        }
         lines.append("0 0")                                      // filter terminator
 
         // ---- Scalar limits ----

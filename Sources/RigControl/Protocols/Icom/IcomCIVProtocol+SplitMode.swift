@@ -115,6 +115,13 @@ extension IcomCIVProtocol {
             try await performVFOOperationInTransaction(.exchange)
             return result
         }
+        // IC-9100 / IC-910H: Main's VFO B, `07 01` ... `07 00`, as
+        // `icom_set_split_mode` / `icom_get_split_mode` reach it through
+        // `rig_set_vfo` (`icom.c:6457-6477`, `6569-6585` at ba5c3640c; the
+        // mapping is in IcomCIVProtocol+SplitFrequency).
+        if Self.mainVFOBSplitModels.contains(radioModel), selectedVFO == .a || selectedVFO == .main {
+            return try await withMainVFOBSelected { try await body(.b, false) }
+        }
         guard capabilities.requiresVFOSelection, commandSet.selectVFOCommand(.b) != nil else {
             throw RigError.unsupportedOperation("Split mode is not safely targetable on this radio")
         }

@@ -73,6 +73,24 @@ import Testing
         #expect(await RigctldCommandHandler(rigController: rig).handle(.getChannel(target: "5", readOnly: 0)).returnCode == .notSupported)
     }
 
+    /// generic_save_channel reads the tones, DCS, offset and step too
+    /// (mem.c:439-506); through v1.6.0 they printed 0.
+    @Test func currentVFOChannelReadsTonesThroughReceiverSettings() async throws {
+        let (handler, mock, address) = try await make(.Icom.ic7100())
+        await mock.setResponse(for: frame(address, [0x03]),
+                               response: reply(address, [0x03, 0x00, 0x00, 0x50, 0x45, 0x01]))
+        await mock.setResponse(for: frame(address, [0x1B, 0x00]), response: reply(address, [0x1B, 0x00, 0x00, 0x08, 0x85]))
+        await mock.setResponse(for: frame(address, [0x1B, 0x01]), response: reply(address, [0x1B, 0x01, 0x00, 0x10, 0x00]))
+        let response = await handler.handle(.getChannel(target: "currVFO", readOnly: 0))
+        #expect(response.returnCode == .ok)
+        #expect(response.data.contains("CTCSS: 88.5Hz, CTCSSsql: 100.0Hz, DCS: 0.0, DCSsql: 0.0"))
+        let writes = await mock.recordedWrites
+        let toneRead = try #require(writes.firstIndex(of: frame(address, [0x1B, 0x00])))
+        #expect(writes.firstIndex(of: frame(address, [0x1B, 0x01])) == toneRead + 1)
+        // Untargeted: no VFO select around the reads (RIG_VFO_CURR).
+        #expect(writes.allSatisfy { $0[4] != 0x07 })
+    }
+
     @Test func parserTakesTwoArguments() throws {
         #expect(try RigctldCommandParser().parse("h 5 1") == .getChannel(target: "5", readOnly: 1))
         #expect(try RigctldCommandParser().parse("\\get_channel VFOA 0") == .getChannel(target: "VFOA", readOnly: 0))
