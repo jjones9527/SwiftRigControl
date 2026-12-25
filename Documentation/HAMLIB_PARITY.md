@@ -5,7 +5,8 @@
 > measurements see [HAMLIB_COVERAGE_2026-12-07](HAMLIB_COVERAGE_2026-12-07.md),
 > [BRIDGE_PARITY_2026-12-22](BRIDGE_PARITY_2026-12-22.md) and
 > [PARITY_STATUS_2026-12-22](PARITY_STATUS_2026-12-22.md) and the re-measurement in
-> [PARITY_STATUS_2026-12-24](PARITY_STATUS_2026-12-24.md); for how they are
+> [PARITY_STATUS_2026-12-24](PARITY_STATUS_2026-12-24.md) and
+> [PARITY_STATUS_2026-12-24_wave3](PARITY_STATUS_2026-12-24_wave3.md); for how they are
 > measured, [HAMLIB_PARITY_WORKFLOW](HAMLIB_PARITY_WORKFLOW.md), which also
 > describes the weekly upstream watch (master plus the newest `Hamlib-X.Y`
 > release branch and its tags).

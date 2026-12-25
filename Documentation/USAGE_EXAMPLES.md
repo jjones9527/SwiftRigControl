@@ -593,6 +593,8 @@ await checkRITXITSupport(for: rig)
 
 Memory channels allow you to store complete radio configurations for quick recall. SwiftRigControl provides a universal memory channel model that works across all radio manufacturers.
 
+> **v1.7.0:** on Kenwood and Yaesu (newcat) radios `getMemoryChannel` and `setMemoryChannel` read and write the channel's stored contents (they no longer recall the channel). Models whose contents cannot be read or written, including all Elecraft radios, throw `unsupportedOperation`; recall with `selectMemoryChannel` (or `ElecraftProtocol.recallMemoryChannel(_:)`). See `Sources/RigControl/RigControl.docc/Articles/MemoryChannelSets.md` for the radios.
+
 ### Basic Memory Channel Management
 
 ```swift

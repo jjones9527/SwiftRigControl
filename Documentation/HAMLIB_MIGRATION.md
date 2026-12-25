@@ -568,7 +568,7 @@ struct RadioApp {
 | Feature | Hamlib | SwiftRigControl |
 |---------|--------|-----------------|
 | Scanning | ✅ | ✅ (`startScan(_:)` / `stopScan()`, where supported) |
-| Channel memory | ✅ | ✅ (`getMemoryChannel` / `setMemoryChannel`, where supported) |
+| Channel memory | ✅ | ✅ (`getMemoryChannel` / `setMemoryChannel` read and write the stored channel, where supported; recall with `selectMemoryChannel`) |
 | Tuning steps | ✅ | ✅ (`setReceiverSetting(.tuningStep, value:)`, where supported) |
 | RIT/XIT | ✅ | ✅ (`setRIT` / `setXIT`, where supported) |
 | Antenna selection | ✅ | ✅ (`selectAntenna(_:)`, where supported) |

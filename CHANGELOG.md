@@ -21,8 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Planned as v1.7.0 (this wave adds public API); covers backlog waves 1 and 2 of 2026-12-24; not yet
-> benched. Everything below is mock-tested only (2698 tests pass); none of it has been on a real radio.
+> Planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 3 (2026-12-24 and 25); not
+> yet benched. Everything below is mock-tested only (2748 tests pass) unless it says it was measured
+> against Hamlib simulators; none of it has been on a real radio.
 
 ### Added
 
@@ -45,6 +46,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Scripts/generate-hamlib-filter-manifest.py`**, which generates
   `Sources/RigControl/Network/HamlibFilterManifest.swift` from reference `rigctl -m N -u` (run with
   `HAMLIB_BUILD=.build/HamlibParityReference`).
+- **Kenwood handhelds and mobiles (TH-D72/D72A, TH-D74/D75, TH-F6A/F7E, TM-D710/V71) support
+  `getMemoryChannel` and memory-set export** through their Hamlib channel reads (blank channels are
+  skipped), with import on the TH-F6A/F7E and clear on the TH-D75. Import is refused on the
+  TH-D72/D74 (Hamlib's write is a stub: `thd72.c:1269`, `thd74.c:2158`), the TH-D75 and the
+  TM-D710/V71 (the write needs a tuning step `MemoryChannel` cannot carry). TH-F6A tone writes are
+  refused: Hamlib reads the tone as a 0-based index (`th.c:2113`) but writes index + 1
+  (`th.c:2278`). Mock-tested only.
+- **`ElecraftProtocol.recallMemoryChannel(_:)`** (`MCnnn;`, 0-199, refused on the K2) and
+  **`currentMemoryChannel()`** (`MC;`). Mock-tested only.
+- **`Scripts/generate-hamlib-mode-list-manifest.py`** and the generated
+  `Sources/RigControl/Network/HamlibModeListManifest.swift`.
+- **Parity evidence.** `Documentation/PARITY_STATUS_2026-12-24_wave3.md` and first JSON baselines
+  for the bridge-connection (`HAMLIB_BRIDGE_CONNECTION_2026-12-24.json`), split
+  (`HAMLIB_SPLIT_DIFF_2026-12-24.json`), Kenwood and Yaesu antenna
+  (`HAMLIB_KENWOOD_ANTENNA_2026-12-24.json`, `HAMLIB_YAESU_ANTENNA_2026-12-24.json`), SmartSDR
+  (`HAMLIB_SMARTSDR_DIFF_2026-12-24.json`) and serial-audit (`HAMLIB_SERIAL_AUDIT_2026-12-24.json`)
+  harnesses, plus the level, Icom LAN and receiver baselines (`HAMLIB_LEVELS_2026-12-24.json`,
+  `HAMLIB_ICOM_LAN_2026-12-24.json`, `HAMLIB_RECEIVER_DIFF_2026-12-24.json`, updated).
 
 ### Fixed
 
@@ -132,6 +151,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Health monitor: the heartbeat reads the radio's current VFO with no select.** It read VFO A
   explicitly, so on an Icom sitting on VFO B or Sub every probe was `07 00`, `03`, `07 01`.
   Mock-tested only.
+- **rigctld: text after the last `set_channel` (`H`) value on its line now runs as the next
+  command**, as in rigctld; it was dropped. Mock-tested only.
+- **Ten-Tec Jupiter: setting the frequency reads it back with `?A` / `?B` and retries up to three
+  times on a mismatch**, as Hamlib `tt538_set_freq` does (`jupiter.c:445-476`). Mock-tested only.
+- **K3 family: the memory count (100 regular memories) is documented** against the `MC` recall range
+  0-199, which also covers the per-band quick memories. No behaviour change.
 
 ### Changed
 
@@ -161,6 +186,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > minimum-power check on the IC-7100 and IC-9700, and the TH-D72A. **Every port that says
 > "Mock-tested only" below has not been on real hardware** (the K3 family, K4, QMX, QCX/QDX,
 > Yaesu and the other radios nobody here owns).
+- **`getMemoryChannel` / `setMemoryChannel` on Kenwood and Yaesu (newcat) now read and write the
+  channel's stored contents, not the current VFO.** This is a public-semantics change: they used to
+  recall the channel (`MCnnn;`) and read the VFO; they now use Hamlib's `get_channel` /
+  `set_channel` records. Supported: TS-2000, TX-500 and PiHPSDR (0-299; frequency, mode, name,
+  split, one of tone / tone squelch / DCS, duplex offset, scan skip), TS-450S, TS-690S and TS-940S
+  (frequency, mode, split, scan skip), read-only on the TS-570D/S and TS-850S (`ts570_set_channel`
+  truncates the frame at a NUL, `ts570.c:705`), and the Yaesu newcat models (frequency, mode, one
+  CTCSS tone or tone squelch; FTX-1 refused). These radios now support memory-set export and
+  import. Other Kenwood models (TS-480, TS-590S/SG, TS-870S, TS-890S, TS-950S/SDX, TS-990S and the
+  Kenwood-protocol Flex, QRP Labs, Hamgeek and DL2MAN radios) and all Elecraft radios throw
+  `unsupportedOperation` for content read and write; recall stays available through
+  `selectMemoryChannel` (and `ElecraftProtocol.recallMemoryChannel(_:)`). rigctld `E` / `e` bytes
+  are unchanged. Mock-tested only.
+- **Channel counts follow Hamlib's channel lists where content is supported:** TS-2000 300,
+  TS-940S 10, FT-450 500, other newcat models 99. Mock-tested only.
+- **rigctld: `dump_state` range and tuning-step lines and `get_modes` carry each radio's Hamlib
+  mode list instead of a fixed `0x1ff`**, so netrigctl clients list the modes rigctld would (for
+  example `0x1401dbf` for the IC-7100, `0xc8e` for the K2). As in Hamlib, the list omits some modes
+  the radio accepts (IC-7100 WFM, IC-9700 PKT modes); `M` still accepts them. The IC-9700's DD mode
+  bit is not carried (rigctl has no name for it). Mock-tested only.
+- **rigctld: `h` on an empty TH-F6A or TM-D710 channel answers `RPRT -11`**, as Hamlib does
+  (`kenwood.c:578-586`); it was -8 / -9. Mock-tested only.
+- **Internal:** `IcomCIVProtocol.swift` is split (the receive loop moved to
+  `IcomCIVProtocol+Receive.swift`); the current-VFO task-local is now `CurrentVFORequest.isActive`.
+  Parity was re-measured against Hamlib `ba5c3640c`: Hamlib's wire output and declared capabilities
+  are unchanged for all 137 catalog radios versus `814b01163`, and six receiver rows (IC-7300 `N`,
+  `C`, `\set_ctcss_sql`; IC-9700 `N`, `R`, `O`) now match Hamlib byte for byte (measured against
+  the Hamlib simulators).
 
 ### Upgrade notes
 - **Public API additions that break exhaustive switches:** `RigctldCommand` has three new cases
