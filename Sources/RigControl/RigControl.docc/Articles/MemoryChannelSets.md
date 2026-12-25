@@ -1,7 +1,7 @@
 # Backing up and restoring memory channels
 
 Read a range of memory channels into a ``MemoryChannelSet``, save it as
-JSON, compare or combine sets, and write a set back to a radio.
+JSON or CSV, compare or combine sets, and write a set back to a radio.
 
 ## Overview
 
@@ -67,6 +67,66 @@ let combined = saved.merging(clubRepeaters, onConflict: .keepExisting)
 ``MemoryChannelSet/diff(to:ignoring:)`` and
 ``MemoryChannelSet/merging(_:onConflict:)`` are pure functions on the
 value type; they need no radio.
+
+### Exchange with CHIRP and spreadsheets (CSV)
+
+``MemoryChannelSet/csvString()`` writes, and
+``MemoryChannelSet/importCSV(_:)`` and ``MemoryChannelSet/init(csv:)``
+read, CHIRP-compatible generic CSV: the column set CHIRP's "Export to CSV"
+uses (``MemoryChannelSet/csvColumns``), with frequencies and offsets in MHz
+to six decimals. It was written from the format's published shape and has
+not been checked against a particular CHIRP release. The JSON form remains
+the lossless backup; CSV is for interchange.
+
+```swift
+// Export for CHIRP.
+try set.csvString().write(to: csvURL, atomically: true, encoding: .utf8)
+
+// Import, keeping the rows that can be read.
+let result = try MemoryChannelSet.importCSV(String(contentsOf: csvURL, encoding: .utf8))
+for row in result.skippedRows { print("line \(row.line): \(row.message)") }
+for note in result.warnings { print("line \(note.line): \(note.message)") }
+let report = try await rig.importMemoryChannels(result.channelSet)
+```
+
+``MemoryChannelSet/init(csv:)`` is the strict form: it throws
+``MemoryChannelCSVError/rowSkipped(_:)`` if any row cannot be imported.
+Both forms find columns by header name, ignore columns they do not know,
+and accept a byte-order mark, CRLF or LF line endings and RFC 4180 quoting.
+
+| CSV column | ``MemoryChannel`` |
+| --- | --- |
+| `Location` | `number` |
+| `Name` | `name` (empty is `nil`) |
+| `Frequency` | `frequency` |
+| `Duplex` `+` / `-`, `Offset` | `duplexOffset` (positive / negative) |
+| `Duplex` `split`, `Offset` | `splitEnabled` and `txFrequency` |
+| `Tone` `Tone`, `rToneFreq` | `toneFrequency` |
+| `Tone` `TSQL`, `cToneFreq` | `toneSqelchFrequency` |
+| `Tone` `Cross`, `CrossMode` `Tone->Tone` | both tones (`Tone->` and `->Tone` set one) |
+| `Tone` `DTCS`, `DtcsCode` | `dcsCode` (`"023"` is `23`) |
+| `Mode` | `mode` (see below) |
+| `Skip` `S` | `skipScan` |
+
+Modes: `LSB`, `USB`, `CW`, `CWR`, `FM`, `NFM`, `WFM`, `AM`, `NAM`, `RTTY`,
+`RTTYR`, `DV` (D-STAR), `DN` (C4FM) and `P25` map one to one. On import
+`FSK` / `FSKR` read as RTTY / RTTY-R; `DIG` (as DATA-USB), `PKT` (as
+DATA-FM), `NCW` and `NCWR` (as CW, CW-R) are approximated with a warning;
+`Auto`, `DMR` and unknown names skip the row. On export data sub-modes are
+written as their voice mode, AM-S as `AM`, and PSK, dPMR, NXDN and DCR as
+`DIG`.
+
+Not carried: `lockout`, `filterSelection`, `dataMode`, `powerLevel` and the
+set's `radioName` are not exported; `TStep`, `Power`, `Comment` and the
+D-STAR call-sign columns are ignored on import (export writes `5.00` and
+empty values). Imported with a warning and the value dropped: `Duplex`
+`off` (transmit inhibit), reversed tone modes (`TSQL-R`, `DTCS-R`), other
+cross modes, a DCS polarity other than `NN` or a different receive DCS
+code, and `Skip` `P`. Skipped: a row whose location, frequency, offset or
+mode cannot be read, and a row whose location repeats an earlier one. A
+channel with equal tone and tone-squelch frequencies exports as `TSQL` and
+reads back with the tone squelch only; a channel with a DCS code exports
+`DTCS` and its tones are not written.
 
 ### Cancellation
 
