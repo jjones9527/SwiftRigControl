@@ -153,7 +153,9 @@ import Testing
         #expect(await mock.recordedWrites == [frame([0x07, 0xD0]), frame([0x05] + hz), frame([0x07, 0xD1])])
     }
 
-    /// Split mode on the IC-9100 reaches the same VFO (`icom.c:6457-6477`).
+    /// Split mode on the IC-9100 reaches the same VFO as the split TX
+    /// frequency. Hamlib `ba5c3640c` writes it to the receive VFO instead
+    /// (`rig.c:5962`, `icom.c:6459`); see IcomCIVProtocol+SplitMode.
     @Test func ic9100SplitModeUsesMainVFOB() async throws {
         let (rig, _, mock, frame) = try await make(.Icom.ic9100())
         let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)

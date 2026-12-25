@@ -129,15 +129,22 @@ extension RigctldCommandHandler {
         // netrigctl parses 7 fields via `num_sscanf`
         // (`netrigctl.c:334`); anything less kills `-RIG_EPROTO`.
         //
-        // The modes mask is a bitmask of Hamlib's `RIG_MODE_*`
-        // values. We emit `0x1ff` (LSB|USB|CW|CWR|AM|FM|RTTY|RTTYR|WFM)
-        // as a reasonable HF+VHF/UHF superset — netrigctl only uses
-        // it to seed `rs->mode_list`, and the real rig-side
-        // `\get_mode` still tells the truth. `-1 / -1` = don't-care
-        // power window (netrigctl treats -1 as "unknown"). `0x03`
-        // for both VFO and antenna masks = "both VFOs, both
-        // antennas" — inert defaults that don't lock behavior.
-        let modesMask = "0x1ff"
+        // The modes mask is the radio's Hamlib `mode_list`
+        // (``hamlibModeMask()``), the same mask `get_modes` lists. A master
+        // netrigctl client builds its `mode_list` as the OR of these masks
+        // (netrigctl.c:694-705 at ba5c3640c), not from the filter list.
+        // Through v1.6.0 every radio printed `0x1ff`.
+        //
+        // Divergence: rigctld prints each backend range with its own modes
+        // (rigctl_parse.c:5432-5460), e.g. IC-7100 TX ranges without AM plus
+        // HF AM-only ranges at 25 W (ic7100.c:304-313). Our slots are the
+        // radio's band plan, not Hamlib's ranges, so every line carries the
+        // whole mask; the OR a client computes is the same.
+        //
+        // `-1 / -1` = don't-care power window (netrigctl treats -1 as
+        // "unknown"). `0x03` for both VFO and antenna masks = "both VFOs,
+        // both antennas" — inert defaults that don't lock behavior.
+        let modesMask = "0x" + String(await hamlibModeMask(), radix: 16)
         let vfoMask = "0x3"
         let antMask = "0x3"
 
@@ -179,9 +186,9 @@ extension RigctldCommandHandler {
 
         // ---- Tuning steps + terminator ----
         // Line format: `<modes-mask-hex> <step-hz>`. Real rigs
-        // enumerate every per-mode step; we emit a single "any
-        // mode, any step" slot (Hamlib convention: modes-mask
-        // covers all, step = 1 Hz) plus terminator. netrigctl
+        // enumerate every per-mode step; each step here applies to all
+        // the radio's modes (the range-line mask), or a single "any
+        // step" slot of 1 Hz when none are modeled. netrigctl
         // never enforces the step against `set_freq` — it just
         // needs the sequence to parse.
         if caps.availableTuningSteps.isEmpty {

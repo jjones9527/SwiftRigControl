@@ -2032,9 +2032,9 @@ scheduled:
 - [ ] Rename the `RigController+*` extensions that are easy to confuse.
 - [ ] Decide where the `Archived/` tests live.
 
-### 5.10.7 Backlog recorded 2026-12-24 (after wave 1)
+### 5.10.7 Backlog recorded 2026-12-24 (after waves 1 to 3)
 
-Waves 1 and 2 are mock-tested only (2698 tests pass); none of it has been on a radio.
+Waves 1 to 3 are mock-tested only (2748 tests pass); none of it has been on a radio.
 
 - [ ] **Bench before the next release** ([BENCH_RUN_SHEET_v1.7.0](Documentation/BENCH_RUN_SHEET_v1.7.0.md);
       the wave-1 and wave-2 changes reach verified radios):
@@ -2045,7 +2045,7 @@ Waves 1 and 2 are mock-tested only (2698 tests pass); none of it has been on a r
         exchange-write-exchange leaves VFO A and the display as before.
   - [ ] `echoesCommands: true` on the ID-51A Plus (`ID51Validator`).
   - [ ] IF shift 50% on the IC-7100 and IC-7600 reads 50 and centres the knob.
-  - [ ] K2 `setMemoryChannel` now refuses.
+  - [ ] K2 `setMemoryChannel` now refuses (still refused after wave 3: no bytes sent).
   - [ ] Wave 2: collision/echo change: all four Icoms unchanged in normal
         operation (validators, 5-minute poll, no `.busy`); ID-51A Plus over
         its cable completes without waiting out a timeout.
@@ -2063,6 +2063,18 @@ Waves 1 and 2 are mock-tested only (2698 tests pass); none of it has been on a r
   - [ ] Wave 2: memory channel sets on the IC-7600 (full records) and IC-7100
         (frequency and mode): export, change, import, diff; K2 export refused.
   - [ ] Wave 2: K2 `memoryChannelCount()` is 0.
+  - [ ] Wave 3: TH-D72A `exportMemoryChannels(5...6)` (channel 5 stored as
+        145.500 MHz FM, +600 kHz, tone 88.5 Hz, name "RPTR"; channel 6 blank):
+        channel 5 decodes, channel 6 is skipped, the raw `ME 005` reply shows
+        the mode digit (offset 46) and tone number (offset 25, 0- or 1-based);
+        import is refused before any I/O.
+  - [ ] Wave 3: `\get_modes` through `rigctl -m 2` equals `rigctl -m <model>`
+        on the IC-7100, IC-7600, IC-9700, K2, ID-51A Plus and TH-D72A; IC-9700
+        `M PKTUSB 0` and IC-7100 `M WFM 0` still answer `RPRT 0`.
+  - [ ] Wave 3: IC-7100 from `nc`: `H 1`, then `<freq> USB 2400 f` on one line
+        gives two replies, the second the frequency (writes a scratch channel).
+  - [ ] Wave 3: K2 memory content read/write and export are refused with no
+        bytes sent.
 - [x] FT-100 and FT-817/857/897 `vfo` argument: select, write and restore as
       Hamlib does (`targetable_vfo = 0`, `ft100.c:353`, `ft817.c:354`,
       `ft857.c:305`); FT-897 VFO B throws `unsupportedOperation`. Done 2026-12-24 wave 2, mock-tested.
@@ -2084,20 +2096,23 @@ Waves 1 and 2 are mock-tested only (2698 tests pass); none of it has been on a r
       wave 2 (bridge-accepted vs Hamlib-declared levels for every radio); no
       gate change. Largest bridge-only sets are legacy Icoms (IC-706/735/751/756/
       820H/970), Icom receivers and D-STAR handhelds, and legacy Kenwoods
-      (TS-450S/690S/850S/940S/950). The Ten-Tec Eagle shows no `+RF` against
-      `814b01163`, so the wave-1 note about the Eagle's `l RF` may be stale;
-      re-check after the reference build is rebuilt. Needs a per-model decision.
+      (TS-450S/690S/850S/940S/950). Hamlib declares `l RF` readable on the Ten-Tec
+      Eagle (`orion.h:456`) and our wire behaviour matches; the earlier note that the
+      Eagle shows no `+RF` was wrong (checked 2026-12-25 at `ba5c3640c`). Needs a
+      per-model decision.
 - [x] On a non-echoing link a CI-V collision byte fails as busy at once;
       resends only once the link has echoed (`frame.c:303`, `379-393`,
       `560-563`). Done 2026-12-24 wave 2, mock-tested.
 - [ ] Dummy radio `.toggle` swaps; Hamlib's dummy selects the other VFO
       (`dummy.c:2212-2224`); unreachable today.
-- [ ] Rebuild `.build/HamlibParityReference` at `ba5c3640c` (still `814b01163`).
+- [x] Rebuild `.build/HamlibParityReference` at `ba5c3640c` (still `814b01163`). Done
+      2026-12-25 wave 3: reports `SHA=ba5c3640c`, 59 simulators; harnesses re-run, evidence in
+      [PARITY_STATUS_2026-12-24_wave3](Documentation/PARITY_STATUS_2026-12-24_wave3.md).
 - [x] `IcomCIVProtocol+VFOOperations.swift` header cited old `icom.c` line
       numbers; now cited at `ba5c3640c` (`cd7fcae`). Done 2026-12-24 wave 2.
-- [ ] The comment in `RigctldCommandHandler+LevelControl.swift` (`IF_SHIFT`)
+- [x] The comment in `RigctldCommandHandler+LevelControl.swift` (`IF_SHIFT`)
       says "IF" is claimed for IF filter selection (it is `IFFILTER`); and
-      `Articles/VFOOperations.md` still cites `icom.c:8710`.
+      `Articles/VFOOperations.md` still cites `icom.c:8710`. Done 2026-12-25 wave 3.
 - [x] `memoryChannelCount()` returns 0 for the K2. Done 2026-12-24 wave 2, mock-tested.
 - [x] Health heartbeat probes the current VFO with no select (it read VFO A
       explicitly, so on VFO B or Sub every probe selected and restored).
@@ -2105,29 +2120,79 @@ Waves 1 and 2 are mock-tested only (2698 tests pass); none of it has been on a r
 
 **Wave 2 (2026-12-24), new open items:**
 
-- [ ] Kenwood, Yaesu (newcat) and Elecraft conform to `SupportsMemoryChannels`
+- [x] Kenwood, Yaesu (newcat) and Elecraft conform to `SupportsMemoryChannels`
       but `setMemoryChannel` only recalls (`MCnnn;`) and `getMemoryChannel(n)`
       returns the current VFO, ignoring `n`. Batch export/import refuses them;
       the conformance itself should throw `unsupportedOperation` for content
-      read/write or be implemented.
-- [ ] TH-D72 / TH / TM handhelds have native channel read/write but are not
-      routed through `MemoryChannelSet` export/import.
-- [ ] Rename the task-local `IcomCIVProtocol.requestTargetsCurrentVFO` to a
+      read/write or be implemented. Done 2026-12-25 wave 3, mock-tested: content
+      read/write through Hamlib's channel records where Hamlib has them,
+      `unsupportedOperation` elsewhere (see CHANGELOG).
+- [x] TH-D72 / TH / TM handhelds have native channel read/write but are not
+      routed through `MemoryChannelSet` export/import. Done 2026-12-25 wave 3,
+      mock-tested (export on all, import on the TH-F6A/F7E).
+- [x] Rename the task-local `IcomCIVProtocol.requestTargetsCurrentVFO` to a
       vendor-neutral name (now also read by the Yaesu binary adapters and the
-      health heartbeat).
-- [ ] `IcomCIVProtocol.swift` is 632 lines (cap 500): move the receive loop
-      into `IcomCIVProtocol+Receive.swift`.
+      health heartbeat). Done 2026-12-25 wave 3 (`CurrentVFORequest.isActive`).
+- [x] `IcomCIVProtocol.swift` is 632 lines (cap 500): move the receive loop
+      into `IcomCIVProtocol+Receive.swift`. Done 2026-12-25 wave 3.
 - [ ] KX2 / KX3 `antennaCount` is 1 while Hamlib `k3.c` registers `AN` set/get
       for them; needs manual evidence.
-- [ ] K3 memory count is 100 while the valid `MC` range is 0-199.
-- [ ] Jupiter `setFrequency` does not read back and retry as Hamlib's
-      `tt538_set_freq` does.
-- [ ] `dump_state` RX/TX range mode mask is still a fixed `0x1ff`.
-- [ ] IC-9100 / IC-910H split with Sub selected keeps the Main/Sub path
+- [x] K3 memory count is 100 while the valid `MC` range is 0-199. Done 2026-12-25
+      wave 3: documented, kept at 100 (the extra range is the per-band quick memories).
+- [x] Jupiter `setFrequency` does not read back and retry as Hamlib's
+      `tt538_set_freq` does. Done 2026-12-25 wave 3, mock-tested.
+- [x] `dump_state` RX/TX range mode mask is still a fixed `0x1ff`. Done 2026-12-25
+      wave 3, mock-tested (`HamlibModeListManifest`).
+- [x] IC-9100 / IC-910H split with Sub selected keeps the Main/Sub path
       (Hamlib would send `07 00` ... `07 01`); confirm against `simic9100`
-      after the reference build is rebuilt at `ba5c3640c`.
-- [ ] Regenerate `HamlibFilterManifest.swift` whenever the Hamlib catalog is
-      refreshed (`Scripts/generate-hamlib-filter-manifest.py`).
+      after the reference build is rebuilt at `ba5c3640c`. Measured 2026-12-25
+      wave 3: it differs; the divergences are listed under the wave 3 items below.
+- [ ] Regenerate `HamlibFilterManifest.swift` and `HamlibModeListManifest.swift`
+      whenever the Hamlib catalog is refreshed
+      (`Scripts/generate-hamlib-filter-manifest.py`,
+      `Scripts/generate-hamlib-mode-list-manifest.py`). Standing instruction;
+      the filter manifest was regenerated at `ba5c3640c` on 2026-12-25 with no data change.
+
+**Wave 3 (2026-12-25), new open items:**
+
+- [ ] IC-9100 / IC-910H divergences measured against Hamlib `ba5c3640c`
+      ([PARITY_STATUS_2026-12-24_wave3](Documentation/PARITY_STATUS_2026-12-24_wave3.md)):
+      (a) `V Main` / `V Sub` send `07 D0` / `07 D1` where Hamlib sends `07 00` / `07 01`;
+      (b) split-mode `X` with Main selected: we write Main's VFO B, Hamlib writes the receive
+      VFO (`rig.c:5962`, `icom.c:6459`); this looks like an upstream bug, kept and documented in
+      code; (c) `I` / `X` with Sub selected: ours `07 D0` ... `07 D1`, Hamlib `07 00` ... `07 01`;
+      (d) mode passband: `M USB 2400` Hamlib sends `06 01 02` then `1A 03 28`, `M USB 0` sends
+      `06 01` with no filter byte, we send `06 01 01` (IC-910H: `06 01` plus `1A 03 28`);
+      (e) bridge `S 1 VFOA` with Sub selected answers `RPRT -11`, Hamlib turns split on (`0F 01`).
+      Needs a decision per item; no harness covers IC-9100 mode frames.
+- [ ] Level manifest generator: `Scripts/hamlib-coverage.py` files a readable-but-not-settable
+      level under `meter`, and `generate-hamlib-level-manifest.py` reads only `level_get`, so 14
+      radios lose get-only levels from `HamlibLevelManifest.swift` (Eagle RF; FT-100
+      SQL/RFPOWER/MICGAIN; FT-1000MP, MARK-V, MARK-V Field CWPITCH/RFPOWER/MICGAIN/COMP;
+      FT-817/818/857/857D/897/897D and TS-450S RFPOWER; TS-850S and TS-870S COMP). Changing it
+      changes public API gating; needs a decision.
+- [ ] TH-F6A/F7E tone writes are refused until a radio shows whether Hamlib's read (0-based) or
+      write (index + 1) is right.
+- [ ] TM-D710/V71: a channel without a name fails its read (as in Hamlib) and is skipped, so
+      backups drop unnamed channels; owner decision whether to diverge.
+- [ ] TS-570D/S and TS-850S memory writes are refused even for split channels, which Hamlib
+      writes cleanly.
+- [ ] FTX-1 memory content is refused (its read cannot tell an empty channel from a failed read).
+- [ ] `set_channel`: after a refused value the rest of the line is still dropped (rigctld reads it
+      as commands).
+- [ ] Jupiter: Hamlib flushes the port before each write (`tentec.c:65`); we do not.
+- [ ] Regenerate `HamlibModeListManifest.swift` when the catalog is refreshed (it was generated
+      from the `49d0aeb` catalog).
+- [ ] The diff-audit harness keeps no per-row file, so moved rows cannot be named between runs
+      (524 MATCH now, 508 before).
+- [ ] `linkEchoes` setter is module-internal after the receive-loop split; tighten with a setter
+      method.
+- [ ] Files still over the 500-line cap (15 under `Sources/RigControl`): `DummyCATProtocol`
+      (720), `RigctldCommandParser` (702), `RigctldCommandHandler` (670),
+      `RadioCapabilitiesDatabase+Yaesu` (620), `+Icom` (612), `YaesuModels` (603),
+      `+YaesuLegacy` (582), `RadioDefinition` (574), `IcomModels+VHF` (569), `+IcomLegacy` (552),
+      `RigCapabilities` (550), `YaesuCATProtocol+Quirks` (540), `KenwoodModels` (512),
+      `StandardIcomCommandSet` (512), `+KenwoodLegacy` (501).
 
 ---
 
@@ -2499,7 +2564,7 @@ Decisions still open from the digest:
       wave 2, mock-tested, see 5.10.7; the rest open): `+M FOO 0`/`+X FOO 0`/`+R x` answer
       `RPRT -1` where rigctld answers `RPRT 0`, `+L FOO 1`/`+U FOO 1` `-4` where it answers
       `-11`, `+l FOO`/`+u FOO` `-4` where it answers `-1`; `set_channel` drops tokens left on
-      the last field's line; bench `w`/`W` on the IC-7100 and K2.
+      the last field's line (done 2026-12-25 wave 3, mock-tested; still open after a refused value, see 5.10.7); bench `w`/`W` on the IC-7100 and K2.
 
 **Hamlib digest `c615128f2`..`814b01163` (2026-12-22):** 55 upstream commits triaged in
 [PARITY_STATUS_2026-12-22](Documentation/PARITY_STATUS_2026-12-22.md). Owner decisions:

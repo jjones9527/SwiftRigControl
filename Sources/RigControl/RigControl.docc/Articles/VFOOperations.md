@@ -88,9 +88,9 @@ but they're useful when debugging against a Hamlib trace:
 
 Operations a vendor's protocol doesn't natively support throw
 ``RigError/unsupportedOperation(_:)``. Cross-checked against
-Hamlib `icom_vfo_op` (rigs/icom/icom.c:8710), `kenwood_vfo_op`
-(rigs/kenwood/kenwood.c:5724), and `newcat_vfo_op`
-(rigs/yaesu/newcat.c:7470).
+Hamlib `icom_vfo_op` (rigs/icom/icom.c:8959-9054 at upstream master `ba5c3640c`), `kenwood_vfo_op`
+(rigs/kenwood/kenwood.c:6401, same revision), and `newcat_vfo_op`
+(rigs/yaesu/newcat.c:7543, same revision).
 
 ## Topics
 

@@ -89,7 +89,7 @@ import Testing
         // Current-VFO requests (rigctld, no VFO token) skip the flags read.
         let (transport, proto) = try await makeFT100()
         await transport.setShouldThrowOnRead(true)
-        try await IcomCIVProtocol.$requestTargetsCurrentVFO.withValue(true) {
+        try await CurrentVFORequest.$isActive.withValue(true) {
             try await proto.setFrequency(7_074_000, vfo: .a)
             try await proto.setMode(.usb, vfo: .a)
         }

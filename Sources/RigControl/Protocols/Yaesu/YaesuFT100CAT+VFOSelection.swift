@@ -20,7 +20,7 @@ import Foundation
 // (rig.c:2182) and sends nothing for that VFO; we have no cache, so a library
 // call reads the flags block first (the operator may have changed VFO on the
 // front panel). A rigctld request with no VFO token is RIG_VFO_CURR and reads
-// nothing (task-local `IcomCIVProtocol.requestTargetsCurrentVFO`).
+// nothing (task-local `CurrentVFORequest.isActive`).
 
 extension YaesuFT100CAT {
 
@@ -33,7 +33,7 @@ extension YaesuFT100CAT {
     ///   - body: The operation on the selected VFO.
     /// - Returns: `body`'s result.
     func withVFOSelected<T: Sendable>(_ vfo: VFO, _ body: () async throws -> T) async throws -> T {
-        if IcomCIVProtocol.requestTargetsCurrentVFO {
+        if CurrentVFORequest.isActive {
             // rigctld request with no VFO token: Hamlib RIG_VFO_CURR.
             return try await body()
         }

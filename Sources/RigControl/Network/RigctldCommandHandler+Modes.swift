@@ -56,8 +56,19 @@ extension RigctldCommandHandler {
         hamlibModeNames.first { $0.bit == bit }?.name
     }
 
-    /// The radio's modes as a Hamlib RIG_MODE mask (Hamlib's `mode_list`).
+    /// The radio's modes as a Hamlib RIG_MODE mask (Hamlib's `mode_list`):
+    /// what `get_modes` lists and what `dump_state` prints on every range line.
+    ///
+    /// For a radio in Hamlib's catalog it is that backend's `mode_list`, the
+    /// OR of its range-list modes (rig.c:1329-1357 at ba5c3640c;
+    /// ``HamlibModeListManifest``), so a netrigctl client, which rebuilds
+    /// `mode_list` from the range lines (netrigctl.c:694-705), sees the modes
+    /// rigctld would list. That can differ from `supportedModes` (the IC-7100
+    /// receives WFM; Hamlib's ic7100.c:35-38 does not list it); the bridge
+    /// still accepts any supported mode on `M`. Any other radio uses its
+    /// supported modes.
     func hamlibModeMask() async -> UInt64 {
+        if let mask = HamlibModeListManifest.entries[rigController.radio.fullName] { return mask }
         var mask: UInt64 = 0
         for mode in await rigController.capabilities.supportedModes {
             if let bit = Self.hamlibModeBit(named: formatMode(mode)) { mask |= UInt64(1) << UInt64(bit) }

@@ -15,9 +15,9 @@ import Foundation
 // library API (`setMicGain(_:)` etc.) is unchanged.
 //
 // Only the Xiegu models are listed: elsewhere the bridge deliberately serves
-// a few levels Hamlib's caps omit (the Eagle's `l RF`, which rigctl serves
-// through the shared Orion code; the IC-703's CWPITCH / KEYSPD), and
-// tightening those is a separate decision.
+// a few levels Hamlib's caps omit (the IC-703's CWPITCH / KEYSPD), and
+// tightening those is a separate decision. The Eagle's `l RF` is not one of
+// them: Hamlib declares it readable (`orion.h:456` at ba5c3640c).
 
 extension RigctldCommandHandler {
 

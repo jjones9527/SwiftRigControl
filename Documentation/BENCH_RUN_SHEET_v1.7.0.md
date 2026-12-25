@@ -68,7 +68,7 @@ issue with the console output.
 | 1.3 (U) | rigctld `I` (split TX frequency) on the IC-7100 and IC-7600 | Writes the other VFO (exchange, write, exchange: `07 B0`, `05`, `07 B0`); VFO A and the display are as before | |
 | 1.4 🔴 **(tool keys without asking)** | ID-51A Plus (the definition now has `echoesCommands: true`), low power, dummy load: `cd Tools/SwiftRigControlTools && swift run ID51Validator` with `RIGCONTROL_PTT_CONFIRM=ID-51` and `RIGCONTROL_PTT_OBSERVED=ID-51` | 4 of 4 pass: frequency, mode, S-meter, PTT | |
 | 1.5 (U) | IF shift 50% on the IC-7100 and IC-7600: `L IF_SHIFT`-style set through the library or bridge, then read | Sends code 128, reads 50, the knob is centred; values outside 0-100 are refused | |
-| 1.6 (U) | K2: `setMemoryChannel` through the library | Refused with `unsupportedOperation`; no bytes sent | |
+| 1.6 (U) | K2: `setMemoryChannel` through the library (after wave 3 also `getMemoryChannel`) | Refused with `unsupportedOperation`; no bytes sent | |
 
 ## 2. Wave 2: Icom link and echo handling
 
@@ -107,7 +107,7 @@ unset. Record the channel's original contents first and put them back afterwards
 | 5.2 (U) | Change the scratch channel on the radio, then import the saved set | The channel is restored (frequency, mode, filter, tone, name) | |
 | 5.3 (U) | Export the same range again and `diff(to:ignoring:)` it against the first export (ignore fields the radio normalises, for example the filter) | The diff is empty | |
 | 5.4 (U) | IC-7100 (frequency and mode only): repeat 5.1-5.3 | Same results; a set holding a name, tone or offset fails for that channel on import; the radio is left in VFO mode | |
-| 5.5 (U) | K2: `exportMemoryChannels(1...5)` | Refused with `unsupportedOperation` before any I/O | |
+| 5.5 (U) | K2: `exportMemoryChannels(1...5)`, `importMemoryChannels` and `getMemoryChannel(1)` (memory content read/write is refused on every Elecraft radio) | Each refused with `unsupportedOperation` before any I/O; no bytes sent | |
 | 5.6 (U) | K2: `memoryChannelCount()` | Returns 0 | |
 
 ## 6. Carried over from v1.6.0 (not run then)
@@ -121,10 +121,22 @@ unset. Record the channel's original contents first and put them back afterwards
 | 6.5 🔴 | v1.6.0 4.4: as 6.4 but key first (`T 1`), on a dummy load at 10 W or less; unkey by hand after about 15 s unless waiting for the reconnect | After the reconnect the library unkeys the radio, and the next `f m f m` reads correctly. **Be ready to unkey by hand** | |
 | 6.6 (U) | TM-D710GP, connected through the **PC jack on the radio body** (the control-head COM jack answers only `ID`, `FV` and `TY`), 9600 baud: connect and read frequency and mode | Answers beyond `ID` / `FV` / `TY`; record what works. Nothing is claimed for this radio until it does | |
 
+## 7. Wave 3: handheld memory export and bridge mode lists
+
+| # | Do | Pass looks like | Result |
+| --- | --- | --- | --- |
+| 7.1 (U) | TH-D72A (PC PORT on, Menu 350): the operator stores channel 5 as 145.500 MHz FM, shift +, offset 600 kHz, tone 88.5 Hz on, name "RPTR", and leaves channel 6 blank. Run `exportMemoryChannels(5...6)` and capture the raw `ME 005` reply | Channel 5 = frequency 145_500_000, mode FM, name "RPTR", tone 88.5, duplex offset 600_000; channel 6 is in `skipped`. Record the mode digit (offset 46), the tone number (offset 25) and whether the tone index is 0- or 1-based | |
+| 7.2 (U) | TH-D72A: `importMemoryChannels` of the set from 7.1 | Refused with `unsupportedOperation` before any I/O (Hamlib's TH-D72 write is a stub) | |
+| 7.3 (U) | IC-7100, IC-7600, IC-9700, K2, ID-51A Plus, TH-D72A: `printf '\get_modes\n' \| nc -w 1 localhost 4532` through `rigctl -m 2` (our bridge), and `rigctl -m <model> -u` or `\get_modes` for the same radio | The mode list is equal (for example `0x1401dbf` for the IC-7100, `0xc8e` for the K2) | |
+| 7.4 (U) | IC-9700 (not in DV / DR): `M PKTUSB 0`; IC-7100: `M WFM 0` | Both answer `RPRT 0` even though the mode list omits them. Put the IC-9700 and IC-7100 back on their previous mode | |
+| 7.5 (U) | IC-7100, from `nc`: `H 1`, then `<freq> USB 2400 f` on one line. Use a scratch channel the operator names (write its original contents down first) | Two replies: the `H` reply, then the frequency. **This WRITES a memory channel.** Put it back afterwards by importing the saved export of that channel (or re-entering it on the front panel) | |
+
 ## Not on this sheet
 
 The FT-100 / FT-817 family, Ten-Tec (Orion, Orion II, Eagle, Jupiter), IC-92D, IC-9100 / IC-910H and
-X6100 changes are for radios we do not own; they stay definition-only and mock-tested.
+X6100 changes are for radios we do not own; they stay definition-only and mock-tested. This includes
+the wave-3 Kenwood HF and Yaesu newcat memory content, the Jupiter frequency read-back and the
+IC-9100 findings.
 
 ## After the bench
 

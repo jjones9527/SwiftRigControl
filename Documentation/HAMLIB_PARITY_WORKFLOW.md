@@ -117,3 +117,42 @@ python3 Scripts/hamlib-level-diff.py --json parity-run/level-diff.json
 python3 Scripts/hamlib-trusdx-diff.py parity-run/trusdx-diff.json   # positional path
 python3 Scripts/hamlib-parity-compare.py --run-dir parity-run
 ```
+
+### Rebuilding the reference at a given commit
+
+`.build/HamlibParityReference` is its own Hamlib git checkout, configured in-tree with the flags
+the workflow uses (`HAMLIB_CONFIGURE` in `hamlib-parity.yml`). To move it to the commit of the
+source clone without touching the network:
+
+```sh
+REF=.build/HamlibParityReference
+SHA=$(git -C ~/Developer/hamlib rev-parse HEAD)
+git -C "$REF" fetch ~/Developer/hamlib "$SHA"     # or clone it fresh: git clone ~/Developer/hamlib "$REF"
+git -C "$REF" checkout -q "$SHA"
+(cd "$REF" && ./bootstrap && ./configure --disable-shared --enable-static \
+   --without-cxx-binding --disable-winradio --without-libusb --without-readline \
+   --without-xml-support --without-python-binding \
+   && make -j"$(sysctl -n hw.ncpu)" && make -j"$(sysctl -n hw.ncpu)" -C simulators check)
+"$REF/tests/rigctl" --version        # must report SHA=<the first 9 characters of $SHA>
+```
+
+`make -C simulators check` builds every simulator; building one at a time leaves the rest
+missing (the in-tree reference at `814b01163` had 26 of them, without `simic9100` or `simic910`).
+
+### Running from a git worktree
+
+`Tools/SwiftRigControlTools` depends on the library as `.package(path: "../..")` and names it
+`SwiftRigControl`, and SwiftPM takes a path package's identity from its directory name. In a
+worktree (`.claude/worktrees/<name>`) the Tools build fails with `unknown package
+'SwiftRigControl'`. Export the commit to a directory with that name and run the harnesses there:
+
+```sh
+mkdir -p /tmp/parity/SwiftRigControl
+git archive HEAD | tar -x -C /tmp/parity/SwiftRigControl
+cd /tmp/parity/SwiftRigControl   # build the tools and run the loop from here
+```
+
+The harnesses find `HamlibDiffClient` and `RigctldEmulator` relative to the script's directory,
+so they use the exported build. `HAMLIB_BUILD` can stay pointed at the worktree's reference.
+To run every harness the workflow runs, copy the `Run harnesses` loop from `hamlib-parity.yml`
+(the same names, exit codes and time limits).

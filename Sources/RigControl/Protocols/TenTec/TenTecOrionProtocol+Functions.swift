@@ -59,8 +59,9 @@ extension TenTecOrionProtocol: SupportsFunctions {
 // Hamlib 49d0aeb orion.c: main-receiver IF and anti-VOX.
 extension TenTecOrionProtocol: SupportsHamlibLevels {
     public func readableHamlibLevels(model: String) -> Set<HamlibLevel> {
-        // `l RF` reads `?RMG` through the shared tt565_get_level (orion.c:1632)
-        // although tt599 caps omit RF; rigctl refuses the set (has_set_level).
+        // `l RF` reads `?RMG` through the shared tt565_get_level (orion.c:1632);
+        // tt599 caps declare RF readable but not settable (orion.h:456-457 at
+        // ba5c3640c), so rigctl refuses the set (has_set_level).
         if model == "Ten-Tec Eagle", radioModel == .eagle { return [.preamp, .attenuator, .noiseReduction, .rfPower, .agc, .rfGain] }
         return ["Ten-Tec Orion (TT-565)", "Ten-Tec Orion II (TT-566)"].contains(model) ? [.ifShift, .antiVOX, .voxDelay, .voxGain, .audioGain, .squelch, .attenuator, .rfPower, .cwPitch, .agc, .rfGain, .micGain, .compressor, .keySpeed, .noiseReduction, .preamp] : []
     }

@@ -69,8 +69,9 @@ import Foundation
 // open reads the frequency, so an operator on VFO B / Sub was moved back
 // to A / Main by a client merely connecting.
 //
-// ``requestTargetsCurrentVFO`` is set by `RigctldCommandHandler` for a
-// request with no VFO token; while it is set, an operation whose target
+// `CurrentVFORequest.isActive` (Core/CurrentVFORequest.swift) is set by
+// `RigctldCommandHandler` for a request with no VFO token (and by the health
+// heartbeat); while it is set, an operation whose target
 // selects the same VFO as ``currentVFO`` sends no select and no restore.
 // Library callers (`rig.frequency()` defaults to `.a`, an explicit VFO A)
 // keep the always-select rule above: that default is an explicit VFO, and
@@ -79,11 +80,6 @@ import Foundation
 // select, where Hamlib skips it (`icom.c:10177`); see the divergence above.
 
 extension IcomCIVProtocol {
-
-    /// Whether the operation in progress was requested for the radio's
-    /// current VFO (a rigctld request with no VFO token). Set by the
-    /// rigctld bridge only; see the note at the top of this file.
-    @TaskLocal static var requestTargetsCurrentVFO = false
 
     /// Runs `body` with `vfo` selected when this radio reaches `vfo` through
     /// a `0x07` select, then selects ``currentVFO`` again when that differs
@@ -104,7 +100,7 @@ extension IcomCIVProtocol {
               commandSet.selectVFOCommand(vfo) != nil else {
             return try await body()
         }
-        if Self.requestTargetsCurrentVFO, selectsSameVFO(vfo, currentVFO) {
+        if CurrentVFORequest.isActive, selectsSameVFO(vfo, currentVFO) {
             // Hamlib `RIG_VFO_CURR`: no select, no restore (`icom.c:10142`).
             return try await body()
         }

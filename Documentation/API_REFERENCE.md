@@ -753,6 +753,8 @@ Memory channels allow storing complete radio configurations (frequency, mode, na
 
 **Icom radios (v1.5.0):** the IC-7600 reads and writes the whole record with `1A 00` (manual p. 159). Other Icom radios store and read only frequency and mode, through the VFO (`08`, `07`, `09` / `08`, read, `07`), and refuse a channel that sets any other field with `RigError.unsupportedOperation`. Icom radios cannot report VFO/memory mode or the selected channel, so these calls leave the radio in VFO mode with the channel selected; a write puts the VFO's frequency and mode back.
 
+**Kenwood, Yaesu and Elecraft (v1.7.0, mock-tested only):** `getMemoryChannel(_:)` and `setMemoryChannel(_:)` read and write the channel's stored contents through Hamlib's `get_channel` / `set_channel` records. They do not recall the channel or read the VFO. This works on the Kenwood TS-2000, TX-500, PiHPSDR, TS-450S, TS-690S and TS-940S (the TS-570D/S and TS-850S are read only), on the Yaesu newcat models (frequency, mode, one CTCSS tone; the FTX-1 is refused) and, for reading, on the Kenwood handhelds and mobiles. Other Kenwood models and every Elecraft radio throw `RigError.unsupportedOperation`. To recall a channel there, use `selectMemoryChannel(_:vfo:)` or, on Elecraft, `ElecraftProtocol.recallMemoryChannel(_:)` (`MCnnn;`, 0-199; refused on the K2). The per-radio table is in `Sources/RigControl/RigControl.docc/Articles/MemoryChannelSets.md`.
+
 ##### setMemoryChannel(_:)
 
 ```swift
@@ -854,7 +856,7 @@ try await rig.clearMemoryChannel(1)
 public func recallMemoryChannel(_ number: Int, to vfo: VFO = .a) async throws
 ```
 
-Recalls a memory channel configuration to the current VFO. This convenience method reads the channel and applies its frequency and mode settings.
+Recalls a memory channel configuration to the current VFO. This convenience method reads the channel and applies its frequency and mode settings. It needs a radio whose `getMemoryChannel(_:)` reads channel contents (see above); on Kenwood and Elecraft radios that cannot, use `selectMemoryChannel(_:vfo:)`.
 
 **Parameters:**
 - `number`: Memory channel number to recall

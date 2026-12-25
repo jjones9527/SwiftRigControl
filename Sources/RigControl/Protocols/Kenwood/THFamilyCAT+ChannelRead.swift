@@ -21,12 +21,23 @@ import Foundation
 // frequency; a successful reply is a split even if its fields do not scan. The
 // name is `MNA <channel>`. A VFO target is RIG_ENIMPL, a channel outside the list
 // RIG_ECONF, and `read_only = 0` RIG_ENIMPL after the read (refused before it here).
+// The radio's `N` to the read (an empty channel) is RIG_ENAVAIL in kenwood_transaction
+// (th.c:2012, kenwood.c:578-586); through v1.6.0 it was reported as a garbled reply.
+// The lockout field is the skip flag (th.c:2059).
 
 extension THFamilyCAT: SupportsNativeChannelRead {
 
     /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         guard isMemory else { throw NativeChannelError.notImplemented }
+        guard let channel = try await readChannelContents(number) else {
+            throw RigError.unsupportedOperation("Channel \(number) is empty")  // RIG_ENAVAIL
+        }
+        return channel
+    }
+
+    /// `th_get_channel` for channel `number`, nil for an empty channel (the radio's `N`).
+    func readChannelContents(_ number: Int) async throws -> NativeChannel? {
         let rows = HamlibChannelManifest.entries["Kenwood TH-F6A"] ?? []
         guard let index = rows.firstIndex(where: { number >= $0.first && number <= $0.last }) else {
             throw NativeChannelError.invalidConfiguration
@@ -61,9 +72,11 @@ extension THFamilyCAT: SupportsNativeChannelRead {
             throw RigError.invalidParameter("Unsupported channel type \(row.type)")
         }
 
-        return try await withCATTransaction {
+        return try await withCATTransaction { () -> NativeChannel? in
             try await sendCommand(request)
-            let fields = try Self.channelFields(try await receiveResponse(), request: request)
+            let reply = try await receiveResponse()
+            if reply == "N" { return nil }
+            let fields = try Self.channelFields(reply, request: request)
             guard fields.count >= 12, row.caps.contains("DCSSQL") else { throw RigError.invalidResponse }  // th.c:2024
             guard let frequency = Double(fields[0]), let step = Int(fields[1], radix: 16),
                   let shift = Int(fields[2]), let reverse = Int(fields[3]), let tone = Int(fields[4]),
@@ -76,6 +89,7 @@ extension THFamilyCAT: SupportsNativeChannelRead {
             result.name = description
             if reverse != 0 { result.functions.append("REV") }
             result.tuningStep = Self.tuningSteps.indices.contains(step) ? Self.tuningSteps[step] : 0
+            result.skip = fields.count > 12 && (Int(fields[12]) ?? 0) != 0
             result.mode = Self.channelModes[modeIndex]
             result.width = Self.normalPassband[result.mode] ?? 0
             switch shift {
