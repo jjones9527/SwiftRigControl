@@ -33,9 +33,17 @@ extension THD72Protocol: SupportsNativeChannelRead {
     /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
         guard isMemory else { throw RigError.unsupportedOperation("VFO channel reads are not implemented") }
+        guard let channel = try await readChannelContents(number) else {
+            throw RigError.unsupportedOperation("Channel \(number) is empty")  // `N`: RIG_ENAVAIL
+        }
+        return channel
+    }
+
+    /// The model's `get_channel` read of memory `number`, nil for an empty channel (the radio's `N`).
+    func readChannelContents(_ number: Int) async throws -> NativeChannel? {
         if family == .thd72 { return try await readTHD72Channel(number) }
         guard let record = try await withCATTransaction({ try await pullMemoryRecord(number) }) else {
-            throw RigError.unsupportedOperation("Channel \(number) is empty")  // thd74_pull_me: RIG_ENAVAIL
+            return nil  // thd74_pull_me: RIG_ENAVAIL
         }
         var channel = NativeChannel(number: record.channel, frequency: Double(record.frequency))
         channel.mode = Self.channelModes[record.mode]
@@ -102,14 +110,15 @@ private extension Array {
 
 extension THD72Protocol {
 
-    func readTHD72Channel(_ number: Int) async throws -> NativeChannel {
+    /// `thd72_get_channel` for a memory; nil for an empty channel.
+    func readTHD72Channel(_ number: Int) async throws -> NativeChannel? {
         guard (0...999).contains(number) else { throw RigError.invalidParameter("Channel must be 0...999") }
         return try await withCATTransaction {
             let command = String(format: "ME %03d", number)
             try await sendCommand(command)
             let reply = try await receiveResponse()
             switch reply {
-            case "N": throw RigError.unsupportedOperation("Channel \(number) is empty")  // RIG_ENAVAIL
+            case "N": return nil  // RIG_ENAVAIL (kenwood.c:578-586)
             case "?", "E": throw RigError.commandFailed("Radio rejected \(command)")
             default: break
             }

@@ -261,8 +261,7 @@ import Testing
     @Test func memoryRecallRefusesOutOfRangeChannelsBeforeSending() async throws {
         let (mock, proto) = try await elecraft(.Elecraft.k3)
         for number in [-1, 200, 1000] {
-            let channel = MemoryChannel(number: number, frequency: 14_074_000, mode: .usb)
-            await #expect(throws: RigError.self) { try await proto.setMemoryChannel(channel) }
+            await #expect(throws: RigError.self) { try await proto.recallMemoryChannel(number) }
         }
         #expect(await mock.recordedWrites.isEmpty)
     }

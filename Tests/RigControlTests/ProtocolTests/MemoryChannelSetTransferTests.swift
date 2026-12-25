@@ -219,10 +219,12 @@ import Testing
 
     // MARK: - Gating before I/O
 
-    /// Kenwood and Yaesu stand in for every recall-only backend (Elecraft takes
-    /// the same `default:` branch; its K2 handshake makes a mock connect long).
-    @Test(arguments: [RadioDefinition.Kenwood.ts590SG, RadioDefinition.Yaesu.ftdx3000])
-    func recallOnlyBackendsAreRefusedBeforeIO(_ radio: RadioDefinition) async throws {
+    /// The TS-590SG and FTX-1 have no content read or write here (Hamlib has no
+    /// `get_channel` for the TS-590SG; the FTX-1's cannot report an empty
+    /// channel). Elecraft reports no access either; its K2 handshake makes a
+    /// mock connect long, so `ElecraftMemoryChannelTests` covers it.
+    @Test(arguments: [RadioDefinition.Kenwood.ts590SG, RadioDefinition.Yaesu.ftx1])
+    func backendsWithoutContentAccessAreRefusedBeforeIO(_ radio: RadioDefinition) async throws {
         let rig = try RigController(radio: radio, connection: .mock)
         try await rig.connect()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)

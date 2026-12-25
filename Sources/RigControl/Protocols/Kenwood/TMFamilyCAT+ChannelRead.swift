@@ -14,6 +14,8 @@ import Foundation
 // stays off. The tone and CTCSS numbers index `kenwood42_ctcss_list` whether or
 // not the tone is enabled; the DCS code is only reported as the squelch code.
 // `read_only = 0` is refused before any I/O (Hamlib's backend ignores it).
+// The radio's `N` to `ME` (an empty channel) is RIG_ENAVAIL in kenwood_transaction
+// (tmd710.c:855, kenwood.c:578-586); through v1.6.0 it was reported as a rejection.
 
 extension TMFamilyCAT: SupportsNativeChannelRead {
 
@@ -22,9 +24,18 @@ extension TMFamilyCAT: SupportsNativeChannelRead {
 
     /// Reads a channel through the radio's own Hamlib `get_channel` routine (see ``SupportsNativeChannelRead``).
     public func readNativeChannel(_ number: Int, isMemory: Bool) async throws -> NativeChannel {
-        try await withCATTransaction {
+        guard let channel = try await readChannelContents(number) else {
+            throw RigError.unsupportedOperation("Channel \(number) is empty")  // RIG_ENAVAIL
+        }
+        return channel
+    }
+
+    /// `tmd710_get_channel` for channel `number`, nil for an empty channel (the radio's `N`).
+    func readChannelContents(_ number: Int) async throws -> NativeChannel? {
+        try await withCATTransaction { () -> NativeChannel? in
             try await sendCommand(String(format: "ME %03d", number))
             let reply = try await receiveResponse()
+            if reply == "N" { return nil }
             guard reply.hasPrefix("ME ") else { throw RigError.commandFailed("Unexpected reply to ME") }
             let fields = reply.dropFirst(3).split(separator: ",", omittingEmptySubsequences: false).map(String.init)
             guard fields.count == 16,
