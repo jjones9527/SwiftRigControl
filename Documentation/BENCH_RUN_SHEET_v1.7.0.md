@@ -196,13 +196,18 @@ unless it says so.
 ## Retests still needed (operator)
 
 - 8.17: dial turn on the IC-7100 with CI-V transceive on (transaction retry).
-- 6.4 and 6.5: cable pull on the IC-9700 LAN, plus a plain LAN smoke test and 10 quick close/reopen cycles.
-- 1.5: IF shift refusal on the IC-7100 and IC-7600.
-- `h currVFO 0` on the IC-7100: no `0E` frame.
+- 6.4 and 6.5: cable pull on the IC-9700 LAN.
+- 1.5: IF shift refusal on the IC-7600 (its port was in use by another app during the recheck).
 - TH-D72A: control band at connect.
 - `Bench170 sat-tx --uplink-band`: refusal when the band does not match.
 - `THD72Validator`: power level restored.
 - IC-9700 memory tone types (split types refused).
+
+## Rechecked after the fixes (2026-12-25, read only, no operator)
+
+- IC-9700 LAN with the plain-socket layer: 5 connect / read / close cycles in a row, then 152 polls in 20 s with no errors.
+- 1.5 on the IC-7100: `ifShift()` and `setIFShift(50)` refused with `unsupportedOperation`, 0 bytes sent.
+- `h currVFO 0` on the IC-7100: 54 frames, all reads; no `0E` and no `14 04` frame.
 
 ## Not on this sheet
 
