@@ -276,6 +276,12 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        // `AN1;` / `AN2;`: Hamlib registers `kenwood_set_ant_no_ack` /
+        // `kenwood_get_ant` for the KX2 and KX3 with `K3_ANTS` (ANT1|ANT2) on
+        // every range (k3.c:62, 873-874, 1031-1032 at ba5c3640c). No KX2 /
+        // KX3 Programmer's Reference was at hand to say which accessory the
+        // second port needs; the radio rejects `AN2` without it.
+        antennaCount: 2,
         supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [1]
@@ -322,6 +328,12 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsSWRMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
+        // `AN1;` / `AN2;`: Hamlib registers `kenwood_set_ant_no_ack` /
+        // `kenwood_get_ant` for the KX2 and KX3 with `K3_ANTS` (ANT1|ANT2) on
+        // every range (k3.c:62, 873-874, 1031-1032 at ba5c3640c). No KX2 /
+        // KX3 Programmer's Reference was at hand to say which accessory the
+        // second port needs; the radio rejects `AN2` without it.
+        antennaCount: 2,
         supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard,
         preampLevels: [1]

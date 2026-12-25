@@ -9,6 +9,7 @@ import Foundation
 //   K2  with KAT-2 / K2/100 with external tuner:  `AN<n>;` /
 //   `AN;` for query. `<n>` is the ASCII digit '1' or '2'.
 //   K3/K3S: `AN<n>;` for ANT 1 or 2.
+//   KX2/KX3: `AN<n>;` for ANT 1 or 2, as Hamlib registers it (k3.c:873-874, 1031-1032).
 //   K4: `AN<n>;` for ANT 1 through 3 when the KAT4 is installed.
 //
 // The KAT-2 internal tuner (K2) and the KAT100 external tuner
