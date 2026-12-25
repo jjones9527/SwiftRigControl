@@ -64,8 +64,11 @@ public actor IcomCIVProtocol:
     /// Radio-specific command set for formatting CI-V commands
     internal let commandSet: any CIVCommandSet
 
-    /// Default timeout for radio responses
-    internal let responseTimeout: TimeInterval = 1.0
+    /// Default timeout for radio responses (Hamlib's Icom `.timeout = 1000`).
+    internal var responseTimeout: TimeInterval = 1.0
+
+    /// Transaction-level retry of one exchange (`IcomCIVProtocol+Exchange.swift`).
+    internal var exchangeRetry: IcomExchangeRetry
 
     /// Holds each public command sequence across serial suspension points.
     /// All model-specific helpers share the same gate as the common API.
@@ -164,6 +167,8 @@ public actor IcomCIVProtocol:
         self.civAddress = civAddress ?? radioModel.defaultCIVAddress
         self.commandSet = commandSet
         self.capabilities = capabilities
+        self.exchangeRetry = IcomExchangeRetry(
+            retries: Self.hamlibTransactionRetries(for: radioModel, transport: transport))
     }
 
     // MARK: - Connection
@@ -175,6 +180,12 @@ public actor IcomCIVProtocol:
     }
 
     func connectInTransaction() async throws {
+        // Hamlib opens with no transaction retries (`rig.c:2151-2152`,
+        // `icom.c:1076` at `ba5c3640c`): a silent radio fails in one timeout.
+        try await withoutExchangeRetries { try await connectSteps() }
+    }
+
+    private func connectSteps() async throws {
         selectedVFOModeCommandRejected = false
         dspFilterWidthCommandRejected = false
         currentVFO = .a
@@ -469,6 +480,7 @@ public actor IcomCIVProtocol:
             : frame
         lastSentFrame = frame
         echoSeenForLastSend = false
+        exchangeRetry.replyPending = true
         let data = Data(frame.bytes())
         try await transport.write(data)
     }
