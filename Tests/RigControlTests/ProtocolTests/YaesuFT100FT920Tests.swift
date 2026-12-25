@@ -17,8 +17,14 @@ import Testing
         let proto = YaesuFT100CAT(transport: transport, capabilities: .full)
         try await proto.connect()
         await transport.reset()
+        // Flags block with VFO A selected (byte 1 bit 2 clear): the VFO
+        // read every frequency / mode call makes first.
+        await transport.setResponse(for: Self.ft100FlagsQuery, response: Data(count: 8))
         return (transport, proto)
     }
+
+    /// `00 00 00 01 FA`, Hamlib `ft100_read_flags` (ft100.c:565).
+    static let ft100FlagsQuery = Data([0x00, 0x00, 0x00, 0x01, 0xFA])
 
     private func makeFT920() async throws -> (MockTransport, YaesuFT1000MPCAT) {
         let transport = MockTransport()
@@ -43,7 +49,7 @@ import Testing
         // ft100.c:594-611 — to_bcd(freq / 10, 8), opcode 0x0A.
         let (transport, proto) = try await makeFT100()
         try await proto.setFrequency(14_230_000, vfo: .a)
-        #expect(await transport.recordedWrites == [Data([0x00, 0x30, 0x42, 0x01, 0x0A])])
+        #expect(await transport.recordedWrites == [Self.ft100FlagsQuery, Data([0x00, 0x30, 0x42, 0x01, 0x0A])])
     }
 
     @Test(arguments: [
@@ -55,7 +61,7 @@ import Testing
         // ft100.c:215-222 — FM is 0x06 and DIG is 0x05, unlike FT-1000MP.
         let (transport, proto) = try await makeFT100()
         try await proto.setMode(mode, vfo: .a)
-        #expect(await transport.recordedWrites == [Data([0x00, 0x00, 0x00, selector, 0x0C])])
+        #expect(await transport.recordedWrites == [Self.ft100FlagsQuery, Data([0x00, 0x00, 0x00, selector, 0x0C])])
     }
 
     @Test func ft100RejectsDataLSB() async throws {
@@ -80,10 +86,13 @@ import Testing
     @Test func ft100WritesAreNotAcknowledged() async throws {
         // ft100_send_priv_cmd only writes (ft100.c:524-532); a read
         // would block until timeout on real hardware.
+        // Current-VFO requests (rigctld, no VFO token) skip the flags read.
         let (transport, proto) = try await makeFT100()
         await transport.setShouldThrowOnRead(true)
-        try await proto.setFrequency(7_074_000, vfo: .a)
-        try await proto.setMode(.usb, vfo: .a)
+        try await IcomCIVProtocol.$requestTargetsCurrentVFO.withValue(true) {
+            try await proto.setFrequency(7_074_000, vfo: .a)
+            try await proto.setMode(.usb, vfo: .a)
+        }
         try await proto.setPTT(true)
     }
 

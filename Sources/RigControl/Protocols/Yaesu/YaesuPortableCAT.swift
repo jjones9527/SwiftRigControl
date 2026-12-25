@@ -88,11 +88,11 @@ import Foundation
 /// ## VFO selection (opcode 0x81)
 ///
 /// The FT-817 family has a single toggle command: `[0,0,0,0,0x81]`
-/// flips A ↔ B. There is no direct "select A" or "select B" — the
-/// operator has to read the current state and toggle if needed. For
-/// the current release we implement `selectVFO(_:)` as a no-op that
-/// returns silently; the operator drives VFO switching from the
-/// front panel.
+/// flips A ↔ B. There is no direct "select A" or "select B", so
+/// `selectVFO(_:)` reads the selected VFO from EEPROM and toggles when
+/// it differs, as Hamlib's `ft817_set_vfo` / `ft857_set_vfo` do.
+/// Frequency and mode for another VFO select it, operate and select the
+/// previous VFO again. See `YaesuPortableCAT+VFOSelection.swift`.
 public actor YaesuPortableCAT:
     CATProtocol,
     SupportsSignalStrength,
@@ -112,6 +112,13 @@ public actor YaesuPortableCAT:
     /// FT-817/818 only: Hamlib keeps one cached value (`p->swr`) that every TX
     /// level returns while the radio is not keyed, so the last meter read wins.
     var lastTXMeterValue: Double = 0
+    /// How this model reads and changes its selected VFO.
+    let vfoSelection: YaesuPortableVFOSelection
+    /// FT-857 family: set once an EEPROM VFO read fails; later reads use
+    /// ``lastKnownVFO``, as Hamlib's `ft857_get_vfo` does.
+    var vfoReadUnavailable = false
+    /// The VFO last read from EEPROM, adjusted for every toggle sent since.
+    var lastKnownVFO: VFO = .a
     public let capabilities: RigCapabilities
 
     /// How long to wait for the ACK byte after a set command, or the
@@ -133,7 +140,10 @@ public actor YaesuPortableCAT:
     /// - Parameter antennaModel: Explicit read-only FT-817/818 EEPROM antenna map; absent for other models.
     /// - Parameter txMeterStyle: The model's TX-meter routine (`YaesuPortableCAT+TXMeters.swift`); nil when none is ported.
     /// - Parameter hasClarifierSwitch: Whether CAT can switch the clarifier on and off; false for the FT-897D.
-    public init(transport: any SerialTransport, capabilities: RigCapabilities, dcsCodeEnablesEncoder: Bool = false, antennaModel: YaesuPortableAntennaModel? = nil, txMeterStyle: TXMeterStyle? = nil, hasClarifierSwitch: Bool = true) {
+    /// - Parameter vfoSelection: How the model reads and changes its selected VFO. The default,
+    ///   ``YaesuPortableVFOSelection/currentOnly``, acts on the current VFO and refuses VFO B.
+    public init(transport: any SerialTransport, capabilities: RigCapabilities, dcsCodeEnablesEncoder: Bool = false, antennaModel: YaesuPortableAntennaModel? = nil, txMeterStyle: TXMeterStyle? = nil, hasClarifierSwitch: Bool = true, vfoSelection: YaesuPortableVFOSelection = .currentOnly) {
+        self.vfoSelection = vfoSelection
         self.txMeterStyle = txMeterStyle
         self.hasClarifierSwitch = hasClarifierSwitch
         self.transport = transport
@@ -146,15 +156,14 @@ public actor YaesuPortableCAT:
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
         try await withCATTransaction {
-            try await setFrequencyInTransaction(hz, vfo: vfo)
+            try await withVFOSelected(vfo) { try await setFrequencyInTransaction(hz, vfo: vfo) }
         }
     }
 
     func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
-        // FT-817 family has no per-VFO set-freq addressing on the
-        // wire — the command always targets the currently-selected
-        // VFO. `vfo` is accepted for CATProtocol conformance but
-        // ignored here.
+        // The command always targets the selected VFO; the public
+        // `setFrequency` selects `vfo` first (withVFOSelected). This
+        // helper writes the selected VFO, for the split path too.
         let tenHzUnits = hz / 10
         let bcd = YaesuBinaryFrame.encodeBCDBigEndian8(tenHzUnits)
         let frame = Data([bcd[0], bcd[1], bcd[2], bcd[3], 0x01])
@@ -164,7 +173,7 @@ public actor YaesuPortableCAT:
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
         try await withCATTransaction {
-            try await getFrequencyInTransaction(vfo: vfo)
+            try await withVFOSelected(vfo) { try await getFrequencyInTransaction(vfo: vfo) }
         }
     }
 
@@ -180,7 +189,7 @@ public actor YaesuPortableCAT:
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
         try await withCATTransaction {
-            try await setModeInTransaction(mode, vfo: vfo)
+            try await withVFOSelected(vfo) { try await setModeInTransaction(mode, vfo: vfo) }
         }
     }
 
@@ -193,7 +202,7 @@ public actor YaesuPortableCAT:
 
     public func getMode(vfo: VFO) async throws -> Mode {
         try await withCATTransaction {
-            try await getModeInTransaction(vfo: vfo)
+            try await withVFOSelected(vfo) { try await getModeInTransaction(vfo: vfo) }
         }
     }
 
@@ -235,20 +244,18 @@ public actor YaesuPortableCAT:
 
     // MARK: - VFO
 
+    /// Selects VFO A or B: reads the selected VFO and sends the toggle
+    /// (`00 00 00 00 81`) when it differs, as Hamlib `ft817_set_vfo` /
+    /// `ft857_set_vfo` do. `.main` is VFO A and `.sub` VFO B.
+    ///
+    /// - Parameter vfo: The VFO to select.
+    /// - Throws: `RigError.unsupportedOperation` on the FT-897, which has no
+    ///   CAT VFO read (Hamlib registers no `set_vfo`, `ft897.c:373`); a
+    ///   transport error or `RigError.timeout`.
     public func selectVFO(_ vfo: VFO) async throws {
         try await withCATTransaction {
             try await selectVFOInTransaction(vfo)
         }
-    }
-
-    func selectVFOInTransaction(_ vfo: VFO) async throws {
-        // The FT-817 family only exposes a toggle (opcode 0x81),
-        // not a "select A" / "select B" command. Without querying
-        // the current VFO first we cannot honour a specific target
-        // reliably. Rather than issue speculative toggles that
-        // might land the operator on the wrong VFO, treat this as
-        // a no-op — front-panel VFO management is the intended
-        // workflow for this radio family.
     }
 
     // MARK: - SupportsSignalStrength
