@@ -38,6 +38,21 @@ class RigctlOutputTests(unittest.TestCase):
         self.assertEqual(result["values"], [])
         self.assertEqual(result["error"], "Communication timed out")
 
+class RowDocumentTests(unittest.TestCase):
+    def test_one_row_per_command_with_repeat_cases(self):
+        report = {"radio": "Icom IC-7300", "hamlib_model": 3073, "simulator": "simic7300",
+                  "open_ours": [], "results": [
+                      {"command": "f", "status": "MATCH"},
+                      {"command": "V VFOB", "status": "DIFF"},
+                      {"command": "f", "status": "VALUE-DIFF"}]}
+        doc = audit.row_document([report], "ba5c3640c", "rigctl Hamlib 5.0.0~git")
+        self.assertEqual(doc["reference"], "ba5c3640c")
+        rows = doc["results"]
+        self.assertEqual([r["command"] for r in rows], ["f", "V VFOB", "f"])
+        self.assertEqual([r.get("case") for r in rows], [None, None, "2"])
+        self.assertEqual({r["radio"] for r in rows}, {"Icom IC-7300"})
+        self.assertEqual(rows[2]["status"], "VALUE-DIFF")
+
 
 if __name__ == "__main__":
     unittest.main()

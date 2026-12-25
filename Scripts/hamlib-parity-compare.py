@@ -59,6 +59,7 @@ BASELINES = {
     "yaesu-antenna-diff": "HAMLIB_YAESU_ANTENNA",
     "smartsdr-diff": "HAMLIB_SMARTSDR_DIFF",
     "serial-audit": "HAMLIB_SERIAL_AUDIT",
+    "diff-audit": "HAMLIB_DIFF_AUDIT_ROWS",          # hamlib-diff-audit.py --rows-json
 }
 
 # Fields that name a row or a group of rows, in the order they are joined.
