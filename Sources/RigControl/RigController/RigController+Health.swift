@@ -206,7 +206,7 @@ extension RigController {
             // `.a` made every heartbeat select A and back on an Icom
             // sitting on VFO B / Sub, and toggle an FT-817 family radio.
             let vfo = await lastSelectedVFO()
-            _ = try await IcomCIVProtocol.$requestTargetsCurrentVFO.withValue(true) {
+            _ = try await CurrentVFORequest.$isActive.withValue(true) {
                 try await proto.getFrequency(vfo: vfo)
             }
             if consecutiveFailures > 0 {
