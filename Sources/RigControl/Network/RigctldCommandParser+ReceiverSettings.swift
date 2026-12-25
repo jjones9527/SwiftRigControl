@@ -7,12 +7,12 @@ extension RigctldCommandParser {
               let setting = ReceiverSetting(rawValue: String(name.dropFirst(4))) else { return nil }
         var args = original
         var vfo = VFO.a
-        if let first = args.first, ["VFOA", "VFOB", "Main", "Sub"].contains(first) {
+        if let first = args.first, ["VFOA", "VFOB", "Main", "Sub", "currVFO"].contains(first) {
             switch args.removeFirst() {
             case "VFOB": vfo = .b
             case "Main": vfo = .main
             case "Sub": vfo = .sub
-            default: break
+            default: break   // VFOA, or currVFO (RIG_VFO_CURR): the handler resolves it
             }
         }
         guard args.count == (writing ? 1 : 0) else {

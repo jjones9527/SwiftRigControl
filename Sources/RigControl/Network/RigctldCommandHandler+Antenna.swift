@@ -41,8 +41,23 @@ extension RigctldCommandHandler {
         let target = try antennaTarget(vfo)
         // Non-current per-port option queries need model-specific menu paths.
         let caps = await rigController.capabilities
+        // rig_get_ant answers -RIG_ENAVAIL for a backend without get_ant before
+        // it looks at the antenna number (rig.c:7319-7322 at ba5c3640c). The
+        // Icom and Kenwood HF models with one selectable antenna have none
+        // (IC-7300, IC-9700, TS-450S ...); the IC-7100's two band-assigned
+        // jacks are deliberately not selectable here (ROADMAP 5.10.4).
+        let proto = await rigController.rawProtocol
+        if caps.antennaCount <= 1, proto is IcomCIVProtocol || proto is KenwoodProtocol {
+            throw RigError.unsupportedOperation("Antenna selection not supported by this radio")
+        }
         guard (0...caps.antennaCount).contains(antenna) else { throw RigError.invalidParameter("Invalid antenna query") }
-        if antenna != 0, caps.antennaCount > 2, await rigController.rawProtocol is IcomCIVProtocol {
+        if antenna != 0, caps.antennaCount > 2, let icom = proto as? IcomCIVProtocol {
+            // icom_get_ant reads a named port only on the IC-785x and answers
+            // -RIG_EINVAL on every other Icom with more than two
+            // (icom.c:8891-8917 at ba5c3640c).
+            guard icom.radioModel == .ic7850 || icom.radioModel == .ic7851 else {
+                return .error(.invalidParam, command: command)
+            }
             let option = try await rigController.icomAntennaOption(for: antenna)
             return RigctldResponse(value: "ANT\(antenna)\n\(option)\nANT_UNKNOWN\nANT_UNKNOWN", command: command)
         }
@@ -71,7 +86,6 @@ extension RigctldCommandHandler {
             return RigctldResponse(value: "ANT\(route.index)\n\(route.option)\nANT\(route.index)\nANT\(Int(route.option) + 1)", command: command)
         }
         let ant = try await rigController.antenna()
-        let proto = await rigController.rawProtocol
         if proto is KenwoodProtocol || proto is ElecraftProtocol || proto is YaesuPortableCAT || proto is THFamilyCAT {
             return RigctldResponse(value: "ANT\(ant)\n0\nANT_UNKNOWN\nANT_UNKNOWN", command: command)
         }
