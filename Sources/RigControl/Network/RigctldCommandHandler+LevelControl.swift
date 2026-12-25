@@ -306,7 +306,7 @@ extension RigctldCommandHandler {
             // BKINDL, ...), gated by the model's Hamlib declarations.
             if let level = HamlibLevel(rawValue: name.uppercased()) {
                 // Integer levels are read with sscanf("%d") like rigctl
-                // (rigctl_parse.c:4324), so `L IF 0.5` is 0.
+                // (`set_level`, rigctl_parse.c:4471 at ba5c3640c), so `L IF 0.5` is 0.
                 let parsed = level.unit == .integer
                     ? RigctldDecimal.parseLevelInteger(value).map(Double.init)
                     : RigctldDecimal.parseDouble(value)
