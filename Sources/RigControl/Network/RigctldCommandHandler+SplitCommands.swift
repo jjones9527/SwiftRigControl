@@ -1,0 +1,161 @@
+import Foundation
+
+// Split commands (`S` / `s` / `I` / `i` / `X` / `x`), moved out of
+// RigctldCommandHandler.swift to keep it under the 500-line cap.
+// No behaviour change.
+
+extension RigctldCommandHandler {
+
+    /// `S`, `s`, `I`, `i`, `X` and `x`.
+    func executeSplitCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
+        switch command {
+        case .setSplitVFO(let enabled, let requestedTX):
+            // Hamlib ignores the TX argument when disabling split (RX and TX
+            // are joined). A or Main as the TX VFO is Icom-only here
+            // (RigctldCommandHandler+SplitVFOName); other backends refuse it.
+            let target = try requestedTX.map { try parseVFO($0) }
+            let icom = await rigController.rawProtocol as? IcomCIVProtocol
+            let reverse = enabled && target != nil && target != .b && target != .sub
+            if reverse && icom == nil {
+                throw RigError.unsupportedOperation("Requested split TX VFO is not implemented")
+            }
+            guard await rigController.capabilities.hasSplit else {
+                return .error(.notSupported, command: command)
+            }
+            if reverse, let icom, let target {
+                try await prepareIcomSplit(icom, transmit: target)
+            }
+            try await rigController.setSplit(enabled)
+            return .ok(command: command)
+
+        case .getSplitVFO:
+            let caps = await rigController.capabilities
+            if caps.hasSplit {
+                if let elecraft = await rigController.rawProtocol as? ElecraftProtocol {
+                    let routing = try await elecraft.getSplitRouting()
+                    let txVFO = routing.txVFO == .b ? "VFOB" : "VFOA"
+                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
+                }
+                if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
+                    let routing = try await kenwood.getSplitRouting()
+                    let ts570 = kenwood.splitProfile == .ts570
+                    let txVFO = ts570 && !routing.enabled ? "currVFO" : routing.txVFO.rigctldName
+                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
+                }
+                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
+                    let routing = try await yaesu.getSplitRouting()
+                    let txVFO = routing.txVFO.rigctldName
+                    return .splitVFO(enabled: routing.enabled, txVFO: txVFO, command: command)
+                }
+                if let qmx = await rigController.rawProtocol as? QRPLabsQMXProtocol {
+                    // FT is the TX VFO, B on simplex B (qmx.c:426-446@c615128f2).
+                    let routing = try await qmx.getSplitRouting()
+                    return .splitVFO(enabled: routing.enabled, txVFO: routing.txVFO.rigctldName,
+                                     command: command)
+                }
+                let split = try await rigController.isSplitEnabled()
+                // Per backend (RigctldCommandHandler+SplitVFOName).
+                return .splitVFO(enabled: split, txVFO: await genericSplitTXVFOName(enabled: split),
+                                 command: command)
+            } else {
+                return .error(.notSupported, command: command)
+            }
+
+        case .setSplitFrequency(let hz):
+            let caps = await rigController.capabilities
+            if caps.hasSplit {
+                try await rigController.setRigctldSplitFrequency(hz)
+                return .ok(command: command)
+            } else {
+                return .error(.notSupported, command: command)
+            }
+
+        case .getSplitFrequency:
+            let caps = await rigController.capabilities
+            if caps.hasSplit {
+                let freq = try await rigController.frequency(vfo: try await rigController.rigctldTransmitVFO(), cached: false)
+                return .frequency(freq, command: command)
+            } else {
+                return .error(.notSupported, command: command)
+            }
+
+        case .setSplitMode(let modeStr, let passband):
+            let caps = await rigController.capabilities
+            if caps.hasSplit {
+                guard await supportsDirectSplitMode() else {
+                    return .error(.notSupported, command: command)
+                }
+                let mode = try parseMode(modeStr)
+                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
+                    try await yaesu.setSplitMode(mode)
+                } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
+                    try await kenwood.setSplitMode(mode)
+                } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
+                    let passband = await followsHamlibPassband() ? passband : nil
+                    try await icom.setSplitMode(mode, passband: passband, selectedVFO: rigController.currentVFO())
+                } else if let elecraft = await rigController.rawProtocol as? ElecraftProtocol,
+                          elecraft.model == .k4 {
+                    // VFO B mode, keeping split (Hamlib 5ea476381 k4_set_split_mode).
+                    try await elecraft.setK4SplitMode(mode)
+                } else {
+                    try await rigController.setMode(mode, vfo: .b)
+                }
+                return .ok(command: command)
+            } else {
+                return .error(.notSupported, command: command)
+            }
+
+        case .getSplitMode:
+            let caps = await rigController.capabilities
+            if caps.hasSplit {
+                guard await supportsDirectSplitMode() else {
+                    return .error(.notSupported, command: command)
+                }
+                let mode: Mode
+                if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
+                    mode = try await yaesu.getSplitMode()
+                } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
+                    mode = try await kenwood.getSplitMode()
+                } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
+                    mode = try await icom.getSplitMode(selectedVFO: rigController.currentVFO())
+                } else {
+                    mode = try await rigController.mode(vfo: .b, cached: false)
+                }
+                let passband = defaultPassband(for: mode)
+                return .mode(formatMode(mode), passband: passband, command: command)
+            } else {
+                return .error(.notSupported, command: command)
+            }
+
+        default:
+            throw RigError.unsupportedOperation("Not a split command: \(command)")
+        }
+    }
+
+    // A current-VFO mode command cannot safely serve rigctld's VFO-B
+    // split mode request until receive-VFO switching and restoration exist.
+    func supportsDirectSplitMode() async -> Bool {
+        let proto = await rigController.rawProtocol
+        if let yaesu = proto as? YaesuCATProtocol {
+            return yaesu.quirks.hasTargetableMode || yaesu.quirks.supportsReceiveVFOSelection
+                || yaesu.receiverSettingsModel == .ft891
+        }
+        if proto is KenwoodProtocol {
+            return true
+        }
+        if proto is QRPLabsQMXProtocol {
+            // One MD is shared by both VFOs, so the controller's `.b` mode
+            // path serves split mode without switching VFO (Hamlib fa018a65c,
+            // qmx.c:293-321 and RIG_TARGETABLE_MODE at qmx.c:628@c615128f2).
+            return true
+        }
+        if let elecraft = proto as? ElecraftProtocol {
+            return elecraft.family == .k3
+        }
+        if let icom = proto as? IcomCIVProtocol {
+            // 26 01, XCHG or select-and-restore (icom_set_split_mode).
+            return await icom.supportsSplitModeTargeting
+        }
+        return true
+    }
+}
