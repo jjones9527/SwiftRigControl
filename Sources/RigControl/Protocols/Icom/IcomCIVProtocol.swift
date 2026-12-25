@@ -110,14 +110,24 @@ public actor IcomCIVProtocol:
     private var lastSentFrame: CIVFrame?
 
     /// Pause before resending after a collision. Hamlib sleeps 500 ms
-    /// (`frame.c:352-358`); tests shorten it.
+    /// (`frame.c:387-388` at `ba5c3640c`); tests shorten it.
     internal var collisionRetryDelay: Duration = .milliseconds(500)
 
-    /// Resends allowed per receive after a collision (`collision_retry++ < 20`, `frame.c:350`).
+    /// Resends allowed per receive after a collision (`collision_retry++ < 20`, `frame.c:383` at `ba5c3640c`).
     internal static let collisionRetryBudget = 20
 
     /// Test hook: replaces the 500 ms collision pause.
     internal func setCollisionRetryDelay(_ delay: Duration) { collisionRetryDelay = delay }
+
+    /// Whether the link echoed the most recent command that should have been
+    /// echoed: `true` after an echo, `false` after a reply that came without
+    /// one (an ID-51 on its USB cable, an IC-7300 with "CI-V USB Echo Back"
+    /// off, Icom LAN), `nil` until a command has been answered. Only a `true`
+    /// link resends after a collision; see `receiveFrame`.
+    internal private(set) var linkEchoes: Bool?
+
+    /// Whether the echo of `lastSentFrame` has been read.
+    private var echoSeenForLastSend = false
 
     /// Initializes a new Icom CI-V protocol instance with a command set.
     ///
@@ -154,6 +164,7 @@ public actor IcomCIVProtocol:
         dspFilterWidthCommandRejected = false
         currentVFO = .a
         selectionReadAtConnect = nil
+        linkEchoes = nil
         try await transport.open()
         // Flush any pending data
         try await transport.flush()
@@ -462,7 +473,14 @@ public actor IcomCIVProtocol:
         if commandSet.requiresPreTransactionFlush {
             try await transport.flush()
         }
+        // Frames are built with the default source `0xE0`; the IC-92D is
+        // addressed from `0x80` (``CIVCommandSet/controllerAddress``).
+        let controller = commandSet.controllerAddress
+        let frame = frame.from == CIVFrame.controllerAddress && controller != frame.from
+            ? CIVFrame(to: frame.to, from: controller, command: frame.command, data: frame.data)
+            : frame
         lastSentFrame = frame
+        echoSeenForLastSend = false
         let data = Data(frame.bytes())
         try await transport.write(data)
     }
@@ -487,7 +505,7 @@ public actor IcomCIVProtocol:
     internal func receiveFrame() async throws -> CIVFrame {
         var skipsRemaining = Self.asyncFrameSkipBudget
         var collisionRetries = 0
-        var echoPending = commandSet.echoesCommands
+        var echoPending = commandSet.echoesCommands && !echoSeenForLastSend
         while true {
             let data = try await transport.readUntil(
                 terminator: CIVFrame.terminator,
@@ -496,17 +514,29 @@ public actor IcomCIVProtocol:
 
             // `FC` is the CI-V collision byte. No data byte can be 0xFC, so any
             // appearance ends the frame as a collision, as `read_icom_frame`
-            // does (`frame.c:724`). While the echo of our command is still
-            // expected, Hamlib resends it, up to 20 times at 500 ms
-            // (`frame.c:343-367`; the IC-746 answers FC while it tunes). A
-            // collision in the reply stage is -RIG_EBUSBUSY (`frame.c:523`),
-            // which is `.busy` here, with no resend.
+            // does (`frame.c:699`, `734` at `ba5c3640c`). In its echo stage Hamlib
+            // resends, up to 20 times at 500 ms (`frame.c:379-393`; the IC-746
+            // answers FC while it tunes). A collision in the reply stage is
+            // -RIG_EBUSBUSY (`frame.c:560-563`), which is `.busy` here, with
+            // no resend.
+            //
+            // Hamlib runs the echo stage only while `serial_USB_echo_off` is 0
+            // (`frame.c:303`), which it learns from the link: it starts at -1
+            // (`icom.c:681`, echo stage skipped), and is set to 0 only when an
+            // echo is actually read (`frame.c:455-459`, `icom.c:747-750`). So
+            // a definition that declares an echo is not enough: on a link
+            // that has not echoed (USB with echo off, LAN), an FC is the reply
+            // stage and is busy at once. `linkEchoes` is that learned state.
+            // Divergence: Hamlib resets the flag to 1 at the start of every
+            // reply stage (`frame.c:445`), so on an echoing link it runs the
+            // echo stage on alternate commands only; here it runs on every
+            // command once the link has echoed.
             //
             // Divergence from Hamlib: when an unkey is queued, the resends stop
             // and the command fails as busy, so the unkey is not held for up to
             // 10 s behind them (pre-v1.5.0 review I1).
             if data.contains(0xFC) {
-                guard echoPending, let resend = lastSentFrame,
+                guard echoPending, linkEchoes == true, let resend = lastSentFrame,
                       collisionRetries < Self.collisionRetryBudget,
                       await !transactionGate.unkeyWaiting else {
                     throw RigError.busy
@@ -518,13 +548,17 @@ public actor IcomCIVProtocol:
             }
 
             let frame = try CIVFrame.parse(
-                Self.restoringSinglePreamble(data, echoOf: echoPending ? lastSentFrame : nil)
+                Self.restoringSinglePreamble(
+                    data, echoOf: echoPending ? lastSentFrame : nil,
+                    controller: commandSet.controllerAddress)
             )
 
             // Skip our own command echo (radios like IC-7100
             // echo every command on the bus before their reply).
             if commandSet.echoesCommands && frame.isEcho {
                 echoPending = false
+                echoSeenForLastSend = true
+                linkEchoes = true
                 if skipsRemaining > 0 {
                     skipsRemaining -= 1
                     continue
@@ -564,6 +598,8 @@ public actor IcomCIVProtocol:
                 return frame
             }
 
+            // The reply came without the echo first: this link does not echo.
+            if echoPending { linkEchoes = false }
             return frame
         }
     }
