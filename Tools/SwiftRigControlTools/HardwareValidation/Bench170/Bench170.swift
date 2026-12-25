@@ -81,9 +81,22 @@ struct Bench170Main {
             print(usageText)
             exit(options.subcommand.isEmpty && !options.has("--help") && !options.has("-h") ? 2 : 0)
         }
-        guard let radioName = options.radioName, let radio = resolveRadio(radioName) else {
+        guard let radioName = options.radioName, var radio = resolveRadio(radioName) else {
             print("FAIL --radio missing or unknown (\(options.radioName ?? "none")); see --help")
             exit(2)
+        }
+        // `--stop-bits 1`: the bench K2's USB adapter garbles 8-N-2 (v1.6.0
+        // bench), as `RigctldEmulator -C stop_bits=1`.
+        if let text = options.values["--stop-bits"] {
+            guard let bits = Int(text), bits == 1 || bits == 2 else {
+                print("FAIL --stop-bits must be 1 or 2")
+                exit(2)
+            }
+            let d = radio.serialDefaults
+            radio = radio.withSerialDefaults(.init(
+                stopBits: bits, parity: d.parity,
+                hardwareFlowControl: d.hardwareFlowControl,
+                softwareFlowControl: d.softwareFlowControl))
         }
 
         // Gates that need no I/O come before any port is opened.

@@ -113,7 +113,7 @@ func resolveRadio(_ name: String) -> RadioDefinition? {
 let usageText = """
 Bench170: drives the library rows of Documentation/BENCH_RUN_SHEET_v1.7.0.md.
 
-Usage: Bench170 <subcommand> --radio <MODEL> (--serial <PORT> [--baud N] | --lan <host[:port]>) [options]
+Usage: Bench170 <subcommand> --radio <MODEL> (--serial <PORT> [--baud N] [--stop-bits 1|2] | --lan <host[:port]>) [options]
 
 Every run prints the wire (TX / RX, stderr) unless --quiet. Results are PASS / FAIL / RECORD /
 NOTE lines on stdout; the exit status is 1 when anything FAILed. The radio is always disconnected
