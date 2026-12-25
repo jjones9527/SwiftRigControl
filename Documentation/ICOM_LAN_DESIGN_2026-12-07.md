@@ -188,8 +188,9 @@ changed the radio's address that is friendlier, so decision 5 asks which.)
 
 Timers are injectable (`IcomLANTiming`) so tests shorten them; a full virtual clock was not built because the fake radio speaks real loopback UDP. Keepalive
 and retransmit loops are child `Task`s of the session actor, cancelled on
-teardown; no `DispatchQueue` except where `NWConnection` requires a queue
-(`TCPSerialTransport` is the precedent).
+teardown. Sockets: a plain UDP socket per attempt, `connect()`ed, `SO_NOSIGPIPE` set, one reader
+thread per socket with a 100 ms receive guard, no `select` (changed 2026-12-25; it was an
+`NWConnection`).
 
 A lost session fails calls fast with `.sessionLost` once detected. Hamlib
 deliberately keeps returning timeouts "so a false positive cannot break
@@ -269,8 +270,10 @@ One vertical slice at a time, suite green and zero warnings per commit.
 - **Evidence for six radios, one of them real.** Hamlib itself lists IC-905,
   IC-7760 and IC-7300MK2 as "untested over the network". Our fixtures cannot
   show more than Hamlib knows. The docs and README must say so.
-- **Clock and NWConnection.** UDP `receiveMessage` completes on a dispatch
-  queue; the receive loops must hop to the actor without reordering packets.
+- **Clock and sockets.** (Changed 2026-12-25: a plain UDP socket per attempt, `connect()`ed,
+  `SO_NOSIGPIPE` set, one reader thread per socket with a 100 ms receive guard, no `select`; it was
+  an `NWConnection`.) Each reader's receive completes off the actor; the receive loops must hop to
+  the actor without reordering packets.
   The sequence tracker depends on arrival order, so each socket gets one
   `AsyncStream` and one consumer.
 

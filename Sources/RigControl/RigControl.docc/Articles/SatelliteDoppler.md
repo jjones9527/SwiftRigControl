@@ -112,5 +112,6 @@ or off. The two writes are separate CAT transactions, not one atomic step;
 the call checks for task cancellation before each, so a cancelled tracking
 task stops cleanly (at worst with only the receive side retuned).
 
-The satellite helpers are mock-tested only. They have not been run on an
-IC-9700 yet.
+The satellite helpers were run on the bench IC-9700 on 2026-12-25 (SAT on,
+a 20-step pass applied, SAT off, frequencies restored); on the other radios
+they are mock-tested only.
