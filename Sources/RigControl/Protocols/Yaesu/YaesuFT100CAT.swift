@@ -55,21 +55,21 @@ public actor YaesuFT100CAT: CATProtocol, SupportsSignalStrength, SupportsTXMeter
 
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
         try await withCATTransaction {
-            try await setFrequencyInTransaction(hz, vfo: vfo)
+            try await withVFOSelected(vfo) { try await setFrequencyInTransaction(hz, vfo: vfo) }
         }
     }
 
     func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         // The FT-100 has one set-frequency opcode, which targets the
-        // current VFO (ft100.c:594-611); `vfo` is accepted for
-        // CATProtocol conformance.
+        // selected VFO (ft100.c:594-611); the public setFrequency selects
+        // `vfo` first (YaesuFT100CAT+VFOSelection.swift).
         let bcd = YaesuBinaryFrame.encodeBCDLittleEndian8(hz / 10)
         try await transport.write(Data([bcd[0], bcd[1], bcd[2], bcd[3], 0x0A]))
     }
 
     public func getFrequency(vfo: VFO) async throws -> UInt64 {
         try await withCATTransaction {
-            try await getFrequencyInTransaction(vfo: vfo)
+            try await withVFOSelected(vfo) { try await getFrequencyInTransaction(vfo: vfo) }
         }
     }
 
@@ -83,7 +83,7 @@ public actor YaesuFT100CAT: CATProtocol, SupportsSignalStrength, SupportsTXMeter
 
     public func setMode(_ mode: Mode, vfo: VFO) async throws {
         try await withCATTransaction {
-            try await setModeInTransaction(mode, vfo: vfo)
+            try await withVFOSelected(vfo) { try await setModeInTransaction(mode, vfo: vfo) }
         }
     }
 
@@ -94,7 +94,7 @@ public actor YaesuFT100CAT: CATProtocol, SupportsSignalStrength, SupportsTXMeter
 
     public func getMode(vfo: VFO) async throws -> Mode {
         try await withCATTransaction {
-            try await getModeInTransaction(vfo: vfo)
+            try await withVFOSelected(vfo) { try await getModeInTransaction(vfo: vfo) }
         }
     }
 
@@ -131,6 +131,11 @@ public actor YaesuFT100CAT: CATProtocol, SupportsSignalStrength, SupportsTXMeter
 
     // MARK: - VFO
 
+    /// Selects VFO A (`00 00 00 00 05`) or B (`00 00 00 01 05`), as Hamlib
+    /// `ft100_set_vfo`. `.main` is VFO A and `.sub` VFO B.
+    ///
+    /// - Parameter vfo: The VFO to select.
+    /// - Throws: A transport error.
     public func selectVFO(_ vfo: VFO) async throws {
         try await withCATTransaction {
             try await selectVFOInTransaction(vfo)

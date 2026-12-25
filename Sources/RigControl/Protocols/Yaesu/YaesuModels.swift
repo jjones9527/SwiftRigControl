@@ -119,7 +119,8 @@ extension RadioDefinition.Yaesu {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft817,
                 antennaModel: .ft817,
-                txMeterStyle: .ft817
+                txMeterStyle: .ft817,
+                vfoSelection: .ft817
             )
         }
     )
@@ -173,7 +174,8 @@ extension RadioDefinition.Yaesu {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft857D,
                 dcsCodeEnablesEncoder: true,
-                txMeterStyle: .ft857
+                txMeterStyle: .ft857,
+                vfoSelection: .ft857
             )
         }
     )
@@ -194,7 +196,8 @@ extension RadioDefinition.Yaesu {
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft897D,
                 dcsCodeEnablesEncoder: true,
                 txMeterStyle: .ft897,
-                hasClarifierSwitch: false
+                hasClarifierSwitch: false,
+                vfoSelection: .ft857
             )
         }
     )
@@ -232,7 +235,8 @@ extension RadioDefinition.Yaesu {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft818,
                 antennaModel: .ft818,
-                txMeterStyle: .ft817
+                txMeterStyle: .ft817,
+                vfoSelection: .ft817
             )
         }
     )
@@ -552,7 +556,8 @@ extension RadioDefinition.Yaesu {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft857,
                 dcsCodeEnablesEncoder: true,
-                txMeterStyle: .ft857
+                txMeterStyle: .ft857,
+                vfoSelection: .ft857
             )
         }
     )
@@ -572,7 +577,9 @@ extension RadioDefinition.Yaesu {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Yaesu.ft897,
                 dcsCodeEnablesEncoder: true,
-                txMeterStyle: .ft897
+                txMeterStyle: .ft897,
+                // Hamlib registers no get_vfo / set_vfo for the FT-897 (ft897.c:370-373).
+                vfoSelection: .currentOnly
             )
         }
     )

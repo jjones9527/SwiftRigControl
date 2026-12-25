@@ -119,11 +119,13 @@ public actor TenTecLegacyProtocol:
 
     // MARK: - Frequency Control
 
-    /// Sets the VFO A frequency using Ten-Tec's tuning-factor encoding.
+    /// Sets a frequency.
     ///
-    /// The legacy Ten-Tec protocol only supports setting VFO A. The
-    /// `vfo` argument is accepted for `CATProtocol` conformance but
-    /// ignored on-wire.
+    /// Jupiter: `*A` / `*B` plus four big-endian bytes, VFO A or B
+    /// (`.main` / `.sub` alike), as Hamlib `tt538_set_freq`. Pegasus and the
+    /// other legacy models have one receive frequency, written with Ten-Tec's
+    /// tuning-factor encoding whatever `vfo` is, as Hamlib `tt550_set_freq`
+    /// (tt550.c:511, upstream `ba5c3640c`).
     public func setFrequency(_ hz: UInt64, vfo: VFO) async throws {
         try await withCATTransaction {
             try await setFrequencyInTransaction(hz, vfo: vfo)
@@ -132,10 +134,10 @@ public actor TenTecLegacyProtocol:
 
     func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         if isJupiter {
-            guard vfo == .a || vfo == .main, let value = UInt32(exactly: hz) else { throw RigError.invalidParameter("Unsupported Jupiter frequency or VFO") }
-            let bytes: [UInt8] = [0x2A, 0x41, UInt8(truncatingIfNeeded: value >> 24), UInt8(truncatingIfNeeded: value >> 16), UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value), Self.cr]
+            guard let value = UInt32(exactly: hz) else { throw RigError.invalidParameter("Unsupported Jupiter frequency") }
+            let bytes: [UInt8] = [0x2A, Self.jupiterVFOCode(vfo), UInt8(truncatingIfNeeded: value >> 24), UInt8(truncatingIfNeeded: value >> 16), UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value), Self.cr]
             try await transport.write(Data(bytes))
-            cachedFrequency = hz
+            if Self.jupiterVFOCode(vfo) == 0x41 { cachedFrequency = hz }
             return
         }
         let (ctf, ftf, btf) = Self.tuningFactors(
@@ -215,10 +217,11 @@ public actor TenTecLegacyProtocol:
 
     func getFrequencyInTransaction(vfo: VFO) async throws -> UInt64 {
         if isJupiter {
-            guard vfo == .a || vfo == .main else { throw RigError.unsupportedOperation("Unsupported Jupiter VFO") }
-            try await transport.write(Data([0x3F, 0x41, Self.cr]))
+            // `?A` / `?B`; the reply echoes the VFO letter (tt538_get_freq).
+            let code = Self.jupiterVFOCode(vfo)
+            try await transport.write(Data([0x3F, code, Self.cr]))
             let reply = [UInt8](try await transport.readExact(count: 6, timeout: responseTimeout))
-            guard reply.count == 6, reply[0] == 0x41, reply[5] == Self.cr else { throw RigError.invalidResponse }
+            guard reply.count == 6, reply[0] == code, reply[5] == Self.cr else { throw RigError.invalidResponse }
             return reply[1...4].reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
         }
         return cachedFrequency
@@ -237,8 +240,12 @@ public actor TenTecLegacyProtocol:
             throw RigError.unsupportedOperation("Mode \(mode) not supported by Ten-Tec legacy protocol")
         }
         if isJupiter {
-            guard vfo == .a || vfo == .main else { throw RigError.unsupportedOperation("Unsupported Jupiter VFO") }
+            // `*M<A mode><B mode>`: keep the other VFO's mode (tt538_set_mode).
             let modes = try await jupiterModesInTransaction()
+            if Self.jupiterVFOCode(vfo) == 0x42 {
+                try await transport.write(Data([0x2A, 0x4D, modes[0], modeChar, Self.cr]))
+                return
+            }
             try await transport.write(Data([0x2A, 0x4D, modeChar, modes[1], Self.cr]))
             cachedMode = mode
             return
@@ -257,8 +264,8 @@ public actor TenTecLegacyProtocol:
 
     func getModeInTransaction(vfo: VFO) async throws -> Mode {
         if isJupiter {
-            guard vfo == .a || vfo == .main else { throw RigError.unsupportedOperation("Unsupported Jupiter VFO") }
-            switch try await jupiterModesInTransaction()[0] {
+            let modes = try await jupiterModesInTransaction()
+            switch modes[Self.jupiterVFOCode(vfo) == 0x42 ? 1 : 0] {
             case 0x30: return .am
             case 0x31: return .usb
             case 0x32: return .lsb
@@ -268,6 +275,17 @@ public actor TenTecLegacyProtocol:
             }
         }
         return cachedMode
+    }
+
+    /// Jupiter VFO letter: `A` for `.a` / `.main`, `B` for `.b` / `.sub`.
+    ///
+    /// Hamlib marks the TT-538 frequency- and mode-targetable
+    /// (`RIG_TARGETABLE_FREQ | RIG_TARGETABLE_MODE`, jupiter.c:165 at
+    /// `ba5c3640c`) and names the VFO in every frequency command
+    /// (`which_vfo`, jupiter.c:317-338); mode is one `?M` / `*M` pair for
+    /// both VFOs (`tt538_get_mode` jupiter.c:523, `tt538_set_mode` 649). Through v1.6.0 VFO B threw.
+    static func jupiterVFOCode(_ vfo: VFO) -> UInt8 {
+        (vfo == .b || vfo == .sub) ? 0x42 : 0x41
     }
 
     private func jupiterModesInTransaction() async throws -> [UInt8] {

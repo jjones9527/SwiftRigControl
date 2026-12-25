@@ -208,6 +208,19 @@ public actor TenTecOrionProtocol:
 
     // MARK: - VFO Control
 
+    /// Selects a VFO or receiver, as Hamlib `tt565_set_vfo` (orion.c:573-596,
+    /// upstream `ba5c3640c`; registered by the TT-565 and TT-599,
+    /// orion.h:358 and 537).
+    ///
+    /// - `.a` / `.b`: no I/O. The Orion names the VFO in every frequency and
+    ///   mode command, so the choice is only remembered for VFO operations
+    ///   and memory transfers.
+    /// - `.main` / `.sub`: `*KM\r` / `*KS\r` selects the Main or Sub
+    ///   receiver; no reply is read (`tt565_transaction` with no data).
+    ///   The remembered A/B VFO is unchanged, as in Hamlib.
+    ///
+    /// - Parameter vfo: The VFO or receiver to select.
+    /// - Throws: A transport error.
     public func selectVFO(_ vfo: VFO) async throws {
         try await withCATTransaction {
             try await selectVFOInTransaction(vfo)
@@ -215,9 +228,12 @@ public actor TenTecOrionProtocol:
     }
 
     func selectVFOInTransaction(_ vfo: VFO) async throws {
-        // Orion doesn't have a standalone VFO select command — VFO is embedded in each command.
-        // Hamlib still remembers the choice for VFO operations (tt565_set_vfo).
-        if vfo == .a || vfo == .b { currentVFO = vfo }
+        switch vfo {
+        case .a, .b:
+            currentVFO = vfo
+        case .main, .sub:
+            try await sendSet([0x4B, vfo == .sub ? 0x53 : 0x4D])  // "KS" / "KM"
+        }
     }
 
     // MARK: - Split

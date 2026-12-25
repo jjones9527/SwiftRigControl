@@ -136,7 +136,9 @@ extension YaesuPortableCAT: SupportsSplit, SupportsRIT, ClarifierSwitching {
         try await setSplit(true)
         try await performVFOOperation(.toggle)
         do {
-            try await setFrequency(hz, vfo: .b)
+            // The selected VFO, as Hamlib's rig_set_freq(RIG_VFO_CURR) after
+            // the toggle; setFrequency(_:vfo:) would select VFO B again.
+            try await withCATTransaction { try await setFrequencyInTransaction(hz, vfo: .b) }
         } catch {
             try? await performVFOOperation(.toggle)
             throw error
