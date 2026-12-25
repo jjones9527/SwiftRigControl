@@ -100,7 +100,8 @@ memory API does not read and write channel contents by number:
     importing is refused.
   - Every other Kenwood HF radio (TS-480, TS-590S/SG, TS-890S, TS-990S, ...)
     and the Kenwood-protocol Flex, QRP Labs, Hamgeek and DL2MAN radios:
-    refused. Recall a channel with ``RigController/selectMemoryChannel(_:vfo:)``.
+    refused. Recall a channel with ``RigController/selectMemoryChannel(_:vfo:)``
+    where the model supports it.
 - **Yaesu (newcat).** FT-450/450D, FT-710, FT-891, FT-950, FT-991/991A,
   FT-2000 and the FTDX-10, -101D, -101MP, -1200, -3000, -5000 and -9000:
   frequency, mode and one CTCSS tone or tone squelch (`MR`/`MT` read,
@@ -112,7 +113,26 @@ memory API does not read and write channel contents by number:
 - **Elecraft.** Refused: CAT has no memory-content command (Hamlib has
   none either). ``ElecraftProtocol/recallMemoryChannel(_:)`` recalls a
   memory.
-- **TH-D72 and other radios without ``SupportsMemoryChannels``.** Refused.
+- **Kenwood handhelds and mobiles.** Read with the radio's own Hamlib
+  `get_channel` record, without selecting the channel. A blank channel
+  (the radio answers `N`) is skipped.
+  - TH-D72 and TH-D72A (0-999): frequency, mode, name, tone, tone
+    squelch, DCS and duplex offset. Read only: Hamlib's TH-D72 channel
+    write is a stub, so importing and clearing are refused. The record is
+    decoded at Hamlib's field offsets, which have not been checked on a
+    radio yet.
+  - TH-D74 and TH-D75 (0-999): read only (no TH-D74 write in Hamlib; the
+    TH-D75 write needs a tuning step, which ``MemoryChannel`` does not
+    carry). The TH-D75 clears channels.
+  - TH-F6A and TH-F7E (0-399 and the information channels 420-429): read
+    and write frequency, mode, name (8 characters), DCS, duplex offset,
+    scan skip and, in 0-399, split. Writes store the 5 kHz tuning step.
+    Tones are read but a channel with a tone is refused on import:
+    Hamlib's read and write disagree by one on the tone number.
+  - TM-D710 and TM-V71 (0-199): read only (the write needs a tuning
+    step). As in Hamlib, a channel without a name fails its read and is
+    skipped.
+- **Other radios without ``SupportsMemoryChannels``.** Refused.
 
 Radios normalise what they store, so a set read back after an import can
 differ from the one written in fields the radio fills in (the IC-7600
