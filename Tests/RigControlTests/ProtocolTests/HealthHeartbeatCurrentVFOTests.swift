@@ -24,7 +24,12 @@ import Testing
             response: reply(address, [0x03, 0x00, 0x40, 0x07, 0x14, 0x00]))
 
         await rig.startHealthMonitor(.init(heartbeatInterval: 0.05))
-        try await Task.sleep(for: .milliseconds(400))
+        // Wait for a probe rather than a fixed time: a loaded CI runner
+        // can take seconds to schedule the first heartbeat.
+        let deadline = ContinuousClock.now + .seconds(20)
+        while await mock.recordedWrites.isEmpty, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         await rig.stopHealthMonitor()
 
         let writes = await mock.recordedWrites
