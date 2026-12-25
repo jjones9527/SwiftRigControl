@@ -192,36 +192,6 @@ public actor IcomCIVProtocol:
         asyncFrameHandler = handler
     }
 
-    internal func asyncState(for frame: CIVFrame) throws -> AsyncState? {
-        guard frame.isAsyncBroadcast else { return nil }
-
-        // Transceive broadcasts use 0x00 (frequency) and 0x01 (mode).
-        // Those differ from the normal CAT read commands, 0x03 and 0x04.
-        if frame.command == [0x00] {
-            return .frequency(
-                vfo: .a,
-                hz: try BCDEncoding.decodeFrequency(frame.data)
-            )
-        }
-
-        if frame.command == [0x01], !frame.data.isEmpty {
-            let modeCode = frame.data[0]
-            let filter = frame.data.count >= 2 ? frame.data[1] : CIVFrame.FilterCode.fil1
-            let isData = commandSet.parseDataModeFlag(frame) ??
-                (filter == CIVFrame.FilterCode.data && modeCode != CIVFrame.ModeCode.am)
-            return .mode(
-                vfo: .a,
-                mode: try icomCodeToMode(modeCode, filter: filter, isData: isData)
-            )
-        }
-
-        if frame.command == [CIVFrame.Command.ptt, 0x00], !frame.data.isEmpty {
-            return .ptt(enabled: try commandSet.parsePTTResponse(frame))
-        }
-
-        return nil
-    }
-
     // See IcomCIVProtocol+Frequency.swift.
 
     // MARK: - PTT Control
