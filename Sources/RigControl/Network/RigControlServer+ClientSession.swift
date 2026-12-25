@@ -162,21 +162,24 @@ actor ClientSession {
     /// the client sends next is read as commands.
     ///
     /// rigctld scans whitespace-separated values (`scanfc`), so they may
-    /// share lines. Divergence: values left on the last value's line are
-    /// dropped here; rigctld would read them as the next command.
+    /// share lines, and text after the last value on its line is read as the
+    /// next command (``RigctldChannelBodyScanner``): it goes back to the
+    /// front of the line buffer. Divergence: after a refused value the rest
+    /// of that line is dropped; rigctld would read it character by character
+    /// as commands.
     private func readChannelBody(_ fields: [RigctldCommandHandler.ChannelBodyField],
                                  prompting: Bool) async throws -> [String]? {
-        var tokens: [String] = []
+        var scanner = RigctldChannelBodyScanner()
         var body: [String] = []
         for field in fields {
             if prompting { try await send(field.prompt) }
-            while tokens.isEmpty {
-                tokens = try await receiveLine().split(whereSeparator: \.isWhitespace).map(String.init)
+            while scanner.needsLine {
+                scanner.feed(try await receiveLine())
             }
-            let token = tokens.removeFirst()
-            guard field.accepts(token) else { return nil }
+            guard let token = scanner.nextToken(), field.accepts(token) else { return nil }
             body.append(token)
         }
+        if let rest = scanner.remainder { lineBuffer.pushFront(rest) }
         return body
     }
 

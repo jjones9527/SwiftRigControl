@@ -134,10 +134,7 @@ public actor TenTecLegacyProtocol:
 
     func setFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
         if isJupiter {
-            guard let value = UInt32(exactly: hz) else { throw RigError.invalidParameter("Unsupported Jupiter frequency") }
-            let bytes: [UInt8] = [0x2A, Self.jupiterVFOCode(vfo), UInt8(truncatingIfNeeded: value >> 24), UInt8(truncatingIfNeeded: value >> 16), UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value), Self.cr]
-            try await transport.write(Data(bytes))
-            if Self.jupiterVFOCode(vfo) == 0x41 { cachedFrequency = hz }
+            try await setJupiterFrequencyInTransaction(hz, vfo: vfo)
             return
         }
         let (ctf, ftf, btf) = Self.tuningFactors(
@@ -160,6 +157,39 @@ public actor TenTecLegacyProtocol:
         try await transport.write(Data(bytes))
         cachedFrequency = hz
         // Legacy protocol does not respond to set commands
+    }
+
+    /// Hamlib's `.retry` for the TT-538 (jupiter.c:148 at ba5c3640c).
+    static let jupiterSetFrequencyRetries = 3
+
+    /// Jupiter `*A` / `*B`, then `?A` / `?B` until the radio reads back the
+    /// frequency, as Hamlib `tt538_set_freq` (jupiter.c:445-476 at
+    /// ba5c3640c): up to `retry + 1` = 4 writes, no delay between them. A
+    /// failed write is retried (the `continue` re-tests the loop condition)
+    /// and its error is thrown once the retries run out; a failed read-back
+    /// is thrown at once. A frequency still different after the last try is
+    /// not an error: Hamlib returns the read-back's `RIG_OK`.
+    ///
+    /// Divergence: Hamlib's `tentec_transaction` flushes the port before
+    /// every write (tentec.c:65); no Jupiter command here flushes.
+    private func setJupiterFrequencyInTransaction(_ hz: UInt64, vfo: VFO) async throws {
+        guard let value = UInt32(exactly: hz) else { throw RigError.invalidParameter("Unsupported Jupiter frequency") }
+        let code = Self.jupiterVFOCode(vfo)
+        let command = Data([0x2A, code, UInt8(truncatingIfNeeded: value >> 24), UInt8(truncatingIfNeeded: value >> 16),
+                            UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value), Self.cr])
+        var readBack: UInt64?
+        for attempt in 0...Self.jupiterSetFrequencyRetries {
+            do {
+                try await transport.write(command)
+            } catch let error as RigError {
+                if attempt == Self.jupiterSetFrequencyRetries { throw error }
+                continue
+            }
+            let current = try await getFrequencyInTransaction(vfo: vfo)
+            readBack = current
+            if current == hz { break }
+        }
+        if code == 0x41, let readBack { cachedFrequency = readBack }
     }
 
     /// Ports Hamlib `tentec_tuning_factor_calc` (rigs/tentec/tentec.c:181).

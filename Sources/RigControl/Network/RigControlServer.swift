@@ -410,6 +410,13 @@ struct LineBuffer {
         discardingOverlongLine = true
     }
 
+    /// Puts `line` back in front of the unread bytes, to be returned by the
+    /// next ``nextLine()``. `H` uses it for text left after its last value
+    /// (``RigctldChannelBodyScanner``).
+    mutating func pushFront(_ line: String) {
+        data.insert(contentsOf: Data((line + "\n").utf8), at: data.startIndex)
+    }
+
     /// Takes the unterminated bytes left when the peer closed its side, as
     /// one last line. rigctld answers a final command that has no `\n`
     /// (`printf f | nc`), so a half-closed client still gets its reply.

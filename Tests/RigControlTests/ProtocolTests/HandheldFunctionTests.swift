@@ -101,15 +101,16 @@ import Testing
         let radio = try #require(await rig.rawProtocol as? TenTecLegacyProtocol)
         let mock = try #require(await radio.transport as? MockSerialTransport)
         await mock.reset()
-        try await radio.setFrequency(14_000_000, vfo: .a)
+        // tt538_set_freq reads the frequency back (jupiter.c:445-476).
         await mock.setResponse(for: Self.cr("?A"), response: Data([0x41, 0x00, 0xD5, 0x9F, 0x80, 0x0D]))
+        try await radio.setFrequency(14_000_000, vfo: .a)
         #expect(try await radio.getFrequency(vfo: .a) == 14_000_000)
         await mock.setResponse(for: Self.cr("?M"), response: Self.cr("M12"))
         try await radio.setMode(.cw, vfo: .a)
         #expect(try await radio.getMode(vfo: .a) == .usb)
         await mock.setResponse(for: Self.cr("?S"), response: Self.cr("S0356"))
         #expect(try await radio.getSignalStrength().sUnits == 3)
-        #expect(await mock.recordedWrites == [Data([0x2A, 0x41, 0x00, 0xD5, 0x9F, 0x80, 0x0D]), Self.cr("?A"), Self.cr("?M"), Self.cr("*M32"), Self.cr("?M"), Self.cr("?S")])
+        #expect(await mock.recordedWrites == [Data([0x2A, 0x41, 0x00, 0xD5, 0x9F, 0x80, 0x0D]), Self.cr("?A"), Self.cr("?A"), Self.cr("?M"), Self.cr("*M32"), Self.cr("?M"), Self.cr("?S")])
     }
 
     @Test func pegasusFunctionsPreserveSharedNoiseFlags() async throws {
