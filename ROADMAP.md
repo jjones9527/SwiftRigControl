@@ -2301,7 +2301,7 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
 - [ ] CSV: check the CHIRP-compatible column set against a real CHIRP export.
 - [ ] Doppler: confirm on the IC-9700 that SAT mode transmits on Sub (routing follows Hamlib, not
       the CI-V manual); uplink retune while transmitting full-duplex is untested.
-- [ ] Re-run the coverage, level-diff and bridge-diff harnesses and publish new baselines (rerun 2026-12-26 at Hamlib `ba5c3640c`, no regressions; baselines being regenerated):
+- [x] Re-run the coverage, level-diff and bridge-diff harnesses and publish new baselines. Done 2026-12-26 at Hamlib `ba5c3640c` on `e5f8e87`: 15 `Documentation/HAMLIB_*_2026-12-26.json` files, including the first committed diff-audit rows file (1904 rows, 525 MATCH; 524 before wave 5) and coverage (10690 rows: 4876 yes, 793 no; 4826 / 890 before). `hamlib-refused-rows.py` exits 0. Only verdict change against the committed baselines: IC-7100 `L IF` MATCH to INTENTIONAL. The Elecraft K4 `s` row is OURS-ERROR in the diff-audit file; a rerun of that radio gave VALUE-DIFF as before (one-off simulator timing). Originally:
       refusal codes for undeclared `l` moved from -11 to -1, and commit a dated
       `HAMLIB_DIFF_AUDIT_ROWS_<date>.json` after the next full audit.
 - [ ] Owner decisions still open: one home for user documentation (DocC or `Documentation/`);
