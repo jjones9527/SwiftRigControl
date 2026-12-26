@@ -56,6 +56,20 @@ extension RigctldCommandHandler {
         hamlibModeNames.first { $0.bit == bit }?.name
     }
 
+    /// `modes` in Hamlib's mode-bit order, as `rig_sprintf_mode` lists a mask
+    /// (lowest `RIG_MODE_*` bit first, `src/sprintflst.c:99-127` at
+    /// `ba5c3640c`), so lists built from a `Set` print the same way every
+    /// run. Modes with no Hamlib name come last, by rigctld name.
+    func hamlibOrderedModes(_ modes: Set<Mode>) -> [Mode] {
+        modes.map { (mode: $0, name: formatMode($0)) }
+            .sorted { a, b in
+                let bitA = Self.hamlibModeBit(named: a.name) ?? Int.max
+                let bitB = Self.hamlibModeBit(named: b.name) ?? Int.max
+                return bitA != bitB ? bitA < bitB : a.name < b.name
+            }
+            .map(\.mode)
+    }
+
     /// The radio's modes as a Hamlib RIG_MODE mask (Hamlib's `mode_list`):
     /// what `get_modes` lists and what `dump_state` prints on every range line.
     ///
@@ -83,7 +97,7 @@ extension RigctldCommandHandler {
         if let filters = HamlibFilterManifest.entries[rigController.radio.fullName] { return filters }
         var filters: [HamlibFilterManifest.Filter] = []
         var seen: UInt64 = 0
-        for mode in await rigController.capabilities.supportedModes {
+        for mode in hamlibOrderedModes(await rigController.capabilities.supportedModes) {
             guard let bit = Self.hamlibModeBit(named: formatMode(mode)) else { continue }
             let mask = UInt64(1) << UInt64(bit)
             guard seen & mask == 0 else { continue }
