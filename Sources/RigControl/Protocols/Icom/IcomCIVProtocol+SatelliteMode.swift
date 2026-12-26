@@ -51,7 +51,7 @@ extension IcomCIVProtocol {
     }
 
     /// Whether the satellite mode last read or set is on, on the models that
-    /// follow it (``satelliteModeVFOModels``); `false` elsewhere.
+    /// follow it (the IC-9100 and IC-9700); `false` elsewhere.
     public var isSatelliteModeRouting: Bool { routesVFOsToBands }
 
     /// The `07` select for `vfo`: the command set's, or in satellite mode on
