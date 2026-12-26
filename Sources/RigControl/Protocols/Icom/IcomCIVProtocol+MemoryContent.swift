@@ -69,6 +69,7 @@ extension IcomCIVProtocol {
         var unsupported: [String] = []
         if !layout.hasSplit, channel.splitEnabled == true || channel.txFrequency != nil { unsupported.append("split") }
         if channel.dcsCode != nil { unsupported.append("DCS code") }
+        if channel.crossToneMode != nil { unsupported.append("cross tone") }
         if let offset = channel.duplexOffset, offset != 0 { unsupported.append("duplex offset") }
         if channel.skipScan == true { unsupported.append("scan skip") }
         if channel.lockout == true { unsupported.append("lockout") }

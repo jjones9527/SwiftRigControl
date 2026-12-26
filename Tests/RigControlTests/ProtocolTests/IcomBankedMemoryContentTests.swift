@@ -57,38 +57,101 @@ import Testing
     }
 
     /// Tone type 7 is TONE(T)/DTCS(R) by the IC-9700's `16 5D` table (CI-V
-    /// manual p. 5; the `1A 00` table on p. 14 lists only 0-3). MemoryChannel
-    /// has no per-direction tones, so the channel is refused, naming the type,
-    /// instead of read as plain duplex with the tones dropped (as before).
-    @Test func ic9700RefusesTheBenchRecordsSplitToneType() async throws {
+    /// manual p. 5; the `1A 00` table on p. 14 lists only 0-3): it reads as a
+    /// cross tone, and writing it back gives the radio's bytes except the two
+    /// fields MemoryChannel does not carry.
+    @Test func ic9700BenchRecordsSplitToneTypeRoundTrips() async throws {
         let (proto, mock, address) = try await make(.Icom.ic9700())
-        #expect(benchRecord().count == 67)
+        let bench = benchRecord()
+        #expect(bench.count == 67)
         await mock.setResponse(for: frame(address, [0x1A, 0x00, 0x01, 0x00, 0x01]),
-                               response: reply(address, [0x1A, 0x00] + benchRecord()))
-        do {
-            _ = try await proto.getMemoryChannel(1, band: .vhf144)
-            Issue.record("tone type 7 was read")
-        } catch RigError.unsupportedOperation(let message) {
-            #expect(message.contains("TONE(T)/DTCS(R)"), "\(message)")
-        }
+                               response: reply(address, [0x1A, 0x00] + bench))
+        let channel = try await proto.getMemoryChannel(1, band: .vhf144)
+        #expect(channel == MemoryChannel(
+            number: 1, frequency: 146_745_000, mode: .fm, name: "VE2RAO Aylmer",
+            toneFrequency: 110.9, dcsCode: 23, crossToneMode: .toneToDCS,
+            duplexOffset: -600_000, filterSelection: 1))
+
+        await mock.reset()
+        var written = try await proto.bankedRecord(channel, group: 0x01, hasSplit: false)
+        // The unused tone squelch is written as 88.5 Hz (the radio held 110.9)
+        // and the UR call sign as spaces (the radio held CQCQCQ); see the file header.
+        #expect(Array(written[17...19]) == [0x00, 0x08, 0x85])
+        #expect(written[27...34].allSatisfy { $0 == 0x20 })
+        written.replaceSubrange(17...19, with: bench[17...19])
+        written.replaceSubrange(27...34, with: bench[27...34])
+        #expect(written == bench)
+
+        let sent = frame(address, [0x1A, 0x00] + (try await proto.bankedRecord(channel, group: 0x01, hasSplit: false)))
+        await mock.setResponse(for: sent, response: ack(address))
+        try await proto.setMemoryChannel(channel, band: .vhf144)
+        #expect(await mock.recordedWrites == [sent])
     }
 
-    /// Each split type is refused; a nibble that is no tone type is garbage.
-    @Test(arguments: [(UInt8(0x06), "DTCS(T)"), (0x07, "TONE(T)/DTCS(R)"), (0x08, "DTCS(T)/TSQL(R)"),
-                      (0x09, "TONE(T)/TSQL(R)")])
-    func ic9700SplitToneTypesAreRefused(_ nibble: UInt8, _ name: String) async throws {
+    /// A tone-type nibble that is no tone type is garbage.
+    @Test func ic9700ToneTypesOutsideTheTableAreInvalid() async throws {
         let (proto, _, _) = try await make(.Icom.ic9700())
-        do {
-            _ = try await proto.decodeBankedRecord(benchRecord(duplexTone: 0x10 | nibble), number: 1)
-            Issue.record("tone type \(nibble) was read")
-        } catch RigError.unsupportedOperation(let message) {
-            #expect(message.contains("\(name) (\(nibble))"), "\(message)")
-        }
         for garbage: UInt8 in [0x04, 0x05, 0x0A, 0x0F] {
             await #expect(throws: RigError.invalidResponse) {
                 _ = try await proto.decodeBankedRecord(benchRecord(duplexTone: 0x10 | garbage), number: 1)
             }
         }
+    }
+
+    /// Each IC-9700 split type reads as its cross mode with exactly the values
+    /// that type uses (repeater tone 10-12, tone squelch 13-15, DTCS 16-18 of
+    /// the block), and writes back to the same nibble and values.
+    @Test(arguments: [(UInt8(6), CrossToneMode.dcsTransmitOnly), (7, .toneToDCS), (8, .dcsToTone), (9, .toneToTone)])
+    func ic9700SplitToneTypesReadAndWrite(_ nibble: UInt8, _ cross: CrossToneMode) async throws {
+        let (proto, _, _) = try await make(.Icom.ic9700())
+        var record = benchRecord(duplexTone: 0x10 | nibble)
+        record.replaceSubrange(17...19, with: [0x00, 0x12, 0x30])   // tone squelch 123.0 Hz
+        record.replaceSubrange(20...22, with: [0x00, 0x07, 0x54])   // DTCS 754
+        let channel = try await proto.decodeBankedRecord(record, number: 1)
+        #expect(channel.crossToneMode == cross)
+        #expect(channel.toneFrequency == (nibble == 7 || nibble == 9 ? 110.9 : nil))
+        #expect(channel.toneSqelchFrequency == (nibble == 8 || nibble == 9 ? 123.0 : nil))
+        #expect(channel.dcsCode == (nibble == 9 ? nil : 754))
+
+        let written = try await proto.bankedRecord(channel, group: 0x01, hasSplit: false)
+        #expect(written[12] == 0x10 | nibble)
+        for (range, used) in [(14...16, channel.toneFrequency != nil), (17...19, channel.toneSqelchFrequency != nil),
+                              (20...22, channel.dcsCode != nil)] where used {
+            #expect(Array(written[range]) == Array(record[range]), "\(range)")
+        }
+    }
+
+    /// The IC-7100 manual lists tone types 0-3 only: a record holding 6-9 is
+    /// refused, and so is writing a cross tone, before any I/O.
+    @Test func ic7100RefusesCrossTones() async throws {
+        let (proto, mock, _) = try await make(.Icom.ic7100())
+        for nibble: UInt8 in 6...9 {
+            var bytes = record(group: 0x01)
+            bytes[12] = 0x10 | nibble
+            await #expect(throws: RigError.unsupportedOperation(
+                "IC-7100 memory channel 12 holds tone type \(nibble), which its CI-V manual does not list")) {
+                _ = try await proto.decodeBankedRecord(bytes, number: 12)
+            }
+        }
+        let cross = MemoryChannel(number: 1, frequency: 146_745_000, mode: .fm, toneFrequency: 110.9,
+                                  dcsCode: 23, crossToneMode: .toneToDCS)
+        await #expect(throws: RigError.unsupportedOperation("IC-7100 memory channels cannot store cross tone")) {
+            try await proto.setMemoryChannel(cross, bank: .a)
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    /// A cross mode without exactly its values is an invalid parameter, before any I/O.
+    @Test func ic9700RefusesAnIncompleteCrossTone() async throws {
+        let (proto, mock, _) = try await make(.Icom.ic9700())
+        let missing = MemoryChannel(number: 1, frequency: 146_745_000, mode: .fm, toneFrequency: 110.9,
+                                    crossToneMode: .toneToDCS)
+        let extra = MemoryChannel(number: 1, frequency: 146_745_000, mode: .fm, toneFrequency: 110.9,
+                                  toneSqelchFrequency: 100.0, dcsCode: 23, crossToneMode: .dcsToTone)
+        for channel in [missing, extra] {
+            await #expect(throws: RigError.self) { try await proto.setMemoryChannel(channel, band: .vhf144) }
+        }
+        #expect(await mock.recordedWrites.isEmpty)
     }
 
     /// The same record with a plain TONE (0x11) reads fully, and writing it

@@ -35,7 +35,8 @@ import Foundation
 ///
 /// Channel keys are `number`, `frequency` (Hz), `mode` (the ``Mode`` raw value),
 /// and, only when set, `name`, `splitEnabled`, `txFrequency`, `toneFrequency`,
-/// `toneSquelchFrequency`, `dcsCode`, `duplexOffset`, `skipScan`, `lockout`,
+/// `toneSquelchFrequency`, `dcsCode`, `crossToneMode` (a ``CrossToneMode``
+/// raw value such as `"toneToDCS"`), `duplexOffset`, `skipScan`, `lockout`,
 /// `filterSelection`, `dataMode` and `powerLevel`. The file format is owned by
 /// this type, not by ``MemoryChannel``'s own `Codable` conformance, so it stays
 /// fixed even if `MemoryChannel` changes.
@@ -43,7 +44,7 @@ import Foundation
 /// Decoding ignores keys it does not know, so files written by a later release
 /// that only adds fields still load. ``formatVersion`` changes only for an
 /// incompatible change; a file with a newer version, without a version, with
-/// two channels of the same number, or with a mode this release does not know
+/// two channels of the same number, or with a mode or cross tone mode this release does not know
 /// fails to decode with a `DecodingError`.
 public struct MemoryChannelSet: Sendable, Equatable, Codable {
 
@@ -205,7 +206,7 @@ extension MemoryChannelSet {
 
         private enum Keys: String, CodingKey {
             case number, frequency, mode, name, splitEnabled, txFrequency, toneFrequency
-            case toneSquelchFrequency, dcsCode, duplexOffset, skipScan, lockout
+            case toneSquelchFrequency, dcsCode, crossToneMode, duplexOffset, skipScan, lockout
             case filterSelection, dataMode, powerLevel
         }
 
@@ -226,6 +227,7 @@ extension MemoryChannelSet {
                 toneFrequency: try c.decodeIfPresent(Double.self, forKey: .toneFrequency),
                 toneSqelchFrequency: try c.decodeIfPresent(Double.self, forKey: .toneSquelchFrequency),
                 dcsCode: try c.decodeIfPresent(Int.self, forKey: .dcsCode),
+                crossToneMode: try c.decodeIfPresent(CrossToneMode.self, forKey: .crossToneMode),
                 duplexOffset: try c.decodeIfPresent(Int.self, forKey: .duplexOffset),
                 skipScan: try c.decodeIfPresent(Bool.self, forKey: .skipScan),
                 lockout: try c.decodeIfPresent(Bool.self, forKey: .lockout),
@@ -246,6 +248,7 @@ extension MemoryChannelSet {
             try c.encodeIfPresent(channel.toneFrequency, forKey: .toneFrequency)
             try c.encodeIfPresent(channel.toneSqelchFrequency, forKey: .toneSquelchFrequency)
             try c.encodeIfPresent(channel.dcsCode, forKey: .dcsCode)
+            try c.encodeIfPresent(channel.crossToneMode, forKey: .crossToneMode)
             try c.encodeIfPresent(channel.duplexOffset, forKey: .duplexOffset)
             try c.encodeIfPresent(channel.skipScan, forKey: .skipScan)
             try c.encodeIfPresent(channel.lockout, forKey: .lockout)

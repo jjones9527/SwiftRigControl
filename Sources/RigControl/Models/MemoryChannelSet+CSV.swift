@@ -82,8 +82,12 @@ extension MemoryChannelSet {
     /// - Data sub-modes are written as their voice mode (DATA-USB as `USB`,
     ///   DATA-FM as `FM`, ...); AM-S as `AM`; PSK, PSK-R, dPMR, NXDN and DCR
     ///   as `DIG`.
-    /// - A DCS code wins over tones; a duplex offset is written only when
-    ///   split is off.
+    /// - A ``MemoryChannel/crossToneMode`` is written as `Tone` `Cross` with
+    ///   its `CrossMode` (`DTCS->`, `Tone->DTCS`, `DTCS->Tone`, `Tone->Tone`),
+    ///   the DCS code in both `DtcsCode` and `RxDtcsCode`. Otherwise a DCS
+    ///   code wins over tones, and a tone and different tone squelch are
+    ///   written as `Cross` `Tone->Tone`.
+    /// - A duplex offset is written only when split is off.
     /// - `TStep` is always `5.00`, and `Power`, `Comment` and the D-STAR
     ///   call-sign columns are empty.
     ///
@@ -131,11 +135,15 @@ extension MemoryChannelSet {
     /// read, its mode has no ``Mode`` (`Auto`, `DMR`, anything unknown), or
     /// its location repeats an earlier row. A row is imported with a warning
     /// when it carries a value ``MemoryChannel`` cannot hold: `Duplex` `off`
-    /// (transmit inhibit), reversed or cross tone modes other than
-    /// `Tone->Tone`, `Tone->` and `->Tone`, a DCS polarity other than `NN` or
-    /// a different receive DCS code, `Skip` `P`; or a mode that is
-    /// approximated: `DIG` as DATA-USB, `PKT` as DATA-FM, `NCW` / `NCWR` as
-    /// CW / CW-R. `TStep`, `Power`, `Comment` and the D-STAR call-sign
+    /// (transmit inhibit), reversed tone modes, the cross modes `->DTCS` and
+    /// `DTCS->DTCS` with different codes, a DCS polarity other than `NN` or
+    /// a different receive DCS code, `Skip` `P`; or a value that is
+    /// approximated: `->Tone` as TSQL, `DIG` as DATA-USB, `PKT` as DATA-FM,
+    /// `NCW` / `NCWR` as CW / CW-R. The cross modes `DTCS->`, `Tone->DTCS`,
+    /// `DTCS->Tone` and `Tone->Tone` read as ``MemoryChannel/crossToneMode``
+    /// (the receive DCS code from `RxDtcsCode`, the transmit code from
+    /// `DtcsCode`); `Tone->` reads as a plain tone and `DTCS->DTCS` with one
+    /// code as DTCS. `TStep`, `Power`, `Comment` and the D-STAR call-sign
     /// columns are ignored.
     ///
     /// ```swift
@@ -199,8 +207,16 @@ private struct CSVRow {
             offset = UInt64(shift.magnitude)
         }
 
-        var tone = "", rTone = 88.5, cTone = 88.5, dcs = 23
-        if let code = c.dcsCode {
+        var tone = "", rTone = 88.5, cTone = 88.5, dcs = 23, crossMode = "Tone->Tone"
+        if let cross = c.crossToneMode {
+            // CHIRP keeps the transmit code in DtcsCode and the receive code in
+            // RxDtcsCode; both columns carry dcsCode below.
+            tone = "Cross"
+            crossMode = CSVCrossModes.name(for: cross)
+            rTone = c.toneFrequency ?? rTone
+            cTone = c.toneSqelchFrequency ?? cTone
+            dcs = c.dcsCode ?? dcs
+        } else if let code = c.dcsCode {
             tone = "DTCS"
             dcs = code
         } else if let squelch = c.toneSqelchFrequency {
@@ -220,7 +236,7 @@ private struct CSVRow {
         fields = [
             String(c.number), c.name ?? "", CSVText.megahertz(c.frequency), duplex,
             CSVText.megahertz(offset), tone, String(format: "%.1f", rTone),
-            String(format: "%.1f", cTone), dcsText, "NN", dcsText, "Tone->Tone",
+            String(format: "%.1f", cTone), dcsText, "NN", dcsText, crossMode,
             CSVModeNames.name(for: c.mode), "5.00", c.skipScan == true ? "S" : "", "",
             "", "", "", "", "",
         ]
@@ -294,11 +310,20 @@ private struct CSVRowReader {
             notes.append("Duplex \"\(value("Duplex"))\" not recognised; imported as simplex")
         }
 
-        var tone: Double?, squelch: Double?, dcs: Int?
+        var tone: Double?, squelch: Double?, dcs: Int?, cross: CrossToneMode?
         let rTone = Double(value("rToneFreq")), cTone = Double(value("cToneFreq"))
         func requireTone(_ hz: Double?, _ column: String) -> Double? {
             if hz == nil { notes.append("\(column) \"\(value(column))\" is not a tone; tone dropped") }
             return hz
+        }
+        func requireCode(_ column: String) -> Int? {
+            guard let code = Int(value(column)) else {
+                notes.append("\(column) \"\(value(column))\" is not a code; tone dropped")
+                return nil
+            }
+            let polarity = value("DtcsPolarity")
+            if !polarity.isEmpty && polarity != "NN" { notes.append("DCS polarity \(polarity) dropped") }
+            return code
         }
         switch value("Tone") {
         case "":
@@ -308,29 +333,35 @@ private struct CSVRowReader {
         case "TSQL":
             squelch = requireTone(cTone, "cToneFreq")
         case "DTCS":
-            if let code = Int(value("DtcsCode")) {
-                dcs = code
-                let polarity = value("DtcsPolarity")
-                if !polarity.isEmpty && polarity != "NN" {
-                    notes.append("DCS polarity \(polarity) dropped")
-                }
-                if let rx = Int(value("RxDtcsCode")), rx != code {
-                    notes.append("Receive DCS code \(value("RxDtcsCode")) dropped")
-                }
-            } else {
-                notes.append("DtcsCode \"\(value("DtcsCode"))\" is not a code; tone dropped")
+            dcs = requireCode("DtcsCode")
+            if let code = dcs, let rx = Int(value("RxDtcsCode")), rx != code {
+                notes.append("Receive DCS code \(value("RxDtcsCode")) dropped")
             }
         case "Cross":
-            switch value("CrossMode") {
-            case "Tone->Tone":
-                tone = requireTone(rTone, "rToneFreq")
-                squelch = requireTone(cTone, "cToneFreq")
+            let crossMode = value("CrossMode")
+            switch crossMode {
             case "Tone->":
                 tone = requireTone(rTone, "rToneFreq")
             case "->Tone":
                 squelch = requireTone(cTone, "cToneFreq")
+                if squelch != nil { notes.append("Cross mode ->Tone imported as TSQL (the tone is also sent)") }
+            case "DTCS->DTCS":
+                dcs = requireCode("DtcsCode")
+                if let code = dcs, let rx = Int(value("RxDtcsCode")), rx != code {
+                    notes.append("Receive DCS code \(value("RxDtcsCode")) dropped")
+                }
             default:
-                notes.append("Cross mode \"\(value("CrossMode"))\" dropped")
+                guard let mode = CSVCrossModes.mode(named: crossMode) else {
+                    notes.append("Cross mode \"\(crossMode)\" dropped")
+                    break
+                }
+                // A missing value drops the whole cross tone rather than one side.
+                let t = mode.transmitsTone ? requireTone(rTone, "rToneFreq") : nil
+                let s = mode.receivesTone ? requireTone(cTone, "cToneFreq") : nil
+                let d = mode.usesDCS ? requireCode(mode.transmitsTone ? "RxDtcsCode" : "DtcsCode") : nil
+                guard (t != nil) == mode.transmitsTone, (s != nil) == mode.receivesTone,
+                      (d != nil) == mode.usesDCS else { break }
+                (tone, squelch, dcs, cross) = (t, s, d, mode)
             }
         default:
             notes.append("Tone mode \"\(value("Tone"))\" dropped")
@@ -348,115 +379,26 @@ private struct CSVRowReader {
             number: number, frequency: frequency, mode: mode,
             name: name.isEmpty ? nil : name,
             splitEnabled: split, txFrequency: tx,
-            toneFrequency: tone, toneSqelchFrequency: squelch, dcsCode: dcs,
+            toneFrequency: tone, toneSqelchFrequency: squelch, dcsCode: dcs, crossToneMode: cross,
             duplexOffset: shift, skipScan: skip)
         return .success(channel, notes: notes)
     }
 }
 
-// MARK: - RFC 4180 text
+// MARK: - CHIRP cross modes
 
-/// Minimal RFC 4180 reader and writer.
-enum CSVText {
-
-    /// One record: its fields and the line it starts on.
-    struct Record {
-        var fields: [String]
-        var line: Int
-    }
-
-    /// Splits `text` into records. Accepts CRLF, LF and lone CR line ends, a
-    /// leading byte-order mark, and quoted fields containing commas, doubled
-    /// quotes and line breaks. Blank lines produce no record.
-    static func parse(_ text: String) throws -> [Record] {
-        var records: [Record] = []
-        var fields: [String] = []
-        var field = String.UnicodeScalarView()
-        var line = 1, recordLine = 1
-        var inQuotes = false, fieldWasQuoted = false
-        var scalars = Array(text.unicodeScalars)
-        if scalars.first == "\u{FEFF}" { scalars.removeFirst() }
-
-        func endField() {
-            fields.append(String(field))
-            field = String.UnicodeScalarView()
-            fieldWasQuoted = false
+/// CHIRP `CrossMode` names for ``CrossToneMode``.
+enum CSVCrossModes {
+    static func name(for mode: CrossToneMode) -> String {
+        switch mode {
+        case .dcsTransmitOnly: "DTCS->"
+        case .toneToDCS: "Tone->DTCS"
+        case .dcsToTone: "DTCS->Tone"
+        case .toneToTone: "Tone->Tone"
         }
-        func endRecord() {
-            endField()
-            if !(fields.count == 1 && fields[0].isEmpty) {
-                records.append(Record(fields: fields, line: recordLine))
-            }
-            fields = []
-        }
-
-        var i = 0
-        while i < scalars.count {
-            let s = scalars[i]
-            if inQuotes {
-                if s == "\"" {
-                    if i + 1 < scalars.count, scalars[i + 1] == "\"" {
-                        field.append("\"")
-                        i += 1
-                    } else {
-                        inQuotes = false
-                    }
-                } else {
-                    if s == "\n" || (s == "\r" && (i + 1 >= scalars.count || scalars[i + 1] != "\n")) {
-                        line += 1
-                    }
-                    field.append(s)
-                }
-            } else {
-                switch s {
-                case "\"" where field.isEmpty && !fieldWasQuoted:
-                    inQuotes = true
-                    fieldWasQuoted = true
-                case ",":
-                    endField()
-                case "\r", "\n":
-                    if s == "\r", i + 1 < scalars.count, scalars[i + 1] == "\n" { i += 1 }
-                    endRecord()
-                    line += 1
-                    recordLine = line
-                default:
-                    field.append(s)
-                }
-            }
-            i += 1
-        }
-        if inQuotes { throw MemoryChannelCSVError.unterminatedQuote(line: recordLine) }
-        if !field.isEmpty || !fields.isEmpty || fieldWasQuoted { endRecord() }
-        return records
     }
 
-    /// `field`, quoted when it contains a comma, quote or line break.
-    static func quoted(_ field: String) -> String {
-        guard field.contains(where: { $0 == "," || $0 == "\"" || $0.isNewline }) else { return field }
-        return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
-    }
-
-    /// Hertz as MHz with six decimals: `145500000` → `145.500000`.
-    static func megahertz(_ hz: UInt64) -> String {
-        let fraction = String(hz % 1_000_000)
-        return "\(hz / 1_000_000)." + String(repeating: "0", count: 6 - fraction.count) + fraction
-    }
-
-    /// MHz text to hertz without floating-point error, rounding digits past
-    /// the sixth decimal to the nearest hertz. `nil` for anything but
-    /// unsigned decimal digits with at most one point.
-    static func hertz(_ text: String) -> UInt64? {
-        let parts = text.split(separator: ".", omittingEmptySubsequences: false)
-        guard (1...2).contains(parts.count), !(parts[0].isEmpty && parts.count == 1) else { return nil }
-        let whole = parts[0], fraction = parts.count == 2 ? parts[1] : ""
-        guard !(whole.isEmpty && fraction.isEmpty),
-              (whole + fraction).allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
-        let megahertz = whole.isEmpty ? 0 : UInt64(whole)
-        let digits = Array(fraction)
-        let micro = String(digits.prefix(6)) + String(repeating: "0", count: max(0, 6 - digits.count))
-        guard let megahertz, let hz = UInt64(micro),
-              megahertz <= (UInt64.max - 1_000_001) / 1_000_000 else { return nil }
-        let roundUp = digits.count > 6 && digits[6] >= "5"
-        return megahertz * 1_000_000 + hz + (roundUp ? 1 : 0)
+    static func mode(named name: String) -> CrossToneMode? {
+        CrossToneMode.allCases.first { self.name(for: $0) == name }
     }
 }

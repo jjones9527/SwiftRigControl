@@ -17,7 +17,8 @@ import Foundation
 //          thd74.c:2169, thd75_erase_me at thd74.c:427).
 //
 // What a read keeps: frequency, mode (FM, FM-N, AM; D-STAR and the rest on the
-// TH-D74/D75), name (TH-D72/D72A), CTCSS tone and squelch, DCS, duplex offset and,
+// TH-D74/D75), name (TH-D72/D72A), CTCSS tone and squelch, DCS (on the TH-D74/D75 a
+// cross tone reads as `crossToneMode`), duplex offset and,
 // on the TH-D74/D75, odd split and scan skip. The tuning step and the D-STAR fields
 // are dropped. The TH-D72 record is decoded at Hamlib's fixed offsets
 // (thd72_parse_channel, thd72.c:1276); frequency, mode, tone, shift, offset and
@@ -69,7 +70,7 @@ extension THD72Protocol: SupportsMemoryChannels, ReportsMemoryContentAccess {
         guard let native = try await readChannelContents(number) else {
             throw RigError.commandFailed("Memory channel \(number) is empty")
         }
-        return try MemoryChannel(native: native)
+        return try MemoryChannel(native: native, crossTones: family == .thd74)  // cross selectors 0-3
     }
 
     /// Returns 1000, the memories 0 ... 999.

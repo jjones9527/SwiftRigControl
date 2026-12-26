@@ -23,6 +23,8 @@ public enum MemoryChannelField: String, Sendable, Hashable, CaseIterable, Codabl
     case toneSquelchFrequency
     /// ``MemoryChannel/dcsCode``
     case dcsCode
+    /// ``MemoryChannel/crossToneMode``
+    case crossToneMode
     /// ``MemoryChannel/duplexOffset``
     case duplexOffset
     /// ``MemoryChannel/skipScan``
@@ -48,6 +50,7 @@ public enum MemoryChannelField: String, Sendable, Hashable, CaseIterable, Codabl
         case .toneFrequency: a.toneFrequency == b.toneFrequency
         case .toneSquelchFrequency: a.toneSqelchFrequency == b.toneSqelchFrequency
         case .dcsCode: a.dcsCode == b.dcsCode
+        case .crossToneMode: a.crossToneMode == b.crossToneMode
         case .duplexOffset: a.duplexOffset == b.duplexOffset
         case .skipScan: a.skipScan == b.skipScan
         case .lockout: a.lockout == b.lockout
