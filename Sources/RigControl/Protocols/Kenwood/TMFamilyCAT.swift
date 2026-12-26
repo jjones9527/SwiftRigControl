@@ -190,12 +190,8 @@ public actor TMFamilyCAT:
     }
 
     /// Reads the control band from `BC c,p` (Hamlib `tmd710_get_vfo_num`).
-    func selectedVFO() async throws -> VFO {
-        try await withCATTransaction {
-            try await controlBandInTransaction()
-        }
-    }
-
+    /// `get_vfo` and connect add the band's `VM` read
+    /// (`TMFamilyCAT+ControlBand.swift`).
     func controlBandInTransaction() async throws -> VFO {
         try await sendCommand("BC")
         let reply = try await receiveResponse()

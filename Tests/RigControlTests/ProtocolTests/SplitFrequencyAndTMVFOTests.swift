@@ -45,7 +45,10 @@ import Testing
     @Test func tmD710ReportsControlBand() async throws {
         let (mock, rig) = try await tmD710()
         await mock.setResponse(for: Self.cr("BC"), response: Self.cr("BC 1,0"))
+        // tmd710_get_vfo also reads the band's mode (tmd710.c:731-772).
+        await mock.setResponse(for: Self.cr("VM 1"), response: Self.cr("VM 1,0"))
         #expect(try await rig.currentVFO() == .b)
+        #expect(await mock.recordedWrites == [Self.cr("BC"), Self.cr("VM 1")])
         #expect(await RigctldCommandHandler(rigController: rig).handle(.getVFO).data == ["VFOB"])
     }
 }

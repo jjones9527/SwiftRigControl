@@ -17,7 +17,7 @@ import Foundation
 // `get_vfo` reads `BC` on both (`thd72_get_vfo`, thd72.c:218-258) and expects
 // exactly `BC 0` or `BC 1`; anything else is RIG_EPROTO.
 //
-// ``RigController/connect()`` runs ``establishControlBand()`` after the actor's
+// ``RigController/connect()`` runs ``establishVFOAtConnect()`` after the actor's
 // own `connect()` (which only opens the port) and records the band as the
 // selected VFO, so the bridge addresses untargeted requests to it.
 //
@@ -26,7 +26,7 @@ import Foundation
 // radio I/O before, and a radio that does not answer here (TNC on, PC port off)
 // fails on its first real command anyway.
 
-extension THD72Protocol: ReadsSelectedVFO {
+extension THD72Protocol: ReadsSelectedVFO, ReadsVFOAtConnect {
 
     /// Reads the control band with `BC` and makes it the current band.
     ///
@@ -59,7 +59,11 @@ extension THD72Protocol: ReadsSelectedVFO {
     ///
     /// - Returns: The current band, or nil (band A assumed) when the radio
     ///   does not answer.
-    func establishControlBand() async -> VFO? {
+    func establishVFOAtConnect() async -> VFO? {
+        // A new session starts with split off: `BC 0` below undoes the band-B
+        // control a previous `setSplit(true)` left. Hamlib keeps `priv->split`
+        // across a close and reopen of the same handle; ours starts clean.
+        splitEnabled = false
         do {
             return try await withCATTransaction {
                 switch family {

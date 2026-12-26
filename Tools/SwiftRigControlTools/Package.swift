@@ -131,7 +131,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "THD72Validator",
-            dependencies: [.product(name: "RigControl", package: "SwiftRigControl")],
+            dependencies: [
+                .product(name: "RigControl", package: "SwiftRigControl"),
+                "ValidationHelpers",
+            ],
             path: "HardwareValidation/THD72Validator"
         ),
         .executableTarget(
