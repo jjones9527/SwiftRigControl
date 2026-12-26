@@ -28,7 +28,7 @@ extension RigController {
     /// `RIG_FUNC_SCOPE` for the model, then `27 11 01` (data output on), and
     /// reads the `27 00` frames between commands with the same reader as
     /// ``startUnsolicitedUpdates()``. Supported on the models Hamlib gives
-    /// spectrum-scope caps: IC-7300, IC-7300MK2, IC-7610, IC-7760,
+    /// spectrum-scope caps: IC-705, IC-7300, IC-7300MK2, IC-7610, IC-7760,
     /// IC-7850/7851, IC-905, IC-9700 and IC-R8600. Dual-scope radios send
     /// both receivers' sweeps when the radio shows both scopes.
     ///
@@ -47,8 +47,7 @@ extension RigController {
     ///   or another call to this method.
     /// - Throws: ``RigError/notConnected`` before ``connect()``;
     ///   ``RigError/unsupportedOperation(_:)`` on radios without scope data
-    ///   output, and on the IC-705, which this library flushes before every
-    ///   command; ``RigError/commandFailed(_:)`` if the radio rejects a
+    ///   output; ``RigError/commandFailed(_:)`` if the radio rejects a
     ///   command.
     public func startSpectrumScope() async throws -> AsyncStream<ScopeFrame> {
         guard connected else { throw RigError.notConnected }

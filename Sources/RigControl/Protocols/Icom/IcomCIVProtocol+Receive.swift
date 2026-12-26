@@ -127,8 +127,9 @@ extension IcomCIVProtocol {
                 try await CATTransactionGate.pause(for: collisionRetryDelay)
                 // Drop the rest of the jam so it is not read as a second
                 // collision; the radio dropped our command, so nothing in the
-                // port answers it. `sendFrame` flushes on the IC-7100 / IC-705.
-                if !commandSet.requiresPreTransactionFlush {
+                // port answers it. `sendFrame` flushes itself on the IC-7100 / IC-705
+                // while the idle reader is off.
+                if !flushesBeforeEachCommand {
                     try await transport.flush()
                 }
                 asyncReception.carry.removeAll()
@@ -165,6 +166,11 @@ extension IcomCIVProtocol {
                 noteLinkEchoes(true)
                 if skipsRemaining > 0 {
                     skipsRemaining -= 1
+                    continue
+                } else if clock.now < asyncDeadline {
+                    // Unsolicited frames ahead of the echo spent the
+                    // budget (a USB scope sweep is 11 frames); the echo
+                    // is still never the reply. Same bound as theirs.
                     continue
                 } else {
                     // Ran out of skip budget — return whatever we

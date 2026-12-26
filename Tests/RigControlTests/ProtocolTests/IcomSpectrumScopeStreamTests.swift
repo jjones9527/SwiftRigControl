@@ -166,7 +166,32 @@ import Testing
         await rig.disconnect()
     }
 
-    @Test(arguments: [RadioDefinition.Icom.ic7600(), RadioDefinition.Icom.ic705(), RadioDefinition.Icom.ic7100()])
+    /// The IC-705 has Hamlib scope caps (`ic705.c:188-195`, `RIG_FUNC_SCOPE`
+    /// at 42). Its pre-command flush is off while the stream runs, so
+    /// sweeps queued ahead of a reply are kept.
+    @Test func ic705StreamsSweepsWithoutFlushing() async throws {
+        let bus = CIVBusRadio(address: 0xA4, echoes: true)
+        await bus.setResponder { body in
+            body == [0x1C, 0x00] ? [[0x1C, 0x00, 0x00]] : [[0xFB]]
+        }
+        let rig = try await connect(.Icom.ic705(), bus: bus)
+        let before = await bus.writes.count
+
+        let (log, task) = collect(try await rig.startSpectrumScope())
+        defer { task.cancel() }
+        #expect(Array(await bus.writes.dropFirst(before)) == [
+            command(bus, [0x27, 0x10, 0x01]), command(bus, [0x27, 0x11, 0x01]),
+        ])
+        let flushes = await bus.flushes
+        for frame in usbFrames(bus, points: Self.points) { await bus.push(frame) }
+        #expect(try await rig.isPTTEnabled() == false)
+        #expect(await pollUntil { await log.sweeps.count == 1 })
+        #expect(await log.sweeps.first?.amplitudes == Self.points)
+        #expect(await bus.flushes == flushes)
+        await rig.disconnect()
+    }
+
+    @Test(arguments: [RadioDefinition.Icom.ic7600(), RadioDefinition.Icom.ic7100()])
     func radiosWithoutUsableScopeDataRefuse(radio: RadioDefinition) async throws {
         let bus = CIVBusRadio(address: radio.civAddress ?? 0x7A)
         let rig = try await connect(radio, bus: bus)

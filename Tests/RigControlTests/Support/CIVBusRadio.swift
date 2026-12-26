@@ -16,6 +16,7 @@ actor CIVBusRadio: SerialTransport {
     private var opened = false
     private(set) var writes: [[UInt8]] = []
     private(set) var readCalls = 0
+    private(set) var flushes = 0
 
     /// Answers a command body (bytes between the addresses and `FD`); the
     /// default answers ACK.
@@ -42,7 +43,7 @@ actor CIVBusRadio: SerialTransport {
     func open() async throws { opened = true }
     func close() async { opened = false }
     var isOpen: Bool { opened }
-    func flush() async throws { buffer.removeAll() }
+    func flush() async throws { flushes += 1; buffer.removeAll() }
     func setDTR(_ enabled: Bool) async throws {}
     func setRTS(_ enabled: Bool) async throws {}
 

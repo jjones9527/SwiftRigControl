@@ -22,7 +22,6 @@ extension IcomCIVProtocol {
         guard let caps = IcomSpectrumScopeCaps.forModel(radioModel) else {
             throw RigError.unsupportedOperation("\(radioModel.rawValue) has no spectrum scope data output")
         }
-        try requireIdleReading()
 
         endScopeStream()
         let id = UUID()
@@ -44,7 +43,7 @@ extension IcomCIVProtocol {
                 }
                 try await sendScopeCommand(0x11, on: true, what: "scope data output on")
             }
-            try startIdleReader(for: .spectrumScope, keepRunning: keepRunning)
+            startIdleReader(for: .spectrumScope, keepRunning: keepRunning)
         } catch {
             endScopeStream()
             throw error

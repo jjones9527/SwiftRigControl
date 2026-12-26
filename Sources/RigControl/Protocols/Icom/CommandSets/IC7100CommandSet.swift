@@ -51,6 +51,10 @@ public struct IC7100CommandSet: IcomRadioCommandSet {
     /// This flag also applies to the IC-705 (which shares this
     /// command set): the IC-705 uses the same combined-USB-port
     /// architecture and exhibits the same class of race.
+    ///
+    /// The flush is skipped while the idle reader runs
+    /// (`startUnsolicitedUpdates()` / `startSpectrumScope()`), whose
+    /// reads it would discard; see `IcomCIVProtocol+IdleReader.swift`.
     public let requiresPreTransactionFlush = true
 
     /// Initialize IC-7100 command set
