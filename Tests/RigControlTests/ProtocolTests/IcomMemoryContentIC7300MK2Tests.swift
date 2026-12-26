@@ -178,4 +178,28 @@ import Testing
         }
         #expect(await mock.recordedWrites.isEmpty)
     }
+
+    /// The block has one tone-type digit. A repeater tone and a tone squelch
+    /// with no cross tone used to be written as TSQL only, dropping the
+    /// repeater tone; it is refused before I/O, as the banked writer does.
+    @Test func refusesTwoToneTypesWithoutCrossToneBeforeSending() async throws {
+        let (proto, mock) = try await ic7300MK2()
+        let both = MemoryChannel(number: 5, frequency: 29_620_000, mode: .fm,
+                                 toneFrequency: 88.5, toneSqelchFrequency: 100.0)
+        await #expect(throws: RigError.unsupportedOperation(
+            "IC-7300MK2 memory channels cannot store more than one tone type")) {
+            try await proto.setMemoryChannel(both)
+        }
+        // The IC-7600 layout goes through the same record builder.
+        await #expect(throws: RigError.unsupportedOperation(
+            "IC-7600 memory channels cannot store more than one tone type")) {
+            _ = try await proto.memoryContentRecord(both, layout: .ic7600)
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+        // Either tone alone still builds a record.
+        for single in [MemoryChannel(number: 5, frequency: 29_620_000, mode: .fm, toneFrequency: 88.5),
+                       MemoryChannel(number: 5, frequency: 29_620_000, mode: .fm, toneSqelchFrequency: 100.0)] {
+            _ = try await proto.memoryContentRecord(single, layout: .ic7300MK2)
+        }
+    }
 }

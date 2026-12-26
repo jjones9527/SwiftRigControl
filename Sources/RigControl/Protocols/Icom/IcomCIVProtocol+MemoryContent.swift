@@ -70,6 +70,12 @@ extension IcomCIVProtocol {
         if !layout.hasSplit, channel.splitEnabled == true || channel.txFrequency != nil { unsupported.append("split") }
         if channel.dcsCode != nil { unsupported.append("DCS code") }
         if channel.crossToneMode != nil { unsupported.append("cross tone") }
+        // One tone-type digit per block (0 off, 1 tone, 2 TSQL): with both set and
+        // no cross tone the tone would be dropped, so refuse as the banked writer
+        // does (`IcomCIVProtocol+BankedMemoryContent.swift`).
+        if channel.crossToneMode == nil, channel.toneFrequency != nil, channel.toneSqelchFrequency != nil {
+            unsupported.append("more than one tone type")
+        }
         if let offset = channel.duplexOffset, offset != 0 { unsupported.append("duplex offset") }
         if channel.skipScan == true { unsupported.append("scan skip") }
         if channel.lockout == true { unsupported.append("lockout") }
