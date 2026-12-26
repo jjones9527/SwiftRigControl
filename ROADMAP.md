@@ -2139,13 +2139,13 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
     - [ ] 6.4 / 6.5 IC-9700 LAN cable pull with auto-reconnect, a plain LAN smoke test and 10 quick close/reopen cycles.
     - [ ] 1.5 IF shift refusal and `h currVFO 0` (no `0E` frame) on the IC-7100 and IC-7600.
     - [ ] TH-D72A control band at connect; `Bench170 sat-tx --uplink-band` refusal; `THD72Validator` power restore.
-    - [ ] IC-9700 memory tone types: `MemoryChannel` cannot hold the split types (6-9); decide how to carry them.
-    - [ ] `THD72Validator` has no `RIGCONTROL_PTT_CONFIRM` gate.
-    - [ ] `THD72Protocol.getSplit` parses `BC n,m` but the radio answers `BC n` (Hamlib `thd72.c:315-330` has the same inconsistency).
-    - [ ] TM-D710/TM-V71 and TH-F6A/F7E do not read the control band at connect.
-    - [ ] TH-D72 `dump_state` differs from Hamlib: TX range modes (ours include AM), 7 RX ranges against 2, low-power floor 1 W against 50 mW, tuning steps (ours have 100 kHz, lack 8.33 kHz).
-    - [ ] Hamlib keeps receiving after a hard LAN receive error; we end the socket's stream.
-    - [ ] A trailing `FC` jam with no frame after it ends as a timeout.
+    - [x] IC-9700 memory tone types: `MemoryChannel` cannot hold the split types (6-9); decide how to carry them. Done 2026-12-26 wave 5, mock-tested. `MemoryChannel.crossToneMode` carries them; bench channels with types 6, 8, 9.
+    - [x] `THD72Validator` has no `RIGCONTROL_PTT_CONFIRM` gate. Done 2026-12-26 wave 5: keys only with `RIGCONTROL_PTT_CONFIRM=TH-D72A`.
+    - [x] `THD72Protocol.getSplit` parses `BC n,m` but the radio answers `BC n` (Hamlib `thd72.c:315-330` has the same inconsistency). Done 2026-12-26 wave 5, mock-tested. `getSplit` returns the state set through `setSplit`; PTT keys band B while split is on (`thd72.c:193-216`, `ba5c3640c`).
+    - [x] TM-D710/TM-V71 and TH-F6A/F7E do not read the control band at connect. Done 2026-12-26 wave 5, mock-tested.
+    - [x] TH-D72 `dump_state` differs from Hamlib: TX range modes (ours include AM), 7 RX ranges against 2, low-power floor 1 W against 50 mW, tuning steps (ours have 100 kHz, lack 8.33 kHz). Done 2026-12-26 wave 5, mock-tested. `HamlibRangeManifest`; range lists in rigctld's order (`rig.c:1279-1282`).
+    - [ ] Hamlib keeps receiving after a hard LAN receive error; we end the socket's stream. Wave 5 only made LAN reads end at a collision byte; the hard-error case is unchanged.
+    - [x] A trailing `FC` jam with no frame after it ends as a timeout. Done 2026-12-26 wave 5, mock-tested. Treated as a collision at once (`frame.c:699-760`, `ba5c3640c`).
     - [ ] Rerun the IC-9700 validator at 115200 and the 5-minute polls (rows 2.1, 3.1 squelch-closed, 7.1 blank channel, 7.5, 8.13, 6.1, 6.6 not run).
 - [x] FT-100 and FT-817/857/897 `vfo` argument: select, write and restore as
       Hamlib does (`targetable_vfo = 0`, `ft100.c:353`, `ft817.c:354`,
@@ -2268,28 +2268,28 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
 
 **Wave 4 (2026-12-25), new open items:**
 
-- [ ] Discovery `defaultProbe` opens ports with `SerialConfiguration(path:baudRate:)` and ignores
+- [x] Discovery `defaultProbe` opens ports with `SerialConfiguration(path:baudRate:)` and ignores
       `radio.serialDefaults` (stop bits, flow control), so 8-N-2 Yaesu and hardware-flow Kenwood
-      definitions are probed at 8-N-1.
-- [ ] IC-705: unsolicited updates and scope are refused only because of our pre-command flush
+      definitions are probed at 8-N-1. Done 2026-12-26 wave 5, mock-tested.
+- [x] IC-705: unsolicited updates and scope are refused only because of our pre-command flush
       (added v1.2.16); Hamlib supports both there. Dropping the flush for the IC-705 is a
-      separate decision.
-- [ ] Scope: divisions must arrive in order and a gap drops the sweep (Hamlib zero-fills); the
-      stream keeps the newest 16 sweeps; sweep rate over USB on the IC-9700 is unmeasured.
-- [ ] An unkey can wait up to one 20 ms idle read while unsolicited reading is active (TCP and
-      LAN reads ignore cancellation).
-- [ ] IC-9700 in satellite mode: Hamlib reads `16 5A` at open and maps A/B to `07 D0` / `07 D1`,
+      separate decision. Done 2026-12-26 wave 5, mock-tested. The flush is skipped while the background reader runs (`misc.c:2494-2503`); the IC-7100 gets unsolicited updates too (Hamlib offers no async there).
+- [ ] Scope: gaps are now zero-filled (done 2026-12-26 wave 5, mock-tested, `icom.c:9622-9684`); the
+      stream keeps the newest 16 sweeps; the USB gap rate is unmeasured.
+- [x] An unkey can wait up to one 20 ms idle read while unsolicited reading is active (TCP and
+      LAN reads ignore cancellation). Done 2026-12-26 wave 5, mock-tested.
+- [x] IC-9700 in satellite mode: Hamlib reads `16 5A` at open and maps A/B to `07 D0` / `07 D1`,
       routes `V MainA` ... `SubB`, and `S 1 Sub` sends `16 5A 01`; not changed because the radio
-      is hardware-verified and needs a bench run first.
-- [ ] IC-9100: `I` / `X` in satellite mode (Hamlib turns satellite mode off for `I`, fails `X`;
+      is hardware-verified and needs a bench run first. Done 2026-12-26 wave 5, mock-tested. Bench retest listed below.
+- [x] IC-9100: `I` / `X` in satellite mode (Hamlib turns satellite mode off for `I`, fails `X`;
       ours writes the Sub band); `v` on the IC-9100 / IC-910H (Hamlib answers `RPRT -11`, ours
-      returns the last selection); `S 1 Main` (Hamlib turns satellite mode on).
-- [ ] Bridge split cache, not implemented: `X` with split off turns split on in Hamlib on most
+      returns the last selection); `S 1 Main` (Hamlib turns satellite mode on). Done 2026-12-26 wave 5, mock-tested. `I` / `X` answer RPRT -1 in satellite mode; `v` on the IC-9100 / IC-910H answers RPRT -11; the IC-9700 `v` is kept (owner decision below).
+- [x] Bridge split cache, not implemented: `X` with split off turns split on in Hamlib on most
       backends but not the K3 / K4 or IC-9100; the `s` cache window (`rig.c:6795-6815`); `0 None`
-      from `s` before any `S` on cache-only backends.
-- [ ] Icom mode set: Hamlib reads `04`, `1A 03`, `1A 06` before a mode set and sends the second
+      from `s` before any `S` on cache-only backends. Done 2026-12-26 wave 5, mock-tested. Leftovers below.
+- [x] Icom mode set: Hamlib reads `04`, `1A 03`, `1A 06` before a mode set and sends the second
       `1A 03` only when the width changed; the passband rule is applied only on the IC-9100 /
-      IC-910H (the verified radios keep the explicit filter byte by owner decision).
+      IC-910H (the verified radios keep the explicit filter byte by owner decision). Done 2026-12-26 wave 5, mock-tested. IC-9100 done; bench-verified radios keep their explicit filter byte by owner decision; the IC-910H has no reads.
 - [ ] IC-746PRO-style exchange wrap: if `07 B0` swaps VFO contents on a real radio the TX
       frequency may land in VFO A; matches Hamlib's bytes, cannot be benched here.
 - [ ] Pegasus signal strength: Hamlib reads `?S` (`tt550.c:1216`); we send `X`. K4 antenna count:
@@ -2301,12 +2301,43 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
 - [ ] CSV: check the CHIRP-compatible column set against a real CHIRP export.
 - [ ] Doppler: confirm on the IC-9700 that SAT mode transmits on Sub (routing follows Hamlib, not
       the CI-V manual); uplink retune while transmitting full-duplex is untested.
-- [ ] Re-run the coverage, level-diff and bridge-diff harnesses and publish new baselines:
+- [ ] Re-run the coverage, level-diff and bridge-diff harnesses and publish new baselines (rerun 2026-12-26 at Hamlib `ba5c3640c`, no regressions; baselines being regenerated):
       refusal codes for undeclared `l` moved from -11 to -1, and commit a dated
       `HAMLIB_DIFF_AUDIT_ROWS_<date>.json` after the next full audit.
-- [ ] Owner decisions still open: split the rigctld bridge into its own library product; one home
-      for user documentation (DocC or `Documentation/`); where the `Archived/` tests live;
-      renaming easily-confused `RigController+*` extensions.
+- [ ] Owner decisions still open: one home for user documentation (DocC or `Documentation/`);
+      where the `Archived/` tests live; renaming easily-confused `RigController+*` extensions.
+  - Decided 2026-12-26: (1) the rigctld bridge stays inside `RigControl`; revisit only at v2.0.0
+    (moving it would break importers). (2) If a command is not supported by the radio, drop it
+    even where Hamlib declares it (IC-7100 IF shift stays refused). (3) v1.7.0 waits for more
+    backlog work and the operator retests.
+
+**Wave 5 (2026-12-26), new open items:**
+
+- [ ] Bench retests for wave 5:
+  - [ ] IC-7600 / IC-7100 `X` now sends split on, then `s`.
+  - [ ] IC-9700 satellite mode at connect, `V VFOA` / `V VFOB`, `F`, `S 1 Sub`, `I` / `X` answer RPRT -1.
+  - [ ] IC-7100 `startUnsolicitedUpdates()` with transceive on while polling.
+  - [ ] IC-9700 cross-tone channels, types 6, 8, 9.
+  - [ ] TH-D72A `\dump_state`; split (`S 1 VFOB`, `s`; is `VMC 0,0` accepted?); validator gate.
+  - [ ] ID-51 `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
+- [ ] Owner decisions:
+  - [ ] IC-9700 satellite-mode mode set on VFO B / Sub is refused; Hamlib sends `07 Dx`, `04`,
+        `1A 03`, `1A 06`, `06`, `1A 06`.
+  - [ ] IC-9700 `v`: Hamlib answers RPRT -11, ours answers.
+  - [ ] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib
+        list-1 TX ranges are ITU Region 1 band plans).
+  - [ ] The native-channel "one tone setting" refusal is `invalidParameter`, not
+        `unsupportedOperation`.
+- [ ] Leftovers:
+  - [ ] Split cache: repeated `S` still sends; `otherVFO` / `currVFO` names; FT-857 / FT-897 /
+        FT-100 / TT-550.
+  - [ ] `X` differs from Hamlib on the TS-590SG, FT-991A and FTDX-101D.
+  - [ ] TH-D72 `S 1 VFOA` answers -11 where Hamlib answers -1.
+  - [ ] Kenwood `AI` off at connect is not implemented.
+  - [ ] Icom DCD has the same VFO-B refusal (`IcomCIVProtocol+DCD.swift`).
+  - [ ] Explicit `.a` with VFO B selected writes the selected VFO on radios without select routing.
+  - [ ] FTX-1 DCS memory read and newcat `MR` P8 values 3/4 are dropped.
+  - [ ] Yaesu `NL` receiver digit is always Main.
 
 ---
 

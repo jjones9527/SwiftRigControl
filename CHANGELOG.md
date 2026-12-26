@@ -22,9 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 > Still planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 4 (2026-12-24 and
-> 25). Benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2, ID-51A Plus and
-> TH-D72A (see `Documentation/BENCH_RUN_SHEET_v1.7.0.md`); 2959 tests pass. Items say "Mock-tested
-> only" unless the bench exercised them.
+> 25). Waves 1 to 4 were benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2,
+> ID-51A Plus and TH-D72A (see `Documentation/BENCH_RUN_SHEET_v1.7.0.md`). Wave 5 (2026-12-26) is
+> mock-tested only. 3083 tests pass. Items say "Mock-tested only" unless the bench exercised them.
 
 ### Added
 
@@ -111,6 +111,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `IcomReleaseValidator --baud N`.
 - **Documentation.** The IC-9700 spectrum scope over USB needs CI-V USB baud 115200 and "CI-V USB
   Port" set to "Unlink from [REMOTE]" (at 19200 it NAKs `27 11 01`).
+- **Cross tones on memory channels.** `MemoryChannel.crossToneMode` (`CrossToneMode`:
+  `.dcsTransmitOnly`, `.toneToDCS`, `.dcsToTone`, `.toneToTone`) says which direction
+  `toneFrequency` (transmit), `toneSqelchFrequency` (receive) and `dcsCode` apply to. Follows
+  Hamlib `thd74_channel_tones` (`thd74.c:2234`, `ba5c3640c`) and CHIRP `CrossMode`. Additive:
+  defaulted init parameter, old JSON decodes. `validate(for:)` refuses a cross mode without exactly
+  the values it names. Mock-tested only.
+- **IC-9700 split tone types 6-9** read and write through `crossToneMode` (numbering inferred from
+  the CI-V manual `16 5D` table and one bench record, type 7). Mock-tested only.
+- **TH-D74/D75 memory reads report cross tones.** Mock-tested only.
+- **Memory sets carry cross tones:** JSON key `crossToneMode`, `MemoryChannelField.crossToneMode`,
+  CHIRP CSV `Cross` rows (`DTCS->`, `Tone->DTCS`, `DTCS->Tone`, `Tone->Tone`; receive code from
+  `RxDtcsCode`). Mock-tested only.
+- **`SerialTransport.readUntil(terminator:orAnyOf:timeout:)`**; the default implementation keeps
+  existing conformers unchanged. Mock-tested only.
+- **`ScopeFrame.filledRanges` and `ScopeFrame.isGapFilled`.** Mock-tested only.
+- **IC-7100 and IC-705: `startUnsolicitedUpdates()` now works, and `startSpectrumScope()` on the
+  IC-705.** The pre-command port flush is skipped while the background reader runs, as Hamlib with
+  `async` on (`misc.c:2494-2503`, `ba5c3640c`). Hamlib offers no async on the IC-7100 (a
+  divergence). Mock-tested only.
+- **Yaesu FT-710, FT-891, FT-991, FT-991A, FTDX-10, FTDX-101D, FTDX-101MP, FTX-1: noise-blanker
+  depth (`NL`):** `YaesuCATProtocol.setNoiseBlankerLevel(_:)`, `noiseBlankerLevel()`,
+  `supportsNoiseBlankerLevel`. Bridge `L NB` / `l NB` use Hamlib's units (0...10; `L NB 5` sends
+  `NL0005;`; FTX-1 x10 clamped, `NL0010;`). Before, `L NB 5` answered RPRT -1. Mock-tested only.
+- **`IcomCIVProtocol.isSatelliteModeRouting`.** Mock-tested only.
+- **`Scripts/generate-hamlib-range-manifest.py`; `hamlib-level-diff.py` INTENTIONAL table.**
+
 
 ### Fixed
 
@@ -237,10 +263,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rigctld `h currVFO` did this on the bench IC-7100. RESUME is now set-only, as in Hamlib
   (`icom.c:7807-7810`), and left out of the bridge's readable-function mask except on the
   IC-746/746PRO/R8600. Mock-tested only.
-- **IC-9700 banked memory reads refuse a channel whose tone type is a split type (6-9, e.g.
-  TONE(T)/DTCS(R))** with `unsupportedOperation`; before, it read as "no tone" and a write back
-  would have changed the channel. Other nibbles above 3 are `invalidResponse`. The numbering is
-  inferred from the `16 5D` table of the IC-9700 CI-V manual and one bench record. Mock-tested only.
+- **Icom LAN: opening a socket on an address not usable yet** retries until the timeout (it gave
+  up to 200 ms early). Mock-tested only.
+- **Serial-port discovery probes each candidate radio with its own serial settings** (stop bits,
+  parity, flow control); before, every probe used 8-N-1 with no flow control. Mock-tested only.
+- **Icom: a CI-V collision jam (`FC FC ...`) with nothing after it** is treated as a collision at
+  once, as Hamlib (`frame.c:699-760`, `ba5c3640c`); before it cost a 1 s timeout, or failed with no
+  resend at the echo stage. Icom LAN reads also end at the collision byte. Mock-tested only.
+- **Icom: a command echo arriving after more than eight unsolicited frames** (one USB scope sweep
+  is 11) was taken as the reply and the command failed. Mock-tested only.
+- **IC-7600 / IC-7300MK2 memory write:** a channel with both a tone and a tone squelch and no cross
+  tone was written as tone squelch only; now refused. Mock-tested only.
+- **rigctld `\dump_caps` lists modes in Hamlib's mode-bit order** (was a different order each
+  run). Mock-tested only.
+- **Bridge `\dump_state` prints Hamlib's own frequency ranges and tuning steps** for the
+  TH-D72/D72A, TH-D74, TH-D75, TH-F6A, TH-F7E, TM-D710(G), TM-V71(A) (new `HamlibRangeManifest`).
+  Mock-tested only.
+- **TM-D710(G), TM-V71(A), TH-F6A, TH-F7E read the control band at connect** as Hamlib's
+  `rig_open` (`BC` then `VM n` / `VMC n`); `get_vfo` sends the same exchange. Mock-tested only.
+- **TH-D72 `getSplit` threw `invalidResponse` on a healthy radio;** it now returns the state set
+  through `setSplit` (how Hamlib keeps it), and while split is on PTT keys band B (`BC 1`,
+  `thd72.c:193-216`, `ba5c3640c`). Turning split on or off fails if the radio refuses the band
+  change. Split off stays `BC 0` (documented divergence). Mock-tested only.
+- **TH-F6A / TH-F7E `selectVFO` was a silent no-op;** it now sends `BC 0` / `BC 1`
+  (`th.c:411-447`, `ba5c3640c`). Mock-tested only.
+- **Icom IC-7000, IC-703, IC-718, IC-7200, IC-7410, IC-R75, IC-R7100, ID-51, ID-52, ID-52 PLUS;
+  Xiegu G90, X6100, X6200:** after selecting VFO B, tuning step, CTCSS tone, DCS code, repeater
+  shift and offset were refused with "Setting cannot target receiver B"; they now go to the
+  selected VFO as one frame, as Hamlib. (This cleared 51 of 52 undispositioned refused rows; the
+  52nd is the FTX-1 METER item.) Mock-tested only.
+- **Tools: `THD72Validator` keys only when `RIGCONTROL_PTT_CONFIRM=TH-D72A` is set,** and sends
+  PTT off if keying fails part-way.
+
 
 ### Changed
 
@@ -306,6 +360,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and untargeted bridge requests go to that band. Connecting to a TH-D72 now moves its control band
   to A. If the radio does not answer `BC`, the connect still succeeds with band A assumed.
   Mock-tested only.
+- **Every memory write that cannot store a cross tone refuses a channel with `crossToneMode`**
+  (`unsupportedOperation`, before I/O); the Dummy stores it. CSV import: `Cross` `Tone->Tone` sets
+  `.toneToTone`; `->Tone` imports as TSQL with a warning; a cross row missing a value imports with
+  no tone. Mock-tested only.
+- **Icom spectrum scope over USB:** a lost or out-of-order division no longer drops the sweep;
+  divisions are placed by offset and lost ones zero-filled, as Hamlib (`icom.c:9622-9684`,
+  `ba5c3640c`). Mock-tested only.
+- **Icom: while unsolicited updates or the scope run, an unkey cancels the background read in
+  progress** instead of waiting up to 20 ms (serial, TCP and Icom LAN). Mock-tested only.
+- **rigctld bridge split cache:** for 1 s after `S`, `s`, `I` or `X`, `s` repeats the cached split
+  state and TX VFO without reading the radio (`rig.c:6795-6815`, `ba5c3640c`); on radios Hamlib can
+  only answer from its cache (IC-7000, IC-7200, IC-746PRO, IC-756 family, IC-706 / IC-706MKII,
+  IC-910H, X6100 / X6200) and the dummy it always does, printing `0 None` before any `S`. `X` with
+  split off now turns split on before writing the TX mode (`rig.c:5844-5859`; K3 / K3S after the
+  write, never on the K4). This changes what the bench-verified IC-7100 / IC-7600 / IC-9700 send
+  for `X` (adds `0F 01`); mode-set bytes unchanged. Mock-tested only.
+- **IC-9100:** a mode set first reads `04`, `1A 03`, `1A 06` as Hamlib; sends nothing when mode and
+  passband are already set; sends the width only when it changes. (Hamlib stores the mode byte as
+  the filter for DATA modes, `icom.c:2742-2744`; we send the filter read from `04`.) Mock-tested
+  only.
+- **IC-9700 reads satellite mode (`16 5A`) at connect,** as Hamlib. In satellite mode VFO A / B
+  select Main / Sub (`07 D0` / `07 D1`) and frequency goes through the selected band. `S 1 Main` /
+  `S 1 Sub` turn satellite mode on (also IC-9100, IC-910H); `S 1 VFOB` turns it off. Outside
+  satellite mode `V MainA` ... `V SubB` select band and VFO. A mode set on the Sub band through VFO
+  B in satellite mode is refused (RPRT -11) until bench-checked. Mock-tested only.
+- **IC-9100 / IC-9700 in satellite mode:** `I` and `X` answer RPRT -1 and `s` reports `Sub`, as
+  Hamlib. `v` on the IC-9100 / IC-910H answers RPRT -11. The IC-9700 `v` is unchanged.
+  Mock-tested only.
+- **TH-D74, TH-D75, TM-V71(A), TH-F6A, TH-F7E: connect sends `ID` first,** as Hamlib
+  `kenwood_open`; a different radio answering still connects. TH-D72 and TM-D710 unchanged.
+  Mock-tested only.
+- **Bridge `\dump_state` for the TH-D72, TH-D72A and TH-D74 prints range lists in rigctld's
+  order:** Hamlib's `rig_init` swaps RX and TX for radios that only declare range list 2
+  (`rig.c:1279-1282`, `ba5c3640c`). Mock-tested only.
+- **FTX-1 `L METER` with a value that is not a meter is still rejected before I/O** (Hamlib maps it
+  to PO; intentional).
 
 ## [1.6.0] - 2026-12-24
 
