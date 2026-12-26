@@ -59,8 +59,9 @@ import Foundation
 // `07 D0` / `07 D1`; `selectBandVFO(band: .sub, vfo: .a)` sent `07 D1`
 // then `07 D0`, so it never reached Sub's VFO A.
 //
-// In satellite mode the IC-9100 selects `07 D0` / `07 D1` for A / Main and
-// B / Sub, as Hamlib does (IcomCIVProtocol+SatelliteMode). The IC-910H keeps
+// In satellite mode the IC-9100 (and, since 2026-12-26, the IC-9700) selects
+// `07 D0` / `07 D1` for A / Main and B / Sub, as Hamlib does
+// (IcomCIVProtocol+SatelliteMode). The IC-910H keeps
 // `07 00` / `07 01`: Hamlib never caches its satellite mode.
 
 // MARK: - Dual VFO Protocol Extension

@@ -35,8 +35,9 @@ import Testing
         #expect(await rig.lastSelectedVFO() == .sub)
     }
 
-    // The IC-9100 reads satellite mode (`16 5A`) at connect: IcomSatelliteModeTests.
-    @Test(arguments: [RadioDefinition.Icom.ic7100(), .Icom.ic9700(), .Icom.ic7300(), .Icom.ic910H()])
+    // The IC-9100 and IC-9700 read satellite mode (`16 5A`) at connect:
+    // IcomSatelliteModeTests, IC9700SatelliteModeTests.
+    @Test(arguments: [RadioDefinition.Icom.ic7100(), .Icom.ic7300(), .Icom.ic910H()])
     func otherModelsSendNothingAtConnect(radio: RadioDefinition) async throws {
         let (rig, proto, mock, _) = try await make(radio)
         try await rig.connect()

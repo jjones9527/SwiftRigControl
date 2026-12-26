@@ -33,6 +33,8 @@ import Testing
 
         await mock.reset()
         await mock.setResponse(for: Data("?O\r".utf8), response: Data("O1\r".utf8))
+        // Outside Hamlib's 1 s split cache, which would repeat `S 0 VFOA`.
+        await handler.setSplitRoutingWindow(.zero)
         #expect(await handler.handle(.getSplitVFO).data.first == "1")
         #expect(await mock.recordedWrites == [Data("?O\r".utf8)])
 

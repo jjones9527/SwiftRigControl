@@ -483,14 +483,15 @@ import Testing
     }
 
     /// icom_set_split_mode: targetable radios address the unselected VFO
-    /// with 26 01 (IC-7300 included, as Hamlib flags RIG_TARGETABLE_MODE).
+    /// with 26 01 (IC-7300 included, as Hamlib flags RIG_TARGETABLE_MODE),
+    /// after split on (`0F 01`, rig_set_split_mode; RigctldCommandHandler+SplitRouting).
     @Test func ic7300SplitModeUsesUnselectedVFOSelector() async throws {
         let (rig, _, mock, address) = try await make(.Icom.ic7300())
         let set = frame(address, [0x26, 0x01, 0x01, 0x00, 0x01])
         await mock.setResponse(for: set, response: ack(address))
         let handler = RigctldCommandHandler(rigController: rig)
         #expect(await handler.handle(.setSplitMode(mode: "USB", passband: nil)).returnCode == .ok)
-        #expect(await mock.recordedWrites == [set])
+        #expect(await mock.recordedWrites == [frame(address, [0x0F, 0x01]), set])
     }
 
     /// Non-targetable radios without no_xchg swap with XCHG (07 B0), set the
@@ -503,7 +504,9 @@ import Testing
         await mock.setResponse(for: xchg, response: ack(address))
         let handler = RigctldCommandHandler(rigController: rig)
         _ = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
-        let writes = await mock.recordedWrites
+        let all = await mock.recordedWrites
+        #expect(all.first == frame(address, [0x0F, 0x01]))  // split on first
+        let writes = Array(all.dropFirst())
         #expect(writes.first == selection)
         #expect(writes.dropFirst().first == xchg)
         #expect(writes.last == xchg)
@@ -552,7 +555,7 @@ import Testing
         let handler = RigctldCommandHandler(rigController: rig)
         #expect(await handler.handle(.setSplitMode(mode: "PKTUSB", passband: nil)).returnCode == .ok)
         #expect(await handler.handle(.getSplitMode).returnCode == .ok)
-        #expect(await mock.recordedWrites == [selection, set, selection, query])
+        #expect(await mock.recordedWrites == [frame(address, [0x0F, 0x01]), selection, set, selection, query])
     }
 
     @Test func ic7610SplitModeTargetsMainWhenSubIsSelected() async throws {
@@ -572,7 +575,7 @@ import Testing
         await mock.setResponse(for: set, response: ack(address))
         let response = await RigctldCommandHandler(rigController: rig).handle(.setSplitMode(mode: "USB", passband: nil))
         #expect(response.returnCode == .ok)
-        #expect(await mock.recordedWrites == [query, set])
+        #expect(await mock.recordedWrites == [frame(address, [0x0F, 0x01]), query, set])
     }
 
     /// With Sub selected and split on, a Main/Sub radio transmits on Main.

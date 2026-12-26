@@ -63,6 +63,9 @@ extension IcomCIVProtocol {
             }
             return
         }
+        // IC-9700 in satellite mode: only the bytes it always sent
+        // (IcomCIVProtocol+SatelliteModeMode).
+        if try await refusesSatelliteModeSet(vfo: vfo) { return }
         // IC-9700 VFO A / B: 0x26 on the selected band, see
         // IcomCIVProtocol+SelectedVFOMode.
         if let number = selectedBandModeNumber(for: vfo) {
@@ -126,9 +129,11 @@ extension IcomCIVProtocol {
                   (1...3).contains(response.data[3]) else { throw RigError.invalidResponse }
             return try icomCodeToMode(response.data[1], filter: response.data[3], isData: response.data[2] != 0)
         }
-        // IC-9700 VFO A / B: 0x26 on the selected band. A NAK (satellite
-        // mode) falls through to the select-and-0x04 path.
-        if let number = selectedBandModeNumber(for: vfo),
+        // IC-9700 VFO A / B: 0x26 on the selected band. A NAK falls through
+        // to the select-and-0x04 path, which satellite mode always takes
+        // (Hamlib clears the targetable flags there, `icom.c:1041-1057`).
+        if !(routesVFOsToBands && commandSet.usesSelectedBandModeCommand),
+           let number = selectedBandModeNumber(for: vfo),
            let mode = try await getSelectedBandMode(number: number) {
             return mode
         }

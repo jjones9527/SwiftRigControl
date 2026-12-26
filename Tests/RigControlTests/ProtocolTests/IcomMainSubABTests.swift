@@ -74,14 +74,16 @@ import Testing
 
     /// `S 1 VFOA` turns split on (`0F 01`), Main or Sub selected. Hamlib
     /// `ba5c3640c` sends a satellite-mode read (`16 5A`; `1A 07` on the
-    /// IC-910H) then `0F 01`. Until wave 4 the bridge answered `RPRT -11`.
+    /// IC-910H) then `0F 01`, as we do since 2026-12-26 (the read only until
+    /// then). Until wave 4 the bridge answered `RPRT -11`.
     @Test(arguments: [RadioDefinition.Icom.ic9100(), .Icom.ic910H()], ["V Main", "V Sub"])
     func splitWithVFOATurnsSplitOn(radio: RadioDefinition, selection: String) async throws {
-        let (_, handler, mock, frame) = try await make(radio)
+        let (proto, handler, mock, frame) = try await make(radio)
         #expect(try await run(selection, handler).returnCode == .ok)
         await mock.reset()
         #expect(try await run("S 1 VFOA", handler).returnCode == .ok)
-        #expect(await mock.recordedWrites == [frame([0x0F, 0x01])])
+        let read: [UInt8] = await proto.radioModel == .ic910h ? [0x1A, 0x07] : [0x16, 0x5A]
+        #expect(await mock.recordedWrites == [frame(read), frame([0x0F, 0x01])])
     }
 
     /// rigctld `V MainA` ... `V SubB` select the band, then A / B, as
@@ -97,8 +99,9 @@ import Testing
         #expect(await proto.currentVFO == (command.1[1] == 0x00 ? .a : .b))
     }
 
-    /// Radios without per-band A / B keep `RPRT -1` and send nothing.
-    @Test(arguments: [RadioDefinition.Icom.ic7600(), .Icom.ic7100(), .Icom.ic9700(), .Icom.ic7300()],
+    /// Radios without per-band A / B keep `RPRT -1` and send nothing (the
+    /// IC-9700: IC9700SatelliteModeTests).
+    @Test(arguments: [RadioDefinition.Icom.ic7600(), .Icom.ic7100(), .Icom.ic7300()],
           ["V MainA", "V SubB"])
     func otherRadiosRefuseBandVFONames(radio: RadioDefinition, line: String) async throws {
         let (_, handler, mock, _) = try await make(radio)

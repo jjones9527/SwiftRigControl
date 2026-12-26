@@ -146,7 +146,8 @@ import Testing
         let response = await RigctldCommandHandler(rigController: rig)
             .handle(.setSplitMode(mode: "USB", passband: nil))
         #expect(response.returnCode == .ok)
-        #expect(await mock.recordedWrites == [Self.ascii("MD12;")])
+        // Split on first (RigctldCommandHandler+SplitRouting).
+        #expect(await mock.recordedWrites == [Self.ascii("ST1;"), Self.ascii("MD12;")])
     }
 
     @Test func rigctldRejectsSplitModeReplyForWrongVFO() async throws {

@@ -41,15 +41,16 @@ import Foundation
 // rigctl `M USB 0`. Through v1.6.0 every mode set on these radios sent
 // `06 mm 01` (FIL1) and no `1A 03`.
 //
+// On the IC-9100 the mode, width and DATA flag are read first (`04`,
+// `1A 03`, `1A 06`, `icom.c:2477`), as Hamlib does, and the set uses them:
+// see IcomCIVProtocol+HamlibModeRead. Until 2026-12-26 nothing was read, the
+// `1A 06` filter byte of a DATA mode was FIL1 and the second `1A 03` went out
+// whenever the passband was above 3 Hz.
+//
 // Divergences:
-// - Hamlib reads the mode, width and DATA flag first (`04`, `1A 03`, `1A 06`
-//   on the IC-9100, `icom.c:2477`) and uses the filter it read as the
-//   `1A 06` filter byte of a DATA mode; this sends FIL1 there (or the
-//   passband when it is 1-3, as Hamlib does). For the same reason the second
-//   `1A 03` is sent whenever the passband is above 3 Hz, also when it equals
-//   the radio's current width.
 // - Keep-the-filter (`RIG_PASSBAND_NOCHANGE`, a negative passband) sends no
-//   filter byte and no `1A 03`; Hamlib sends the filter byte it read.
+//   `1A 03`; on the IC-9100 the `06` filter byte is the one read, on the
+//   IC-910H there is none (it never gets one).
 // - AM-N, FM-N and DATA-FM-N have no Hamlib mode on these radios; with no
 //   passband they keep the FIL2 byte they had.
 //
@@ -100,10 +101,16 @@ extension IcomCIVProtocol {
 
     /// Steps 1-3 above on whichever VFO the radio has selected.
     func setModeWithHamlibPassband(_ mode: Mode, passband: Int, dataFlagFrame: Bool) async throws {
+        // Radios with DATA modes read first (IcomCIVProtocol+HamlibModeRead).
+        let current = dataFlagFrame ? try await readModeBeforeHamlibSet() : nil
+        // Keep-the-filter of the mode already set: nothing to send (rig.c:3593-3606).
+        if passband < 0, let current, current.mode == mode { return }
         let base = Self.baseMode(of: mode)
         let normal = hamlibNormalPassband(base)
         var data = [try modeToIcomCode(mode)]
-        if let filter = hamlibFilterByte(mode, passband: passband, normal: normal) {
+        if passband < 0, let current {
+            data.append(current.filter)
+        } else if let filter = hamlibFilterByte(mode, passband: passband, normal: normal) {
             data.append(filter)
         }
         try await sendFrame(CIVFrame(to: civAddress, command: [CIVFrame.Command.setMode], data: data))
@@ -115,14 +122,19 @@ extension IcomCIVProtocol {
 
         guard dataFlagFrame else { return }
         let isData = isDataMode(mode)
-        let filter: UInt8 = isData ? ((1...3).contains(passband) ? UInt8(passband) : CIVFrame.FilterCode.fil1) : 0x00
+        // The filter read, as the DATA flag's filter byte (icom.c:2541-2543).
+        let kept = current.map { (1...3).contains($0.filter) ? $0.filter : CIVFrame.FilterCode.fil1 }
+        let filter: UInt8 = isData ? ((1...3).contains(passband) ? UInt8(passband) : kept ?? CIVFrame.FilterCode.fil1) : 0x00
         try await sendFrame(CIVFrame(
             to: civAddress, command: [CIVFrame.Command.advancedSettings, CIVFrame.AdvancedCode.dataMode],
             data: [isData ? 0x01 : 0x00, filter]))
         guard try await receiveFrame().isAck else {
             throw RigError.commandFailed("Radio rejected data mode flag for mode \(mode)")
         }
-        if passband > 3, let widthIndex { try await setDSPFilterWidthIgnoringRefusal(widthIndex) }
+        // Only when the width changes (icom.c:2617-2627).
+        if passband > 3, let widthIndex, passband != current?.width {
+            try await setDSPFilterWidthIgnoringRefusal(widthIndex)
+        }
     }
 
     /// `rig2icom_mode`'s filter byte, or `nil` for none.

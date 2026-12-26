@@ -15,22 +15,15 @@ import Foundation
 // also 1.2 s later.
 //
 // Here the handler keeps the same daemon-wide cache (``cachedSplit``), set by
-// `S`, `s` and `I` (which turns split on, here as in Hamlib). With it off, `i` / `x` answer as Hamlib without I/O (not on
+// `S`, `s`, `I` and `X` (which turn split on, here as in Hamlib). With it off, `i` / `x` answer as Hamlib without I/O (not on
 // the K3 / K3S). Until one of those commands runs it is unknown, where Hamlib
 // assumes off (its cache starts at `RIG_SPLIT_OFF`): `i` / `x` then read the
 // radio as before, so a client that never sends `S` / `s` still sees a
 // front-panel split.
 //
-// Not modelled:
-// - `X` with split off turning split on (`rig.c:5826-5840`): measured on the
-//   dummy, simic7100, simts590 and simft991, but the K3 / K3S and K4 take
-//   their own paths (`rig.c:5800-5824`) and the IC-9100 fails it (`RPRT -1`,
-//   `ic9700_set_vfo` refuses `otherVFO`), so it is not one behaviour. `X`
-//   writes the TX VFO's mode and leaves split as it is, as before.
-// - The cache window in which `s` repeats the last `S` (TX VFO included)
-//   instead of reading the radio (`rig.c:6795-6815`), and `s` answering
-//   `0` / `None` on cache-only backends before any `S` (the dummy): `s`
-//   reads the radio here (RigctldCommandHandler+SplitVFOName).
+// `X` with split off turning split on, and the cache window in which `s`
+// repeats the last split published instead of reading the radio (`0 None` on
+// cache-only backends before any `S`): RigctldCommandHandler+SplitRouting.
 
 extension RigctldCommandHandler {
 
@@ -46,13 +39,21 @@ extension RigctldCommandHandler {
         }
     }
 
-    /// Updates ``cachedSplit`` after a command that succeeded.
-    func noteSplitState(after command: RigctldCommand, response: RigctldResponse) {
+    /// Updates ``cachedSplit`` and ``splitRouting`` after `S` or `s` succeeded
+    /// (`I` and `X` publish in RigctldCommandHandler+SplitCommands).
+    func noteSplitState(after command: RigctldCommand, response: RigctldResponse) async {
         guard response.returnCode == .ok else { return }
         switch command {
-        case .setSplitVFO(let enabled, _): cachedSplit = enabled
-        case .getSplitVFO: if let first = response.data.first { cachedSplit = first == "1" }
-        case .setSplitFrequency: cachedSplit = true
+        case .setSplitVFO(let enabled, let transmit):
+            if let vfo = transmit.flatMap({ try? parseVFO($0) }) {
+                publishSplitRouting(enabled: enabled, transmit: await publishedSplitVFOName(vfo), refresh: false)
+            } else {
+                cachedSplit = enabled
+                splitRouting = nil
+            }
+        case .getSplitVFO:
+            guard response.data.count == 2 else { return }
+            publishSplitRouting(enabled: response.data[0] == "1", transmit: response.data[1])
         default: break
         }
     }

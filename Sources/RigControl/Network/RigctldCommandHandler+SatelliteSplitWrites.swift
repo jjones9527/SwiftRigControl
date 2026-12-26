@@ -1,0 +1,50 @@
+import Foundation
+
+// MARK: - `I`, `X`, `s` and `v` on the IC-9100 / IC-9700 / IC-910H
+//
+// `v` on the IC-9100 / IC-910H answers `RPRT -11`, as rigctl does: their
+// `.get_vfo` is commented out (`ic9100.c:257`, `ic910.c:329`), so
+// `rig_get_vfo` returns `-RIG_ENAVAIL` (`rig.c:4270-4276`). Until 2026-12-26
+// we answered the last selection.
+//
+// In satellite mode (IC-9100 and IC-9700, which cache the state):
+//
+// - `I` and `X` fail. Hamlib's cached split is off there, so
+//   `rig_set_split_freq` / `rig_set_split_mode` first turn split on toward
+//   `otherVFO` (`rig.c:5420-5433`, `5846-5859`): measured `16 5A`, `0F 01`,
+//   then `ic9700_set_vfo` refuses `otherVFO` (`ic9700.c:558-576`) and rigctl
+//   answers `RPRT -1` (`RPRT -9` when the radio NAKs the `0F 01`). We answer
+//   `RPRT -1` with nothing sent: the `0F 01` would ask the radio for split
+//   in satellite mode, which Hamlib itself says cannot work. Until
+//   2026-12-26 they wrote the Sub band.
+// - `s` reports TX `Sub` (`icom_get_split_vfos_from_snapshot`,
+//   `icom.c:5934-5965`: RX Main, TX Sub in satellite mode); measured
+//   `0 Sub`. We read `16 5A` once after `0F`, where Hamlib reads it twice.
+
+extension RigctldCommandHandler {
+
+    /// `I` / `X` on an IC-9100 / IC-9700 in satellite mode: Hamlib's
+    /// failure, as `RPRT -1`, or `nil` to go on.
+    func satelliteModeSplitWriteRefusal(for command: RigctldCommand) async -> RigctldResponse? {
+        guard let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+              await icom.isSatelliteModeRouting else { return nil }
+        return .error(.invalidParam, command: command)
+    }
+
+    /// The `s` TX VFO in satellite mode on the IC-9100 / IC-9700 (`Sub`), or
+    /// `nil` when satellite mode is off or the radio is another one. Reads
+    /// `16 5A` first, as Hamlib does after `0F`.
+    func satelliteModeSplitTXVFOName(_ icom: IcomCIVProtocol) async -> String? {
+        guard IcomCIVProtocol.satelliteModeVFOModels.contains(icom.radioModel) else { return nil }
+        _ = try? await icom.getFunction(.satelliteMode)
+        return await icom.isSatelliteModeRouting ? VFO.sub.rigctldName : nil
+    }
+
+    /// Models whose Hamlib caps have no `get_vfo` and that this bridge
+    /// answers `v` for with `RPRT -11`: `rig_get_vfo` returns `-RIG_ENAVAIL`
+    /// (`rig.c:4270-4276`) because `.get_vfo` is commented out
+    /// (`ic9100.c:257`, `ic910.c:329`). Measured: rigctl `v` on the IC-9100
+    /// fails. The IC-9700 has no `get_vfo` either (`ic9700.c:493`) but is
+    /// hardware-verified and keeps its answer, pending an owner decision.
+    static let noGetVFOModels: Set<IcomRadioModel> = [.ic9100, .ic910h]
+}

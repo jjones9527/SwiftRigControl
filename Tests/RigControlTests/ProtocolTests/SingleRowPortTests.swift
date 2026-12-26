@@ -29,11 +29,14 @@ import Testing
         #expect(await handler.handle(.setSplitVFO(enabled: true, txVFO: "VFOB")).returnCode == .ok)
         #expect(await handler.handle(.setSplitVFO(enabled: false, txVFO: "VFOA")).returnCode == .ok)
         #expect(await mock.recordedWrites == [Data([0, 0, 0, 1, 0x01]), Data([0, 0, 0, 0, 0x01])])
+        // Within the cache window `s` repeats `S 0 VFOA`; outside it reads.
+        #expect(await handler.handle(.getSplitVFO).data == ["0", "VFOA"])
+        await handler.setSplitRoutingWindow(.zero)
         #expect(await handler.handle(.getSplitVFO).data.first == "1")
     }
 
-    /// `X USB 0` follows ft891_set_split_mode: read B, set A's mode, `AB;`,
-    /// restore B.
+    /// `X USB 0` turns split on (`ST1;`, rig_set_split_mode) then follows
+    /// ft891_set_split_mode: read B, set A's mode, `AB;`, restore B.
     @Test func ft891SplitModeCopiesAToB() async throws {
         let (handler, mock) = try await make(.Yaesu.ft891, replies: [
             Self.ascii("FB;"): Self.ascii("FB014074000;"),
@@ -41,7 +44,7 @@ import Testing
         ])
         #expect(await handler.handle(.setSplitMode(mode: "USB", passband: 0)).returnCode == .ok)
         let writes = await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }.filter { $0 != "ID;" }
-        #expect(writes == ["FB;", "MD02;", "AB;", "FB014074000;"])
+        #expect(writes == ["ST1;", "FB;", "MD02;", "AB;", "FB014074000;"])
     }
 
     /// `U TUNER 1` → `00 00 00 01 81`; `u TUNER` reads the status flags.
