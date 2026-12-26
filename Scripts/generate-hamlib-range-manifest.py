@@ -196,12 +196,17 @@ HEADER = """\
 /// list 1 is empty (TH-D72, TH-D74). Powers are mW, -1 on RX ranges; `vfo`
 /// and `ant` are RIG_VFO_* / RIG_ANT_* masks (RIG_VFO_MEM is 0x10000000).
 ///
-/// Divergence: when list 1 is empty, rig.c:1279-1281 copies
-/// `rx_range_list2` into the state's *TX* list and `tx_range_list2` into its
-/// *RX* list, so rigctld prints a TH-D72's 144-148 / 430-440 MHz TX bands as
-/// RX ranges and its 118-174 / 320-524 MHz RX bands as TX ranges. We print
-/// them the right way round, as the caps (`rigctl -u`, thd72.c:1711-1720)
-/// declare them; a client checking TX limits then sees the real TX bands.
+/// `capsRX` / `capsTX` hold the lists as the caps declare them (`rigctl -u`).
+/// `\\dump_state` prints ``Entry/rx`` and ``Entry/tx``, the lists as rig_init
+/// leaves them in the rig state, which rigctld prints
+/// (rigctl_parse.c:5430-5460). For list 1 those are the caps lists. When list
+/// 1 is empty, rig.c:1279-1282 copies `rx_range_list2` into the state's *TX*
+/// list and `tx_range_list2` into its *RX* list, so rigctld prints a TH-D72's
+/// 144-148 / 430-440 MHz TX bands (with their 50 mW / 5 W powers) as RX
+/// ranges and its 118-174 / 320-524 MHz RX bands (powers -1) as TX ranges.
+/// We print the same: third-party clients parse `dump_state` and get what a
+/// real rigctld gives them (observed with rig_init on model 2033 and 2042 at
+/// ba5c3640c). Before this matched, the bridge printed the caps order.
 enum HamlibRangeManifest {
     /// One `freq_range_t`: the seven fields of a `dump_state` range line.
     struct Range: Sendable, Equatable {
@@ -222,9 +227,16 @@ enum HamlibRangeManifest {
 
     /// A radio's RX ranges, TX ranges and tuning steps, in caps order.
     struct Entry: Sendable, Equatable {
-        let rx: [Range]
-        let tx: [Range]
+        /// The caps range list rig_init uses: 1, or 2 when list 1 is empty.
+        let rangeList: Int
+        let capsRX: [Range]
+        let capsTX: [Range]
         let steps: [Step]
+
+        /// The state's RX list, which `dump_state` prints first (rig.c:1279-1282).
+        var rx: [Range] { rangeList == 2 ? capsTX : capsRX }
+        /// The state's TX list, which `dump_state` prints second.
+        var tx: [Range] { rangeList == 2 ? capsRX : capsTX }
     }
 
     static let entries: [String: Entry] = [
@@ -237,8 +249,9 @@ def render(entries, version):
     for name, model, caps in entries:
         out.append(f"        // Hamlib model {model} (range_list{caps['list']})")
         out.append(f'        "{name}": Entry(')
-        for label in ("rx", "tx"):
-            out.append(f"            {label}: [")
+        out.append(f"            rangeList: {caps['list']},")
+        for label, field in (("rx", "capsRX"), ("tx", "capsTX")):
+            out.append(f"            {field}: [")
             body = ",\n".join("                " + swift_range(r) for r in caps[label])
             out.append(body + "],")
         steps = ", ".join(f"Step(modes: 0x{s['modes']:x}, hz: {s['hz']})" for s in caps["steps"])

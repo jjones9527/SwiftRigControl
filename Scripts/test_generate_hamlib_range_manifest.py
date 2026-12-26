@@ -116,7 +116,7 @@ class Render(unittest.TestCase):
     def test_entry_layout(self):
         text = gen.render([("Kenwood TH-D72A", 2033, gen.parse_caps(THD72))], "rigctl Hamlib test SHA=abc")
         self.assertIn("// rigctl Hamlib test SHA=abc\n", text)
-        self.assertIn('        // Hamlib model 2033 (range_list2)\n        "Kenwood TH-D72A": Entry(\n', text)
+        self.assertIn('        // Hamlib model 2033 (range_list2)\n        "Kenwood TH-D72A": Entry(\n            rangeList: 2,\n            capsRX: [\n', text)
         self.assertIn("                Range(start: 144000000, end: 148000000, modes: 0x200020, "
                       "lowPower: 50, highPower: 5000, vfo: 0x3, ant: 0x0),\n", text)
         self.assertIn("steps: [Step(modes: 0x200021, hz: 5000), Step(modes: 0x200021, hz: 8330)]),", text)

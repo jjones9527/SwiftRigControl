@@ -36,22 +36,25 @@ import Testing
     @Test(arguments: [RadioDefinition.Kenwood.thd72A, RadioDefinition.Kenwood.thd72])
     func thd72MatchesHamlibModel2033(radio: RadioDefinition) async throws {
         let dump = try await blocks(radio)
+        // range_list2: rig.c:1279-1282 swaps the lists into the state, so
+        // rigctld prints the TX bands first and the RX bands second.
         #expect(dump.rx == [
-            "118000000 174000000 0x200021 -1 -1 0x3 0x0",
-            "320000000 524000000 0x200021 -1 -1 0x3 0x0",
-        ])
-        #expect(dump.tx == [
             "144000000 148000000 0x200020 50 5000 0x3 0x0",
             "430000000 440000000 0x200020 50 5000 0x3 0x0",
+        ])
+        #expect(dump.tx == [
+            "118000000 174000000 0x200021 -1 -1 0x3 0x0",
+            "320000000 524000000 0x200021 -1 -1 0x3 0x0",
         ])
         #expect(dump.steps == thd72Steps)
     }
 
     @Test func thd74TransmitsFMOnlyAndSteps100kHz() async throws {
         let dump = try await blocks(.Kenwood.thd74)
-        #expect(dump.rx.count == 2)
-        #expect(dump.rx.allSatisfy { $0.contains(" 0x12000ef -1 -1 0x3 0x0") })
-        #expect(dump.tx == [
+        // range_list2, swapped as rigctld prints it (rig.c:1279-1282).
+        #expect(dump.tx.count == 2)
+        #expect(dump.tx.allSatisfy { $0.contains(" 0x12000ef -1 -1 0x3 0x0") })
+        #expect(dump.rx == [
             "144000000 148000000 0x20 50 5000 0x3 0x0",
             "430000000 440000000 0x20 50 5000 0x3 0x0",
         ])
@@ -122,6 +125,18 @@ import Testing
         let entry = try #require(HamlibRangeManifest.entries[name])
         let ored = (entry.rx + entry.tx).reduce(UInt64(0)) { $0 | $1.modes }
         #expect(ored == HamlibModeListManifest.entries[name])
+    }
+
+    /// rig_init keeps list 1 as declared and swaps list 2 (rig.c:1269-1282).
+    @Test(arguments: HamlibRangeManifest.entries.keys.sorted())
+    func stateListsFollowRigInit(name: String) throws {
+        let entry = try #require(HamlibRangeManifest.entries[name])
+        let swapped = entry.rangeList == 2
+        #expect(entry.rx == (swapped ? entry.capsTX : entry.capsRX))
+        #expect(entry.tx == (swapped ? entry.capsRX : entry.capsTX))
+        // The caps RX ranges carry no power; the caps TX ranges do.
+        #expect(entry.capsRX.allSatisfy { $0.lowPower == -1 && $0.highPower == -1 })
+        #expect(entry.capsTX.allSatisfy { $0.highPower > 0 })
     }
 
     /// Every manifest key must name a catalog radio, or its entry is dead data.
