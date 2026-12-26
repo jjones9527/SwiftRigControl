@@ -76,7 +76,10 @@ struct IcomLANSocket: Sendable {
 
         // Unreachable while an interface is down, or the address briefly in
         // use: worth retrying until the deadline, after 20 ms and then at
-        // doubling intervals up to 200 ms. Anything else will not pass.
+        // doubling intervals up to 200 ms. Anything else will not pass. The
+        // last pause is cut to the time left and one more try made at the
+        // deadline: giving up when a whole pause no longer fit ended the
+        // retries up to 200 ms early, more when sleeps overran under load.
         var pause = 20
         while true {
             switch IcomLANDescriptor.connect(to: remote, port: port, localAddress: local, localPort: localPort) {
@@ -87,11 +90,11 @@ struct IcomLANSocket: Sendable {
                 guard IcomLANDescriptor.isRetryable(failure.code) else {
                     throw OpenFailure(error: IcomLANError.invalidHost(host), detail: detail)
                 }
-                let wait = Duration.milliseconds(pause)
-                if ContinuousClock.now.advanced(by: wait) >= deadline {
+                let left = ContinuousClock.now.duration(to: deadline)
+                guard left > .zero else {
                     throw OpenFailure(error: IcomLANError.handshakeTimeout(step: "socket"), detail: detail)
                 }
-                try await Task.sleep(for: wait)
+                try await Task.sleep(for: min(.milliseconds(pause), left))
                 pause = min(pause * 2, 200)
             }
         }
