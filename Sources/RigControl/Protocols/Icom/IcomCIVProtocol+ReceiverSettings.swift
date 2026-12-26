@@ -112,9 +112,22 @@ extension IcomCIVProtocol: SupportsReceiverSettings {
     }
 
     /// Refuses receiver B on radios that cannot select it, before any I/O.
+    ///
+    /// Receiver B is reachable without a select when it already is the
+    /// selected VFO (``currentVFO``, set by `07 01` / `07 D1`): the command
+    /// then acts on it, as Hamlib's does: for `RIG_VFO_CURR` or the current
+    /// VFO `rig_set_ts` calls the backend with no `set_vfo`
+    /// (`rig.c:7123-7127` at `ba5c3640c`; `rig_set_rptr_shift`,
+    /// `rig_set_rptr_offs` and `tones.c` `rig_set_ctcss_tone` /
+    /// `rig_set_dcs_code` alike), and `icom_set_ts` (`icom.c:7215`) sends a
+    /// bare `10 nn`. Through the 2026-12-26 parity run a rigctld `V VFOB`
+    /// on the IC-7000, IC-703, IC-718, IC-7200, IC-7410, IC-R75, IC-R7100,
+    /// ID-51, ID-52 (PLUS), G90 and X6100/X6200 (no select-and-restore
+    /// routing) made every later `N`, `C`, `D`, `R` and `O` fail with
+    /// RPRT -11.
     private func requireReachableReceiver(_ vfo: VFO) throws {
         let selects = capabilities.requiresVFOSelection && vfoSelectCommand(vfo) != nil
-        if !selects, vfo == .b || vfo == .sub {
+        if !selects, vfo == .b || vfo == .sub, !selectsSameVFO(vfo, currentVFO) {
             throw RigError.unsupportedOperation("Setting cannot target receiver B on this model")
         }
     }
