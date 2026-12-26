@@ -14,8 +14,8 @@ import Foundation
 // which is the same radio state in the default case and does not move the
 // control band when the user is on B. Hamlib's `th_get_mem` also skips the
 // switch to memory when its cache already says memory; there is no cache here,
-// so it always switches. Selecting a VFO is not possible on these radios
-// (`selectVFO` is front-panel only), so a nil VFO is band A as Hamlib's default.
+// so it always switches. A nil VFO is band A, Hamlib's default; `selectVFO`
+// moves the control band (`BC c`) but is not consulted here.
 
 extension THFamilyCAT: SupportsMemorySelection {
 

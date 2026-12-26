@@ -17,7 +17,8 @@ import Foundation
 //             its VFO cache is still fresh) and makes the answer the current
 //             VFO.
 //
-// We send that last exchange once at connect: `BC`, `VM c`. Divergence: the
+// We send that last exchange once at connect: `BC`, `VM c`, preceded on the
+// TM-V71(A) by kenwood_open's `ID` (KenwoodHandheldIdentity.swift). Divergence: the
 // TM-D710(G)'s own open-time reads (`BC`, `VM c`, `BC`) repeat the same reads
 // and only seed Hamlib's split routing, which this backend does not model.
 // The PTT band (`p`) is not used.
@@ -64,6 +65,14 @@ extension TMFamilyCAT: ReadsVFOAtConnect {
     /// - Returns: The control band, or nil (band A assumed) when the radio
     ///   does not answer or answers out of format.
     func establishVFOAtConnect() async -> VFO? {
-        try? await withCATTransaction { try await readVFOInTransaction() }
+        try? await withCATTransaction {
+            if probesIdentityAtConnect {
+                // TM-V71(A): kenwood_open's `ID` first (KenwoodHandheldIdentity.swift).
+                identityAtConnect = await KenwoodIdentityProbe.probe(
+                    send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                if identityAtConnect == .noAnswer { return nil }
+            }
+            return try await readVFOInTransaction()
+        }
     }
 }

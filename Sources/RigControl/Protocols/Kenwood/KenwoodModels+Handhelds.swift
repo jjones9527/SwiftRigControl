@@ -40,7 +40,8 @@ extension RadioDefinition.Kenwood {
         protocolFactory: { transport in
             TMFamilyCAT(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.Kenwood.tmv71
+                capabilities: RadioCapabilitiesDatabase.Kenwood.tmv71,
+                probesIdentityAtConnect: true
             )
         }
     )

@@ -10,7 +10,8 @@ import Foundation
 //
 //   TH-D72/D72A  `thd72_open` (thd72.c:149-160) calls rig_set_vfo(RIG_VFO_A):
 //                it sends `BC 0`, so band A becomes the control band.
-//   TH-D74/D75   `kenwood_open` (thd74.c:2816, 2998), then rig_open's initial
+//   TH-D74/D75   `kenwood_open` (thd74.c:2816, 2998; its `ID` probe is in
+//                KenwoodHandheldIdentity.swift), then rig_open's initial
 //                rig_get_vfo (rig.c:2182) reads `BC` (`thd74_get_vfo`,
 //                thd74.c:240-281) and adopts the radio's band.
 //
@@ -73,6 +74,11 @@ extension THD72Protocol: ReadsSelectedVFO, ReadsVFOAtConnect {
                     selectedBand = .a
                     return .a
                 case .thd74:
+                    // kenwood_open's `ID` first; the TH-D72 sends none
+                    // (KenwoodHandheldIdentity.swift).
+                    identityAtConnect = await KenwoodIdentityProbe.probe(
+                        send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                    if identityAtConnect == .noAnswer { throw RigError.timeout }
                     return try await readControlBandInTransaction()
                 }
             }

@@ -61,6 +61,11 @@ public actor THD72Protocol:
     /// (`THD72Protocol+Split.swift`): PTT transmits on band B while it is on.
     var splitEnabled = false
 
+    /// What the TH-D74/D75 connect-time `ID` probe got
+    /// (`KenwoodHandheldIdentity.swift`); always nil on the TH-D72, which
+    /// sends no `ID`, as Hamlib's `thd72_open`.
+    var identityAtConnect: KenwoodIdentityProbe?
+
     let responseTimeout: TimeInterval = 2.0
 
     /// CR terminator used by TH-series Kenwood handhelds (EOM_TH in Hamlib).

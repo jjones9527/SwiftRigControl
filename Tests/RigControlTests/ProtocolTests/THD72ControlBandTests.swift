@@ -64,8 +64,8 @@ import Testing
 
     @Test(arguments: [RadioDefinition.Kenwood.thd74, .Kenwood.thd75])
     func thd74FamilyConnectReadsTheControlBand(radio: RadioDefinition) async throws {
-        let (rig, handler, mock) = try await connected(radio, script: ["BC": "BC 1"])
-        #expect(await writes(mock) == ["BC\r"])
+        let (rig, handler, mock) = try await connected(radio, script: ["ID": "ID \(radio.model)", "BC": "BC 1"])
+        #expect(await writes(mock) == ["ID\r", "BC\r"])
         #expect(await rig.lastSelectedVFO() == .b)
         await mock.reset()
         await mock.setResponse(for: Self.cr("BY 1"), response: Self.cr("BY 1,1"))
