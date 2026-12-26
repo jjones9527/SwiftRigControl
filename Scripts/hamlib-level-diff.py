@@ -9,7 +9,8 @@ Xiegu, a Hamlib simulator for the text protocols.
 
 A cell is MATCH when both sides wrote the same set frames, BOTH-REFUSE when
 both refused with nothing written, EMPTY when neither wrote a set frame or an
-error (proves nothing), and DIFF otherwise. A simulator is not the radio: a
+error (proves nothing), INTENTIONAL for a difference listed in INTENTIONAL
+(kept on purpose; the row carries the reason), and DIFF otherwise. A simulator is not the radio: a
 text model without its own simulator borrows a related one, so differences
 that depend on the identity reply need checking against the source.
 
@@ -88,6 +89,19 @@ LEVELS = [
 
 COMMANDS = [f"L {name} {value}" for name, values in LEVELS for value in values]
 
+# Differences kept on purpose, with the reason: (catalog name, command) ->
+# reason. A DIFF cell listed here is reported as INTENTIONAL (with the reason
+# in the row) and does not count as unexplained. A cell that no longer
+# differs keeps its real verdict, so a stale entry shows up as a change.
+_IC7100_IF = ("IC-7100 IF shift (`14 04`) refused with nothing sent: Hamlib declares RIG_LEVEL_IF "
+              "(ic7100.c:71 at ba5c3640c) but the IC-7100 CI-V manual has no `14 04` and the radio "
+              "NAKs it on the bench (2026-12-25); owner ruling: drop commands the radio does not "
+              "support (RigCapabilities.supportsIFShift is false)")
+INTENTIONAL = {
+    ("Icom IC-7100", "L IF 0"): _IC7100_IF,
+    ("Icom IC-7100", "L IF 500"): _IC7100_IF,
+}
+
 
 def classify(hamlib, ours):
     def refused(cell):
@@ -98,6 +112,16 @@ def classify(hamlib, ours):
     if not hamlib and not ours:
         return "EMPTY"
     return "MATCH" if hamlib == ours else "DIFF"
+
+
+def row(catalog, command, hamlib, ours):
+    """One result cell, with INTENTIONAL and its reason for a listed DIFF."""
+    verdict = classify(hamlib, ours)
+    cell = {"verdict": verdict, "hamlib": hamlib, "ours": ours}
+    reason = INTENTIONAL.get((catalog, command))
+    if verdict == "DIFF" and reason:
+        cell.update(verdict="INTENTIONAL", reason=reason)
+    return cell
 
 
 def main():
@@ -121,16 +145,16 @@ def main():
                     print(f"{catalog:<24} SKIPPED (simulator did not start)", flush=True)
                     continue
                 hamlib, ours = table[catalog], table[catalog + " (ours)"]
-                rows = {c: {"verdict": classify(hamlib[c], ours[c]), "hamlib": hamlib[c], "ours": ours[c]}
-                        for c in COMMANDS}
+                rows = {c: row(catalog, c, hamlib[c], ours[c]) for c in COMMANDS}
                 results[catalog] = rows
                 tally = {}
                 for cell in rows.values():
                     tally[cell["verdict"]] = tally.get(cell["verdict"], 0) + 1
                 print(f"{catalog:<24} {tally}", flush=True)
                 for command, cell in rows.items():
-                    if cell["verdict"] == "DIFF":
-                        print(f"   DIFF {command}: hamlib={cell['hamlib']} ours={cell['ours']}", flush=True)
+                    if cell["verdict"] in ("DIFF", "INTENTIONAL"):
+                        print(f"   {cell['verdict']} {command}: hamlib={cell['hamlib']} ours={cell['ours']}",
+                              flush=True)
                 Path(args.json).write_text(json.dumps({"results": results}, indent=1))
     version = subprocess.run([os.path.join(os.environ.get("HAMLIB_BUILD", ""), "tests", "rigctl"), "--version"],
                              capture_output=True, text=True).stdout.strip()
