@@ -54,6 +54,8 @@ extension RigctldCommandHandler {
         let proto = await rigController.rawProtocol
         let name = rigController.radio.fullName
         if let icom = proto as? IcomCIVProtocol, Self.icomSplitVFOReaders.contains(name) {
+            // Sub in satellite mode (RigctldCommandHandler+SatelliteSplitWrites).
+            if let satellite = await satelliteModeSplitTXVFOName(icom) { return satellite }
             let current = await icom.currentVFO
             guard enabled else { return current.rigctldName }
             switch current {

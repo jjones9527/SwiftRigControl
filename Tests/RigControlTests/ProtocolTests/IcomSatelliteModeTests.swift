@@ -107,4 +107,51 @@ import Testing
         try await proto.selectVFO(.b)
         #expect(await mock.recordedWrites == [frame([0x1A, 0x07, 0x01]), frame([0x07, 0x01])])
     }
+
+    // MARK: - `I`, `X`, `s`, `v` (RigctldCommandHandler+SatelliteSplitWrites)
+
+    /// `I` / `X` fail in satellite mode with nothing sent. Hamlib sends
+    /// `16 5A`, `0F 01`, then `ic9700_set_vfo` refuses `otherVFO`
+    /// (`RPRT -1`); until 2026-12-26 we wrote the Sub band.
+    @Test(arguments: [RadioDefinition.Icom.ic9100(), .Icom.ic9700()], ["I 435200000", "X USB 0"])
+    func splitWritesFailInSatelliteMode(radio: RadioDefinition, line: String) async throws {
+        let (_, handler, mock, _) = try await make(radio, satelliteMode: 0x01)
+        #expect(try await run(line, handler).returnCode == .invalidParam)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    /// Outside satellite mode `I` writes as before.
+    @Test func ic9100SplitFrequencyOutsideSatelliteModeWrites() async throws {
+        let (_, handler, mock, frame) = try await make(.Icom.ic9100(), satelliteMode: 0x00)
+        await mock.setResponse(for: frame([0x0F]), response: Data([0xFE, 0xFE, 0xE0, 0x7C, 0x0F, 0x01, 0xFD]))
+        #expect(try await run("I 435200000", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites.contains(frame([0x05, 0x00, 0x00, 0x20, 0x35, 0x04])))
+    }
+
+    /// `s` reports TX Sub in satellite mode (`icom.c:5934-5965`), after `0F`
+    /// and a `16 5A` read; measured `0 Sub`.
+    @Test(arguments: [RadioDefinition.Icom.ic9100(), .Icom.ic9700()])
+    func getSplitReportsSubInSatelliteMode(radio: RadioDefinition) async throws {
+        let (proto, handler, mock, frame) = try await make(radio, satelliteMode: 0x01)
+        let address = await proto.civAddress
+        await mock.setResponse(for: frame([0x0F]), response: Data([0xFE, 0xFE, 0xE0, address, 0x0F, 0x00, 0xFD]))
+        await mock.setResponse(for: frame([0x16, 0x5A]),
+                               response: Data([0xFE, 0xFE, 0xE0, address, 0x16, 0x5A, 0x01, 0xFD]))
+        #expect(try await run("s", handler).formatDefault() == "0\nSub\n")
+        #expect(await mock.recordedWrites == [frame([0x0F]), frame([0x16, 0x5A])])
+    }
+
+    /// `v`: `RPRT -11` on the IC-9100 / IC-910H, which have no `get_vfo`
+    /// (`rig.c:4270-4276`). The IC-9700 keeps its answer.
+    @Test(arguments: [RadioDefinition.Icom.ic9100(), .Icom.ic910H()])
+    func getVFOIsNotAvailable(radio: RadioDefinition) async throws {
+        let (_, handler, mock, _) = try await make(radio)
+        #expect(try await run("v", handler).returnCode == .notSupported)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    @Test func ic9700GetVFOIsUnchanged() async throws {
+        let (_, handler, _, _) = try await make(.Icom.ic9700())
+        #expect(try await run("v", handler).formatDefault() == "VFOA\n")
+    }
 }

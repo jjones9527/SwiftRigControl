@@ -154,7 +154,12 @@ public actor RigctldCommandHandler {
             return .ok(command: command)
 
         case .getVFO:
-            // Hamlib rig_get_vfo: backend readback, else the last set_vfo.
+            // Hamlib rig_get_vfo: backend readback, else the last set_vfo;
+            // -RIG_ENAVAIL without get_vfo (RigctldCommandHandler+SatelliteSplitWrites).
+            if let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+               Self.noGetVFOModels.contains(icom.radioModel) {
+                return .error(.notSupported, command: command)
+            }
             return .vfo(try await rigController.currentVFO().rigctldName, command: command)
 
         // PTT control

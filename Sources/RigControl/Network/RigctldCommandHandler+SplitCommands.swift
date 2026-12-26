@@ -69,6 +69,8 @@ extension RigctldCommandHandler {
         case .setSplitFrequency(let hz):
             let caps = await rigController.capabilities
             if caps.hasSplit {
+                // Fails in satellite mode (RigctldCommandHandler+SatelliteSplitWrites).
+                if let refusal = await satelliteModeSplitWriteRefusal(for: command) { return refusal }
                 try await rigController.setRigctldSplitFrequency(hz)
                 return .ok(command: command)
             } else {
@@ -90,6 +92,7 @@ extension RigctldCommandHandler {
                 guard await supportsDirectSplitMode() else {
                     return .error(.notSupported, command: command)
                 }
+                if let refusal = await satelliteModeSplitWriteRefusal(for: command) { return refusal }
                 let mode = try parseMode(modeStr)
                 if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
                     try await yaesu.setSplitMode(mode)
