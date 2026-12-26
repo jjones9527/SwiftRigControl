@@ -70,6 +70,10 @@ DISPOSITIONS = [
     (r"level(_get)?", r"IF", r"IC-7100$", "intentional",
      "no 14 04 in the IC-7100 CI-V manual and the radio NAKs it (bench 2026-12-25); Hamlib declares "
      "RIG_LEVEL_IF (ic7100.c:71 at ba5c3640c); supportsIFShift is false"),
+    (r"level", r"METER", r"FTX-1$", "intentional",
+     "every RIG_METER value is implemented with Hamlib's MS read-modify-write; the harness's "
+     "`L METER 0.5` is meter 0 (RIG_METER_NONE), which ftx1_meter_to_cat's default maps to PO "
+     "(ftx1_audio.c:1412 at ba5c3640c) and newcat rejects (newcat.c:4441); we reject it before I/O"),
     (r"core(_get)?", r"get_ts", r"IC-718", "needs-manual", "0x10 read on the IC-718"),
     (r"func(_get)?", r"AFLT|ANL", r"IC-R6|IC-R30", "needs-manual", "1A 00 writes memory contents on other Icoms"),
     (r"func(_get)?", r"SCOPE", r"IC-9100", "needs-manual", "27 10 on the IC-9100"),
