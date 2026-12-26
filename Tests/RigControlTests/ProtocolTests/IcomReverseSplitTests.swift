@@ -59,27 +59,29 @@ import Testing
     }
 
     /// `S 1 VFOB` is unchanged: no select.
-    @Test(arguments: [RadioDefinition.Icom.ic7300(), .Icom.ic7100(), .Icom.ic7600(), .Icom.ic9700()])
+    @Test(arguments: [RadioDefinition.Icom.ic7300(), .Icom.ic7100(), .Icom.ic7600()])
     func forwardSplitSendsSplitOnly(radio: RadioDefinition) async throws {
         let (_, handler, mock, frame) = try await make(radio)
         #expect(try await run("S 1 VFOB", handler).returnCode == .ok)
         #expect(await mock.recordedWrites == [frame([0x0F, 0x01])])
     }
 
-    /// IC-9700: `S 1 VFOA` is split on with no select, as `S 1 VFOB`.
-    @Test func ic9700SplitWithVFOATurnsSplitOn() async throws {
+    /// IC-9700: `S 1 VFOA` and `S 1 VFOB` are split on with no select, after
+    /// Hamlib's satellite-mode read (`16 5A`, `icom.c:6937-6940`).
+    @Test(arguments: ["S 1 VFOA", "S 1 VFOB"])
+    func ic9700SplitWithVFOATurnsSplitOn(line: String) async throws {
         let (_, handler, mock, frame) = try await make(.Icom.ic9700())
-        #expect(try await run("S 1 VFOA", handler).formatDefault() == "RPRT 0\n")
-        #expect(await mock.recordedWrites == [frame([0x0F, 0x01])])
+        #expect(try await run(line, handler).formatDefault() == "RPRT 0\n")
+        #expect(await mock.recordedWrites == [frame([0x16, 0x5A]), frame([0x0F, 0x01])])
     }
 
-    /// `S 1 Main` turns satellite mode on in Hamlib (`icom.c:6942-6950`);
-    /// not modelled, still refused, nothing sent.
+    /// `S 1 Main` turns satellite mode on (`icom.c:6942-6950`); until
+    /// 2026-12-26 it was refused. More in IC9700SatelliteModeTests.
     @Test(arguments: [RadioDefinition.Icom.ic9700(), .Icom.ic9100()])
-    func satelliteModeModelsRefuseMainAsTX(radio: RadioDefinition) async throws {
-        let (_, handler, mock, _) = try await make(radio)
-        #expect(try await run("S 1 Main", handler).returnCode == .notSupported)
-        #expect(await mock.recordedWrites.isEmpty)
+    func satelliteModeModelsTurnSatelliteModeOnForMainAsTX(radio: RadioDefinition) async throws {
+        let (_, handler, mock, frame) = try await make(radio)
+        #expect(try await run("S 1 Main", handler).returnCode == .ok)
+        #expect(await mock.recordedWrites == [frame([0x16, 0x5A]), frame([0x16, 0x5A, 0x01])])
     }
 
     @Test(arguments: ["S 1 unknown", "S 1 MEM"])

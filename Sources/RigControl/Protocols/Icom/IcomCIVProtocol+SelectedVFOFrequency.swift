@@ -37,9 +37,11 @@ import Foundation
 extension IcomCIVProtocol {
 
     /// The `0x25` VFO byte for `vfo`, or `nil` when the frequency must go
-    /// through the select-and-`0x03` / `0x05` path.
+    /// through the select-and-`0x03` / `0x05` path: always in satellite mode,
+    /// where Hamlib clears the IC-9700's targetable flags
+    /// (`icom_satmode_fix`, `icom.c:1041-1057`; IcomCIVProtocol+SatelliteMode).
     func selectedVFOFrequencyNumber(for vfo: VFO) -> UInt8? {
-        guard commandSet.usesSelectedVFOFrequencyCommand else { return nil }
+        guard commandSet.usesSelectedVFOFrequencyCommand, !routesVFOsToBands else { return nil }
         return selectedVFONumber(for: vfo)
     }
 

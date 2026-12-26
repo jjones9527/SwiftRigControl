@@ -28,6 +28,7 @@ import Testing
     @Test func ic9700ExchangeKeepsTheSelectedVFOByte() async throws {
         let (rig, proto, mock, address) = try await make(.Icom.ic9700())
         try await rig.connect()
+        await mock.reset()  // the satellite-mode read at connect (`16 5A`)
         await mock.setResponse(for: frame(address, [0x25, 0x01]), response: reply(address, [0x25, 0x01] + hz))
         await mock.setResponse(for: frame(address, [0x25, 0x00]), response: reply(address, [0x25, 0x00] + hz))
 
