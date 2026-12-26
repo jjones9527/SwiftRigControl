@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > Still planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 4 (2026-12-24 and
 > 25). Waves 1 to 4 were benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2,
 > ID-51A Plus and TH-D72A (see `Documentation/BENCH_RUN_SHEET_v1.7.0.md`). Wave 5 (2026-12-26) is
-> mock-tested only. 3083 tests pass. Items say "Mock-tested only" unless the bench exercised them.
+> mock-tested only. 3085 tests pass. Items say "Mock-tested only" unless the bench exercised them.
 
 ### Added
 
@@ -375,7 +375,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   IC-910H, X6100 / X6200) and the dummy it always does, printing `0 None` before any `S`. `X` with
   split off now turns split on before writing the TX mode (`rig.c:5844-5859`; K3 / K3S after the
   write, never on the K4). This changes what the bench-verified IC-7100 / IC-7600 / IC-9700 send
-  for `X` (adds `0F 01`); mode-set bytes unchanged. Mock-tested only.
+  for `X` (adds `0F 01`); mode-set bytes unchanged. Mock-tested only. `s` from the cache names the TX VFO Main / Sub on the FTDX-101D / FTDX-101MP, FTX-1 and FT-847, as Hamlib (`misc.c:2252-2293`). `HamlibDiffClient` runs each command on a fresh handler, so the cache is cold as in the per-process `rigctl` the harnesses compare against.
 - **IC-9100:** a mode set first reads `04`, `1A 03`, `1A 06` as Hamlib; sends nothing when mode and
   passband are already set; sends the width only when it changes. (Hamlib stores the mode byte as
   the filter for DATA modes, `icom.c:2742-2744`; we send the filter read from `04`.) Mock-tested
