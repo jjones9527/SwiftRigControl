@@ -73,6 +73,43 @@ import Testing
         #expect(await writes(mock) == ["BC 0\r", "TX\r"])
     }
 
+    @Test func splitOffSendsOnlyBandA() async throws {
+        // Divergence from thd72_set_split_vfo (thd72.c:260-302): no VMC sequence
+        // and no EINVAL; band A, the band PTT keys with split off, goes back in control.
+        let (rig, handler, mock) = try await connected()
+        try await rig.setSplit(true)
+        await Self.rescript(mock)
+        #expect(try await run("S 0 VFOA", handler) == "RPRT 0\n")
+        #expect(await writes(mock) == ["BC 0\r"])
+        #expect(try await rig.isSplitEnabled() == false)
+    }
+
+    @Test func refusedBandChangeLeavesSplitFlag() async throws {
+        // Hamlib returns before setting priv->split when a transaction fails.
+        let (rig, _, mock) = try await connected()
+        try await rig.setSplit(true)
+        await mock.setResponse(for: Self.cr("BC 0"), response: Self.cr("N"))
+        await #expect(throws: RigError.self) { try await rig.setSplit(false) }
+        #expect(try await rig.isSplitEnabled() == true)
+    }
+
+    @Test func rejectedVMCIsToleratedForSplitOn() async throws {
+        // th.c:450-455 says the TH-D72A has no VMC; split works through PTT's BC.
+        let (rig, _, mock) = try await connected()
+        await mock.setResponse(for: Self.cr("VMC 0,0"), response: Self.cr("N"))
+        await mock.setResponse(for: Self.cr("VMC 1,0"), response: Self.cr("N"))
+        try await rig.setSplit(true)
+        #expect(try await rig.isSplitEnabled() == true)
+        #expect(await writes(mock) == ["VMC 0,0\r", "VMC 1,0\r", "BC 1\r"])
+    }
+
+    @Test func refusedSplitOnLeavesSplitOff() async throws {
+        let (rig, _, mock) = try await connected()
+        await mock.setResponse(for: Self.cr("BC 1"), response: Self.cr("N"))
+        await #expect(throws: RigError.self) { try await rig.setSplit(true) }
+        #expect(try await rig.isSplitEnabled() == false)
+    }
+
     @Test func reconnectStartsWithSplitOff() async throws {
         let (rig, _, _) = try await connected()
         try await rig.setSplit(true)
