@@ -345,23 +345,39 @@ actor IcomLANSession {
 
     /// The next CI-V frame from the radio, or nil on timeout or when the
     /// session ended. Frames are delivered whole, one per packet.
-    func nextFrame(timeout: Duration) async -> [UInt8]? {
+    ///
+    /// With `cancellable`, cancelling the task also ends the wait with nil.
+    /// No frame is lost: a frame that arrives after the waiter is gone is
+    /// queued for the next call.
+    func nextFrame(timeout: Duration, cancellable: Bool = false) async -> [UInt8]? {
         if !frames.isEmpty { return frames.removeFirst() }
         guard isServing, frameWaiter == nil else { return nil }
         nextWaiterID += 1
         let waiterID = nextWaiterID
-        return await withCheckedContinuation { continuation in
+        guard cancellable else { return await parkFrameWaiter(waiterID, timeout: timeout) }
+        return await withTaskCancellationHandler {
+            await parkFrameWaiter(waiterID, timeout: timeout, cancellable: true)
+        } onCancel: {
+            Task { await self.expireFrameWaiter(waiterID) }
+        }
+    }
+
+    private func parkFrameWaiter(_ waiterID: Int, timeout: Duration, cancellable: Bool = false) async -> [UInt8]? {
+        await withCheckedContinuation { continuation in
             let timer = Task { [weak self] in
                 try? await Task.sleep(for: timeout)
                 if !Task.isCancelled { await self?.expireFrameWaiter(waiterID) }
             }
             frameWaiter = (continuation, waiterID, timer)
+            // Cancelled before it parked: the handler's hop may have run first.
+            if cancellable, Task.isCancelled { expireFrameWaiter(waiterID) }
         }
     }
 
     func expireFrameWaiter(_ id: Int) {
         guard let waiter = frameWaiter, waiter.id == id else { return }
         frameWaiter = nil
+        waiter.timeout?.cancel()
         waiter.continuation.resume(returning: nil)
     }
 

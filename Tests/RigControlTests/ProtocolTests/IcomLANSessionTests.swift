@@ -156,6 +156,38 @@ import Testing
         await lan.close()
     }
 
+    /// Outside a transaction (the idle reader) a parked read ends when its
+    /// task is cancelled; a frame that arrives afterwards is the next read.
+    /// Inside a transaction the read still waits for its frame.
+    @Test func cancellingAParkedReadOutsideATransactionEndsIt() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        let idle = Task { try await lan.read(timeout: 5) }
+        try await Task.sleep(for: .milliseconds(50))
+        idle.cancel()
+        await #expect(throws: CancellationError.self) { try await idle.value }
+        #expect(clock.now - start < .seconds(2))
+
+        let broadcast: [UInt8] = [0xfe, 0xfe, 0x00, 0xa2, 0x00, 0x00, 0x40, 0x07, 0x14, 0x00, 0xfd]
+        radio.pushFrame(broadcast)
+        #expect(Array(try await lan.read(timeout: 2)) == broadcast)
+
+        let inTransaction = Task {
+            try await CATTransactionGate.runToCompletion { try await lan.read(timeout: 5) }
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        inTransaction.cancel()
+        try await Task.sleep(for: .milliseconds(50))
+        radio.pushFrame(broadcast)
+        #expect(Array(try await inTransaction.value) == broadcast)
+        await lan.close()
+    }
+
     // MARK: Failures
 
     @Test func wrongPasswordIsReportedAsAuthenticationFailure() async throws {

@@ -25,11 +25,12 @@ import Foundation
 //   slice; nothing waits behind the reader beyond that. An unkey cancels the
 //   read (`CATTransactionGate.onUnkeyQueued`) and so does not wait for it on
 //   transports whose reads stop on cancellation (`IOKitSerialPort`, whose
-//   read sleeps with `Task.sleep` between polls). `TCPSerialTransport` and
-//   `IcomLANTransport` reads ignore cancellation; there an unkey still waits
-//   up to one slice. Cancelling a read loses no bytes: those transports
-//   return bytes as soon as they arrive, and are only cancelled while
-//   waiting.
+//   read sleeps with `Task.sleep` between polls), `TCPSerialTransport` and
+//   `IcomLANTransport` (whose parked reads end on cancellation outside a
+//   transaction, since 2026-12-26). A third-party transport whose read
+//   ignores cancellation still makes an unkey wait up to one slice.
+//   Cancelling a read loses no bytes: those transports return bytes as soon
+//   as they arrive, and are only cancelled while waiting.
 // - reads with `read(timeout:)`, which returns whatever bytes have arrived,
 //   and keeps an unfinished frame in `IcomAsyncReception.carry` for the
 //   next read or `receiveFrame` to finish. `readUntil` would drop the head

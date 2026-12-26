@@ -186,9 +186,19 @@ public actor IcomLANTransport: SerialTransport {
     /// No modem control lines over the network.
     public func setRTS(_ enabled: Bool) async throws {}
 
+    /// Waits for the next frame. Outside a CAT transaction (the Icom idle
+    /// reader's read) cancelling the task ends the wait with
+    /// `CancellationError`, so a queued unkey does not wait it out
+    /// (`CATTransactionGate.onUnkeyQueued`); a frame arriving later is kept
+    /// for the next read. Inside a transaction the read runs to completion,
+    /// as `CATTransactionGate.pause` does.
     private func nextFrame(timeout: TimeInterval) async throws -> [UInt8] {
         try await session.requireConnected()
-        if let frame = await session.nextFrame(timeout: .seconds(timeout)) { return frame }
+        let cancellable = !CATTransactionGate.inTransaction
+        if let frame = await session.nextFrame(timeout: .seconds(timeout), cancellable: cancellable) {
+            return frame
+        }
+        if cancellable, Task.isCancelled { throw CancellationError() }
         // Nil means a timeout, or the session ended while we waited.
         try await session.requireConnected()
         throw RigError.timeout
