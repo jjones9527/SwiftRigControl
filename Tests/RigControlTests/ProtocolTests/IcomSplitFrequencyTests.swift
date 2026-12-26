@@ -242,6 +242,7 @@ import Testing
     @Test func ic9100SplitModeUsesMainVFOB() async throws {
         let (rig, _, mock, frame) = try await make(.Icom.ic9100())
         let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
+        await IcomHamlibPassbandTests.answerReads(mock, address: 0x7C)
 
         try await proto.setSplitMode(.usb)
         let writes = await mock.recordedWrites
