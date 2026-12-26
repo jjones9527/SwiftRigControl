@@ -58,6 +58,10 @@ public actor THFamilyCAT:
 
     private let responseTimeout: TimeInterval = 2.0
 
+    /// What the connect-time `ID` probe got (`KenwoodHandheldIdentity.swift`);
+    /// nil before the first connect.
+    var identityAtConnect: KenwoodIdentityProbe?
+
     /// CR terminator (EOM_TH in Hamlib).
     private static let terminator: UInt8 = 0x0D
 

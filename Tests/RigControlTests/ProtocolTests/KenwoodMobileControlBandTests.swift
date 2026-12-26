@@ -32,8 +32,10 @@ import Testing
 
     @Test(arguments: [RadioDefinition.Kenwood.tmD710, .Kenwood.tmV71])
     func tmConnectReadsBCThenVM(radio: RadioDefinition) async throws {
-        let (rig, _, mock) = try await connected(radio, script: ["BC": "BC 1,0", "VM 1": "VM 1,0"])
-        #expect(await writes(mock) == ["BC\r", "VM 1\r"])
+        let (rig, _, mock) = try await connected(radio, script: ["ID": "ID TM-V71", "BC": "BC 1,0", "VM 1": "VM 1,0"])
+        // kenwood_open's `ID` on the TM-V71(A) only; tmd710_open sends none.
+        let probe = radio.model == "TM-V71(A)" ? ["ID\r"] : []
+        #expect(await writes(mock) == probe + ["BC\r", "VM 1\r"])
         #expect(await rig.lastSelectedVFO() == .b)
     }
 
@@ -80,15 +82,15 @@ import Testing
 
     @Test(arguments: [RadioDefinition.Kenwood.thF6A, .Kenwood.thF7E])
     func thfConnectReadsBCThenVMC(radio: RadioDefinition) async throws {
-        let (rig, _, mock) = try await connected(radio, script: ["BC": "BC 1", "VMC 1": "VMC 1,0"])
-        #expect(await writes(mock) == ["BC\r", "VMC 1\r"])
+        let (rig, _, mock) = try await connected(radio, script: ["ID": "ID TH-F6", "BC": "BC 1", "VMC 1": "VMC 1,0"])
+        #expect(await writes(mock) == ["ID\r", "BC\r", "VMC 1\r"])
         #expect(await rig.lastSelectedVFO() == .b)
     }
 
     /// th.c:526-537 also takes the six-character `BC c,x` form.
     @Test func thfAcceptsTheSixCharacterBCReply() async throws {
-        let (rig, _, mock) = try await connected(.Kenwood.thF6A, script: ["BC": "BC 1,0", "VMC 1": "VMC 1,4"])
-        #expect(await writes(mock) == ["BC\r", "VMC 1\r"])
+        let (rig, _, mock) = try await connected(.Kenwood.thF6A, script: ["ID": "ID TH-F6", "BC": "BC 1,0", "VMC 1": "VMC 1,4"])
+        #expect(await writes(mock) == ["ID\r", "BC\r", "VMC 1\r"])
         #expect(await rig.lastSelectedVFO() == .b)
     }
 

@@ -14,7 +14,8 @@ import Foundation
 //             characters). m 0 (VFO) and 3 (fine step) report the band, 1 (MR),
 //             2 (CALL) and 4 (INFO) RIG_VFO_MEM, anything else RIG_EVFO.
 //
-// We send that get_vfo exchange at connect and for `get_vfo`: `BC`, `VMC c`.
+// We send kenwood_open's `ID` and then that get_vfo exchange at connect
+// (`ID`, `BC`, `VMC c`), and the exchange alone for `get_vfo`.
 //
 // Divergence: where Hamlib reports RIG_VFO_MEM for a band in MR, CALL or INFO
 // mode, we report the band, as for the TM family (``VFO`` has no memory case).
@@ -69,6 +70,12 @@ extension THFamilyCAT: ReadsSelectedVFO, ReadsVFOAtConnect {
     /// - Returns: The control band, or nil (band A assumed) when the radio
     ///   does not answer or answers out of format.
     func establishVFOAtConnect() async -> VFO? {
-        try? await withCATTransaction { try await readVFOInTransaction() }
+        try? await withCATTransaction {
+            // kenwood_open's `ID` first (KenwoodHandheldIdentity.swift).
+            identityAtConnect = await KenwoodIdentityProbe.probe(
+                send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+            if identityAtConnect == .noAnswer { return nil }
+            return try await readVFOInTransaction()
+        }
     }
 }
