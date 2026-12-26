@@ -30,6 +30,26 @@ import Testing
         #expect(!text.contains("RPRT"))   // ARG_OUT: no RPRT in default mode
     }
 
+    /// `\dump_caps` lists the modes in Hamlib's mode-bit order
+    /// (`rig_sprintf_mode`, `src/sprintflst.c:99-127` at `ba5c3640c`), the
+    /// same on every run; it used to follow `Set` iteration order.
+    @Test(arguments: [RadioDefinition.dummy(), .Icom.ic7100(), .Icom.ic9700()])
+    func dumpCapsModesAreInHamlibBitOrder(radio: RadioDefinition) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let handler = RigctldCommandHandler(rigController: rig)
+        let lines = await handler.handle(.dumpCapabilities).data
+        let start = try #require(lines.firstIndex(of: "Modes:"))
+        let names = lines[(start + 1)...].prefix { $0.hasPrefix("  ") }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(names.count == radio.capabilities.supportedModes.count)
+        let bits = names.map { RigctldCommandHandler.hamlibModeBit(named: $0) ?? Int.max }
+        #expect(bits == bits.sorted())
+        // Deterministic: a second handler prints the same list.
+        let again = await RigctldCommandHandler(rigController: rig).handle(.dumpCapabilities).data
+        #expect(again == lines)
+    }
+
     @Test func bandwidthRecordsUseSprintfFreq() async throws {
         let text = try await reply("\\get_modes")
         #expect(text.contains("\nBandwidths:\n\tAM\tNormal: 6.0000 kHz,\tNarrow: 0.0 Hz,\tWide: 0.0 Hz\n"))

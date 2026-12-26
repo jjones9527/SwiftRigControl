@@ -459,17 +459,18 @@ public actor IcomCIVProtocol:
     ///
     /// Flushes the transport's input buffer first when the
     /// command set opts in via
-    /// ``CIVCommandSet/requiresPreTransactionFlush``.  This is
-    /// required on radios (currently IC-7100 / IC-705) that
+    /// ``CIVCommandSet/requiresPreTransactionFlush`` and the idle
+    /// reader is not running (``flushesBeforeEachCommand``). The
+    /// flush is for radios (currently IC-7100 / IC-705) that
     /// share their USB endpoint between async transceive
     /// notifications and CAT command replies — see the
     /// property's docstring for the Hamlib citation
-    /// (`frame.c:158-165`) and macwinlink-releases#66 field
+    /// (`frame.c:281-287`) and macwinlink-releases#66 field
     /// report.  On radios that don't need it, the flush is
     /// skipped so async transceive notifications are still
     /// available for anyone building a polling-free UI.
     internal func sendFrame(_ frame: CIVFrame) async throws {
-        if commandSet.requiresPreTransactionFlush {
+        if flushesBeforeEachCommand {
             try await transport.flush()
         }
         // Frames are built with the default source `0xE0`; the IC-92D is

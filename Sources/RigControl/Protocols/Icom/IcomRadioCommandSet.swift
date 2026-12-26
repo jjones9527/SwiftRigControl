@@ -82,11 +82,11 @@ public protocol IcomRadioCommandSet: CIVCommandSet {
     ///     { rig_flush(rp); }
     ///
     /// Hamlib's comment notes the tradeoff: flushing before each
-    /// transaction means the IC-7100 effectively cannot support
-    /// operator-driven async notifications through this
-    /// controller (they get flushed away). For that reason
-    /// `RigController.startUnsolicitedUpdates()` and
-    /// `startSpectrumScope()` refuse radios that set this.
+    /// transaction would discard async notifications. So the flush
+    /// is skipped while `RigController.startUnsolicitedUpdates()`
+    /// or `startSpectrumScope()` has the background reader running,
+    /// as Hamlib's `rig_flush` is a no-op with `async` on
+    /// (`src/misc.c:2494-2503` at `ba5c3640c`).
     ///
     /// Defaults to `false`; every non-IC-7100 command set
     /// inherits the default and skips the flush (Hamlib does the

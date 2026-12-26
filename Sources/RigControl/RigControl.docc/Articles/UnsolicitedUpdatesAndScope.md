@@ -101,14 +101,23 @@ For a live waterfall on an IC-9700, use the LAN connection.
 
 | Feature | Radios |
 | --- | --- |
-| Unsolicited updates | Icom CI-V radios, except the IC-7100 and IC-705 |
-| Spectrum scope | IC-7300, IC-7300MK2, IC-7610, IC-7760, IC-7850/7851, IC-905, IC-9700, IC-R8600 |
+| Unsolicited updates | Icom CI-V radios |
+| Spectrum scope | IC-705, IC-7300, IC-7300MK2, IC-7610, IC-7760, IC-7850/7851, IC-905, IC-9700, IC-R8600 |
 
-The IC-7100 and IC-705 are excluded because this library clears the port
-before every command on them, which would discard the reports. Other
-radios throw ``RigError/unsupportedOperation(_:)``. Both features were
-run on the bench IC-9700, over USB and LAN, on 2026-12-25; on the other
-radios they are mock-tested only.
+Other radios throw ``RigError/unsupportedOperation(_:)``.
+
+On the IC-7100 and IC-705 the library clears the port before every
+command, because those radios send their reports on the same USB port as
+command replies. While the background reader runs it stops clearing the
+port, which would throw the reports away, as Hamlib does with `async` on.
+Hamlib itself offers no `async` on the IC-7100; here it works as on the
+other radios, but it has not been tried on a real IC-7100. With CI-V
+transceive on, an IC-7100 floods reports while the dial turns, and some
+commands meet a collision on the bus; the library sends those again, up
+to three times.
+
+Both features were run on the bench IC-9700, over USB and LAN, on
+2026-12-25; on the other radios they are mock-tested only.
 
 ## Topics
 

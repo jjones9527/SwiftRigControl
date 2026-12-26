@@ -135,6 +135,59 @@ import Testing
         await lan.close()
     }
 
+    /// A frame is ended at the collision byte as well as at `FD`, as the
+    /// serial and TCP transports end it; the rest is the next read.
+    @Test func readEndsAtACollisionByteToo() async throws {
+        let radio = try makeRadio {
+            $0.echoesCommands = false
+            $0.responder = { _, _ in [[0xfe, 0xfe, 0xe0, 0xa2, 0xfc, 0xfd]] }
+        }
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+        try await lan.write(Data(readFrequency))
+        let head = try await lan.readUntil(terminator: 0xfd, orAnyOf: [0xfc], timeout: 2)
+        #expect(Array(head) == [0xfe, 0xfe, 0xe0, 0xa2, 0xfc])
+        #expect(Array(try await lan.readUntil(terminator: 0xfd, orAnyOf: [0xfc], timeout: 2)) == [0xfd])
+        // Without alternates the frame still ends at `FD` only.
+        try await lan.write(Data(readFrequency))
+        let whole = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+        #expect(Array(whole) == [0xfe, 0xfe, 0xe0, 0xa2, 0xfc, 0xfd])
+        await lan.close()
+    }
+
+    /// Outside a transaction (the idle reader) a parked read ends when its
+    /// task is cancelled; a frame that arrives afterwards is the next read.
+    /// Inside a transaction the read still waits for its frame.
+    @Test func cancellingAParkedReadOutsideATransactionEndsIt() async throws {
+        let radio = try makeRadio()
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        let idle = Task { try await lan.read(timeout: 5) }
+        try await Task.sleep(for: .milliseconds(50))
+        idle.cancel()
+        await #expect(throws: CancellationError.self) { try await idle.value }
+        #expect(clock.now - start < .seconds(2))
+
+        let broadcast: [UInt8] = [0xfe, 0xfe, 0x00, 0xa2, 0x00, 0x00, 0x40, 0x07, 0x14, 0x00, 0xfd]
+        radio.pushFrame(broadcast)
+        #expect(Array(try await lan.read(timeout: 2)) == broadcast)
+
+        let inTransaction = Task {
+            try await CATTransactionGate.runToCompletion { try await lan.read(timeout: 5) }
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        inTransaction.cancel()
+        try await Task.sleep(for: .milliseconds(50))
+        radio.pushFrame(broadcast)
+        #expect(Array(try await inTransaction.value) == broadcast)
+        await lan.close()
+    }
+
     // MARK: Failures
 
     @Test func wrongPasswordIsReportedAsAuthenticationFailure() async throws {

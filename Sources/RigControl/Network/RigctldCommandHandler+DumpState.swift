@@ -40,7 +40,7 @@ extension RigctldCommandHandler {
 
         // Modes
         lines.append("Modes:")
-        for mode in caps.supportedModes {
+        for mode in hamlibOrderedModes(caps.supportedModes) {
             lines.append("  \(formatMode(mode))")
         }
 

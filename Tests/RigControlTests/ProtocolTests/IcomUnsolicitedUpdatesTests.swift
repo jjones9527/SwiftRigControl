@@ -276,14 +276,40 @@ import Testing
         await rig.disconnect()
     }
 
-    /// The IC-7100 and IC-705 flush the port before every command, which
-    /// would throw the reports away.
+    /// The IC-7100 and IC-705 flush the port before every command, except
+    /// while the reader runs: the flush would throw the reports away (Hamlib's
+    /// `rig_flush` is a no-op with `async` on, `src/misc.c:2494-2503`).
     @Test(arguments: [RadioDefinition.Icom.ic7100(), RadioDefinition.Icom.ic705()])
-    func flushingModelsRefuse(radio: RadioDefinition) async throws {
-        let bus = CIVBusRadio(address: radio.civAddress ?? 0x88)
-        let (rig, _) = try await connect(radio, bus: bus)
-        await #expect(throws: RigError.self) { try await rig.startUnsolicitedUpdates() }
-        #expect(await !rig.isListeningForUnsolicitedUpdates)
+    func flushingModelsListenWithoutFlushing(radio: RadioDefinition) async throws {
+        let bus = CIVBusRadio(address: radio.civAddress ?? 0x88, echoes: true)
+        await bus.setResponder { body in
+            body == [0x1C, 0x00] ? [[0x1C, 0x00, 0x00]] : [[0xFB]]
+        }
+        let (rig, icom) = try await connect(radio, bus: bus)
+        let (log, task) = await subscribe(rig)
+        defer { task.cancel() }
+
+        // Not listening: every command flushes, as before.
+        var flushes = await bus.flushes
+        #expect(try await rig.isPTTEnabled() == false)
+        #expect(await bus.flushes == flushes + 1)
+        #expect(await icom.flushesBeforeEachCommand)
+
+        try await rig.startUnsolicitedUpdates()
+        #expect(await rig.isListeningForUnsolicitedUpdates)
+        #expect(await !icom.flushesBeforeEachCommand)
+        flushes = await bus.flushes
+        // A report the radio sends just before a command reaches the events.
+        await bus.push(bus.broadcast([0x00] + Self.bcd14074))
+        #expect(try await rig.isPTTEnabled() == false)
+        #expect(await bus.flushes == flushes)
+        #expect(await pollUntil { await log.contains(.frequencyChanged(vfo: .a, hz: 14_074_000)) })
+
+        // Stopping brings the flush back.
+        await rig.stopUnsolicitedUpdates()
+        flushes = await bus.flushes
+        #expect(try await rig.isPTTEnabled() == false)
+        #expect(await bus.flushes == flushes + 1)
         await rig.disconnect()
     }
 

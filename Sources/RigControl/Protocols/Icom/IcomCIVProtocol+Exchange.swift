@@ -97,7 +97,7 @@ extension IcomCIVProtocol {
                 retriesLeft -= 1
                 try await CATTransactionGate.pause(for: exchangeRetry.delay)
                 try CATTransactionGate.checkCancellation()
-                if !commandSet.requiresPreTransactionFlush {
+                if !flushesBeforeEachCommand {
                     try await transport.flush()   // `sendFrame` flushes otherwise.
                 }
                 asyncReception.carry.removeAll()
