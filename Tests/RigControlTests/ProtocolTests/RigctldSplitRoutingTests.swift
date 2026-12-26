@@ -95,6 +95,27 @@ import Testing
         #expect(await mock.recordedWrites.isEmpty)
     }
 
+    /// Main / Sub-only Yaesus publish Main / Sub, as one rigctl session
+    /// against simftdx101 (FTDX-101D) prints from the cache: `S 1 VFOB`, `s`
+    /// `1 Sub`; `S 0 VFOA`, `s` `0 Main`. A / B Yaesus keep VFOA / VFOB
+    /// (simft710: `1 VFOB`, `0 VFOA`).
+    @Test(arguments: [(RadioDefinition.Yaesu.ftdx101D, ["1", "Sub"], ["0", "Main"]),
+                      (.Yaesu.ftdx101MP, ["1", "Sub"], ["0", "Main"]),
+                      (.Yaesu.ft710, ["1", "VFOB"], ["0", "VFOA"])])
+    func yaesuPublishesItsVFONames(radio: RadioDefinition, on: [String], off: [String]) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        let handler = RigctldCommandHandler(rigController: rig)
+        #expect(try await run("S 1 VFOB", handler).returnCode == .ok)
+        await mock.reset()
+        #expect(try await run("s", handler).data == on)
+        #expect(try await run("S 0 VFOA", handler).returnCode == .ok)
+        await mock.reset()
+        #expect(try await run("s", handler).data == off)
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
     // MARK: - `X` turns split on
 
     /// IC-7300 `X USB 0`: `0F 01` before the `26 01` write, once.

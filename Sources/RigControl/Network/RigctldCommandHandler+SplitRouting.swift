@@ -110,18 +110,36 @@ extension RigctldCommandHandler {
     }
 
     /// `vfo` as Hamlib's `vfo_fixup` names it on this radio: unchanged on the
-    /// satellite-mode Icoms (`rig.c:6539-6580`), Main / Sub on Icoms with only
-    /// Main / Sub, VFOA / VFOB elsewhere (`misc.c:2252-2293`).
+    /// satellite-mode Icoms (`rig.c:6539-6580`), Main / Sub on radios whose
+    /// Hamlib VFO list is Main / Sub only (``usesMainSubVFONamesOnly()``),
+    /// VFOA / VFOB elsewhere (`misc.c:2252-2293`).
     func publishedSplitVFOName(_ vfo: VFO) async -> String {
         let first = vfo == .a || vfo == .main
-        if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
-            if Self.icomSatelliteModeSplitModels.contains(icom.radioModel) { return vfo.rigctldName }
-            // Main / Sub only: VFO A selects the Main band (`07 D0`).
-            if await icom.vfoSelectCommand(.a)?.data == [CIVFrame.VFOSelect.main] {
-                return (first ? VFO.main : VFO.sub).rigctldName
-            }
+        if let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+           Self.icomSatelliteModeSplitModels.contains(icom.radioModel) {
+            return vfo.rigctldName
         }
+        if await usesMainSubVFONamesOnly() { return (first ? VFO.main : VFO.sub).rigctldName }
         return (first ? VFO.a : VFO.b).rigctldName
+    }
+
+    /// Radios whose Hamlib VFO list has Main / Sub and no A / B
+    /// (`VFO_HAS_MAIN_SUB_ONLY`), so `vfo_fixup` names VFO B `Sub`:
+    /// - Icoms whose VFO A select is the Main band (`07 D0`): IC-7600,
+    ///   IC-7610, ... (simic7600 `S 1 VFOB`, `s`: `1 Sub`).
+    /// - FTDX-101D / FTDX-101MP (`FTDX101_VFO_ALL`, `ftdx101.h:32`) and FTX-1
+    ///   (`ftx1.c:1043-1047`): simftdx101 as FTDX-101D, `S 1 VFOB`, `s` in one
+    ///   rigctl session is `1 Sub` from the cache, `S 0 VFOA`, `s` `0 Main`.
+    /// - FT-847 / FT-847UNI (`FT847_VFOS`, `ft847.c:342`).
+    func usesMainSubVFONamesOnly() async -> Bool {
+        let proto = await rigController.rawProtocol
+        if let icom = proto as? IcomCIVProtocol {
+            return await icom.vfoSelectCommand(.a)?.data == [CIVFrame.VFOSelect.main]
+        }
+        if let yaesu = proto as? YaesuCATProtocol {
+            return [.ftdx101d, .ftdx101mp, .ftx1].contains(yaesu.receiverSettingsModel)
+        }
+        return proto is YaesuFT847CAT
     }
 
     /// The VFO other than the last selected one (`RIG_VFO_OTHER`).
