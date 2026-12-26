@@ -88,6 +88,18 @@ import Testing
         #expect(!(await mock.recordedWrites).contains { $0.count > 4 && $0[4] == 0x06 })
     }
 
+    /// A mode read the radio answers with a bare ACK (Hamlib's ACK-only fake,
+    /// as the coverage harness uses) fails the set before `06` is written.
+    /// Hamlib does the same: rigctl `M USB 0` against it sends `04`, `1A 03`,
+    /// `1A 06` and fails with `RPRT -9` from `rig_get_mode` (`rig.c:3931`),
+    /// no `06` (2026-12-26). Ours fails with `RPRT -8`.
+    @Test func ackOnlyModeReadFailsTheSetAsHamlib() async throws {
+        let (proto, mock, frame) = try await make(.Icom.ic9100())
+        await mock.setResponse(for: frame([0x04]), response: Data([0xFE, 0xFE, 0xE0, 0x7C, 0xFB, 0xFD]))
+        await #expect(throws: (any Error).self) { try await proto.setMode(.usb, passband: 0, vfo: .a) }
+        #expect(!(await mock.recordedWrites).contains { $0.count > 4 && $0[4] == 0x06 })
+    }
+
     /// Keep-the-filter of the mode the radio is in sends nothing after the
     /// reads (`rig.c:3593-3606`).
     @Test func unchangedPassbandOfCurrentModeSendsNothing() async throws {

@@ -231,8 +231,15 @@ do {
 emit("READY")
 
 let parser = RigctldCommandParser()
-let handler = RigctldCommandHandler(rigController: rig)
 while let line = readLine() {
+    // A new handler per command line: the drivers run every Hamlib command in
+    // its own `rigctl` process, whose rig cache (split state and TX VFO,
+    // `cache.c:85-95`) starts empty, so Hamlib's `s` always reads the radio
+    // there. A handler kept across lines would answer `s` from the split it
+    // cached for the previous `S` (RigctldCommandHandler+SplitRouting), which
+    // is what one rigctld session does, not what the driver measures. The
+    // RigController and its connection stay open, as the radio does.
+    let handler = RigctldCommandHandler(rigController: rig)
     let response: RigctldResponse
     do {
         response = await handler.handle(try parser.parse(line))
