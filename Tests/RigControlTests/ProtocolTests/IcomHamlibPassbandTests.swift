@@ -206,11 +206,12 @@ import Testing
     }
 
     /// rigctld `X` writes the TX VFO (Main's VFO B, IcomCIVProtocol+SplitMode)
-    /// with the same passband rule.
+    /// with the same passband rule, after the satellite-mode read and split
+    /// on (RigctldCommandHandler+SplitRouting).
     @Test func bridgeSplitModePassesThePassbandOnIC9100() async throws {
         let (handler, mock, frame) = try await bridge(.Icom.ic9100())
         #expect(try await run("X USB 3000", handler).returnCode == .ok)
-        #expect(await mock.recordedWrites == ([[0x07, 0x01]] + Self.reads).map(frame) + [
+        #expect(await mock.recordedWrites == ([[0x16, 0x5A], [0x0F, 0x01], [0x07, 0x01]] + Self.reads).map(frame) + [
             frame([0x06, 0x01, 0x01]), frame([0x1A, 0x03, 0x34]),
             frame([0x1A, 0x06, 0x00, 0x00]), frame([0x1A, 0x03, 0x34]), frame([0x07, 0x00]),
         ])

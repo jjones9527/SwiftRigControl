@@ -71,7 +71,10 @@ extension RigctldCommandHandler {
             if caps.hasSplit {
                 // Fails in satellite mode (RigctldCommandHandler+SatelliteSplitWrites).
                 if let refusal = await satelliteModeSplitWriteRefusal(for: command) { return refusal }
+                let wasOn = cachedSplit == true
                 try await rigController.setRigctldSplitFrequency(hz)
+                // Split on publishes the other VFO as TX (RigctldCommandHandler+SplitRouting).
+                if !wasOn { publishSplitRouting(enabled: true, transmit: await publishedSplitVFOName(await otherSplitVFO())) }
                 return .ok(command: command)
             } else {
                 return .error(.notSupported, command: command)
@@ -94,6 +97,14 @@ extension RigctldCommandHandler {
                 }
                 if let refusal = await satelliteModeSplitWriteRefusal(for: command) { return refusal }
                 let mode = try parseMode(modeStr)
+                // Split on first, except the K3 / K3S (after) and the K4
+                // (never): RigctldCommandHandler+SplitRouting.
+                let elecraft = (await rigController.rawProtocol as? ElecraftProtocol)?.model
+                let k3 = elecraft == .k3 || elecraft == .k3S
+                if !k3, elecraft != .k4, cachedSplit != true,
+                   let failure = try await turnSplitOnForSplitMode() {
+                    return failure
+                }
                 if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
                     try await yaesu.setSplitMode(mode)
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
@@ -108,6 +119,7 @@ extension RigctldCommandHandler {
                 } else {
                     try await rigController.setMode(mode, vfo: .b)
                 }
+                if k3 { try await turnK3SplitOnAfterSplitMode() }
                 return .ok(command: command)
             } else {
                 return .error(.notSupported, command: command)
