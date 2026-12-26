@@ -135,6 +135,27 @@ import Testing
         await lan.close()
     }
 
+    /// A frame is ended at the collision byte as well as at `FD`, as the
+    /// serial and TCP transports end it; the rest is the next read.
+    @Test func readEndsAtACollisionByteToo() async throws {
+        let radio = try makeRadio {
+            $0.echoesCommands = false
+            $0.responder = { _, _ in [[0xfe, 0xfe, 0xe0, 0xa2, 0xfc, 0xfd]] }
+        }
+        defer { radio.stop() }
+        let lan = try transport(to: radio)
+        try await lan.open()
+        try await lan.write(Data(readFrequency))
+        let head = try await lan.readUntil(terminator: 0xfd, orAnyOf: [0xfc], timeout: 2)
+        #expect(Array(head) == [0xfe, 0xfe, 0xe0, 0xa2, 0xfc])
+        #expect(Array(try await lan.readUntil(terminator: 0xfd, orAnyOf: [0xfc], timeout: 2)) == [0xfd])
+        // Without alternates the frame still ends at `FD` only.
+        try await lan.write(Data(readFrequency))
+        let whole = try await lan.readUntil(terminator: 0xfd, timeout: 2)
+        #expect(Array(whole) == [0xfe, 0xfe, 0xe0, 0xa2, 0xfc, 0xfd])
+        await lan.close()
+    }
+
     // MARK: Failures
 
     @Test func wrongPasswordIsReportedAsAuthenticationFailure() async throws {

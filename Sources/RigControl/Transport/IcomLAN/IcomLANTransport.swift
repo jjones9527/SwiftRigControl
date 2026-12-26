@@ -139,11 +139,37 @@ public actor IcomLANTransport: SerialTransport {
     /// transactions, so this only matters to callers using the transport
     /// directly.
     public func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
+        try await readUntil(terminator: terminator, orAnyOf: [], timeout: timeout)
+    }
+
+    /// Returns the next CI-V frame, ending it at `terminator` or at the first
+    /// byte in `alternates` (the CI-V collision byte `FC`), as the serial and
+    /// TCP transports do; the rest waits for the next read.
+    ///
+    /// A collision jam needs a shared CI-V wire: over LAN the radio's server
+    /// relays whole frames, one per packet, and Hamlib's network session has
+    /// no `FC` handling (`rigs/icom/network_session.c:1213-1252` at
+    /// `ba5c3640c`), so an `FC` should not arrive here. The alternates are
+    /// honoured anyway so every transport frames bytes the same way.
+    ///
+    /// - Parameters:
+    ///   - terminator: The byte that ends a frame (`FD`).
+    ///   - alternates: Further bytes that end the frame early.
+    ///   - timeout: Maximum time to wait in seconds.
+    /// - Returns: The bytes up to and including the first ending byte, or the
+    ///   whole frame when it has none.
+    /// - Throws: ``RigError/timeout`` when no frame arrives in time;
+    ///   ``RigError/notConnected`` when the transport is closed.
+    public func readUntil(
+        terminator: UInt8, orAnyOf alternates: Set<UInt8>, timeout: TimeInterval
+    ) async throws -> Data {
         guard open_ else { throw RigError.notConnected }
         let frame = pending.isEmpty ? try await nextFrame(timeout: timeout) : pending
         pending.removeAll()
-        // Keep what follows the terminator for the next call, as a byte stream would.
-        guard let end = frame.firstIndex(of: terminator) else { return Data(frame) }
+        // Keep what follows the ending byte for the next call, as a byte stream would.
+        guard let end = frame.firstIndex(where: { $0 == terminator || alternates.contains($0) }) else {
+            return Data(frame)
+        }
         if end + 1 < frame.count { pending = Array(frame[(end + 1)...]) }
         return Data(frame[...end])
     }

@@ -136,8 +136,8 @@ public protocol SerialTransport: Actor {
 extension SerialTransport {
     /// Portable default: ignores `alternates` and waits for `terminator` with
     /// ``readUntil(terminator:timeout:)``, as transports did before the
-    /// alternates existed. ``IOKitSerialPort``, ``TCPSerialTransport`` and
-    /// ``MockSerialTransport`` override it to honour the alternates.
+    /// alternates existed. ``IOKitSerialPort``, ``TCPSerialTransport``,
+    /// ``IcomLANTransport`` and ``MockSerialTransport`` override it to honour the alternates.
     ///
     /// - Parameters:
     ///   - terminator: The byte that ends a frame.

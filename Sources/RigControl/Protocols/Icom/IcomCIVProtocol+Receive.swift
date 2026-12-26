@@ -81,9 +81,10 @@ extension IcomCIVProtocol {
             //   jam was lost when the read timed out: a 1 s timeout before the
             //   exchange retry in the reply stage, and in the echo stage
             //   `echoMissing`, which is not retried. Transports that keep the
-            //   default `readUntil(terminator:orAnyOf:timeout:)` (`IcomLANTransport`,
-            //   third-party ones) still end reads at FD only. The rest of the
-            //   jam (more FC, or the FD of `... FC FD`) is left in the port;
+            //   default `readUntil(terminator:orAnyOf:timeout:)` (third-party ones)
+            //   still end reads at FD only; `IcomLANTransport` overrides it since
+            //   2026-12-26, though a jam needs a shared wire and LAN has none.
+            //   The rest of the jam (more FC, or the FD of `... FC FD`) is left in the port;
             //   the resend below and the exchange retry flush it first.
             // - Hamlib's serial read timeout is half the model's `timeout`,
             //   read once more on expiry (`timeout_retry` 1, `rig.c:1211-1228`;
