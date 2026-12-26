@@ -177,6 +177,16 @@ extension RigctldCommandHandler {
             return .ok(command: command)
 
         case "NB":
+            // Newer Yaesus: the `NL` depth in Hamlib's per-model units
+            // (YaesuCATProtocol+NoiseBlankerLevel.swift).
+            if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol,
+               await yaesu.supportsNoiseBlankerLevel {
+                guard let number = Double(value) else {
+                    throw RigError.invalidParameter("Invalid NB value: \(value)")
+                }
+                try await yaesu.setNoiseBlankerLevel(try await yaesu.noiseBlankerStep(hamlibValue: number))
+                return .ok(command: command)
+            }
             // Hamlib RIG_LEVEL_NB is a float 0.0-1.0 (rig.h). Through
             // v1.3.1 this parsed an integer 0-255, so a Hamlib client's
             // `L NB 0.5` failed. 0 turns the blanker off; our API can't
@@ -332,6 +342,11 @@ extension RigctldCommandHandler {
 
     /// Whether rigctld level `name` is a 0..1 fraction on this radio.
     private func isUnitInterval(_ name: String) async -> Bool {
+        // The newer Yaesus' NB is 0 ... 10 (level_gran_yaesu.h:9).
+        if name == "NB", let yaesu = await rigController.rawProtocol as? YaesuCATProtocol,
+           await yaesu.supportsNoiseBlankerLevel {
+            return false
+        }
         guard let level = HamlibLevel(rawValue: name) else { return true }
         return await rigController.hamlibLevelUnit(level) == .normalized
     }
