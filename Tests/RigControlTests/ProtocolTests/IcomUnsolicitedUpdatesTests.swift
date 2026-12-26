@@ -113,6 +113,66 @@ import Testing
         await rig.disconnect()
     }
 
+    /// An unkey cancels the reader's read instead of waiting for the rest of
+    /// it: with a 2 s slice it is through well inside one slice.
+    @Test func unkeyPreemptsTheIdleRead() async throws {
+        let bus = CIVBusRadio()
+        let (rig, icom) = try await connect(bus: bus)
+        await icom.setIdleReadSlice(.seconds(2))
+        let reads = await bus.readCalls
+        try await rig.startUnsolicitedUpdates()
+        #expect(await pollUntil { await bus.readCalls > reads })   // the reader is in its read
+        try await Task.sleep(for: .milliseconds(50))
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        try await rig.setPTT(false)
+        #expect(clock.now - start < .milliseconds(1000))
+        #expect(await rig.isListeningForUnsolicitedUpdates)
+        await rig.disconnect()
+    }
+
+    /// The gate runs the holder's handler when an unkey queues, or at once if
+    /// one already waits; a plain command does not run it.
+    @Test func gateTellsTheHolderAboutAQueuedUnkey() async throws {
+        let gate = CATTransactionGate()
+        let fired = FiredFlag()
+        #expect(await gate.tryAcquire())
+        await gate.onUnkeyQueued { Task { await fired.set() } }
+
+        let command = Task { await gate.acquire(); await gate.release() }
+        while await gate.waitingCount < 1 { await Task.yield() }
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(await !fired.value)
+
+        let unkey = Task {
+            await CATTransactionGate.$unkeying.withValue(true) { await gate.acquire() }
+            await gate.release()
+        }
+        #expect(await pollUntil { await fired.value })
+        await gate.release()
+        await unkey.value
+        await command.value
+
+        // Registered after the unkey queued: runs at once.
+        #expect(await gate.tryAcquire())
+        let late = FiredFlag()
+        let second = Task {
+            await CATTransactionGate.$unkeying.withValue(true) { await gate.acquire() }
+            await gate.release()
+        }
+        while await !gate.unkeyWaiting { await Task.yield() }
+        await gate.onUnkeyQueued { Task { await late.set() } }
+        #expect(await pollUntil { await late.value })
+        await gate.release()
+        await second.value
+    }
+
+    actor FiredFlag {
+        private(set) var value = false
+        func set() { value = true }
+    }
+
     /// A broadcast that arrives just before a command's reply is published
     /// and does not displace the reply.
     @Test func commandWhileListeningGetsItsReply() async throws {

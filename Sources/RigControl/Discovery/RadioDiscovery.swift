@@ -310,7 +310,7 @@ public actor RadioDiscovery {
     /// tests so the matching logic can be exercised without
     /// touching `/dev/cu.*`.
     public static let defaultProbe: RadioProbeFunction = { path, radio, timeout in
-        let config = SerialConfiguration(path: path, baudRate: radio.defaultBaudRate)
+        let config = probeConfiguration(path: path, radio: radio)
         let port = IOKitSerialPort(configuration: config)
 
         do {
@@ -334,5 +334,16 @@ public actor RadioDiscovery {
         // spurious EBUSY errors on Silicon Labs CP210x adapters.
         await port.close()
         return outcome
+    }
+
+    /// The serial configuration ``defaultProbe`` opens a candidate port with.
+    ///
+    /// Uses the radio's `serialDefaults` (stop bits, parity, flow control) as
+    /// a `.serial` connection does, so an 8-N-2 Yaesu HF radio or an RTS/CTS
+    /// desktop Kenwood is probed with the framing it will be driven with. Before
+    /// 2026-12-25 the probe used plain 8-N-1 with no flow control. Internal so
+    /// tests can check it without opening a port.
+    internal static func probeConfiguration(path: String, radio: RadioDefinition) -> SerialConfiguration {
+        RigController.buildSerialConfiguration(radio: radio, path: path, baudRateOverride: nil)
     }
 }

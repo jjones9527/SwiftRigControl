@@ -85,6 +85,24 @@ import Testing
         #expect(String(data: third, encoding: .ascii) == "MD2;")
     }
 
+    /// CI-V ends a read at the collision byte `FC` as well as `FD`; the bytes
+    /// after it stay buffered for the next read.
+    @Test func readUntilStopsAtAnAlternateTerminator() async throws {
+        let server = try await EchoServer.start()
+        defer { server.stop() }
+
+        let transport = TCPSerialTransport(host: "127.0.0.1", port: server.port)
+        try await transport.open()
+        defer { Task { await transport.close() } }
+
+        try await transport.write(Data([0xFC, 0xFE, 0xFE, 0xE0, 0xA2, 0xFB, 0xFD]))
+
+        let jam = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 2.0)
+        let frame = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 2.0)
+        #expect(jam == Data([0xFC]))
+        #expect(frame == Data([0xFE, 0xFE, 0xE0, 0xA2, 0xFB, 0xFD]))
+    }
+
     @Test func readTimesOutWhenNoData() async throws {
         let server = try await EchoServer.start()
         defer { server.stop() }

@@ -75,12 +75,16 @@ extension IcomCIVProtocol {
             //   at once (`frame.c:493-503`, buf[2] is not our address), then
             //   -RIG_EPROTO is retried. Here it is `.busy`, retried after
             //   100 ms with a flush: the same resend, 100 ms later.
-            // - We frame on FD only (`nextIncomingFrame`), so a jam with no
-            //   frame after it is lost when the read times out (the transport
-            //   drops a partial frame). In the echo stage that is
-            //   `echoMissing`, not retried; Hamlib gets the same result by
-            //   the skip above. Ending frames at FC too would need a second
-            //   terminator in `SerialTransport.readUntil`.
+            // - Frames end at FD or FC (`nextIncomingFrame`, 2026-12-25), as
+            //   `read_icom_frame` does, so a jam with no frame after it is a
+            //   collision at once. Through v1.6.0 we framed on FD only and the
+            //   jam was lost when the read timed out: a 1 s timeout before the
+            //   exchange retry in the reply stage, and in the echo stage
+            //   `echoMissing`, which is not retried. Transports that keep the
+            //   default `readUntil(terminator:orAnyOf:timeout:)` (`IcomLANTransport`,
+            //   third-party ones) still end reads at FD only. The rest of the
+            //   jam (more FC, or the FD of `... FC FD`) is left in the port;
+            //   the resend below and the exchange retry flush it first.
             // - Hamlib's serial read timeout is half the model's `timeout`,
             //   read once more on expiry (`timeout_retry` 1, `rig.c:1211-1228`;
             //   `iofunc.c:1194-1211`): about 700 ms on the IC-7100, 1000 ms on
@@ -103,6 +107,16 @@ extension IcomCIVProtocol {
             // Divergence from Hamlib: when an unkey is queued, the resends stop
             // and the command fails as busy, so the unkey is not held for up to
             // 10 s behind them (pre-v1.5.0 review I1).
+            // A bare FD is the end of an `... FC FD` collision answer whose FC
+            // ended the previous frame; it is not a frame. Hamlib reads it as
+            // -RIG_EPROTO (`frame.c:775-778`), which is retried; it is skipped
+            // here so a command after a collision that was not flushed (no
+            // exchange retry) does not fail on it.
+            if !data.isEmpty, data.allSatisfy({ $0 == CIVFrame.terminator }), skipsRemaining > 0 {
+                skipsRemaining -= 1
+                continue
+            }
+
             if data.contains(0xFC) {
                 guard echoPending, linkEchoes == true, let resend = lastSentFrame,
                       collisionRetries < Self.collisionRetryBudget,
@@ -111,6 +125,13 @@ extension IcomCIVProtocol {
                 }
                 collisionRetries += 1
                 try await CATTransactionGate.pause(for: collisionRetryDelay)
+                // Drop the rest of the jam so it is not read as a second
+                // collision; the radio dropped our command, so nothing in the
+                // port answers it. `sendFrame` flushes on the IC-7100 / IC-705.
+                if !commandSet.requiresPreTransactionFlush {
+                    try await transport.flush()
+                }
+                asyncReception.carry.removeAll()
                 try await sendFrame(resend)
                 continue
             }

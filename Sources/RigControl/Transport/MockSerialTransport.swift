@@ -140,8 +140,23 @@ public actor MockSerialTransport: SerialTransport {
     }
 
     public func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
+        try await readUntil(terminator: terminator, orAnyOf: [], timeout: timeout)
+    }
+
+    /// Returns the next scripted response, which must end with `terminator`
+    /// or one of `alternates`.
+    ///
+    /// - Parameters:
+    ///   - terminator: The byte that normally ends a frame.
+    ///   - alternates: Further bytes accepted as the last byte.
+    ///   - timeout: Passed to ``read(timeout:)``.
+    /// - Returns: The scripted response.
+    /// - Throws: `RigError.invalidResponse` if the response ends with another byte.
+    public func readUntil(
+        terminator: UInt8, orAnyOf alternates: Set<UInt8>, timeout: TimeInterval
+    ) async throws -> Data {
         let data = try await read(timeout: timeout)
-        guard data.last == terminator else {
+        guard let last = data.last, last == terminator || alternates.contains(last) else {
             throw RigError.invalidResponse
         }
         return data

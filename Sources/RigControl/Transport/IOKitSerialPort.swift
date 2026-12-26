@@ -284,6 +284,23 @@ public actor IOKitSerialPort: SerialTransport {
     /// - Returns: The complete frame including the terminator
     /// - Throws: `RigError.timeout` if frame not received within timeout
     public func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
+        try await readUntil(terminator: terminator, orAnyOf: [], timeout: timeout)
+    }
+
+    /// Reads data until `terminator` or any byte in `alternates` is encountered.
+    ///
+    /// Icom CI-V ends a read at the collision byte `0xFC` as well as at `0xFD`.
+    /// Bytes read before a timeout are dropped, as in ``readUntil(terminator:timeout:)``.
+    ///
+    /// - Parameters:
+    ///   - terminator: The byte that normally ends a frame.
+    ///   - alternates: Further bytes that end the read early.
+    ///   - timeout: Maximum time to wait for an ending byte.
+    /// - Returns: The bytes read, ending with `terminator` or an alternate.
+    /// - Throws: `RigError.timeout` if no ending byte arrives within `timeout`.
+    public func readUntil(
+        terminator: UInt8, orAnyOf alternates: Set<UInt8>, timeout: TimeInterval
+    ) async throws -> Data {
         guard fileDescriptor >= 0 else {
             throw RigError.notConnected
         }
@@ -297,7 +314,7 @@ public actor IOKitSerialPort: SerialTransport {
 
             if bytesRead == 1 {
                 result.append(buffer[0])
-                if buffer[0] == terminator {
+                if buffer[0] == terminator || alternates.contains(buffer[0]) {
                     return result
                 }
             } else if bytesRead < 0 && errno != EAGAIN && errno != EWOULDBLOCK {
