@@ -67,6 +67,9 @@ DISPOSITIONS = [
     (r"core(_get)?", r"set_vfo", r"uSDX", "intentional", "Hamlib only reads IF and changes nothing; the uSDX has no FR"),
     (r"core(_get)?", r"get_ant", r"IC-7100", "intentional", "IC-7100 has no 0x12 antenna command; Hamlib's read is rejected"),
     (r"core(_get)?", r"(set|get)_ctcss_(tone|sql)", r"IC-7200", "intentional", "IC-7200 has no FM mode"),
+    (r"level(_get)?", r"IF", r"IC-7100$", "intentional",
+     "no 14 04 in the IC-7100 CI-V manual and the radio NAKs it (bench 2026-12-25); Hamlib declares "
+     "RIG_LEVEL_IF (ic7100.c:71 at ba5c3640c); supportsIFShift is false"),
     (r"core(_get)?", r"get_ts", r"IC-718", "needs-manual", "0x10 read on the IC-718"),
     (r"func(_get)?", r"AFLT|ANL", r"IC-R6|IC-R30", "needs-manual", "1A 00 writes memory contents on other Icoms"),
     (r"func(_get)?", r"SCOPE", r"IC-9100", "needs-manual", "27 10 on the IC-9100"),
