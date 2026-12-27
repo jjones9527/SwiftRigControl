@@ -2359,8 +2359,9 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
 - [ ] Hamlib's extra `0F` / `16 5A` reads in `S 0` are not modelled.
 - [ ] `V VFOA` on an IC-9700 in memory or DR mode puts it in VFO mode (`07 00`), as Hamlib; the
       bridge has no way back (`V MEM` answers RPRT -1).
-- [ ] K2 on the bench: replies arrive corrupted (also through Hamlib's own rigctl), so the line or
-      adapter is at fault; K2 rows were not rechecked.
+- [ ] K2 `m` prints `USB 2400`; rigctl 4.7.2 prints `USB 1600` on the same radio. Not looked into.
+- [ ] `RigctldEmulator` silently ignores an unknown option (`--stop-bits 1` instead of
+      `-C stop_bits=1`); it should refuse it.
 
 **Wave 6 baselines (2026-12-27, Hamlib `ba5c3640c`):** 15 `Documentation/HAMLIB_*_2026-12-27.json`
 files. No verdict got worse. Diff-audit MATCH 525 → 529 (IC-7300 / IC-7300MK2 `s`). Coverage: yes

@@ -241,8 +241,11 @@ PTT read 0 before and after every step. Nothing keyed. ID-51 and TH-D72A were no
 - IC-9700 LAN: PASS. Connect and 22 `f` / `m` polls in 45 s, no errors (new receive-error path).
 - IC-9700 memory export, channels 1 to 30: PASS, 30 channels read. None uses a cross tone type.
 - IC-7100 `listen --poll`: 88 polls, no errors. No dial was turned, so 8.17 is still open.
-- K2: NOT RUN. Replies arrive corrupted (`FA0000 F3 100000;`), and Hamlib's own rigctl sees the
-  same on that port, so it is the line or the adapter, not the library.
+- K2: PASS for `t`, `f`, `m`, `s`, `i`, `v` through the bridge at one stop bit (`-C stop_bits=1`).
+  The first attempt passed `--stop-bits 1`, which is the `Bench170` flag; the bridge ignored it,
+  ran at the K2's 8-N-2 and the replies came back garbled, as this adapter always does at two stop
+  bits (see the v1.5.0 and v1.6.0 sheets). Not looked into: `m` prints `USB 2400` where rigctl
+  4.7.2 prints `USB 1600` on the same radio.
 - Side effect: the IC-9700 was on a 444.100 MHz D-STAR DUP+ channel (memory or DR mode). `V VFOA`
   put it in VFO mode, and a later `F 444100000` set VFO A to 444.100 MHz. Its earlier VFO A
   frequency was not recorded. Press MEMO or DR on the radio to go back.
