@@ -2349,6 +2349,14 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
   - [x] Yaesu `NL` receiver digit is always Main. Done 2026-12-27 wave 6, mock-tested, FTDX-101D and
         FTX-1 only (Hamlib excludes the FTDX-101MP by name). Gap: Hamlib reads `VS;` at open; we start at A until a `V`.
 
+**Wave 6 baselines (2026-12-27, Hamlib `ba5c3640c`):** 15 `Documentation/HAMLIB_*_2026-12-27.json`
+files. No verdict got worse. Diff-audit MATCH 525 → 529 (IC-7300 / IC-7300MK2 `s`). Coverage: yes
+4876 → 4882, refused rows 793 → 778 (Icom `get_dcd` on VFO B, Kenwood and FT-991 `X`). The Pegasus
+`STRENGTH` / `RAWSTR` rows went from "yes" to "attempt": the coverage fake cannot give the 6-byte
+unterminated `?S` reply Hamlib reads, so this is the fake, not the change. The other wave 6 split
+fixes (FT-857 / FT-897 `s`, TH-D72 `S 1 VFOA`, repeat `S`, in-session `currVFO`) have no harness
+row; they are covered by mock tests and single-process `rigctl` measurements only.
+
 **Wave 6 (2026-12-27), new open items:**
 
 - [ ] `HamlibLevelManifest` still cites the 2026-12-01 catalog. Regenerating it gives the QCX/QDX
