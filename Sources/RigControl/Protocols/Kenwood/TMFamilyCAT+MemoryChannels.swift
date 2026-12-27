@@ -8,8 +8,10 @@ import Foundation
 //
 //   read   `ME %03d` then `MN %03d`. `N` to `ME` is an empty channel, reported as
 //          `commandFailed` so an export skips it. Hamlib parses the name with
-//          `%d,%30s` and fails the whole read when it is empty (tmd710.c:909-915), so
-//          an unnamed channel is also `commandFailed` and skipped, with that reason.
+//          `%d,%30s` and fails the whole read when it is empty (tmd710.c:909-915).
+//          Divergence: here an empty name field (`MN 005,`) or an `N` to `MN`, after
+//          a clean `ME`, is an unnamed channel, so a backup keeps it
+//          (`TMFamilyCAT+ChannelRead.swift`). The rigctld read keeps Hamlib's failure.
 //   write  None here. `tmd710_set_channel` refuses a tuning step outside its table
 //          (`tmd710_find_tuning_step_index`, tmd710.c:1651-1675), and `MemoryChannel`
 //          carries no step, so no import could succeed.
@@ -46,14 +48,14 @@ extension TMFamilyCAT: SupportsMemoryChannels, ReportsMemoryContentAccess {
     ///
     /// - Parameter number: Memory number, 0 ... 199.
     /// - Returns: The stored channel.
-    /// - Throws: `RigError.commandFailed` for an empty channel (the radio answers `N`),
-    ///   a channel without a name (as in Hamlib) or an undecodable record;
+    /// - Throws: `RigError.commandFailed` for an empty channel (the radio answers `N`)
+    ///   or an undecodable record (a channel without a name reads with no name);
     ///   `RigError.invalidParameter` outside 0 ... 199.
     public func getMemoryChannel(_ number: Int) async throws -> MemoryChannel {
         guard Self.memoryChannels.contains(number) else {
             throw RigError.invalidParameter("Memory channel must be 0...199")
         }
-        guard var native = try await readChannelContents(number) else {
+        guard var native = try await readChannelContents(number, allowsMissingName: true) else {
             throw RigError.commandFailed("Memory channel \(number) is empty")
         }
         if !native.functions.contains("TONE") { native.ctcssTone = 0 }
