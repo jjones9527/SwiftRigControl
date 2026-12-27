@@ -25,11 +25,18 @@ import Foundation
 //   last one the controller knows (no extra read).
 // - TT-538 Jupiter: always VFOA (`tt538_get_split_vfo`, `jupiter.c:514`).
 //
-// Not modelled: the FT-857, FT-897, FT-100 and TT-550 backends leave the TX
-// VFO alone, so Hamlib prints the cached one (`None` before any `S`; simft897
-// answers `0 None`), and the SmartSDR, truSDX and dummy backends have no
-// get_split_vfo at all (cache only). The bridge keeps the literal for them;
-// matching would need the session to remember the last `S`. Satellite mode on
+// - FT-857, FT-897, FT-100, TT-550 (``cachedSplitTXVFOModels``): the
+//   backend reads split only and leaves the TX VFO alone
+//   (`ft857.c:873-904`, `ft897.c:1260-1290`, `ft100.c:1114-1133`,
+//   `tt550.c:1431-1438`), so Hamlib prints the TX VFO last published
+//   (`rig_get_cache_split`, `rig.c:6793`): `None` before any `S` / `I` /
+//   `X`. Measured with one rigctl process against simft897 (which always
+//   reads split off), 2026-12-27: `s` is `0 None`; after `S 1 VFOB` and 2 s,
+//   `0 VFOB`; after `S 0 VFOA`, `0 VFOA`; after `I 14100000` or `X USB 0`,
+//   `0 VFOB`. Until 2026-12-27 we printed VFOB / VFOA by the split read.
+//
+// Not modelled: the SmartSDR, truSDX and dummy backends have no
+// get_split_vfo at all (cache only) and keep the literal. Satellite mode on
 // the IC-9100 / IC-9700, where Hamlib reports Sub, is in
 // RigctldCommandHandler+SatelliteSplitWrites. `currVFO` / `otherVFO` before
 // Hamlib knows the current VFO, and the IC-9700's `otherVFO` (vfo_fixup
@@ -46,6 +53,13 @@ extension RigctldCommandHandler {
         "Icom IC-2730", "Icom IC-705", "Icom IC-7100", "Icom IC-7300", "Icom IC-7300MK2",
         "Icom IC-7600", "Icom IC-7610", "Icom IC-7700", "Icom IC-7760", "Icom IC-7800",
         "Icom IC-7850", "Icom IC-7851", "Icom IC-905", "Icom IC-9100", "Icom IC-9700", "Xiegu G90",
+    ]
+
+    /// Catalog radios whose Hamlib `get_split_vfo` reads split only, so `s`
+    /// prints the cached TX VFO (Hamlib FT-857 also serves our FT-857D).
+    static let cachedSplitTXVFOModels: Set<String> = [
+        "Yaesu FT-857", "Yaesu FT-857D", "Yaesu FT-897", "Yaesu FT-897D", "Yaesu FT-100",
+        "Ten-Tec Pegasus (TT-550)",
     ]
 
     /// The TX VFO `s` reports on the generic path (radios without their own
@@ -80,6 +94,7 @@ extension RigctldCommandHandler {
             return await rigController.lastKnownPTT ? VFO.b.rigctldName : VFO.a.rigctldName
         }
         if name == "Ten-Tec Jupiter (TT-538)" { return VFO.a.rigctldName }
+        if Self.cachedSplitTXVFOModels.contains(name) { return splitRouting?.transmit ?? "None" }
         return enabled ? VFO.b.rigctldName : VFO.a.rigctldName
     }
 
