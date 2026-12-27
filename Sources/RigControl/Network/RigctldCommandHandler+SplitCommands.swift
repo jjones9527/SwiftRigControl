@@ -97,6 +97,8 @@ extension RigctldCommandHandler {
         case .getSplitFrequency:
             let caps = await rigController.capabilities
             if caps.hasSplit {
+                // IC-9700 satellite mode (RigctldCommandHandler+SatelliteSplitReads).
+                if let read = try await satelliteModeSplitRead(for: command) { return read }
                 let freq = try await rigController.frequency(vfo: try await rigController.rigctldTransmitVFO(), cached: false)
                 return .frequency(freq, command: command)
             } else {
@@ -150,6 +152,7 @@ extension RigctldCommandHandler {
         case .getSplitMode:
             let caps = await rigController.capabilities
             if caps.hasSplit {
+                if let read = try await satelliteModeSplitRead(for: command) { return read }
                 guard await supportsDirectSplitMode() else {
                     return .error(.notSupported, command: command)
                 }

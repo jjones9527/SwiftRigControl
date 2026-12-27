@@ -140,6 +140,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **rigctld bridge, IC-9700 in satellite mode: `i` and `x` read the Sub (uplink) band** after
+  `S 1 Sub`, as Hamlib does (`icom.c:6340-6366`, `6561-6583`): `16 5A`, `07 D1`, `03`, `03`,
+  [`04`, `1A 06`], `07 D0`, `03`, `03`. `i` printed Main's frequency, and `x` answered `RPRT -8`
+  after the radio refused `26 01`. `S 0 VFOA` then `s` prints `0 Main` (was `0 currVFO`). Found
+  and confirmed on a real IC-9700 on 2026-12-27, against rigctl 4.7.2 on the same radio and
+  Hamlib master `ba5c3640c`. The IC-9100 and IC-910H are unchanged.
+
 - **rigctld `H` (set_channel): after a refused value, the rest of the line is read as commands**,
   as rigctld does. Mock-tested only.
 - **IC-9100: the Doppler/satellite path and VFO selects use a satellite-mode flag** (see Changed).

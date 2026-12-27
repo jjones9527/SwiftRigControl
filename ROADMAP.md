@@ -2349,6 +2349,20 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
   - [x] Yaesu `NL` receiver digit is always Main. Done 2026-12-27 wave 6, mock-tested, FTDX-101D and
         FTX-1 only (Hamlib excludes the FTDX-101MP by name). Gap: Hamlib reads `VS;` at open; we start at A until a `V`.
 
+**Bench recheck 2026-12-27 (receive only, no operator; IC-7100, IC-7600, IC-9700 USB and LAN):**
+results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-9700 in-session `i` /
+`x` in satellite mode. Still open from it:
+
+- [ ] IC-9700 satellite mode: in-session `I` / `X` after `S 1 Sub` answer RPRT -1; Hamlib master
+      sends them (the `I` prefix depends on its current-VFO state; `X` writes the mode on Sub).
+- [ ] IC-9100 / IC-910H `i` / `x` in satellite mode follow different Hamlib paths; not modelled.
+- [ ] Hamlib's extra `0F` / `16 5A` reads in `S 0` are not modelled.
+- [ ] `V VFOA` on an IC-9700 in memory or DR mode puts it in VFO mode (`07 00`), as Hamlib; the
+      bridge has no way back (`V MEM` answers RPRT -1).
+- [ ] K2 `m` prints `USB 2400`; rigctl 4.7.2 prints `USB 1600` on the same radio. Not looked into.
+- [ ] `RigctldEmulator` silently ignores an unknown option (`--stop-bits 1` instead of
+      `-C stop_bits=1`); it should refuse it.
+
 **Wave 6 baselines (2026-12-27, Hamlib `ba5c3640c`):** 15 `Documentation/HAMLIB_*_2026-12-27.json`
 files. No verdict got worse. Diff-audit MATCH 525 → 529 (IC-7300 / IC-7300MK2 `s`). Coverage: yes
 4876 → 4882, refused rows 793 → 778 (Icom `get_dcd` on VFO B, Kenwood and FT-991 `X`). The Pegasus

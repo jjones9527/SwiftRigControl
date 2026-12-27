@@ -221,6 +221,35 @@ unless it says so.
 - 1.5 on the IC-7100: `ifShift()` and `setIFShift(50)` refused with `unsupportedOperation`, 0 bytes sent.
 - `h currVFO 0` on the IC-7100: 54 frames, all reads; no `0E` and no `14 04` frame.
 
+## Rechecked on 2026-12-27 (receive only, no operator, main at `5ed6070`)
+
+PTT read 0 before and after every step. Nothing keyed. ID-51 and TH-D72A were not connected.
+
+- 1.5 on the IC-7600: PASS. `ifShift()` and `setIFShift(50)` refused, 0 bytes sent.
+- IC-7100 and IC-7600 `X`: PASS. `X LSB 2400` sends `0F 01` first, then writes the mode on the
+  other VFO; `s` then prints `1 VFOB` (IC-7100) / `1 Sub` (IC-7600). A repeated `S 1` sends
+  nothing. Split was turned off again and the modes were unchanged.
+- IC-7600 cold `s` / `x` / `i`: `0 Main`, empty mode and `0`, `0`; byte for byte what rigctl 4.7.2
+  prints on the same radio.
+- IC-9700 USB: `16 5A` is read at connect. Cold `s` prints `0 currVFO`, as rigctl 4.7.2 does.
+  `S 0 VFOA` sends `16 5A` once (the double read in the audit is the simulator). `S 1 Sub` turns
+  satellite mode on; `V VFOA` / `V VFOB` send `07 D0` / `07 D1`; `I` / `X` answer RPRT -1 with
+  nothing sent. With satellite mode already on, a cold `s` / `i` / `x` matches rigctl 4.7.2.
+- IC-9700 in-session `i` / `x` in satellite mode: FAIL as merged (`i` printed Main's frequency,
+  `x` RPRT -8), fixed the same day and rechecked: `i` 435091292, `x` `LSB 0` then `LSB 2400`,
+  `s` after `S 0 VFOA` `0 Main`, the same as rigctl 4.7.2 on the radio.
+- IC-9700 LAN: PASS. Connect and 22 `f` / `m` polls in 45 s, no errors (new receive-error path).
+- IC-9700 memory export, channels 1 to 30: PASS, 30 channels read. None uses a cross tone type.
+- IC-7100 `listen --poll`: 88 polls, no errors. No dial was turned, so 8.17 is still open.
+- K2: PASS for `t`, `f`, `m`, `s`, `i`, `v` through the bridge at one stop bit (`-C stop_bits=1`).
+  The first attempt passed `--stop-bits 1`, which is the `Bench170` flag; the bridge ignored it,
+  ran at the K2's 8-N-2 and the replies came back garbled, as this adapter always does at two stop
+  bits (see the v1.5.0 and v1.6.0 sheets). Not looked into: `m` prints `USB 2400` where rigctl
+  4.7.2 prints `USB 1600` on the same radio.
+- Side effect: the IC-9700 was on a 444.100 MHz D-STAR DUP+ channel (memory or DR mode). `V VFOA`
+  put it in VFO mode, and a later `F 444100000` set VFO A to 444.100 MHz. Its earlier VFO A
+  frequency was not recorded. Press MEMO or DR on the radio to go back.
+
 ## Not on this sheet
 
 The FT-100 / FT-817 family, Ten-Tec (Orion, Orion II, Eagle, Jupiter), IC-92D, IC-9100 / IC-910H and
