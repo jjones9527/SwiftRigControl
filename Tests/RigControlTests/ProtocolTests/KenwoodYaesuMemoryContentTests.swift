@@ -151,13 +151,11 @@ import Testing
         #expect(try await rig.getMemoryChannel(5) == channel)
     }
 
-    /// The write numbers tones from 1 and the read from 0, so tones are refused; the
-    /// lockout byte is always `0`; modes outside `mode_to_char` would be NUL.
-    @Test func ts570SRefusesToneSkipAndUnknownModes() async throws {
+    /// The lockout byte is always `0`; modes outside `mode_to_char` would be NUL.
+    /// Tones are written (KenwoodLegacyToneTests).
+    @Test func ts570SRefusesSkipAndUnknownModes() async throws {
         let (rig, mock) = try await make(.Kenwood.ts570S, id: "ID018")
         for channel in [
-            MemoryChannel(number: 5, frequency: 29_620_000, mode: .fm, splitEnabled: true, txFrequency: 29_520_000,
-                          toneFrequency: 88.5),
             MemoryChannel(number: 5, frequency: 14_074_000, mode: .usb, splitEnabled: true, txFrequency: 14_174_000,
                           skipScan: true),
             MemoryChannel(number: 5, frequency: 14_074_000, mode: .dataUSB, splitEnabled: true, txFrequency: 14_174_000),

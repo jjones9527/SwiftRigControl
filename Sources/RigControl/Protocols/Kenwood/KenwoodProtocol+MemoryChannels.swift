@@ -25,10 +25,19 @@ import Foundation
 // `MW1 cc00000000000;` (ts570.c:705, 736; ts850.c:526, 556). That is not a write a
 // backup can rely on, so on those three models only split channels are written: with
 // a split both frames are whole (`mode_to_char` knows every mode offered here).
-// Tones are refused too: the write numbers them from 1 (ts570.c:708-714) and
-// `kenwood_get_channel` reads them from 0, so one of the two is off by one and only
-// a radio can say which (the same open question as the TH-F6A/F7E). The `0` after
-// the mode is always written, so the lockout flag is not stored either.
+// The `0` after the mode is always written, so the lockout flag is not stored.
+//
+// Tones: the write numbers them from 1 in `kenwood38_ctcss_list` (01 = 67.0 Hz,
+// ts570.c:708-723, ts850.c:529-544) and `kenwood_get_channel` reads the same field
+// from 0 (kenwood.c:6619-6631 at ba5c3640c). Hamlib's own tables settle it for the
+// write: these backends set `tone_table_base = 1` (ts570.c:59, ts850.c:65), which
+// `kenwood_set_ctcss_tone` / `kenwood_get_ctcss_tone` use for `TN`
+// (kenwood.c:5345-5350, 5427-5445), and the TS-2000, whose memory record is the same
+// family, reads and writes its tone numbers from 1 (ts2000.c:1370, 1641-1642).
+// `kenwood_get_channel` is generic code that ignores `tone_table_base`. So tones are written as Hamlib
+// writes them, and ``getMemoryChannel(_:)`` reads them from 1 (divergence from
+// kenwood_get_channel, so a channel exported and imported keeps its tone). The
+// rigctld `h` read keeps Hamlib's 0-based reading.
 
 extension KenwoodProtocol: ReportsMemoryContentAccess {
 
@@ -69,7 +78,9 @@ extension KenwoodProtocol: ReportsMemoryContentAccess {
                 skip: true)
         case .ts570d?, .ts570s?, .ts850s?:
             // `mode_to_char` (ts570.c:165-190, ts850.c's copy): every other mode is NUL.
-            return NativeChannelStorage(modes: ["LSB", "USB", "CW", "CWR", "FM", "AM", "RTTY", "RTTYR"], split: true)
+            // One tone (encode) field, numbered from 1 (see the file comment).
+            return NativeChannelStorage(modes: ["LSB", "USB", "CW", "CWR", "FM", "AM", "RTTY", "RTTYR"], split: true,
+                                        ctcssTones: KenwoodChannelTables.kenwood38CTCSS)
         default:
             guard readsMemoryChannelFromIF else { return nil }
             // kenwood_set_channel: frequency, mode, lockout and the transmit side; these
@@ -93,7 +104,7 @@ extension KenwoodProtocol: ReportsMemoryContentAccess {
     /// split, one of tone / tone squelch / DCS, duplex offset and scan skip
     /// (`MW0` and, for a split, `MW1`). TS-450S, TS-690S and TS-940S store
     /// frequency, mode, split and scan skip. TS-570D/S and TS-850S store
-    /// frequency and mode of split channels only (`MW0` then `MW1`): Hamlib's
+    /// frequency, mode and tone of split channels only (`MW0` then `MW1`): Hamlib's
     /// `ts570_set_channel` cuts the transmit frame of a channel without split short.
     ///
     /// ```swift
@@ -141,7 +152,8 @@ extension KenwoodProtocol: ReportsMemoryContentAccess {
         guard channels.contains(number) else {
             throw RigError.invalidParameter("Memory channel must be \(channels.lowerBound)...\(channels.upperBound)")
         }
-        guard let native = try await readChannelContents(number) else {
+        // TS-570D/S, TS-850S: tones numbered from 1 (see the file comment).
+        guard let native = try await readChannelContents(number, legacyToneBase: usesTS570ChannelWrite ? 1 : 0) else {
             throw RigError.commandFailed("Memory channel \(number) is empty")
         }
         return try MemoryChannel(native: native)
