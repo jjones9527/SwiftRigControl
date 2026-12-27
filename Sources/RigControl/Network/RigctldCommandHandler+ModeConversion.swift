@@ -103,9 +103,16 @@ extension RigctldCommandHandler {
 
     /// The passband `m` reports: the radio's actual filter width where the
     /// backend can read it (Icom `0x1A 0x03`, as Hamlib `icom_get_mode`
-    /// does for the current VFO, `icom.c:2804-2823`), else the nominal
-    /// width for the mode.
-    func passband(for mode: Mode, vfo: VFO) async -> Int {
+    /// does for the current VFO, `icom.c:2804-2823`; Elecraft `FW` / `BW`,
+    /// as `k2_get_mode` / `k3_get_mode` do, ElecraftProtocol+Passband), else
+    /// the nominal width for the mode.
+    ///
+    /// An Elecraft read error fails the command, as it fails Hamlib's
+    /// `get_mode`.
+    func passband(for mode: Mode, vfo: VFO) async throws -> Int {
+        if let elecraft = await rigController.rawProtocol as? ElecraftProtocol {
+            return try await elecraft.readPassband(vfo: vfo)
+        }
         // The radio reports the width of the selected receiver only;
         // Hamlib uses its cache for any other VFO (`icom.c:2812-2821`).
         if vfo.isSameReceiver(as: await rigController.lastSelectedVFO()),

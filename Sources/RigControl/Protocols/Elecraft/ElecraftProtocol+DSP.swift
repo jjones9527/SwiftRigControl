@@ -265,7 +265,9 @@ extension ElecraftProtocol {
     /// Gets the current IF filter slot by reading the IF bandwidth.
     ///
     /// K3/K4: `BW;` — Response: `BWnnnn;` (10 Hz units)
-    /// K2:    `FW;` — Response: `FWnnnn;` (Hz units)
+    /// K2:    `K22;` `FW;` `K20;` — Response: `FWnnnnfa;` (Hz units, filter
+    ///        and AF slot), as Hamlib `k2_get_mode` reads it. The radio is
+    ///        left in basic mode (`K20`).
     ///
     /// - Returns: The closest matching filter slot
     /// - Throws: `RigError` if the command fails
@@ -278,15 +280,10 @@ extension ElecraftProtocol {
     func getIFFilterInTransaction() async throws -> IFFilter {
         let bwHz: Int
         if isK2 {
-            try await sendCommand("FW")
-            let response = try await receiveResponse()
-            guard response.hasPrefix("FW"), response.count >= 6 else {
-                throw RigError.invalidResponse
-            }
-            let start = response.index(response.startIndex, offsetBy: 2)
-            let end = response.index(start, offsetBy: 4)
-            guard let value = Int(response[start..<end]) else { throw RigError.invalidResponse }
-            bwHz = value
+            // The basic `FW;` reply is only `0000` or `2500` in SSB (KIO2
+            // rev E, "FW"), so read the width in K22 as `k2_get_mode` does
+            // (ElecraftProtocol+Passband). Leaves the radio at K20.
+            bwHz = try await readK2FilterWidth()
         } else {
             try await sendCommand("BW")
             let response = try await receiveResponse()
