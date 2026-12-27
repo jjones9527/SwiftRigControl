@@ -89,6 +89,16 @@ extension RigctldCommandHandler {
         return await rigController.lastSelectedVFO()
     }
 
+    /// The receiver for a Yaesu `NL` noise-blanker level: the request's VFO
+    /// token, else the current VFO. Hamlib resolves `RIG_VFO_CURR` to its
+    /// current VFO before choosing `NL0` / `NL1` (`newcat.c:4919-4923`,
+    /// `ftx1.h:110-119` at `ba5c3640c`); the protocol ignores the VFO on
+    /// models whose `NL` has one target.
+    func noiseBlankerLevelVFO() async -> VFO {
+        if let requested = Self.requestedVFO { return requested }
+        return await rigController.lastSelectedVFO()
+    }
+
     /// The VFO for a receiver setting (`c`, `n`, `get_ctcss_sql` ...). The
     /// parser fills in `.a` when the line names no VFO, which rigctld
     /// passes as `RIG_VFO_CURR`; see ``currentReceiverVFO()``.

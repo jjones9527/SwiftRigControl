@@ -10,6 +10,14 @@ import Foundation
 //   18+o RX clarifier flag, 19+o TX clarifier flag, 20+o mode, 21+o memory flag,
 //   22+o CTCSS mode (1 squelch, 2 tone), 23+o..24+o tone number, 25+o shift.
 //
+// P8 values other than 0, 1 and 2 (the CAT manuals list DCS modes there) are
+// dropped by Hamlib (`newcat.c:8022-8039` at `ba5c3640c`): the channel reads
+// with no tone. `readNativeChannel` (rigctl `h`) does the same. No FT-991A /
+// FTDX-10 CAT manual is in this repository to confirm what each value means,
+// so `getMemoryChannel` refuses such a channel instead of returning it as
+// "no tone", where a backup / restore would write it back without its
+// squelch (YaesuCATProtocol+MemoryChannels).
+//
 // A rejected read (`?;`) is an empty channel, not an error. The tone number
 // indexes Hamlib's `common_ctcss_list`, which every newcat backend uses
 // (e.g. `ft991.c:251`). Width stays 0 and nothing is written to the radio;
@@ -31,12 +39,22 @@ extension YaesuCATProtocol: SupportsNativeChannelRead {
               rows.contains(where: { number >= $0.first && number <= $0.last }) else {
             throw RigError.unsupportedOperation("Channel \(number) is outside \(model.rawValue)'s memory list")
         }
+        return try await readNewcatChannel(number, model: model).channel
+    }
+
+    /// `newcat_get_channel`'s record, with the raw P8 tone-mode digit (nil for an
+    /// empty channel), which Hamlib reads only as 0, 1 or 2.
+    func readNewcatChannel(
+        _ number: Int, model: YaesuReceiverSettingsModel
+    ) async throws -> (channel: NativeChannel, toneMode: Character?) {
         let command = Self.channelReadCommand(for: model)
         return try await withCATTransaction {
             try await sendCommand(String(format: "%@%03d", command, number))
             let reply = try await receiveResponse()
-            if reply == "?" { return NativeChannel(number: number) }  // newcat.c:7984
-            return try Self.parseChannel(reply, number: number)
+            if reply == "?" { return (NativeChannel(number: number), nil) }  // newcat.c:7984
+            let channel = try Self.parseChannel(reply, number: number)
+            let c = Array(reply)
+            return (channel, c[22 + (["+", "-"].contains(c[13]) ? 0 : 1)])
         }
     }
 

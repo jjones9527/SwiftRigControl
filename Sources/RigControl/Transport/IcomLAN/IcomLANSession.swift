@@ -121,7 +121,8 @@ actor IcomLANSession {
         var reader: Task<Void, Never>?
         /// The radio's own numbering, to spot gaps and drop copies.
         var rx = IcomLANReceiveGapTracker()
-        /// The datagram stream ended: the socket reported an error.
+        /// The socket reported a receive error since its last packet, or its
+        /// stream ended.
         var failed = false
         var lastIdle = ContinuousClock.now
         var lastPing = ContinuousClock.now

@@ -158,32 +158,72 @@ final class IcomLANDescriptor: @unchecked Sendable {
 
     // MARK: Traffic
 
-    /// Starts the thread that receives datagrams until the socket is closed
-    /// or fails, then releases the descriptor and finishes the stream.
+    /// Starts the thread that receives datagrams until the socket is closed,
+    /// then releases the descriptor and finishes the stream.
     ///
-    /// A hard receive error ends the stream, which the session reads as a
-    /// socket failure; momentary shortages are ridden out, as Hamlib's
-    /// `icom_network_session_error_is_transient` does (`network_session.c:421`).
-    func startReading(role: IcomLAN.SocketRole, into continuation: AsyncStream<[UInt8]>.Continuation) {
+    /// A receive error does not end the stream, as it does not end Hamlib's
+    /// receive loop (`icom_network_session_recv_timeout`,
+    /// `network_session.c:517-563` at `ba5c3640c`). Momentary shortages
+    /// (`EAGAIN`, `EINTR`, `ENOBUFS`) are ignored
+    /// (`icom_network_session_error_is_transient`, `:421`). Any other error,
+    /// such as `ECONNREFUSED` from an ICMP port-unreachable on the connected
+    /// socket, or `ENETDOWN` / `EHOSTUNREACH` while a cable is out, is
+    /// reported once (``IcomLANSocket/Event/receiveError(_:)``) until the next
+    /// datagram arrives, as `icom_network_session_note_error` keeps only the
+    /// first error since the last packet (`:431-448`), and followed by a
+    /// 10 ms pause (`ICOM_NETWORK_SESSION_RECV_ERROR_PAUSE_MS`, `:136`) so a
+    /// socket that fails every time cannot spin. The session decides when
+    /// silence has lasted too long (IcomLANSession+Health).
+    ///
+    /// Before v1.7.0 any such error ended the stream for good, so a cable
+    /// pulled and put back within the liveness timeout still lost the
+    /// session. Only errors that mean the descriptor itself is unusable
+    /// (``isUnusableDescriptor(_:)``) still end it; they cannot clear.
+    func startReading(role: IcomLAN.SocketRole, into continuation: AsyncStream<IcomLANSocket.Event>.Continuation) {
         let thread = Thread { [self] in
             var buffer = [UInt8](repeating: 0, count: 65_536)
+            var failing = false
             while !isClosed {
                 let count = buffer.withUnsafeMutableBytes { recv(descriptor, $0.baseAddress, $0.count, 0) }
                 if count > 0 {
-                    continuation.yield(Array(buffer[0..<count]))
+                    failing = false
+                    continuation.yield(.packet(Array(buffer[0..<count])))
                     continue
                 }
                 // Zero: an empty datagram, or the shutdown from `close()`.
                 if count == 0 { continue }
                 let code = errno
-                if [EAGAIN, EWOULDBLOCK, EINTR, ENOBUFS].contains(code) { continue }
-                break
+                if Self.isTransient(code) { continue }
+                if Self.isUnusableDescriptor(code) { break }
+                if !failing {
+                    failing = true
+                    continuation.yield(.receiveError(code))
+                }
+                usleep(Self.receiveErrorPause)
             }
             release()
             continuation.finish()
         }
         thread.name = "IcomLAN.\(role)"
         thread.start()
+    }
+
+    /// Hamlib's `ICOM_NETWORK_SESSION_RECV_ERROR_PAUSE_MS`, in microseconds.
+    static let receiveErrorPause: useconds_t = 10_000
+
+    /// A momentary shortage that passes by itself (Hamlib
+    /// `icom_network_session_error_is_transient`, `network_session.c:421`).
+    static func isTransient(_ code: Int32) -> Bool {
+        [EAGAIN, EWOULDBLOCK, EINTR, ENOBUFS].contains(code)
+    }
+
+    /// Errors that say the descriptor is not a usable socket at all, so no
+    /// later `recv` can succeed. Hamlib's loop would pause and retry these
+    /// until its liveness timeout too; ending the stream gets there without
+    /// the wait. The reader owns the descriptor until it exits, so none of
+    /// these is expected.
+    static func isUnusableDescriptor(_ code: Int32) -> Bool {
+        [EBADF, ENOTSOCK, EFAULT, EINVAL].contains(code)
     }
 
     private var isClosed: Bool {
