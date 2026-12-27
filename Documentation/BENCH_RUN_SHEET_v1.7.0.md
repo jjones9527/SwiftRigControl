@@ -208,6 +208,12 @@ unless it says so.
   - IC-7100: `startUnsolicitedUpdates()` with transceive on while polling.
   - TH-D72A: `\dump_state`, split (`S 1 VFOB`, `s`; is `VMC 0,0` accepted?), and the validator gate.
   - ID-51: `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
+- Wave 6 (2026-12-27, mock-tested only; none key the transmitter):
+  - IC-9700 LAN: pull the cable for less than the liveness timeout and the session stays connected; for longer, the loss reason is socket error and auto-reconnect recovers.
+  - ID-51: `V VFOB` then `\get_dcd` answers (was refused).
+  - IC-7100 / IC-7600: `V VFOA`, toggle split at the radio, `s`; note the TX VFO printed (sticky, as Hamlib).
+  - TH-D72A: connect still sends `BC 0` and no `ID` / `AI`; `S 1 VFOA` answers `RPRT -1` with nothing sent.
+  - If a TM-V71 / TH-F6A is ever available: raw reply to `AI`; `MN 005` on an unnamed channel; TH-F6A `MR 0,005` tone field.
 
 ## Rechecked after the fixes (2026-12-25, read only, no operator)
 
