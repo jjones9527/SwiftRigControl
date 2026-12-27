@@ -38,6 +38,18 @@ import Testing
         #expect(caps.preampLevels == [12, 20])
     }
 
+    /// Hamlib 5a33af2cb gave the IC-7760 eight voice and eight keyer
+    /// memories (`ic7760.c:340-345` at ba5c3640c; it had MORSE 1-4 at
+    /// 49d0aeb). The MEM row still comes first, so `h` / `H` on channels
+    /// 1-8 keep resolving to it.
+    @Test func ic7760ChanListFollowsHamlibBa5c3640c() throws {
+        let rows = try #require(HamlibChannelManifest.entries["Icom IC-7760"])
+        #expect(rows.map { "\($0.type) \($0.first)-\($0.last)" } == [
+            "MEM 1-99", "EDGE 100-101", "VOICE 1-8", "MORSE 1-8",
+        ])
+        #expect(rows.first { 5 >= $0.first && 5 <= $0.last }?.type == "MEM")
+    }
+
     // MARK: - Elecraft VFO B mode (k3.c:1219-1291, kenwood.c:2945-2948)
 
     private func elecraft(_ radio: RadioDefinition) async throws -> (MockTransport, ElecraftProtocol) {
