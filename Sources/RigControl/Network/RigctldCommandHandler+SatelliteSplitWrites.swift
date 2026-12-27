@@ -17,6 +17,13 @@ import Foundation
 //   `RPRT -1` with nothing sent: the `0F 01` would ask the radio for split
 //   in satellite mode, which Hamlib itself says cannot work. Until
 //   2026-12-26 they wrote the Sub band.
+//   With Hamlib's cached split on (after `S 1 Sub` / `S 1 Main`, until an
+//   `s` reads split off from the radio) master writes the Sub band instead
+//   (`icom_set_split_freq`, measured 2026-12-27 with Hamlib's current VFO
+//   unknown: `07 D0`, `03`, `03`, `07 D0`, `03`, `03`, `16 5A`, `07 D1`,
+//   `03`, `03`, `05 f`, `03`, `03`, `07 D0`, `03`, `03`; `X` sends `06`,
+//   `1A 03` and `1A 06` writes on Sub). Not modelled: we still refuse.
+// - `i` and `x` with the cached split on: RigctldCommandHandler+SatelliteSplitReads.
 // - `s` reports TX `Sub` (`icom_get_split_vfos_from_snapshot`,
 //   `icom.c:5934-5965`: RX Main, TX Sub in satellite mode); measured
 //   `0 Sub`. We read `16 5A` once after `0F`, where Hamlib reads it twice.

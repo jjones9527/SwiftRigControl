@@ -38,7 +38,10 @@ import Foundation
 // `0 SubA`. `V Main` / `V Sub` keep their names on the IC-9700
 // (`vfo_fixup` leaves its VFOs alone, `misc.c:2172-2186`) and become `VFOA`
 // / `VFOB` on the IC-9100 / IC-910H. The IC-9700's `I` / `X` publish
-// `otherVFO` whatever the current VFO (same `vfo_fixup` exception).
+// `otherVFO` whatever the current VFO (same `vfo_fixup` exception). Its
+// `i` / `x` in satellite mode select Sub and then Main, after which the
+// current VFO is `Main` (`S 0 VFOA`, `s`: `0 Main`;
+// RigctldCommandHandler+SatelliteSplitReads).
 //
 // Not modelled: other Hamlib paths that select a VFO (`G`, memory channel
 // reads), and the `07 00` select before `S` on these radios while the current

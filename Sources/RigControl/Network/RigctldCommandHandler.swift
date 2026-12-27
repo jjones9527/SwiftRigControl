@@ -37,6 +37,10 @@ public actor RigctldCommandHandler {
     /// from our selection (RigctldCommandHandler+HamlibCurrentVFO).
     var hamlibCurrentVFO: HamlibCurrentVFO = .atOpen
 
+    /// The Sub band width Hamlib cached at the last satellite-mode `x` on the
+    /// IC-9700 (RigctldCommandHandler+SatelliteSplitReads); 0 before one.
+    var satelliteSubCachedWidth = 0
+
     /// Whether `w` / `W` (raw bytes to the radio) are served; see
     /// ``RigControlServer/allowsRawCommands``.
     public nonisolated let allowsRawCommands: Bool

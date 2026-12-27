@@ -37,7 +37,8 @@ import Foundation
 //
 // The rigctld split commands in satellite mode (`S` turning it on and off,
 // `I` / `X` refused, `s` answering Sub) are in
-// RigctldCommandHandler+SatelliteSplit.
+// RigctldCommandHandler+SatelliteSplit; `i` / `x` reading the Sub band in
+// IcomCIVProtocol+SatelliteSplitRead.
 
 extension IcomCIVProtocol {
 
