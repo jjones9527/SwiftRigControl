@@ -34,6 +34,10 @@ swift run Bench170 <subcommand> --radio <MODEL> (--serial <PORT> [--baud N] | --
 | `ptt-latency` | 8.3 | **Keys**: needs `RIGCONTROL_PTT_CONFIRM=<radio>` |
 | `sat-tx [--leave-sat-on]` | 8.8 | **Keys**: needs `RIGCONTROL_PTT_CONFIRM=<radio>`; SAT must be on |
 
+`RigctldEmulator` refuses an unknown option or a stray argument before it opens a port. Serial
+settings are `-C stop_bits=N` (or `--stop-bits N`), as in `rigctld`. The per-radio validators are
+configured by environment variables only and refuse any argument.
+
 `RigctldEmulator --trace` wraps the bridge's serial or Icom LAN transport in the same
 `TracingTransport` (`Shared/TracingTransport.swift`), for the "watch the wire" bridge rows.
 Icom LAN credentials come only from `ICOM_LAN_USER` / `ICOM_LAN_PASSWORD`.

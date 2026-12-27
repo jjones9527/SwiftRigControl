@@ -140,6 +140,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Elecraft `m` passband.** The rigctld bridge printed a nominal width for every Elecraft (2400
+  for SSB). The K2 now reads the filter width as Hamlib `k2_get_mode` does (`k2.c:429-482`): `MD;`
+  `K22;` `FW;` `K20;`, leaving the radio at K20 (no `ID;` after `K20;`). The K3, K3S, K4, KX2 and
+  KX3 read `BW;` (`BW$;` for VFO B on the K3, K3S and K4) as `k3_get_mode` does (`k3.c:1161-1170`).
+  A failed width read now fails `m`, as in Hamlib. `getIFFilter` on the K2 reads the same extended
+  width (basic `FW;` reports only 0000 or 2500 in SSB). Confirmed on a real K2 on 2026-12-27:
+  `USB 1600`, as rigctl 4.7.2 prints; the K3 family is mock-tested only. `M <mode> <passband>` on
+  the K2 still sends only `MD`.
+- **Bench tools refuse unknown arguments.** `RigctldEmulator` ignored options it did not know; on
+  the 2026-12-27 bench `--stop-bits 1` was ignored and the K2 ran at 8-N-2, garbling every reply.
+  It now exits 2 with a message before opening any port, and accepts `--stop-bits N` as an alias
+  of `-C stop_bits=N`. `Bench170` refuses unknown options, and the environment-configured
+  validators (IC-7100, IC-7600, IC-9700, ID-51, K2, TH-D72, RadioDiscovery) refuse any argument.
+
 - **rigctld bridge, IC-9700 in satellite mode: `i` and `x` read the Sub (uplink) band** after
   `S 1 Sub`, as Hamlib does (`icom.c:6340-6366`, `6561-6583`): `16 5A`, `07 D1`, `03`, `03`,
   [`04`, `1A 06`], `07 D0`, `03`, `03`. `i` printed Main's frequency, and `x` answered `RPRT -8`

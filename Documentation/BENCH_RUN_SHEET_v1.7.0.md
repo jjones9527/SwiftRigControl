@@ -244,8 +244,10 @@ PTT read 0 before and after every step. Nothing keyed. ID-51 and TH-D72A were no
 - K2: PASS for `t`, `f`, `m`, `s`, `i`, `v` through the bridge at one stop bit (`-C stop_bits=1`).
   The first attempt passed `--stop-bits 1`, which is the `Bench170` flag; the bridge ignored it,
   ran at the K2's 8-N-2 and the replies came back garbled, as this adapter always does at two stop
-  bits (see the v1.5.0 and v1.6.0 sheets). Not looked into: `m` prints `USB 2400` where rigctl
-  4.7.2 prints `USB 1600` on the same radio.
+  bits (see the v1.5.0 and v1.6.0 sheets). `m` printed
+  `USB 2400` where rigctl 4.7.2 printed `USB 1600`; fixed the same day and rechecked: `m` sends
+  `MD;` `K22;` `FW;` `K20;` and prints `USB 1600` (FL2, `FW160040`), as rigctl does. The bridge
+  now refuses an unknown option and accepts `--stop-bits 1`.
 - Side effect: the IC-9700 was on a 444.100 MHz D-STAR DUP+ channel (memory or DR mode). `V VFOA`
   put it in VFO mode, and a later `F 444100000` set VFO A to 444.100 MHz. Its earlier VFO A
   frequency was not recorded. Press MEMO or DR on the radio to go back.
