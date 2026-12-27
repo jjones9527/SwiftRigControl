@@ -74,7 +74,11 @@ extension RigctldCommandHandler {
                 let wasOn = cachedSplit == true
                 try await rigController.setRigctldSplitFrequency(hz)
                 // Split on publishes the other VFO as TX (RigctldCommandHandler+SplitRouting).
-                if !wasOn { publishSplitRouting(enabled: true, transmit: await publishedSplitVFOName(await otherSplitVFO())) }
+                if !wasOn {
+                    let other = await publishedSplitVFOName(await otherSplitVFO())
+                    publishSplitRouting(enabled: true, transmit: await hamlibOtherVFOName() ?? other)
+                    await noteHamlibCurrentVFOAfterSplitFrequency()
+                }
                 return .ok(command: command)
             } else {
                 return .error(.notSupported, command: command)

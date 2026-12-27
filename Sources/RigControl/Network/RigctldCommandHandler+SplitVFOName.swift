@@ -31,10 +31,10 @@ import Foundation
 // get_split_vfo at all (cache only). The bridge keeps the literal for them;
 // matching would need the session to remember the last `S`. Satellite mode on
 // the IC-9100 / IC-9700, where Hamlib reports Sub, is in
-// RigctldCommandHandler+SatelliteSplitWrites. Not modelled: the IC-9700's "other" VFO: vfo_fixup returns RIG_VFO_OTHER
-// unchanged for that model (`misc.c:2172-2186`), so with split on and no `S`
-// earlier in the session Hamlib would print `otherVFO`, read from source
-// only (simic9700 does not answer `0F`); we print the other VFO.
+// RigctldCommandHandler+SatelliteSplitWrites. `currVFO` / `otherVFO` before
+// Hamlib knows the current VFO, and the IC-9700's `otherVFO` (vfo_fixup
+// returns RIG_VFO_OTHER unchanged for that model, `misc.c:2172-2186`):
+// RigctldCommandHandler+HamlibCurrentVFO.
 
 extension RigctldCommandHandler {
 
@@ -56,8 +56,18 @@ extension RigctldCommandHandler {
         if let icom = proto as? IcomCIVProtocol, Self.icomSplitVFOReaders.contains(name) {
             // Sub in satellite mode (RigctldCommandHandler+SatelliteSplitWrites).
             if let satellite = await satelliteModeSplitTXVFOName(icom) { return satellite }
+            // `currVFO` / `otherVFO` (RigctldCommandHandler+HamlibCurrentVFO).
+            let named = await hamlibCurrentVFOName()
             let current = await icom.currentVFO
-            guard enabled else { return current.rigctldName }
+            guard enabled else { return named ?? current.rigctldName }
+            // Split on: the TX VFO last published, sticky across reads, else
+            // the other one (`icom.c:5896-5911`). simic7300-like fake whose
+            // `0F` answers off then on: `V VFOA`, `s`, `s` is `0 VFOA`, then
+            // `1 VFOA`; `I 14100000` then `s` with split on `1 otherVFO`.
+            if let published = splitRouting?.transmit, !["currVFO", "None"].contains(published) {
+                return published
+            }
+            if let other = await hamlibOtherVFOName() { return other }
             switch current {
             case .a: return VFO.b.rigctldName
             case .b: return VFO.a.rigctldName
