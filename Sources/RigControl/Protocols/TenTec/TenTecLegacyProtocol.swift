@@ -383,6 +383,9 @@ public actor TenTecLegacyProtocol:
                   let raw = Int(String(decoding: reply[1...4], as: UTF8.self)) else { throw RigError.invalidResponse }
             return SignalStrength(sUnits: min(raw / 100, 9), overS9: 0, raw: raw)
         }
+        if supportsLocalTuningStep {
+            return try await pegasusSignalStrength()
+        }
         // X\r queries signal strength — returns 3 bytes
         let bytes: [UInt8] = [0x58, Self.cr]  // 'X', CR
         // RX-320 `tentec_get_level` reads through `tentec_transaction` (tentec.c:484), which flushes first.
@@ -399,6 +402,22 @@ public actor TenTecLegacyProtocol:
         let sUnits = min(raw / 28, 9)
         let overS9 = sUnits >= 9 ? min((raw - 252) / 4, 60) : 0
         return SignalStrength(sUnits: sUnits, overS9: overS9, raw: raw)
+    }
+
+    /// Pegasus (TT-550) `?S`, as Hamlib `tt550_get_level` `RIG_LEVEL_STRENGTH`
+    /// (`tt550.c:1209-1234` at `ba5c3640c`): `tt550_transaction` flushes,
+    /// writes `?S\r` and reads six bytes with no stop character (`S`, two
+    /// ASCII S-number digits, two binary fraction bytes, CR). Hamlib checks
+    /// only the length and scales the second ASCII digit alone,
+    /// `(digit - '0') * 6 - 54` dB relative to S9; the same formula is used
+    /// here so `l STRENGTH` matches byte for byte. Before this the Pegasus
+    /// was sent the RX-320's `X`, which the TT-550 does not document.
+    private func pegasusSignalStrength() async throws -> SignalStrength {
+        try await writeCommand(Data([0x3F, 0x53, Self.cr]), flushingInput: true)
+        let reply = [UInt8](try await transport.readExact(count: 6, timeout: responseTimeout))
+        guard reply.count == 6 else { throw RigError.invalidResponse }
+        let digit = Int(reply[2]) - 0x30
+        return SignalStrength(dBRelativeToS9: digit * 6 - 54, raw: digit)
     }
 
     // MARK: - Private Helpers
