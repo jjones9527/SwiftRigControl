@@ -15,6 +15,7 @@ import ValidationHelpers
 @main
 struct IC7600Validator {
     static func main() async {
+        ValidationHelpers.refuseArguments(configuration: "IC7600_SERIAL_PORT")
         ValidationHelpers.printHeader("IC-7600 Hardware Validation")
 
         print("Configuration:")

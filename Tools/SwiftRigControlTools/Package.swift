@@ -126,7 +126,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "RadioDiscoveryValidator",
-            dependencies: [.product(name: "RigControl", package: "SwiftRigControl")],
+            dependencies: [
+                .product(name: "RigControl", package: "SwiftRigControl"),
+                "ValidationHelpers",
+            ],
             path: "HardwareValidation/RadioDiscoveryValidator"
         ),
         .executableTarget(

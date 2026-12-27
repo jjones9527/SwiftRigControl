@@ -19,6 +19,7 @@ import ValidationHelpers
 @main
 struct ID51Validator {
     static func main() async {
+        ValidationHelpers.refuseArguments(configuration: "ID51_SERIAL_PORT")
         // Line-buffered, so a log redirected to a file shows each step at once.
         setvbuf(stdout, nil, _IOLBF, 0)
         print("\n" + String(repeating: "=", count: 70))

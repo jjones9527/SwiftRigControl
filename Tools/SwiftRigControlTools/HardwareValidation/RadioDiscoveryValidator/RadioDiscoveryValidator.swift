@@ -1,5 +1,6 @@
 import Foundation
 import RigControl
+import ValidationHelpers
 
 /// Hardware validator for ``RadioDiscovery``.
 ///
@@ -34,6 +35,7 @@ struct RadioDiscoveryValidator {
     }
 
     static func main() async {
+        ValidationHelpers.refuseArguments(configuration: "the *_SERIAL_PORT variables")
         print("======================================")
         print(" RadioDiscovery Hardware Validator")
         print("======================================\n")
