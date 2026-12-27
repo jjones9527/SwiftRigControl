@@ -15,7 +15,7 @@ import Testing
         MemoryChannel(number: 2, frequency: 442_100_000, mode: .fm, toneSqelchFrequency: 123.0,
                       duplexOffset: 5_000_000, skipScan: true),
         MemoryChannel(number: 3, frequency: 145_200_000, mode: .fmN, toneFrequency: 67.0,
-                      toneSqelchFrequency: 254.1),
+                      toneSqelchFrequency: 254.1, crossToneMode: .toneToTone),
         MemoryChannel(number: 4, frequency: 446_000_000, mode: .fm, dcsCode: 754),
         MemoryChannel(number: 5, frequency: 14_195_000, mode: .usb, name: "DX\r\nsplit",
                       splitEnabled: true, txFrequency: 14_225_000),
@@ -240,8 +240,10 @@ import Testing
         #expect(set[2]?.toneFrequency == nil && set[2]?.toneSqelchFrequency == 110.9)
         #expect(set[3]?.hasTone == false)
         #expect(set[4]?.hasTone == false)
+        #expect(set[2]?.crossToneMode == nil)
         #expect(result.warnings.map(\.message) == [
-            "Cross mode \"DTCS->Tone\" dropped",
+            "Cross mode ->Tone imported as TSQL (the tone is also sent)",
+            "DtcsCode \"\" is not a code; tone dropped",
             "rToneFreq \"abc\" is not a tone; tone dropped",
         ])
     }

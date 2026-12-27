@@ -54,10 +54,27 @@ public actor TMFamilyCAT:
     /// (EOM_TH in Hamlib).
     private static let terminator: UInt8 = 0x0D
 
+    /// Whether connect starts with kenwood_open's `ID` probe: the TM-V71(A)
+    /// opens with `kenwood_open` (tmd710.c:520), the TM-D710(G) with
+    /// `tmd710_open`, which sends no `ID` (`KenwoodHandheldIdentity.swift`).
+    let probesIdentityAtConnect: Bool
+
+    /// What the connect-time `ID` probe got; nil before the first connect
+    /// or when ``probesIdentityAtConnect`` is false.
+    var identityAtConnect: KenwoodIdentityProbe?
+
     /// Creates a TM-family protocol instance over the given transport.
+    ///
+    /// Connect sends no `ID`, as Hamlib's TM-D710(G) open; the library's
+    /// TM-V71(A) definition adds the probe its Hamlib open sends.
     public init(transport: any SerialTransport, capabilities: RigCapabilities) {
+        self.init(transport: transport, capabilities: capabilities, probesIdentityAtConnect: false)
+    }
+
+    init(transport: any SerialTransport, capabilities: RigCapabilities, probesIdentityAtConnect: Bool) {
         self.transport = transport
         self.capabilities = capabilities
+        self.probesIdentityAtConnect = probesIdentityAtConnect
     }
 
     // MARK: - Connection
@@ -190,12 +207,8 @@ public actor TMFamilyCAT:
     }
 
     /// Reads the control band from `BC c,p` (Hamlib `tmd710_get_vfo_num`).
-    func selectedVFO() async throws -> VFO {
-        try await withCATTransaction {
-            try await controlBandInTransaction()
-        }
-    }
-
+    /// `get_vfo` and connect add the band's `VM` read
+    /// (`TMFamilyCAT+ControlBand.swift`).
     func controlBandInTransaction() async throws -> VFO {
         try await sendCommand("BC")
         let reply = try await receiveResponse()

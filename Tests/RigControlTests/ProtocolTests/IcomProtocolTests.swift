@@ -22,6 +22,8 @@ import Testing
             capabilities: .full
         )
         try await icomProtocol.connect()
+        // The IC-9700's satellite-mode read at connect (`16 5A`).
+        await mockTransport.reset()
     }
 
     // MARK: - PTT Tests

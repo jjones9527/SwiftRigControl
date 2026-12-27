@@ -5,8 +5,11 @@ import Foundation
 /// Delivered by ``RigController/startSpectrumScope()``. The library
 /// reassembles the radio's scope data (on Icom, the `27 00` frames, which
 /// arrive in several divisions over USB and in one over LAN) and yields a
-/// frame only when the whole sweep arrived; a sweep with a missing division
-/// is dropped. Rendering is up to the app.
+/// frame when the last division of a sweep arrives. As in Hamlib, a division
+/// lost in the middle of a sweep leaves zeros in ``amplitudes``;
+/// ``filledRanges`` names those points so a waterfall can draw them as
+/// missing rather than as no signal. A sweep whose last division is lost is
+/// not delivered. Rendering is up to the app.
 ///
 /// The fields mirror Hamlib's `struct rig_spectrum_line` (`include/hamlib/rig.h`).
 ///
@@ -16,7 +19,10 @@ import Foundation
 /// let sweeps = try await rig.startSpectrumScope()
 /// for await sweep in sweeps where !sweep.isOutOfRange {
 ///     let hzPerPoint = Double(sweep.spanHz) / Double(max(sweep.amplitudes.count, 1))
-///     let levels = sweep.amplitudes.map { Double($0) / Double(sweep.maxAmplitude) }
+///     var levels = sweep.amplitudes.map { Double($0) / Double(sweep.maxAmplitude) }
+///     for gap in sweep.filledRanges {
+///         levels.replaceSubrange(gap, with: repeatElement(.nan, count: gap.count))
+///     }
 ///     waterfall.append(row: levels, startHz: sweep.lowEdgeHz, step: hzPerPoint)
 /// }
 /// ```
@@ -82,6 +88,17 @@ public struct ScopeFrame: Sendable, Equatable {
     /// (Hamlib `data_level_max`).
     public let maxAmplitude: UInt8
 
+    /// Index ranges of ``amplitudes`` that were not received and hold zeros:
+    /// the points of divisions lost in the middle of a USB sweep, in order and
+    /// not overlapping. Empty for a sweep that arrived whole (and always over
+    /// LAN, where a sweep is one frame). Hamlib fills the same points with
+    /// zeros and does not mark them.
+    public let filledRanges: [Range<Int>]
+
+    /// Whether any of ``amplitudes`` were filled with zeros for a lost
+    /// division (``filledRanges`` is not empty).
+    public var isGapFilled: Bool { !filledRanges.isEmpty }
+
     /// Creates a sweep. The library builds these from radio data; the
     /// initializer is public for previews and tests.
     ///
@@ -95,6 +112,8 @@ public struct ScopeFrame: Sendable, Equatable {
     ///   - isOutOfRange: The radio's out-of-range flag.
     ///   - amplitudes: Amplitude of each point, low edge first.
     ///   - maxAmplitude: The highest amplitude the model sends.
+    ///   - filledRanges: Points of `amplitudes` filled with zeros for lost
+    ///     data; empty (the default) for a whole sweep.
     public init(
         receiver: Receiver,
         mode: Mode,
@@ -104,7 +123,8 @@ public struct ScopeFrame: Sendable, Equatable {
         spanHz: Int64,
         isOutOfRange: Bool,
         amplitudes: [UInt8],
-        maxAmplitude: UInt8
+        maxAmplitude: UInt8,
+        filledRanges: [Range<Int>] = []
     ) {
         self.receiver = receiver
         self.mode = mode
@@ -115,5 +135,6 @@ public struct ScopeFrame: Sendable, Equatable {
         self.isOutOfRange = isOutOfRange
         self.amplitudes = amplitudes
         self.maxAmplitude = maxAmplitude
+        self.filledRanges = filledRanges
     }
 }

@@ -194,6 +194,7 @@ extension IcomCIVProtocol {
         if channel.toneFrequency != nil { fields.append("tone") }
         if channel.toneSqelchFrequency != nil { fields.append("tone squelch") }
         if channel.dcsCode != nil { fields.append("DCS code") }
+        if channel.crossToneMode != nil { fields.append("cross tone") }
         if let offset = channel.duplexOffset, offset != 0 { fields.append("duplex offset") }
         if channel.skipScan == true { fields.append("scan skip") }
         if channel.lockout == true { fields.append("lockout") }

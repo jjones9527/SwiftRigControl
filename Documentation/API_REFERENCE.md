@@ -930,10 +930,10 @@ See the DocC article `Sources/RigControl/RigControl.docc/Articles/MemoryChannelS
 
 None of this has been on a real radio. Each item has a DocC article with examples.
 
-- **Unsolicited updates:** `startUnsolicitedUpdates()`, `stopUnsolicitedUpdates()` and `isListeningForUnsolicitedUpdates`. An opt-in background reader that publishes Icom CI-V transceive reports (frequency, mode, PTT) on `events` between commands. It never changes the radio's transceive setting (use `setFunction(.civTransceive, enabled: true)`) and throws `RigError.unsupportedOperation` on non-Icom radios, the IC-7100 and the IC-705.
-- **Spectrum scope:** `startSpectrumScope() -> AsyncStream<ScopeFrame>`, `stopSpectrumScope()` and `isStreamingSpectrumScope`. Each `ScopeFrame` is one whole `27 00` sweep (Main or Sub, Center/Fixed/Scroll, edges, centre, span, out-of-range flag, amplitudes). IC-7300, IC-7300MK2, IC-7610, IC-7760, IC-7850/7851, IC-905, IC-9700 and IC-R8600; no rendering. The IC-9700 over USB needs CI-V USB baud 115200 with "CI-V USB Port" set to "Unlink from [REMOTE]" (at 19200 it NAKs `27 11 01`); bench IC-9700, 2026-12-25: 4.1 sweeps/s over USB at 115200, 29.5 over LAN. See `Sources/RigControl/RigControl.docc/Articles/UnsolicitedUpdatesAndScope.md`.
+- **Unsolicited updates:** `startUnsolicitedUpdates()`, `stopUnsolicitedUpdates()` and `isListeningForUnsolicitedUpdates`. An opt-in background reader that publishes Icom CI-V transceive reports (frequency, mode, PTT) on `events` between commands. It never changes the radio's transceive setting (use `setFunction(.civTransceive, enabled: true)`) and throws `RigError.unsupportedOperation` on non-Icom radios. It works on the IC-7100 and IC-705 (mock-tested only; the pre-command port flush is skipped while the reader runs, as Hamlib).
+- **Spectrum scope:** `startSpectrumScope() -> AsyncStream<ScopeFrame>`, `stopSpectrumScope()` and `isStreamingSpectrumScope`. Each `ScopeFrame` is one whole `27 00` sweep (Main or Sub, Center/Fixed/Scroll, edges, centre, span, out-of-range flag, amplitudes). IC-7300, IC-7300MK2, IC-7610, IC-7760, IC-7850/7851, IC-705, IC-905, IC-9700 and IC-R8600 (the IC-705 is mock-tested only); no rendering. The IC-9700 over USB needs CI-V USB baud 115200 with "CI-V USB Port" set to "Unlink from [REMOTE]" (at 19200 it NAKs `27 11 01`); bench IC-9700, 2026-12-25: 4.1 sweeps/s over USB at 115200, 29.5 over LAN. See `Sources/RigControl/RigControl.docc/Articles/UnsolicitedUpdatesAndScope.md`.
 - **Satellite Doppler:** `DopplerCorrection`, `LinearTransponder`, `DopplerTracker` with `DopplerUpdatePolicy` (`.linear` 20 Hz, `.fm` 1 kHz), `SatelliteFrequencyPair` and `SatelliteVFORouting`, driven through `prepareSatelliteOperation(routing:)`, `applyDopplerCorrection(_:routing:)`, `setSatelliteFrequencies(receive:transmit:routing:)` and `defaultSatelliteRouting()`. The app supplies the range rate (positive = receding); there is no orbit prediction or TLE parsing. On the IC-9700, IC-9100 and IC-910H an update never keys the radio and leaves the selected band as it was. See `Sources/RigControl/RigControl.docc/Articles/SatelliteDoppler.md`.
-- **Banked Icom memory records:** `getMemoryChannel(_:bank:)` / `setMemoryChannel(_:bank:)` with `IcomMemoryBank` (A to E) on the IC-7100 (channels 1-109), and `getMemoryChannel(_:band:)` / `setMemoryChannel(_:band:)` with `IcomMemoryBand` (144/430/1200) on the IC-9700 (channels 1-107; split refused). The read request form `1A 00 <group> <channel>` is inferred. The rigctld bridge does not use these.
+- **Banked Icom memory records:** `getMemoryChannel(_:bank:)` / `setMemoryChannel(_:bank:)` with `IcomMemoryBank` (A to E) on the IC-7100 (channels 1-109), and `getMemoryChannel(_:band:)` / `setMemoryChannel(_:band:)` with `IcomMemoryBand` (144/430/1200) on the IC-9700 (channels 1-107; split refused; split tone types 6-9 read and write as `MemoryChannel.crossToneMode`, inferred from the `16 5D` table and one bench record). The read request form `1A 00 <group> <channel>` is inferred. The rigctld bridge does not use these.
 - **CSV for memory channel sets:** see `exportMemoryChannels` below.
 
 #### Batch Configuration (v1.1.0)
@@ -1330,6 +1330,7 @@ public struct MemoryChannel: Sendable, Equatable, Codable {
     public let toneFrequency: Double?    // CTCSS tone (67.0-254.1 Hz)
     public let toneSqelchFrequency: Double? // CTCSS tone squelch
     public let dcsCode: Int?             // DCS code (023-754 octal)
+    public let crossToneMode: CrossToneMode? // v1.7.0: which direction each tone/code applies to
     public let duplexOffset: Int?        // Duplex offset in Hz
     public let skipScan: Bool?           // Skip during scanning
     public let lockout: Bool?            // Channel locked
@@ -1348,6 +1349,7 @@ public struct MemoryChannel: Sendable, Equatable, Codable {
         toneFrequency: Double? = nil,
         toneSqelchFrequency: Double? = nil,
         dcsCode: Int? = nil,
+        crossToneMode: CrossToneMode? = nil,
         duplexOffset: Int? = nil,
         skipScan: Bool? = nil,
         lockout: Bool? = nil,
@@ -1413,6 +1415,24 @@ let splitChannel = MemoryChannel(
 )
 try await rig.setMemoryChannel(splitChannel)
 ```
+
+**Cross tones (v1.7.0):** `crossToneMode` says which direction each tone or code applies to when transmit and receive differ. The values stay in `toneFrequency` (transmit tone), `toneSqelchFrequency` (receive tone squelch) and `dcsCode`:
+
+| `CrossToneMode` | Transmit | Receive | Hamlib `channel_t` | CHIRP `CrossMode` |
+|---|---|---|---|---|
+| `.dcsTransmitOnly` | `dcsCode` | carrier | `dcs_code` | `DTCS->` |
+| `.toneToDCS` | `toneFrequency` | `dcsCode` | `ctcss_tone`, `dcs_sql` | `Tone->DTCS` |
+| `.dcsToTone` | `dcsCode` | `toneSqelchFrequency` | `dcs_code`, `ctcss_sql` | `DTCS->Tone` |
+| `.toneToTone` | `toneFrequency` | `toneSqelchFrequency` | `ctcss_tone`, `ctcss_sql` | `Tone->Tone` |
+
+```swift
+let repeater = MemoryChannel(number: 1, frequency: 146_745_000, mode: .fm,
+                             toneFrequency: 110.9, dcsCode: 23, crossToneMode: .toneToDCS,
+                             duplexOffset: -600_000)
+try await ic9700.setMemoryChannel(repeater, band: .vhf144)
+```
+
+Stored by the IC-9700 `band:` record (its split tone types 6-9) and read from the TH-D74/D75 (Hamlib cross selectors 0-3). Every other `setMemoryChannel` refuses a channel with a cross tone (`RigError.unsupportedOperation`) before any I/O; the Dummy radio keeps it. `validate(for:)` refuses a cross mode without exactly the values it names (`RigError.invalidParameter`).
 
 **Validation:**
 The `validate(for:)` method checks the configuration against radio capabilities:

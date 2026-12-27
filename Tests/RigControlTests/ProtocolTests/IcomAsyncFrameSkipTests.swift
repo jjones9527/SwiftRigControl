@@ -230,6 +230,21 @@ import Testing
         try await proto.setPTT(true)
     }
 
+    /// More unsolicited frames than the skip budget ahead of the echo (a
+    /// USB scope sweep is 11, an IC-7100 dial turn floods transceive):
+    /// the echo is still skipped, not returned as the reply. Through
+    /// 2026-12-25 the spent budget made the echo the "reply" and the
+    /// command failed; with the idle reader on the IC-7100 / IC-705 there
+    /// is no flush to clear such a backlog.
+    @Test func echoAfterMoreAsyncFramesThanTheBudgetIsStillSkipped() async throws {
+        let backlog = (0..<11).map { _ in Self.spectrumScopeBroadcast(civAddr: 0x88) }
+        let (proto, _) = try await Self.makeIC7100Protocol(delivering: backlog + [
+            Self.pttEcho(civAddr: 0x88, enabled: true),
+            Self.ack(civAddr: 0x88),
+        ])
+        try await proto.setPTT(true)
+    }
+
     /// PTT off — the field report showed both keying and un-keying
     /// failed identically pre-fix.
     @Test func setPTTOffSucceedsWhenAsyncFrameArrivesBeforeACK() async throws {

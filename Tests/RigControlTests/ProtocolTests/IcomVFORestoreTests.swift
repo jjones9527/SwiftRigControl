@@ -25,6 +25,8 @@ import Testing
         let mock = MockTransport()
         let proto = try #require(radio.createProtocol(transport: mock) as? IcomCIVProtocol)
         try await proto.connect()
+        // Leave out the IC-9700's satellite-mode read at connect (`16 5A`).
+        await mock.reset()
         let address = await proto.civAddress
         return (proto, mock, { frame(address, $0) }, { reply(address, $0) })
     }

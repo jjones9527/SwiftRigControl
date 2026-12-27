@@ -40,7 +40,7 @@ extension RigctldCommandHandler {
 
         // Modes
         lines.append("Modes:")
-        for mode in caps.supportedModes {
+        for mode in hamlibOrderedModes(caps.supportedModes) {
             lines.append("  \(formatMode(mode))")
         }
 
@@ -139,7 +139,9 @@ extension RigctldCommandHandler {
         // (rigctl_parse.c:5432-5460), e.g. IC-7100 TX ranges without AM plus
         // HF AM-only ranges at 25 W (ic7100.c:304-313). Our slots are the
         // radio's band plan, not Hamlib's ranges, so every line carries the
-        // whole mask; the OR a client computes is the same.
+        // whole mask; the OR a client computes is the same. Radios in
+        // HamlibRangeManifest (the Kenwood handhelds and mobiles) print
+        // Hamlib's ranges exactly instead.
         //
         // `-1 / -1` = don't-care power window (netrigctl treats -1 as
         // "unknown"). `0x03` for both VFO and antenna masks = "both VFOs,
@@ -152,9 +154,16 @@ extension RigctldCommandHandler {
         // else fall back to the coarse `frequencyRange`; else emit no
         // RX ranges at all (immediate terminator — allowed but
         // unusual).
+        // Radios in ``HamlibRangeManifest`` print Hamlib's own ranges and
+        // steps instead: per-range modes, mW powers, VFO and antenna masks.
+        let manifest = HamlibRangeManifest.entries[rigController.radio.fullName]
         let rxRanges = rxFrequencyRanges(caps: caps)
-        for range in rxRanges {
-            lines.append("\(range.startHz) \(range.endHz) \(modesMask) -1 -1 \(vfoMask) \(antMask)")
+        if let manifest {
+            lines += manifest.rx.map(Self.rangeLine)
+        } else {
+            for range in rxRanges {
+                lines.append("\(range.startHz) \(range.endHz) \(modesMask) -1 -1 \(vfoMask) \(antMask)")
+            }
         }
         lines.append("0 0 0 0 0 0 0")                            // RX terminator
 
@@ -179,8 +188,12 @@ extension RigctldCommandHandler {
             lowPower = -1
             highPower = -1
         }
-        for range in txRanges {
-            lines.append("\(range.startHz) \(range.endHz) \(modesMask) \(lowPower) \(highPower) \(vfoMask) \(antMask)")
+        if let manifest {
+            lines += manifest.tx.map(Self.rangeLine)
+        } else {
+            for range in txRanges {
+                lines.append("\(range.startHz) \(range.endHz) \(modesMask) \(lowPower) \(highPower) \(vfoMask) \(antMask)")
+            }
         }
         lines.append("0 0 0 0 0 0 0")                            // TX terminator
 
@@ -191,7 +204,9 @@ extension RigctldCommandHandler {
         // step" slot of 1 Hz when none are modeled. netrigctl
         // never enforces the step against `set_freq` — it just
         // needs the sequence to parse.
-        if caps.availableTuningSteps.isEmpty {
+        if let manifest {
+            lines += manifest.steps.map { "0x\(String($0.modes, radix: 16)) \($0.hz)" }
+        } else if caps.availableTuningSteps.isEmpty {
             lines.append("\(modesMask) 1")
         } else {
             for step in caps.availableTuningSteps {
@@ -275,6 +290,13 @@ extension RigctldCommandHandler {
         lines.append("done")
 
         return RigctldResponse(data: lines, command: .dumpState, suppressRPRTTrailer: true)
+    }
+
+    /// A ``HamlibRangeManifest`` range in rigctld's `dump_state` line format
+    /// (rigctl_parse.c:5432-5460 at ba5c3640c).
+    private static func rangeLine(_ range: HamlibRangeManifest.Range) -> String {
+        "\(range.start) \(range.end) 0x\(String(range.modes, radix: 16)) \(range.lowPower) \(range.highPower) "
+            + "0x\(String(range.vfo, radix: 16)) 0x\(String(range.ant, radix: 16))"
     }
 
     /// Compact wire representation of a frequency slot.

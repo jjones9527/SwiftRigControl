@@ -14,8 +14,8 @@ import Foundation
 ///   each state item has its own tiny read/write command.
 /// - **Separate `MD` command for mode**, not embedded in the
 ///   frequency response.
-/// - No dedicated VFO-selection command over CAT (VFO is
-///   front-panel-controlled).
+/// - VFO selection is the control band: `BC 0` / `BC 1`, as Hamlib's
+///   `th_set_vfo`; `get_vfo` reads `BC` then `VMC`.
 ///
 /// ## FQ command format
 ///
@@ -57,6 +57,10 @@ public actor THFamilyCAT:
     public let capabilities: RigCapabilities
 
     private let responseTimeout: TimeInterval = 2.0
+
+    /// What the connect-time `ID` probe got (`KenwoodHandheldIdentity.swift`);
+    /// nil before the first connect.
+    var identityAtConnect: KenwoodIdentityProbe?
 
     /// CR terminator (EOM_TH in Hamlib).
     private static let terminator: UInt8 = 0x0D
@@ -251,9 +255,20 @@ public actor THFamilyCAT:
     }
 
     func selectVFOInTransaction(_ vfo: VFO) async throws {
-        // TH-F6A / TH-F7E do not expose VFO selection through CAT
-        // in a way that's reliable across firmware versions.
-        // Front-panel-only.
+        // Hamlib ba5c3640c `th_set_vfo` (th.c:411-447), the TH-F6A / TH-F7E
+        // `set_vfo` (thf6a.c:250, thf7.c:244): for every VFO other than
+        // RIG_VFO_MEM it sends `BC 0` (A / VFO / Main) or `BC 1` (B / Sub)
+        // and returns after that one transaction; its `VMC c,0` branch is
+        // reached only for RIG_VFO_MEM, so no `VMC` is sent here.
+        // `kenwood_transaction` (kenwood.c:672-709) accepts a reply whose
+        // first two characters match the command; `N`/`?`/`E` are errors.
+        let command = (vfo == .b || vfo == .sub) ? "BC 1" : "BC 0"
+        try await sendCommand(command)
+        let reply = try await receiveResponse()
+        guard !["?", "N", "E"].contains(reply) else {
+            throw RigError.commandFailed("Radio rejected \(command)")
+        }
+        guard reply.hasPrefix("BC") else { throw RigError.invalidResponse }
     }
 
     // MARK: - Signal strength

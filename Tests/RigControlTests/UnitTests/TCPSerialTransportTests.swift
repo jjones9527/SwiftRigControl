@@ -85,6 +85,67 @@ import Testing
         #expect(String(data: third, encoding: .ascii) == "MD2;")
     }
 
+    /// CI-V ends a read at the collision byte `FC` as well as `FD`; the bytes
+    /// after it stay buffered for the next read.
+    @Test func readUntilStopsAtAnAlternateTerminator() async throws {
+        let server = try await EchoServer.start()
+        defer { server.stop() }
+
+        let transport = TCPSerialTransport(host: "127.0.0.1", port: server.port)
+        try await transport.open()
+        defer { Task { await transport.close() } }
+
+        try await transport.write(Data([0xFC, 0xFE, 0xFE, 0xE0, 0xA2, 0xFB, 0xFD]))
+
+        let jam = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 2.0)
+        let frame = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 2.0)
+        #expect(jam == Data([0xFC]))
+        #expect(frame == Data([0xFE, 0xFE, 0xE0, 0xA2, 0xFB, 0xFD]))
+    }
+
+    /// Outside a transaction (the Icom idle reader) a parked read ends when
+    /// its task is cancelled, well inside its timeout, and bytes that arrive
+    /// afterwards wait for the next read.
+    @Test func cancellingAParkedReadEndsItAndKeepsLaterBytes() async throws {
+        let server = try await EchoServer.start()
+        defer { server.stop() }
+        let transport = TCPSerialTransport(host: "127.0.0.1", port: server.port)
+        try await transport.open()
+        defer { Task { await transport.close() } }
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        let read = Task { try await transport.read(timeout: 5) }
+        try await Task.sleep(for: .milliseconds(50))
+        read.cancel()
+        await #expect(throws: CancellationError.self) { try await read.value }
+        #expect(clock.now - start < .seconds(2))
+
+        try await transport.write(Data([0xFE, 0xFE, 0xFD]))
+        #expect(try await transport.readUntil(terminator: 0xFD, timeout: 2) == Data([0xFE, 0xFE, 0xFD]))
+    }
+
+    /// Inside a transaction a written command's reply is always read: a
+    /// cancelled task still waits for it, as `CATTransactionGate.pause` does.
+    @Test func aReadInsideATransactionIgnoresCancellation() async throws {
+        let server = try await EchoServer.start()
+        defer { server.stop() }
+        let transport = TCPSerialTransport(host: "127.0.0.1", port: server.port)
+        try await transport.open()
+        defer { Task { await transport.close() } }
+
+        let read = Task {
+            try await CATTransactionGate.runToCompletion {
+                try await transport.readUntil(terminator: 0x3B, timeout: 5)
+            }
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        read.cancel()
+        try await Task.sleep(for: .milliseconds(50))
+        try await transport.write("MD2;".data(using: .ascii)!)
+        #expect(try await read.value == "MD2;".data(using: .ascii)!)
+    }
+
     @Test func readTimesOutWhenNoData() async throws {
         let server = try await EchoServer.start()
         defer { server.stop() }

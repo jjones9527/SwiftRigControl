@@ -57,6 +57,15 @@ public actor THD72Protocol:
     /// Band last selected or read with `BC` (Hamlib's current VFO for thd72_vfoc / thd74_vfoc).
     var selectedBand: VFO = .a
 
+    /// TH-D72 split, kept here as Hamlib keeps `priv->split`
+    /// (`THD72Protocol+Split.swift`): PTT transmits on band B while it is on.
+    var splitEnabled = false
+
+    /// What the TH-D74/D75 connect-time `ID` probe got
+    /// (`KenwoodHandheldIdentity.swift`); always nil on the TH-D72, which
+    /// sends no `ID`, as Hamlib's `thd72_open`.
+    var identityAtConnect: KenwoodIdentityProbe?
+
     let responseTimeout: TimeInterval = 2.0
 
     /// CR terminator used by TH-series Kenwood handhelds (EOM_TH in Hamlib).
@@ -250,9 +259,10 @@ public actor THD72Protocol:
 
     func setPTTInTransaction(_ enabled: Bool) async throws {
         if enabled && family == .thd72 {
-            // TH-D72: band A first, as thd72_set_ptt (thd72.c:193-216). The TH-D74/D75
-            // send `TX` / `RX` alone (thd74_set_ptt, thd74.c:1009-1028 at ba5c3640c).
-            try await sendCommand("BC 0")
+            // TH-D72: band A first, or band B while split is on, as thd72_set_ptt
+            // (thd72.c:193-216). The TH-D74/D75 send `TX` / `RX` alone
+            // (thd74_set_ptt, thd74.c:1009-1028 at ba5c3640c).
+            try await sendCommand(splitEnabled ? "BC 1" : "BC 0")
             _ = try await receiveResponse()
         }
         // Divergence: no `BC` before `RX`. Hamlib sends it on unkey too, but
@@ -356,53 +366,6 @@ public actor THD72Protocol:
         case 2: return 0   // report as 0W (closest integer to 50 mW)
         default: throw RigError.invalidResponse
         }
-    }
-
-    // MARK: - Split
-
-    public func setSplit(_ enabled: Bool) async throws {
-        try await withCATTransaction {
-            try await setSplitInTransaction(enabled)
-        }
-    }
-
-    func setSplitInTransaction(_ enabled: Bool) async throws {
-        guard capabilities.hasSplit else {
-            throw RigError.unsupportedOperation("Split operation not supported")
-        }
-        if enabled {
-            // Put both bands in VFO mode and select VFO-B as TX
-            try await sendCommand("VMC 0,0")
-            _ = try await receiveResponse()
-            try await sendCommand("VMC 1,0")
-            _ = try await receiveResponse()
-            try await sendCommand("BC 1")
-            _ = try await receiveResponse()
-        } else {
-            try await sendCommand("BC 0")
-            _ = try await receiveResponse()
-        }
-    }
-
-    public func getSplit() async throws -> Bool {
-        try await withCATTransaction {
-            try await getSplitInTransaction()
-        }
-    }
-
-    func getSplitInTransaction() async throws -> Bool {
-        guard capabilities.hasSplit else {
-            throw RigError.unsupportedOperation("Split operation not supported")
-        }
-        try await sendCommand("BC")
-        let response = try await receiveResponse()
-        // Response: "BC n,m" — rx VFO, tx VFO; split if they differ
-        guard response.hasPrefix("BC "), response.count >= 6 else {
-            throw RigError.invalidResponse
-        }
-        let parts = response.dropFirst(3).split(separator: ",")
-        guard parts.count == 2 else { throw RigError.invalidResponse }
-        return parts[0] != parts[1]
     }
 
     // MARK: - Signal Strength

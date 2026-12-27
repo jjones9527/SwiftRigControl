@@ -21,23 +21,55 @@ import Foundation
 // - takes the gate only when it is free (`tryAcquire`), so it is never in
 //   the queue ahead of a command, and holds it for one read of at most
 //   `IcomAsyncReception.defaultSlice` (20 ms) before releasing it. A command
-//   or an unkey that arrives during that read waits for the rest of it, at
-//   most one slice; nothing waits behind the reader beyond that.
+//   that arrives during that read waits for the rest of it, at most one
+//   slice; nothing waits behind the reader beyond that. An unkey cancels the
+//   read (`CATTransactionGate.onUnkeyQueued`) and so does not wait for it on
+//   transports whose reads stop on cancellation (`IOKitSerialPort`, whose
+//   read sleeps with `Task.sleep` between polls), `TCPSerialTransport` and
+//   `IcomLANTransport` (whose parked reads end on cancellation outside a
+//   transaction, since 2026-12-26). A third-party transport whose read
+//   ignores cancellation still makes an unkey wait up to one slice.
+//   Cancelling a read loses no bytes: those transports return bytes as soon
+//   as they arrive, and are only cancelled while waiting.
 // - reads with `read(timeout:)`, which returns whatever bytes have arrived,
 //   and keeps an unfinished frame in `IcomAsyncReception.carry` for the
 //   next read or `receiveFrame` to finish. `readUntil` would drop the head
-//   of a frame when its timeout fell mid-frame (`IOKitSerialPort`).
+//   of a frame when its timeout fell mid-frame (`IOKitSerialPort`). Frames
+//   end at `FD` or at the collision byte `FC`, as `readUntil` is asked to.
 // - passes broadcasts to the same `asyncFrameHandler` `receiveFrame` uses
 //   and scope data to the scope stream, and drops anything else (a late
 //   reply, an echo, a collision): no command is waiting for it. It never
 //   touches `linkEchoes` or the collision state, which describe replies.
 //
-// It is refused on models that flush the port before every command
-// (`requiresPreTransactionFlush`: IC-7100, IC-705), whose flush throws away
-// whatever arrived since the last read; Hamlib notes the IC-7100 "will not
-// support async packets anymore" for the same reason (`frame.c:281-287`).
+// Models that flush the port before every command
+// (`requiresPreTransactionFlush`: IC-7100, IC-705) stop flushing while the
+// reader runs (`flushesBeforeEachCommand`), because the flush would throw
+// away whatever arrived since the last read. Hamlib does the same with
+// `async` on: `rig_flush` returns at once while the port uses async I/O
+// (`src/misc.c:2494-2503` at `ba5c3640c`), so the IC-7100 flush in
+// `icom_one_transaction` (`frame.c:281-287`) and every other one is skipped.
+// The flush existed because stale transceive bytes were read as the reply;
+// since 2026-12-25 they cannot be: `receiveOneReply` skips broadcasts and
+// stray replies, frames end at `FD` or `FC`, a jam is retried
+// (`IcomCIVProtocol+Exchange.swift`), and a part frame waits in the carry.
+// The exchange-retry and collision resends still flush on these models, as
+// they do on every other one.
+//
+// Divergence: Hamlib cannot turn `async` on for the IC-7100 at all (its caps
+// have no `async_data_supported`, so `rig.c:1776` clears it), and its
+// comment says the IC-7100 "will not support async packets anymore". Here
+// the IC-7100 reads them like every other model; mock-tested only. The
+// IC-705 declares `async_data_supported = 1` (`ic705.c:513`) and Hamlib never
+// flushes it.
 
 extension IcomCIVProtocol {
+
+    /// Whether `sendFrame` flushes the port before writing: on models that
+    /// ask for it (``CIVCommandSet/requiresPreTransactionFlush``), and only
+    /// while the idle reader is off, whose reads the flush would discard.
+    var flushesBeforeEachCommand: Bool {
+        commandSet.requiresPreTransactionFlush && asyncReception.clients.isEmpty
+    }
 
     /// What one idle read did, which decides the reader's next pause.
     enum IdleReadOutcome: Sendable, Equatable {
@@ -49,15 +81,6 @@ extension IcomCIVProtocol {
         case busy
         /// The transport failed (closed, or reconnecting); back off.
         case failed
-    }
-
-    /// Throws when idle reading cannot work on this model.
-    func requireIdleReading() throws {
-        if commandSet.requiresPreTransactionFlush {
-            throw RigError.unsupportedOperation(
-                "\(radioModel.rawValue) flushes the CI-V port before every command, "
-                + "which discards unsolicited frames")
-        }
     }
 
     /// Whether the idle reader is running for `client`.
@@ -72,8 +95,7 @@ extension IcomCIVProtocol {
     func startIdleReader(
         for client: IcomAsyncReception.Client,
         keepRunning: @escaping @Sendable () async -> Bool
-    ) throws {
-        try requireIdleReading()
+    ) {
         asyncReception.clients.insert(client)
         guard asyncReception.task == nil else { return }
         asyncReception.generation += 1
@@ -138,15 +160,29 @@ extension IcomCIVProtocol {
         let clock = ContinuousClock()
         let start = clock.now
         let outcome: IdleReadOutcome
+        // The read runs in its own task so an unkey can cancel it without
+        // stopping the reader. Outside a transaction, so `pause` honours it.
+        let readTask = Task { [transport] in
+            try await CATTransactionGate.$inTransaction.withValue(false) {
+                try await transport.read(timeout: Self.seconds(slice))
+            }
+        }
+        await transactionGate.onUnkeyQueued { readTask.cancel() }
         do {
-            let chunk = try await transport.read(timeout: Self.seconds(slice))
+            let chunk = try await withTaskCancellationHandler {
+                try await readTask.value
+            } onCancel: {
+                readTask.cancel()
+            }
             asyncReception.carry.append(contentsOf: chunk)
             for bytes in asyncReception.takeCompleteFrames() {
                 await dispatchIdleFrame(bytes)
             }
             outcome = chunk.isEmpty ? Self.quiet(since: start, slice: slice, clock: clock) : .read
         } catch is CancellationError {
-            outcome = .read   // The reader is stopping; the loop sees the cancellation.
+            // An unkey cut the read short, or the reader is stopping (the loop
+            // sees that cancellation). Read again at once: the gate is taken.
+            outcome = .read
         } catch RigError.timeout {
             outcome = Self.quiet(since: start, slice: slice, clock: clock)
         } catch {
@@ -178,7 +214,9 @@ extension IcomCIVProtocol {
         guard !asyncReception.clients.isEmpty else {
             let head = asyncReception.carry
             asyncReception.carry.removeAll()
-            let rest = try await transport.readUntil(terminator: CIVFrame.terminator, timeout: responseTimeout)
+            let rest = try await transport.readUntil(
+                terminator: CIVFrame.terminator, orAnyOf: [IcomAsyncReception.collision],
+                timeout: responseTimeout)
             return head.isEmpty ? rest : Data(head) + rest
         }
         // While the reader runs, a command reads in chunks as the reader
@@ -200,10 +238,7 @@ extension IcomCIVProtocol {
     }
 
     private func takeCarriedFrame() -> Data? {
-        guard let end = asyncReception.carry.firstIndex(of: CIVFrame.terminator) else { return nil }
-        let frame = Data(asyncReception.carry[...end])
-        asyncReception.carry.removeFirst(end + 1)
-        return frame
+        asyncReception.takeFrame().map { Data($0) }
     }
 
     private static func quiet(since start: ContinuousClock.Instant, slice: Duration,

@@ -14,6 +14,7 @@ extension Bench {
         if let v = c.toneFrequency { parts.append("tone \(v)") }
         if let v = c.toneSqelchFrequency { parts.append("tsql \(v)") }
         if let v = c.dcsCode { parts.append("dcs \(v)") }
+        if let v = c.crossToneMode { parts.append("cross \(v.rawValue)") }
         if let v = c.duplexOffset { parts.append("offset \(v)") }
         if let v = c.splitEnabled { parts.append("split \(v)") }
         if let v = c.txFrequency { parts.append("tx \(mhz(v))") }

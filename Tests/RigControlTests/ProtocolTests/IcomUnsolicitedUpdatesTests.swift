@@ -113,6 +113,66 @@ import Testing
         await rig.disconnect()
     }
 
+    /// An unkey cancels the reader's read instead of waiting for the rest of
+    /// it: with a 2 s slice it is through well inside one slice.
+    @Test func unkeyPreemptsTheIdleRead() async throws {
+        let bus = CIVBusRadio()
+        let (rig, icom) = try await connect(bus: bus)
+        await icom.setIdleReadSlice(.seconds(2))
+        let reads = await bus.readCalls
+        try await rig.startUnsolicitedUpdates()
+        #expect(await pollUntil { await bus.readCalls > reads })   // the reader is in its read
+        try await Task.sleep(for: .milliseconds(50))
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        try await rig.setPTT(false)
+        #expect(clock.now - start < .milliseconds(1000))
+        #expect(await rig.isListeningForUnsolicitedUpdates)
+        await rig.disconnect()
+    }
+
+    /// The gate runs the holder's handler when an unkey queues, or at once if
+    /// one already waits; a plain command does not run it.
+    @Test func gateTellsTheHolderAboutAQueuedUnkey() async throws {
+        let gate = CATTransactionGate()
+        let fired = FiredFlag()
+        #expect(await gate.tryAcquire())
+        await gate.onUnkeyQueued { Task { await fired.set() } }
+
+        let command = Task { await gate.acquire(); await gate.release() }
+        while await gate.waitingCount < 1 { await Task.yield() }
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(await !fired.value)
+
+        let unkey = Task {
+            await CATTransactionGate.$unkeying.withValue(true) { await gate.acquire() }
+            await gate.release()
+        }
+        #expect(await pollUntil { await fired.value })
+        await gate.release()
+        await unkey.value
+        await command.value
+
+        // Registered after the unkey queued: runs at once.
+        #expect(await gate.tryAcquire())
+        let late = FiredFlag()
+        let second = Task {
+            await CATTransactionGate.$unkeying.withValue(true) { await gate.acquire() }
+            await gate.release()
+        }
+        while await !gate.unkeyWaiting { await Task.yield() }
+        await gate.onUnkeyQueued { Task { await late.set() } }
+        #expect(await pollUntil { await late.value })
+        await gate.release()
+        await second.value
+    }
+
+    actor FiredFlag {
+        private(set) var value = false
+        func set() { value = true }
+    }
+
     /// A broadcast that arrives just before a command's reply is published
     /// and does not displace the reply.
     @Test func commandWhileListeningGetsItsReply() async throws {
@@ -216,14 +276,40 @@ import Testing
         await rig.disconnect()
     }
 
-    /// The IC-7100 and IC-705 flush the port before every command, which
-    /// would throw the reports away.
+    /// The IC-7100 and IC-705 flush the port before every command, except
+    /// while the reader runs: the flush would throw the reports away (Hamlib's
+    /// `rig_flush` is a no-op with `async` on, `src/misc.c:2494-2503`).
     @Test(arguments: [RadioDefinition.Icom.ic7100(), RadioDefinition.Icom.ic705()])
-    func flushingModelsRefuse(radio: RadioDefinition) async throws {
-        let bus = CIVBusRadio(address: radio.civAddress ?? 0x88)
-        let (rig, _) = try await connect(radio, bus: bus)
-        await #expect(throws: RigError.self) { try await rig.startUnsolicitedUpdates() }
-        #expect(await !rig.isListeningForUnsolicitedUpdates)
+    func flushingModelsListenWithoutFlushing(radio: RadioDefinition) async throws {
+        let bus = CIVBusRadio(address: radio.civAddress ?? 0x88, echoes: true)
+        await bus.setResponder { body in
+            body == [0x1C, 0x00] ? [[0x1C, 0x00, 0x00]] : [[0xFB]]
+        }
+        let (rig, icom) = try await connect(radio, bus: bus)
+        let (log, task) = await subscribe(rig)
+        defer { task.cancel() }
+
+        // Not listening: every command flushes, as before.
+        var flushes = await bus.flushes
+        #expect(try await rig.isPTTEnabled() == false)
+        #expect(await bus.flushes == flushes + 1)
+        #expect(await icom.flushesBeforeEachCommand)
+
+        try await rig.startUnsolicitedUpdates()
+        #expect(await rig.isListeningForUnsolicitedUpdates)
+        #expect(await !icom.flushesBeforeEachCommand)
+        flushes = await bus.flushes
+        // A report the radio sends just before a command reaches the events.
+        await bus.push(bus.broadcast([0x00] + Self.bcd14074))
+        #expect(try await rig.isPTTEnabled() == false)
+        #expect(await bus.flushes == flushes)
+        #expect(await pollUntil { await log.contains(.frequencyChanged(vfo: .a, hz: 14_074_000)) })
+
+        // Stopping brings the flush back.
+        await rig.stopUnsolicitedUpdates()
+        flushes = await bus.flushes
+        #expect(try await rig.isPTTEnabled() == false)
+        #expect(await bus.flushes == flushes + 1)
         await rig.disconnect()
     }
 

@@ -118,6 +118,7 @@ For the SwiftUI / reactive-state pattern, see
 - ``MeterReading``
 - ``RITXITState``
 - ``MemoryChannel``
+- ``CrossToneMode``
 - ``MemoryChannelSet``
 - ``MemoryChannelSetDiff``
 - ``MemoryChannelField``

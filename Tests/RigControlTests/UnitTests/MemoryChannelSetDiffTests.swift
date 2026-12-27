@@ -64,6 +64,7 @@ import Testing
         case .toneFrequency: MemoryChannel(number: 9, frequency: 1, mode: .usb, toneFrequency: 88.5)
         case .toneSquelchFrequency: MemoryChannel(number: 9, frequency: 1, mode: .usb, toneSqelchFrequency: 88.5)
         case .dcsCode: MemoryChannel(number: 9, frequency: 1, mode: .usb, dcsCode: 23)
+        case .crossToneMode: MemoryChannel(number: 9, frequency: 1, mode: .usb, crossToneMode: .toneToTone)
         case .duplexOffset: MemoryChannel(number: 9, frequency: 1, mode: .usb, duplexOffset: 600_000)
         case .skipScan: MemoryChannel(number: 9, frequency: 1, mode: .usb, skipScan: true)
         case .lockout: MemoryChannel(number: 9, frequency: 1, mode: .usb, lockout: true)

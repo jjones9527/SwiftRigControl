@@ -103,7 +103,8 @@ and accept a byte-order mark, CRLF or LF line endings and RFC 4180 quoting.
 | `Duplex` `split`, `Offset` | `splitEnabled` and `txFrequency` |
 | `Tone` `Tone`, `rToneFreq` | `toneFrequency` |
 | `Tone` `TSQL`, `cToneFreq` | `toneSqelchFrequency` |
-| `Tone` `Cross`, `CrossMode` `Tone->Tone` | both tones (`Tone->` and `->Tone` set one) |
+| `Tone` `Cross`, `CrossMode` `DTCS->`, `Tone->DTCS`, `DTCS->Tone`, `Tone->Tone` | ``MemoryChannel/crossToneMode`` with `toneFrequency` (`rToneFreq`), `toneSqelchFrequency` (`cToneFreq`) and `dcsCode` (`DtcsCode` for transmit, `RxDtcsCode` for receive) as the mode uses them |
+| `Tone` `Cross`, `CrossMode` `Tone->` / `->Tone` / `DTCS->DTCS` | a plain tone / tone squelch / DCS code |
 | `Tone` `DTCS`, `DtcsCode` | `dcsCode` (`"023"` is `23`) |
 | `Mode` | `mode` (see below) |
 | `Skip` `S` | `skipScan` |
@@ -120,13 +121,17 @@ Not carried: `lockout`, `filterSelection`, `dataMode`, `powerLevel` and the
 set's `radioName` are not exported; `TStep`, `Power`, `Comment` and the
 D-STAR call-sign columns are ignored on import (export writes `5.00` and
 empty values). Imported with a warning and the value dropped: `Duplex`
-`off` (transmit inhibit), reversed tone modes (`TSQL-R`, `DTCS-R`), other
-cross modes, a DCS polarity other than `NN` or a different receive DCS
-code, and `Skip` `P`. Skipped: a row whose location, frequency, offset or
+`off` (transmit inhibit), reversed tone modes (`TSQL-R`, `DTCS-R`), the
+cross modes `->DTCS` and `DTCS->DTCS` with two codes, a DCS polarity other
+than `NN` or a different receive DCS code, and `Skip` `P`; `->Tone`
+(receive-only tone) is imported as TSQL with a warning, and a cross row
+missing one of its values is imported without any tone. Skipped: a row whose location, frequency, offset or
 mode cannot be read, and a row whose location repeats an earlier one. A
-channel with equal tone and tone-squelch frequencies exports as `TSQL` and
-reads back with the tone squelch only; a channel with a DCS code exports
-`DTCS` and its tones are not written.
+channel with equal tone and tone-squelch frequencies and no cross mode
+exports as `TSQL` and reads back with the tone squelch only; one with
+different frequencies exports as `Cross` `Tone->Tone` and reads back with
+``CrossToneMode/toneToTone``; a channel with a DCS code and no cross mode
+exports `DTCS` and its tones are not written.
 
 ### Cancellation
 
@@ -167,7 +172,9 @@ memory API does not read and write channel contents by number:
   frequency and mode on these radios. The full `1A 00` record, addressed
   by bank (IC-7100, A-E) or band (IC-9700), is read and written one
   channel at a time with `IcomCIVProtocol.getMemoryChannel(_:bank:)` /
-  `setMemoryChannel(_:bank:)` and the `band:` forms.
+  `setMemoryChannel(_:bank:)` and the `band:` forms. The IC-9700's split
+  tone types (TONE(T)/DTCS(R) and the like) read and write as
+  ``MemoryChannel/crossToneMode``; the IC-7100 has none and refuses one.
 - **Yaesu (newcat).** FT-450/450D, FT-710, FT-891, FT-950, FT-991/991A,
   FT-2000 and the FTDX-10, -101D, -101MP, -1200, -3000, -5000 and -9000:
   frequency, mode and one CTCSS tone or tone squelch (`MR`/`MT` read,
@@ -187,7 +194,8 @@ memory API does not read and write channel contents by number:
     write is a stub, so importing and clearing are refused. The record is
     decoded at Hamlib's field offsets, which have not been checked on a
     radio yet.
-  - TH-D74 and TH-D75 (0-999): read only (no TH-D74 write in Hamlib; the
+  - TH-D74 and TH-D75 (0-999): read only, a cross tone as
+    ``MemoryChannel/crossToneMode`` (no TH-D74 write in Hamlib; the
     TH-D75 write needs a tuning step, which ``MemoryChannel`` does not
     carry). The TH-D75 clears channels.
   - TH-F6A and TH-F7E (0-399 and the information channels 420-429): read
@@ -199,6 +207,10 @@ memory API does not read and write channel contents by number:
     step). As in Hamlib, a channel without a name fails its read and is
     skipped.
 - **Other radios without ``SupportsMemoryChannels``.** Refused.
+
+A channel with a ``MemoryChannel/crossToneMode`` is refused on import,
+before any I/O, by every radio above except the Dummy radio (and the
+IC-9700 through its `band:` form).
 
 Radios normalise what they store, so a set read back after an import can
 differ from the one written in fields the radio fills in (the IC-7600

@@ -35,14 +35,13 @@ extension RigController {
     ///
     /// - Throws: ``RigError/notConnected`` before ``connect()``;
     ///   ``RigError/unsupportedOperation(_:)`` on radios other than Icom
-    ///   CI-V, and on the IC-7100 and IC-705, which this library flushes
-    ///   before every command (the flush would discard the reports).
+    ///   CI-V.
     public func startUnsolicitedUpdates() async throws {
         guard connected else { throw RigError.notConnected }
         guard let icom = proto as? IcomCIVProtocol else {
             throw RigError.unsupportedOperation("Unsolicited updates are only read from Icom CI-V radios")
         }
-        try await icom.startIdleReader(for: .unsolicitedUpdates, keepRunning: idleReaderKeepRunning)
+        await icom.startIdleReader(for: .unsolicitedUpdates, keepRunning: idleReaderKeepRunning)
     }
 
     /// Stops reading between commands. Idempotent.

@@ -35,6 +35,30 @@ public protocol SerialTransport: Actor {
     /// - Throws: `RigError.timeout` if frame not received within timeout
     func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data
 
+    /// Reads data until `terminator` or any byte in `alternates` is found.
+    ///
+    /// Icom CI-V uses this to end a read at a collision byte (`0xFC`) as well
+    /// as at the `0xFD` frame end, as Hamlib's `read_icom_frame` does
+    /// (`rigs/icom/frame.c`, `icom_block_end`), so a collision jam with no
+    /// frame after it is seen at once instead of timing out.
+    ///
+    /// **Default implementation** (protocol extension below) ignores
+    /// `alternates` and calls ``readUntil(terminator:timeout:)``, so existing
+    /// conformers compile unchanged and keep their behaviour. Override it to
+    /// end reads at the alternates too.
+    ///
+    /// ```swift
+    /// let frame = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 1.0)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - terminator: The byte that normally ends a frame.
+    ///   - alternates: Further bytes that end the read early.
+    ///   - timeout: Maximum time to wait in seconds.
+    /// - Returns: The bytes read, ending with `terminator` or an alternate.
+    /// - Throws: `RigError.timeout` if no ending byte arrives within `timeout`.
+    func readUntil(terminator: UInt8, orAnyOf alternates: Set<UInt8>, timeout: TimeInterval) async throws -> Data
+
     /// Reads exactly `count` bytes with a **total-elapsed** timeout.
     ///
     /// Accumulates bytes across multiple underlying reads until either
@@ -105,6 +129,27 @@ public protocol SerialTransport: Actor {
     /// - Throws: `RigError.serialPortError` if the port is not open or
     ///   the underlying ioctl fails.
     func setRTS(_ enabled: Bool) async throws
+}
+
+// MARK: - Default readUntil(terminator:orAnyOf:timeout:) implementation
+
+extension SerialTransport {
+    /// Portable default: ignores `alternates` and waits for `terminator` with
+    /// ``readUntil(terminator:timeout:)``, as transports did before the
+    /// alternates existed. ``IOKitSerialPort``, ``TCPSerialTransport``,
+    /// ``IcomLANTransport`` and ``MockSerialTransport`` override it to honour the alternates.
+    ///
+    /// - Parameters:
+    ///   - terminator: The byte that ends a frame.
+    ///   - alternates: Ignored by this default.
+    ///   - timeout: Maximum time to wait in seconds.
+    /// - Returns: The bytes read, ending with `terminator`.
+    /// - Throws: `RigError.timeout` if `terminator` does not arrive in time.
+    public func readUntil(
+        terminator: UInt8, orAnyOf alternates: Set<UInt8>, timeout: TimeInterval
+    ) async throws -> Data {
+        try await readUntil(terminator: terminator, timeout: timeout)
+    }
 }
 
 // MARK: - Default readExact implementation

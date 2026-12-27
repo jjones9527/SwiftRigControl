@@ -43,14 +43,30 @@ internal struct IcomAsyncReception: Sendable {
     /// The carry is capped so a port that never sends `FD` cannot grow it.
     static let carryLimit = 4096
 
-    /// Removes and returns the complete frames (each ending in `FD`) at the
-    /// front of `carry`, leaving any unfinished frame.
+    /// The collision byte. It ends a frame as `FD` does, as in Hamlib's
+    /// `read_icom_frame` (`icom_block_end`, `rigs/icom/frame.c:699` at
+    /// `ba5c3640c`), so a jam with no frame after it is seen at once.
+    static let collision: UInt8 = 0xFC
+
+    /// The index of the first byte that ends a frame: `FD`, or `FC`.
+    static func frameEnd(in bytes: [UInt8]) -> Int? {
+        bytes.firstIndex { $0 == CIVFrame.terminator || $0 == collision }
+    }
+
+    /// Removes and returns the next complete frame (ending in `FD` or `FC`)
+    /// at the front of `carry`, if there is one.
+    mutating func takeFrame() -> [UInt8]? {
+        guard let end = Self.frameEnd(in: carry) else { return nil }
+        let frame = Array(carry[...end])
+        carry.removeFirst(end + 1)
+        return frame
+    }
+
+    /// Removes and returns the complete frames (each ending in `FD` or `FC`)
+    /// at the front of `carry`, leaving any unfinished frame.
     mutating func takeCompleteFrames() -> [[UInt8]] {
         var frames: [[UInt8]] = []
-        while let end = carry.firstIndex(of: CIVFrame.terminator) {
-            frames.append(Array(carry[...end]))
-            carry.removeFirst(end + 1)
-        }
+        while let frame = takeFrame() { frames.append(frame) }
         if carry.count > Self.carryLimit { carry.removeAll() }
         return frames
     }

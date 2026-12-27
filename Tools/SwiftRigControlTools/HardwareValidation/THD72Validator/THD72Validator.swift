@@ -1,5 +1,6 @@
 import Foundation
 import RigControl
+import ValidationHelpers
 
 /// Hardware validation tool for the Kenwood TH-D72 / TH-D72A.
 ///
@@ -10,8 +11,14 @@ import RigControl
 /// ## Usage
 /// ```bash
 /// export THD72_SERIAL_PORT="/dev/cu.SLAB_USBtoUART"
-/// swift run THD72Validator
+/// swift run THD72Validator                                   # PTT test skipped
+/// RIGCONTROL_PTT_CONFIRM=TH-D72A swift run THD72Validator    # keys the radio
 /// ```
+///
+/// Test 5 keys the transmitter for half a second. It runs only when
+/// `RIGCONTROL_PTT_CONFIRM` names the radio (`TH-D72A`, or `TH-D72`), as
+/// the other keying tools require; otherwise it is skipped, not failed.
+/// Connect a dummy load and stay with the radio: it cannot report PTT.
 ///
 /// **Prerequisite:** The TH-D72's PC PORT must be ON (Menu 350)
 /// before the radio will respond to CAT commands. Otherwise the
@@ -35,6 +42,14 @@ struct THD72Validator {
 
         var passed = 0
         var failed = 0
+        var skipped = 0
+        // Decided before connecting, so the operator sees it up front.
+        let pttConfirmed = ["TH-D72A", "TH-D72"].contains {
+            ValidationHelpers.environmentNames($0, in: ProcessInfo.processInfo.environment[ValidationHelpers.pttConfirmKey])
+        }
+        print(pttConfirmed
+              ? "PTT test: ON (\(ValidationHelpers.pttConfirmKey) names the radio; dummy load, stay with the radio)\n"
+              : "PTT test: skipped (set \(ValidationHelpers.pttConfirmKey)=TH-D72A to key the radio)\n")
 
         do {
             // Use the multi-line CR probe to clear any residual APRS/GPS
@@ -167,19 +182,27 @@ struct THD72Validator {
 
             // ── Test 5: PTT control ──
             print("📡 Test 5: PTT Control")
-            print("   (Radio is connected to a dummy load — keying transmit briefly)")
-            do {
-                try await rig.setPTT(true)
-                print("   ✓ PTT ON sent")
-                try await Task.sleep(nanoseconds: 500_000_000)
-                try await rig.setPTT(false)
-                print("   ✓ PTT OFF sent")
-                print("   ✅ PTT control: PASS")
-                print("   (TH-D72 has no PTT status query — visual confirmation only)\n")
-                passed += 1
-            } catch {
-                print("   ❌ PTT control: FAIL — \(error)\n")
-                failed += 1
+            if pttConfirmed {
+                print("   (\(ValidationHelpers.pttConfirmKey) names the radio — keying transmit briefly)")
+                do {
+                    try await rig.setPTT(true)
+                    print("   ✓ PTT ON sent")
+                    try await Task.sleep(nanoseconds: 500_000_000)
+                    try await rig.setPTT(false)
+                    print("   ✓ PTT OFF sent")
+                    print("   ✅ PTT control: PASS")
+                    print("   (TH-D72 has no PTT status query — visual confirmation only)\n")
+                    passed += 1
+                } catch {
+                    // Never leave the radio keyed after a failure part-way through.
+                    try? await rig.setPTT(false)
+                    print("   ❌ PTT control: FAIL — \(error) (unkey sent; check the radio is in receive)\n")
+                    failed += 1
+                }
+            } else {
+                print("   ⏭  Skipped: this test keys the transmitter. Connect a dummy load, stay with")
+                print("      the radio, and set \(ValidationHelpers.pttConfirmKey)=TH-D72A to run it.\n")
+                skipped += 1
             }
 
             // ── Test 6: Busy/squelch flag (TH-D72 has no S-meter via CAT) ──
@@ -225,10 +248,10 @@ struct THD72Validator {
 
         let total = passed + failed
         print("==========================================")
-        print(" Test Summary: \(passed)/\(total)")
+        print(" Test Summary: \(passed)/\(total)" + (skipped > 0 ? " (\(skipped) skipped)" : ""))
         print("==========================================")
         if failed == 0 {
-            print(" ✅ All tests passed.")
+            print(skipped > 0 ? " ✅ All tests run passed; \(skipped) skipped." : " ✅ All tests passed.")
             exit(0)
         } else {
             print(" ❌ \(failed) test(s) failed.")

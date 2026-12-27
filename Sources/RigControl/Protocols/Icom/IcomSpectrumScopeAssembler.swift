@@ -76,19 +76,30 @@ internal struct IcomSpectrumScopeCaps: Sendable, Equatable {
 /// Over USB a sweep is a header-only division 1 followed by divisions of
 /// `divisionLength` points; over LAN the whole sweep is one division.
 ///
-/// Divergence: Hamlib copies each division to its offset and fires at the
-/// last division if it saw a header (`icom.c:9663`), so a lost middle
-/// division leaves zeros in the line. Here divisions must arrive in order;
-/// a gap drops the sweep, since a hole in a waterfall row is worse than a
-/// row skipped.
+/// As Hamlib does, division 1 starts a zeroed line (`icom.c:9622`),
+/// each later division is copied to its offset, `(division - 2) *
+/// divisionLength`, in whatever order it arrives (`9641-9661`), and the sweep
+/// is delivered when the last division arrives after a header (`9663-9684`).
+/// A lost middle division therefore leaves zeros; ``ScopeFrame/filledRanges``
+/// names them. A division that would overrun the line is ignored and the sweep
+/// kept (Hamlib returns -RIG_EPROTO for that frame only). A sweep whose last
+/// division is lost is not delivered; the next division 1 starts over.
+///
+/// Divergence: a division whose division count differs from its header's
+/// drops the sweep; Hamlib places it by its own count. Through v1.6.0 any gap
+/// or out-of-order division dropped the sweep here.
 internal struct IcomSpectrumScopeAssembler: Sendable {
     let caps: IcomSpectrumScopeCaps
 
     private struct Partial: Sendable {
         var header: ScopeFrame
-        var nextDivision: Int
         var divisions: Int
-        var amplitudes: [UInt8]
+        /// The zeroed line, `lineLength` points (`spectrum_data`).
+        var line: [UInt8]
+        /// End of the last division written (`spectrum_data_length`).
+        var length: Int
+        /// Data divisions (2 and up) that arrived.
+        var received: Set<Int> = []
     }
 
     /// Partial sweeps by scope byte (0 main, 1 sub).
@@ -113,23 +124,28 @@ internal struct IcomSpectrumScopeAssembler: Sendable {
             guard let (header, headerLength) = parseHeader(body, divisions: divisions) else { return nil }
             let data = Array(body[headerLength...])
             guard data.count <= caps.lineLength else { return nil }
-            let line = Partial(header: header, nextDivision: 2, divisions: divisions, amplitudes: data)
-            if divisions == 1 { return finish(line) }
-            partial[scope] = line
+            if divisions == 1 {
+                // LAN: the whole sweep in one division, nothing to fill.
+                return finish(header, amplitudes: data, filledRanges: [])
+            }
+            partial[scope] = Partial(header: header, divisions: divisions,
+                                     line: Array(repeating: 0, count: caps.lineLength), length: 0)
             return nil
         }
 
-        guard var line = partial[scope], line.nextDivision == division, line.divisions == divisions else {
+        guard var line = partial[scope], line.divisions == divisions else {
             partial[scope] = nil
             return nil
         }
         let data = body[3...]
-        guard line.amplitudes.count + data.count <= caps.lineLength else {
-            partial[scope] = nil
-            return nil
+        let offset = (division - 2) * caps.divisionLength
+        // `icom.c:9648-9656`: this division is refused, the sweep is kept.
+        guard offset <= caps.lineLength, data.count <= caps.lineLength - offset else { return nil }
+        if !data.isEmpty {
+            line.line.replaceSubrange(offset..<(offset + data.count), with: data)
+            line.length = offset + data.count
         }
-        line.amplitudes += data
-        line.nextDivision += 1
+        line.received.insert(division)
         if division == divisions {
             partial[scope] = nil
             return finish(line)
@@ -139,11 +155,25 @@ internal struct IcomSpectrumScopeAssembler: Sendable {
     }
 
     private func finish(_ line: Partial) -> ScopeFrame {
-        let h = line.header
-        return ScopeFrame(receiver: h.receiver, mode: h.mode, lowEdgeHz: h.lowEdgeHz,
-                          highEdgeHz: h.highEdgeHz, centerHz: h.centerHz, spanHz: h.spanHz,
-                          isOutOfRange: h.isOutOfRange, amplitudes: line.amplitudes,
-                          maxAmplitude: caps.maxAmplitude)
+        var filled: [Range<Int>] = []
+        for division in 2..<line.divisions where !line.received.contains(division) {
+            let start = (division - 2) * caps.divisionLength
+            let end = min(start + caps.divisionLength, line.length)
+            guard start < end else { continue }
+            if let last = filled.last, last.upperBound == start {
+                filled[filled.count - 1] = last.lowerBound..<end
+            } else {
+                filled.append(start..<end)
+            }
+        }
+        return finish(line.header, amplitudes: Array(line.line.prefix(line.length)), filledRanges: filled)
+    }
+
+    private func finish(_ h: ScopeFrame, amplitudes: [UInt8], filledRanges: [Range<Int>]) -> ScopeFrame {
+        ScopeFrame(receiver: h.receiver, mode: h.mode, lowEdgeHz: h.lowEdgeHz,
+                   highEdgeHz: h.highEdgeHz, centerHz: h.centerHz, spanHz: h.spanHz,
+                   isOutOfRange: h.isOutOfRange, amplitudes: amplitudes,
+                   maxAmplitude: caps.maxAmplitude, filledRanges: filledRanges)
     }
 
     /// Parses division 1's header; returns it with an empty amplitude list,

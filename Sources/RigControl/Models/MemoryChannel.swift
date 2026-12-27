@@ -94,6 +94,17 @@ public struct MemoryChannel: Sendable, Equatable, Codable {
     /// Used as an alternative to CTCSS on some systems.
     public let dcsCode: Int?
 
+    /// Which direction each tone or code applies to when transmit and receive
+    /// differ (a cross tone); `nil` for none.
+    ///
+    /// When set, the channel carries exactly the values the mode names (see
+    /// ``CrossToneMode``): for ``CrossToneMode/toneToDCS``, `toneFrequency` is
+    /// sent on transmit and `dcsCode` opens the squelch. When `nil`,
+    /// `toneFrequency`, `toneSqelchFrequency` and `dcsCode` mean TONE, TSQL
+    /// and DTCS as they always have. A radio that cannot store a cross mode
+    /// refuses a channel that sets one with `RigError.unsupportedOperation`.
+    public let crossToneMode: CrossToneMode?
+
     /// Duplex offset in Hz
     ///
     /// Positive for + duplex (TX higher than RX)
@@ -149,6 +160,8 @@ public struct MemoryChannel: Sendable, Equatable, Codable {
     ///   - toneFrequency: CTCSS tone in Hz (default: nil)
     ///   - toneSqelchFrequency: CTCSS tone squelch in Hz (default: nil)
     ///   - dcsCode: DCS code (default: nil)
+    ///   - crossToneMode: Direction of each tone and code when transmit and
+    ///     receive differ (default: nil, no cross tone)
     ///   - duplexOffset: Duplex offset in Hz (default: nil)
     ///   - skipScan: Skip during scan (default: nil)
     ///   - lockout: Channel locked (default: nil)
@@ -165,6 +178,7 @@ public struct MemoryChannel: Sendable, Equatable, Codable {
         toneFrequency: Double? = nil,
         toneSqelchFrequency: Double? = nil,
         dcsCode: Int? = nil,
+        crossToneMode: CrossToneMode? = nil,
         duplexOffset: Int? = nil,
         skipScan: Bool? = nil,
         lockout: Bool? = nil,
@@ -181,6 +195,7 @@ public struct MemoryChannel: Sendable, Equatable, Codable {
         self.toneFrequency = toneFrequency
         self.toneSqelchFrequency = toneSqelchFrequency
         self.dcsCode = dcsCode
+        self.crossToneMode = crossToneMode
         self.duplexOffset = duplexOffset
         self.skipScan = skipScan
         self.lockout = lockout
@@ -227,7 +242,9 @@ public extension MemoryChannel {
     /// Validates the memory channel configuration for a specific radio.
     ///
     /// - Parameter capabilities: Radio capabilities to validate against
-    /// - Throws: `RigError` if configuration is invalid for the radio
+    /// - Throws: `RigError` if configuration is invalid for the radio, including
+    ///   `RigError.invalidParameter` for a ``crossToneMode`` without exactly the
+    ///   tone and code values it names
     func validate(for capabilities: RigCapabilities) throws {
         // Validate frequency range
         guard capabilities.isFrequencyValid(frequency) else {
@@ -265,5 +282,8 @@ public extension MemoryChannel {
                 throw RigError.invalidParameter("DCS code must be 023-754 (octal)")
             }
         }
+
+        // A cross tone mode must carry exactly the values it names
+        try validateCrossTone()
     }
 }

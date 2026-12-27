@@ -52,10 +52,13 @@ import Testing
 
     @Test func thd72ARangeLines() async throws {
         let ranges = try await rangeLines(.Kenwood.thd72A)
-        #expect(ranges.rx.first == "118000000 135995000 0x200021 -1 -1 0x3 0x3")
-        #expect(ranges.tx == [
-            "144000000 148000000 0x200021 1000 5000 0x3 0x3",
-            "430000000 440000000 0x200021 1000 5000 0x3 0x3",
+        // Hamlib's own ranges (HamlibRangeManifest, thd72.c:1711-1720):
+        // TX is FM / FMN only, AM is RX-only. range_list2, so rigctld prints
+        // the lists swapped (rig.c:1279-1282) and so do we.
+        #expect(ranges.tx.first == "118000000 174000000 0x200021 -1 -1 0x3 0x0")
+        #expect(ranges.rx == [
+            "144000000 148000000 0x200020 50 5000 0x3 0x0",
+            "430000000 440000000 0x200020 50 5000 0x3 0x0",
         ])
         #expect(clientModeList(ranges) == 0x200021)
     }

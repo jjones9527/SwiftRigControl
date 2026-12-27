@@ -21,9 +21,17 @@ public actor RigctldCommandHandler {
     /// handler like Hamlib rigctld's static `lock_mode`. Starts unlocked.
     private var lockMode = 0
 
-    /// Daemon-wide split state as Hamlib caches it: set by `S`, `s` and `I`,
-    /// `nil` until one of them runs (RigctldCommandHandler+SplitCache).
+    /// Daemon-wide split state as Hamlib caches it: set by `S`, `s`, `I` and
+    /// `X`, `nil` until one of them runs (RigctldCommandHandler+SplitCache).
     var cachedSplit: Bool?
+
+    /// The split state and TX VFO Hamlib would have cached for `s`, with the
+    /// time it was published (RigctldCommandHandler+SplitRouting).
+    var splitRouting: SplitRoutingEntry?
+
+    /// How long `s` answers from ``splitRouting`` without reading the radio:
+    /// Hamlib's default `cache_timeout`, 1000 ms (`cache.c:92`).
+    var splitRoutingWindow: Duration = .milliseconds(1000)
 
     /// Whether `w` / `W` (raw bytes to the radio) are served; see
     /// ``RigControlServer/allowsRawCommands``.
@@ -111,8 +119,9 @@ public actor RigctldCommandHandler {
 
     func executeCommand(_ command: RigctldCommand) async throws -> RigctldResponse {
         if let early = await splitOffResponse(for: command) { return early }
+        if let cached = await cachedSplitVFOResponse(for: command) { return cached }
         let response = try await dispatchCommand(command)
-        noteSplitState(after: command, response: response)
+        await noteSplitState(after: command, response: response)
         return response
     }
 
@@ -154,7 +163,12 @@ public actor RigctldCommandHandler {
             return .ok(command: command)
 
         case .getVFO:
-            // Hamlib rig_get_vfo: backend readback, else the last set_vfo.
+            // Hamlib rig_get_vfo: backend readback, else the last set_vfo;
+            // -RIG_ENAVAIL without get_vfo (RigctldCommandHandler+SatelliteSplitWrites).
+            if let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+               Self.noGetVFOModels.contains(icom.radioModel) {
+                return .error(.notSupported, command: command)
+            }
             return .vfo(try await rigController.currentVFO().rigctldName, command: command)
 
         // PTT control

@@ -180,15 +180,31 @@ public actor TCPSerialTransport: SerialTransport {
     }
 
     public func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
+        try await readUntil(terminator: terminator, orAnyOf: [], timeout: timeout)
+    }
+
+    /// Reads until `terminator` or any byte in `alternates` arrives, leaving
+    /// the bytes after it buffered for the next read.
+    ///
+    /// - Parameters:
+    ///   - terminator: The byte that normally ends a frame.
+    ///   - alternates: Further bytes that end the read early.
+    ///   - timeout: Maximum time to wait for an ending byte.
+    /// - Returns: The bytes read, ending with `terminator` or an alternate.
+    /// - Throws: `RigError.timeout` if no ending byte arrives within `timeout`.
+    public func readUntil(
+        terminator: UInt8, orAnyOf alternates: Set<UInt8>, timeout: TimeInterval
+    ) async throws -> Data {
         try checkOpen()
-        if let idx = receiveBuffer.firstIndex(of: terminator) {
+        let isEnd: @Sendable (UInt8) -> Bool = { $0 == terminator || alternates.contains($0) }
+        if let idx = receiveBuffer.firstIndex(where: isEnd) {
             let endExclusive = receiveBuffer.index(after: idx)
             let frame = Data(receiveBuffer[..<endExclusive])
             receiveBuffer.removeSubrange(..<endExclusive)
             return frame
         }
         return try await waitForBytes(timeout: timeout) { buffer in
-            guard let idx = buffer.firstIndex(of: terminator) else { return nil }
+            guard let idx = buffer.firstIndex(where: isEnd) else { return nil }
             let endExclusive = buffer.index(after: idx)
             let frame = Data(buffer[..<endExclusive])
             return (frame, buffer.distance(from: buffer.startIndex, to: endExclusive))
@@ -288,12 +304,37 @@ public actor TCPSerialTransport: SerialTransport {
         }
     }
 
+    /// Parks a read until `predicate` takes a frame from the buffer, or
+    /// `timeout` passes.
+    ///
+    /// Outside a CAT transaction (the Icom idle reader's read), cancelling
+    /// the task ends the wait with `CancellationError`, so a queued unkey
+    /// does not wait out the read (`CATTransactionGate.onUnkeyQueued`). No
+    /// bytes are lost: bytes leave the buffer only when a waiter's predicate
+    /// takes them, and a cancelled waiter is removed before it can. Inside a
+    /// transaction a read runs to completion, as `CATTransactionGate.pause`
+    /// does, so a written command's reply is never left on the port.
     private func waitForBytes(
         timeout: TimeInterval,
         predicate: @escaping @Sendable (Data) -> (Data, Int)?
     ) async throws -> Data {
         let id = UUID()
-        return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data, Error>) in
+        guard !CATTransactionGate.inTransaction else {
+            return try await parkWaiter(id: id, timeout: timeout, predicate: predicate, cancellable: false)
+        }
+        return try await withTaskCancellationHandler {
+            try await parkWaiter(id: id, timeout: timeout, predicate: predicate, cancellable: true)
+        } onCancel: {
+            Task { await self.cancelWaiter(id: id) }
+        }
+    }
+
+    private func parkWaiter(
+        id: UUID, timeout: TimeInterval,
+        predicate: @escaping @Sendable (Data) -> (Data, Int)?,
+        cancellable: Bool
+    ) async throws -> Data {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data, Error>) in
             let timeoutTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(max(0, timeout) * 1_000_000_000))
                 if !Task.isCancelled {
@@ -307,6 +348,9 @@ public actor TCPSerialTransport: SerialTransport {
                 timeoutTask: timeoutTask
             ))
             drainWaiters()
+            // Cancelled before it parked: the handler's hop may already
+            // have run and found no waiter.
+            if cancellable, Task.isCancelled { cancelWaiter(id: id) }
         }
     }
 
@@ -314,6 +358,14 @@ public actor TCPSerialTransport: SerialTransport {
         guard let idx = waiters.firstIndex(where: { $0.id == id }) else { return }
         let waiter = waiters.remove(at: idx)
         waiter.continuation.resume(throwing: RigError.timeout)
+    }
+
+    /// Ends a parked read with `CancellationError`, if it is still parked.
+    private func cancelWaiter(id: UUID) {
+        guard let idx = waiters.firstIndex(where: { $0.id == id }) else { return }
+        let waiter = waiters.remove(at: idx)
+        waiter.timeoutTask?.cancel()
+        waiter.continuation.resume(throwing: CancellationError())
     }
 
     // MARK: - Helper types

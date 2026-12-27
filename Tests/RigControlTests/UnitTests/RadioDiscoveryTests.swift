@@ -223,6 +223,40 @@ import Testing
         }
         #expect(reply == "ID TM-V71")
     }
+
+    // MARK: Probe serial framing
+
+    @Test("Default probe opens a Yaesu HF port 8-N-2 with RTS/CTS")
+    func probeConfigurationYaesuHF() {
+        let config = RadioDiscovery.probeConfiguration(path: "/dev/cu.test", radio: .Yaesu.ftdx10)
+        #expect(config.path == "/dev/cu.test")
+        #expect(config.baudRate == 38400)
+        #expect(config.dataBits == 8)
+        #expect(config.stopBits == 2)
+        #expect(config.hardwareFlowControl)
+        #expect(!config.softwareFlowControl)
+    }
+
+    @Test("Default probe opens a desktop Kenwood port with RTS/CTS")
+    func probeConfigurationKenwoodDesktop() {
+        let config = RadioDiscovery.probeConfiguration(path: "/dev/cu.test", radio: .Kenwood.ts990S)
+        #expect(config.baudRate == 115200)
+        #expect(config.stopBits == 1)
+        #expect(config.hardwareFlowControl)
+    }
+
+    @Test("Default probe matches the configuration a serial connection uses, for every radio")
+    func probeConfigurationMatchesConnection() {
+        for radio in RadioDefinition.allSupportedRadios {
+            let probe = RadioDiscovery.probeConfiguration(path: "/dev/cu.x", radio: radio)
+            let d = radio.serialDefaults
+            #expect(probe.baudRate == radio.defaultBaudRate, "\(radio.fullName)")
+            #expect(probe.stopBits == d.stopBits, "\(radio.fullName)")
+            #expect(probe.parity == d.parity, "\(radio.fullName)")
+            #expect(probe.hardwareFlowControl == d.hardwareFlowControl, "\(radio.fullName)")
+            #expect(probe.softwareFlowControl == d.softwareFlowControl, "\(radio.fullName)")
+        }
+    }
 }
 
 // MARK: - Mock helpers

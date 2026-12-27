@@ -10,14 +10,15 @@ import Foundation
 //
 //   TH-D72/D72A  `thd72_open` (thd72.c:149-160) calls rig_set_vfo(RIG_VFO_A):
 //                it sends `BC 0`, so band A becomes the control band.
-//   TH-D74/D75   `kenwood_open` (thd74.c:2816, 2998), then rig_open's initial
+//   TH-D74/D75   `kenwood_open` (thd74.c:2816, 2998; its `ID` probe is in
+//                KenwoodHandheldIdentity.swift), then rig_open's initial
 //                rig_get_vfo (rig.c:2182) reads `BC` (`thd74_get_vfo`,
 //                thd74.c:240-281) and adopts the radio's band.
 //
 // `get_vfo` reads `BC` on both (`thd72_get_vfo`, thd72.c:218-258) and expects
 // exactly `BC 0` or `BC 1`; anything else is RIG_EPROTO.
 //
-// ``RigController/connect()`` runs ``establishControlBand()`` after the actor's
+// ``RigController/connect()`` runs ``establishVFOAtConnect()`` after the actor's
 // own `connect()` (which only opens the port) and records the band as the
 // selected VFO, so the bridge addresses untargeted requests to it.
 //
@@ -26,7 +27,7 @@ import Foundation
 // radio I/O before, and a radio that does not answer here (TNC on, PC port off)
 // fails on its first real command anyway.
 
-extension THD72Protocol: ReadsSelectedVFO {
+extension THD72Protocol: ReadsSelectedVFO, ReadsVFOAtConnect {
 
     /// Reads the control band with `BC` and makes it the current band.
     ///
@@ -59,7 +60,11 @@ extension THD72Protocol: ReadsSelectedVFO {
     ///
     /// - Returns: The current band, or nil (band A assumed) when the radio
     ///   does not answer.
-    func establishControlBand() async -> VFO? {
+    func establishVFOAtConnect() async -> VFO? {
+        // A new session starts with split off: `BC 0` below undoes the band-B
+        // control a previous `setSplit(true)` left. Hamlib keeps `priv->split`
+        // across a close and reopen of the same handle; ours starts clean.
+        splitEnabled = false
         do {
             return try await withCATTransaction {
                 switch family {
@@ -69,6 +74,11 @@ extension THD72Protocol: ReadsSelectedVFO {
                     selectedBand = .a
                     return .a
                 case .thd74:
+                    // kenwood_open's `ID` first; the TH-D72 sends none
+                    // (KenwoodHandheldIdentity.swift).
+                    identityAtConnect = await KenwoodIdentityProbe.probe(
+                        send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                    if identityAtConnect == .noAnswer { throw RigError.timeout }
                     return try await readControlBandInTransaction()
                 }
             }
