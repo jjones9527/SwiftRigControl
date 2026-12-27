@@ -22,6 +22,10 @@ extension RigctldCommandHandler {
             guard await rigController.capabilities.hasSplit else {
                 return .error(.notSupported, command: command)
             }
+            // A repeat of the cached state sends nothing (RigctldCommandHandler+SplitRouting).
+            if let target, await repeatsCachedSplit(enabled: enabled, transmit: target) {
+                return .ok(command: command)
+            }
             // Satellite mode on and off from the TX VFO (RigctldCommandHandler+SatelliteSplit).
             if let icom, Self.icomSatelliteModeSplitModels.contains(icom.radioModel),
                try await applySatelliteModeForSplit(icom, enabled: enabled, transmit: target) {

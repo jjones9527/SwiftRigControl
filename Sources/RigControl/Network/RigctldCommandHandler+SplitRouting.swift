@@ -38,10 +38,21 @@ import Foundation
 // (`ic9700_set_vfo` refuses `RIG_VFO_OTHER`, `ic9700.c:558-576`); we write the
 // mode after split on. Until 2026-12-26 `X` left split as it was.
 //
+// `S` repeating the cached split and TX VFO, with the receive VFO current,
+// sends nothing and publishes nothing, so the cache time is not refreshed
+// ("split already on, ignoring", `rig.c:6628-6636`). The cache compared is
+// the last split and TX VFO published, of any age; the TX VFO after
+// `vfo_fixup`. Measured, one rigctl process: IC-7300 `S 1 VFOB` twice, the
+// second sends nothing, `S 0 VFOA` twice the same; also TS-590SG, TS-890S,
+// FT-991, FTDX-101D, FT-710, KX3, FT-857 (``repeatsCachedSplit(enabled:transmit:)``).
+// The K3 / K3S (fixed split, `rig.c:6509-6524`) and K4 (`rig.c:6527-6537`)
+// return before the check and send every time; so does `S 0` on the
+// satellite-mode Icoms, whose published TX VFO is the current one
+// (IC-9700 / IC-9100: `16 5A`, `0F 00` each time). With another VFO
+// selected in between we send again, as the FT-991 and FTDX-101D do;
+// Kenwood's own check (`kenwood.c:2165-2174`) then sends nothing.
+//
 // Not modelled (Hamlib `ba5c3640c`):
-// - `S` repeating the cached split and TX VFO sends nothing in Hamlib
-//   ("split already on, ignoring", `rig.c:6628-6635`); we send it again (the
-//   cache time is not refreshed, as there).
 // - The FT-857, FT-897, FT-100 and TT-550 read split but print the cached TX
 //   VFO; SmartSDR / truSDX; cache invalidation by `rig_invalidate_cache` and
 //   `VFO_ALL` writes (`cache.c:520`, `573`, `1248`); `I` / `X` with PTT on.
@@ -138,6 +149,25 @@ extension RigctldCommandHandler {
             return [.ftdx101d, .ftdx101mp, .ftx1].contains(yaesu.receiverSettingsModel)
         }
         return proto is YaesuFT847CAT
+    }
+
+    /// Whether `S enabled transmit` repeats the cached split state with the
+    /// receive VFO current, which Hamlib ignores (`rig.c:6628-6636`).
+    func repeatsCachedSplit(enabled: Bool, transmit: VFO) async -> Bool {
+        guard let entry = splitRouting, entry.enabled == enabled,
+              entry.transmit == (await publishedSplitVFOName(transmit)) else { return false }
+        let proto = await rigController.rawProtocol
+        if let elecraft = proto as? ElecraftProtocol, [.k3, .k3S, .k4].contains(elecraft.model) { return false }
+        // The satellite-mode Icoms pass the current VFO as the receive VFO.
+        if let icom = proto as? IcomCIVProtocol, Self.icomSatelliteModeSplitModels.contains(icom.radioModel) {
+            return true
+        }
+        // `currVFO` is never the receive VFO (A / B or Main / Sub here).
+        guard await hamlibCurrentVFOName() == nil else { return false }
+        let transmitFirst = transmit == .a || transmit == .main
+        let receiveFirst = enabled ? !transmitFirst : transmitFirst
+        let current = await rigController.lastSelectedVFO()
+        return (current == .a || current == .main) == receiveFirst
     }
 
     /// The VFO other than the last selected one (`RIG_VFO_OTHER`).
