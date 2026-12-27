@@ -88,10 +88,21 @@ import Testing
                                  + "LSB-D USB-D PKTFM PKTAM D-STAR\n"))
     }
 
-    @Test func everyManifestKeyIsARadioAndOnlyCatalogGapsFallBack() {
+    /// HAMLIB_CATALOG_2026-12-27.json covers every catalog radio, so none
+    /// falls back to the capability-derived mask.
+    @Test func everyManifestKeyIsARadioAndEveryRadioHasAnEntry() {
         let names = Set(RadioDefinition.allSupportedRadios.map(\.fullName))
-        #expect(Set(HamlibModeListManifest.entries.keys).isSubset(of: names))
-        #expect(names.subtracting(HamlibModeListManifest.entries.keys) == ["DL2MAN truSDX", "QRP Labs QCX/QDX"])
+        #expect(Set(HamlibModeListManifest.entries.keys) == names)
+    }
+
+    /// Hamlib's `mode_list` (the OR of its range modes) for the entries the
+    /// ba5c3640c catalog changed: the QMX gained SSB and AM when its driver
+    /// moved to qmx.c (QMX_ALL_MODES, qmx.c:33, Hamlib c5c50731d), and the
+    /// QCX/QDX and (tr)uSDX entered the catalog.
+    @Test func modeListsFollowHamlibBa5c3640c() {
+        #expect(HamlibModeListManifest.entries["QRP Labs QMX"] == 0xc8f)
+        #expect(HamlibModeListManifest.entries["QRP Labs QCX/QDX"] == 0x1bf)
+        #expect(HamlibModeListManifest.entries["DL2MAN truSDX"] == 0x2f)
     }
 
     @Test func radioOutsideTheCatalogUsesItsSupportedModes() async throws {
