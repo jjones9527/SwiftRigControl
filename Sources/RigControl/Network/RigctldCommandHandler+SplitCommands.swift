@@ -100,7 +100,8 @@ extension RigctldCommandHandler {
         case .setSplitMode(let modeStr, let passband):
             let caps = await rigController.capabilities
             if caps.hasSplit {
-                guard await supportsDirectSplitMode() else {
+                let ft991 = (await rigController.rawProtocol as? YaesuCATProtocol)?.usesFT991SplitMode == true
+                guard await supportsDirectSplitMode() || ft991 else {
                     return .error(.notSupported, command: command)
                 }
                 if let refusal = await satelliteModeSplitWriteRefusal(for: command) { return refusal }
@@ -113,10 +114,17 @@ extension RigctldCommandHandler {
                    let failure = try await turnSplitOnForSplitMode() {
                     return failure
                 }
+                // Hamlib's assisted path, split off around the mode write, on
+                // the FT-991 / FT-991A and FR/FT Kenwoods
+                // (YaesuCATProtocol+FT991SplitMode, KenwoodProtocol+AssistedSplitMode).
                 if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
-                    try await yaesu.setSplitMode(mode)
+                    if ft991 { try await yaesu.setFT991SplitModeAssisted(mode) } else { try await yaesu.setSplitMode(mode) }
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
-                    try await kenwood.setSplitMode(mode)
+                    if kenwood.usesAssistedSplitMode {
+                        try await kenwood.setSplitModeAssisted(mode)
+                    } else {
+                        try await kenwood.setSplitMode(mode)
+                    }
                 } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
                     let passband = await followsHamlibPassband() ? passband : nil
                     try await icom.setSplitMode(mode, passband: passband, selectedVFO: rigController.currentVFO())

@@ -136,8 +136,19 @@ extension YaesuCATProtocol {
     ///
     /// Non-targetable Yaesu radios apply `MD` to the selected receive VFO.
     /// Hamlib temporarily selects VFO B with `VS`, changes its mode, and
-    /// restores the previous receive VFO. Models without that selector are
-    /// rejected rather than silently changing the wrong VFO.
+    /// restores the previous receive VFO. The FT-891 and FT-991 / FT-991A,
+    /// which cannot address VFO B's mode, set the mode on VFO A and copy A to
+    /// B as Hamlib does, restoring B's frequency (and on the FT-991, A's
+    /// mode). Other models without that selector are rejected rather than
+    /// silently changing the wrong VFO.
+    ///
+    /// ```swift
+    /// try await yaesu.setSplitMode(.usb)
+    /// ```
+    ///
+    /// - Parameter mode: The transmit (VFO B) mode.
+    /// - Throws: `RigError.unsupportedOperation` where VFO B's mode cannot
+    ///   be set safely, or a transport / response error.
     public func setSplitMode(_ mode: Mode) async throws {
         try await withCATTransaction {
             try await setSplitModeInTransaction(mode)
@@ -147,6 +158,11 @@ extension YaesuCATProtocol {
     func setSplitModeInTransaction(_ mode: Mode) async throws {
         if receiverSettingsModel == .ft891 {
             try await setFT891SplitModeInTransaction(mode)
+            return
+        }
+        if usesFT991SplitMode {
+            // YaesuCATProtocol+FT991SplitMode.
+            try await setFT991SplitModeInTransaction(mode)
             return
         }
         if quirks.hasTargetableMode {
