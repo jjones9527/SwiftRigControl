@@ -23,8 +23,8 @@ import Foundation
 //     radios do not have, so the open fails; any other error fails it at once
 //     (kenwood.c:1653-1660).
 //   - On a match for the right model it also reads `AI` and turns it off if
-//     on, and (not for the TH-D74/D75) reads `IF` for split. Those are not
-//     part of this probe.
+//     on, and (not for the TH-D74/D75) reads `IF` for split. The `AI` part
+//     follows the probe (`KenwoodAutoInformation.swift`); `IF` is not sent.
 //
 // We send one `ID` before the connect-time `BC` exchange and keep the outcome
 // (`identityAtConnect` on each actor). A wrong radio does not fail the

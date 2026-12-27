@@ -116,6 +116,34 @@ public actor KenwoodProtocol:
         usesTS940Channels: Bool = false,
         clarifierStyle: KenwoodClarifierStyle = .offsetCommand
     ) {
+        // Connect sends `AI0`, with no `ID` probe and nothing restored; the
+        // library's radio definitions pass their Hamlib backend's policy.
+        self.init(
+            transport: transport, capabilities: capabilities,
+            receiverSettingsModel: receiverSettingsModel, modeStyle: modeStyle,
+            levelProfile: levelProfile, dcdProfile: dcdProfile, splitProfile: splitProfile,
+            readsMemoryChannelFromIF: readsMemoryChannelFromIF,
+            usesTS940Channels: usesTS940Channels, clarifierStyle: clarifierStyle,
+            autoInformation: .offAtConnect
+        )
+    }
+
+    /// The full initializer: the public one's parameters plus the `AI`
+    /// policy of the radio's Hamlib backend (`KenwoodAutoInformation.swift`).
+    init(
+        transport: any SerialTransport,
+        capabilities: RigCapabilities,
+        receiverSettingsModel: KenwoodReceiverSettingsModel? = nil,
+        modeStyle: KenwoodModeCommandStyle = .standard,
+        levelProfile: KenwoodLevelProfile = .generic,
+        dcdProfile: KenwoodDCDProfile? = nil,
+        splitProfile: KenwoodSplitProfile? = nil,
+        readsMemoryChannelFromIF: Bool = false,
+        usesTS940Channels: Bool = false,
+        clarifierStyle: KenwoodClarifierStyle = .offsetCommand,
+        autoInformation: KenwoodAutoInformationPolicy
+    ) {
+        self.autoInformation = autoInformation
         self.readsMemoryChannelFromIF = readsMemoryChannelFromIF
         self.usesTS940Channels = usesTS940Channels
         self.transport = transport
@@ -128,31 +156,20 @@ public actor KenwoodProtocol:
         self.clarifierStyle = clarifierStyle
     }
 
+    /// How connect and disconnect handle `AI` (`KenwoodAutoInformation.swift`).
+    let autoInformation: KenwoodAutoInformationPolicy
+
+    /// The `AI` command disconnect sends; nil when nothing is restored.
+    var autoInformationToRestore: String?
+
+    /// What the connect-time `ID` probe got; nil before the first connect or
+    /// when the policy sends no `ID`.
+    var identityAtConnect: KenwoodIdentityProbe?
+
     /// Last PowerSDR SWR value, retained while receiving (Hamlib starts at zero).
     var powerSDRSWR = 0.0
 
-    // MARK: - Connection
-
-    public func connect() async throws {
-        try await withCATTransaction {
-            try await connectInTransaction()
-        }
-    }
-
-    func connectInTransaction() async throws {
-        powerSDRSWR = 0
-        try await transport.open()
-        try await transport.flush()
-
-        // Send AI0; to disable auto-info mode
-        try? await sendCommand("AI0")
-    }
-
-    public func disconnect() async {
-        await transactionGate.acquire()
-        await transport.close()
-        await transactionGate.release()
-    }
+    // MARK: - Connection: `KenwoodProtocol+Connection.swift`
 
     // MARK: - Frequency Control
 

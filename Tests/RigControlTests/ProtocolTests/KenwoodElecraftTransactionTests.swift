@@ -440,7 +440,9 @@ private actor PausedTextCATTransport: SerialTransport {
         guard isOpen else { throw RigError.notConnected }
         let command = String(decoding: data, as: UTF8.self)
         writes.append(command)
-        if var batches = scriptedReplies[command], let batch = batches.first {
+        // Scripted replies start with `resetWrites()`: connect's own `ID;`
+        // (kenwood_open's probe) gets the default reply.
+        if armed, var batches = scriptedReplies[command], let batch = batches.first {
             pendingReplies += batch
             if batches.count > 1 { batches.removeFirst(); scriptedReplies[command] = batches }
         } else {
