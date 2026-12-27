@@ -137,18 +137,12 @@ import Testing
     // MARK: - Connection Tests
 
     @Test func connect() async throws {
-        // Mock AI0; response (auto-info disable)
-        let aiCommand = "AI0;".data(using: .ascii)!
-        let aiResponse = "AI0;".data(using: .ascii)!
-        await mockTransport.setResponse(for: aiCommand, response: aiResponse)
-
+        // The public initializer's policy: an unverified `AI0` and no `ID`
+        // probe, as through v1.6.0 (KenwoodAutoInformationTests covers the radios).
         try await kenwoodProtocol.connect()
 
-        let writes = await mockTransport.recordedWrites
-        #expect(writes.count == 1)
-
-        let command = String(data: writes[0], encoding: .ascii)
-        #expect(command == "AI0;")
+        let writes = await mockTransport.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+        #expect(writes == ["AI0;"])
     }
 
     // MARK: - Frequency Tests

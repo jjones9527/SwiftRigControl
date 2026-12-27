@@ -71,6 +71,13 @@ extension TMFamilyCAT: ReadsVFOAtConnect {
                 identityAtConnect = await KenwoodIdentityProbe.probe(
                     send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
                 if identityAtConnect == .noAnswer { return nil }
+                // On a TM-V71 reply, kenwood_open's `AI` read and `AI0`
+                // (KenwoodAutoInformation.swift).
+                if identityAtConnect == .identified("TM-V71") {
+                    autoInformationToRestore = await KenwoodAutoInformation.openHandheld(
+                        .hfForm, restores: true,
+                        send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                }
             }
             return try await readVFOInTransaction()
         }

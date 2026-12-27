@@ -17,7 +17,8 @@ extension RadioDefinition.Kenwood {
                 modeStyle: .setFrequencyAndMode,
                 levelProfile: .ts890S,
                 dcdProfile: .single,
-                clarifierStyle: .relativeOffset
+                clarifierStyle: .relativeOffset,
+                autoInformation: .kenwoodOpen(id: "024", restoreOn: nil)
             )
         }
     )
@@ -37,7 +38,8 @@ extension RadioDefinition.Kenwood {
                 modeStyle: .operatingMode,
                 levelProfile: .ts990S,
                 dcdProfile: .dualReceiver,
-                clarifierStyle: .relativeOffset
+                clarifierStyle: .relativeOffset,
+                autoInformation: .kenwoodOpen(id: "022", restoreOn: "AI2")
             )
         }
     )
@@ -56,7 +58,8 @@ extension RadioDefinition.Kenwood {
                 receiverSettingsModel: .ts590sg,
                 modeStyle: .dataSubMode,
                 levelProfile: .ts590SG,
-                dcdProfile: .mainOfTwo
+                dcdProfile: .mainOfTwo,
+                autoInformation: .kenwoodOpen(id: "023", restoreOn: "AI1")
             )
         }
     )
@@ -78,7 +81,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts480SAT,
                 levelProfile: .ts480,
                 dcdProfile: .mainOfTwo,
-                splitProfile: .ts480
+                splitProfile: .ts480,
+                autoInformation: .kenwoodOpen(id: "020", restoreOn: nil)
             )
         }
     )
@@ -96,7 +100,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts2000,
                 receiverSettingsModel: .ts2000,
                 levelProfile: .ts2000,
-                dcdProfile: .dualReceiver
+                dcdProfile: .dualReceiver,
+                autoInformation: .kenwoodOpen(id: "019", restoreOn: nil)
             )
         }
     )
@@ -115,7 +120,8 @@ extension RadioDefinition.Kenwood {
                 receiverSettingsModel: .ts590s,
                 modeStyle: .dataSubMode,
                 levelProfile: .ts590S,
-                dcdProfile: .mainOfTwo
+                dcdProfile: .mainOfTwo,
+                autoInformation: .kenwoodOpen(id: "021", restoreOn: "AI1")
             )
         }
     )
@@ -133,7 +139,8 @@ extension RadioDefinition.Kenwood {
                 receiverSettingsModel: .ts870s,
                 levelProfile: .ts870S,
                 dcdProfile: .single,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .kenwoodOpen(id: "015", restoreOn: "AI1")
             )
         }
     )
@@ -150,7 +157,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts480HX,
                 levelProfile: .ts480,
                 dcdProfile: .mainOfTwo,
-                splitProfile: .ts480
+                splitProfile: .ts480,
+                autoInformation: .kenwoodOpen(id: "020", restoreOn: nil)
             )
         }
     )
@@ -264,7 +272,8 @@ extension RadioDefinition.Kenwood {
                 receiverSettingsModel: .ts850s,
                 levelProfile: .ts850S,
                 readsMemoryChannelFromIF: true,
-                clarifierStyle: .steps(hertz: 20)
+                clarifierStyle: .steps(hertz: 20),
+                autoInformation: .kenwoodOpenWithoutRead(id: "009")
             )
         }
     )
@@ -285,7 +294,8 @@ extension RadioDefinition.Kenwood {
                 receiverSettingsModel: .ts570d,
                 levelProfile: .ts570,
                 dcdProfile: .single,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .kenwoodOpen(id: "017", restoreOn: nil)
             )
         }
     )
@@ -306,7 +316,8 @@ extension RadioDefinition.Kenwood {
                 receiverSettingsModel: .ts570s,
                 levelProfile: .ts570,
                 dcdProfile: .single,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .kenwoodOpen(id: "018", restoreOn: nil)
             )
         }
     )
@@ -332,7 +343,8 @@ extension RadioDefinition.Kenwood {
                 dcdProfile: .single,
                 splitProfile: .frFT,
                 readsMemoryChannelFromIF: true,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .kenwoodOpenWithoutRead(id: "010")
             )
         }
     )
@@ -356,7 +368,8 @@ extension RadioDefinition.Kenwood {
                 dcdProfile: .single,
                 splitProfile: .frFT,
                 readsMemoryChannelFromIF: true,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .kenwoodOpenWithoutRead(id: "011")
             )
         }
     )
@@ -381,7 +394,8 @@ extension RadioDefinition.Kenwood {
                 splitProfile: .sp,
                 readsMemoryChannelFromIF: true,
                 usesTS940Channels: true,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .kenwoodOpen(id: "001", restoreOn: "AI1")
             )
         }
     )
@@ -405,7 +419,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts950S,
                 receiverSettingsModel: .ts950s,
                 dcdProfile: .single,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .kenwoodOpenWithoutRead(id: "008")
             )
         }
     )
@@ -427,7 +442,8 @@ extension RadioDefinition.Kenwood {
                 capabilities: RadioCapabilitiesDatabase.Kenwood.ts950SDX,
                 receiverSettingsModel: .ts950sdx,
                 dcdProfile: .single,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .kenwoodOpenWithoutRead(id: "012")
             )
         }
     )

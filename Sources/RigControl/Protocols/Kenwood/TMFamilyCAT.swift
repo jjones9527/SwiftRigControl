@@ -63,6 +63,10 @@ public actor TMFamilyCAT:
     /// or when ``probesIdentityAtConnect`` is false.
     var identityAtConnect: KenwoodIdentityProbe?
 
+    /// The `AI` command disconnect sends (TM-V71(A), `kenwood_close`); nil
+    /// when nothing is restored (`KenwoodAutoInformation.swift`).
+    var autoInformationToRestore: String?
+
     /// Creates a TM-family protocol instance over the given transport.
     ///
     /// Connect sends no `ID`, as Hamlib's TM-D710(G) open; the library's
@@ -90,8 +94,16 @@ public actor TMFamilyCAT:
         try await transport.flush()
     }
 
+    /// Writes back the `AI` state read at connect where Hamlib's close does
+    /// (TM-V71(A), `kenwood_close`), then closes the port.
     public func disconnect() async {
         await transactionGate.acquire()
+        if let command = autoInformationToRestore {
+            autoInformationToRestore = nil
+            await KenwoodAutoInformation.writeHandheld(
+                on: command == "AI1", .hfForm,
+                send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+        }
         await transport.close()
         await transactionGate.release()
     }
