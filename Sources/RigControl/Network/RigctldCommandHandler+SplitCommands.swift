@@ -17,6 +17,12 @@ extension RigctldCommandHandler {
             let icom = await rigController.rawProtocol as? IcomCIVProtocol
             let reverse = enabled && target != nil && target != .b && target != .sub
             if reverse && icom == nil {
+                // thd72_set_split_vfo refuses any TX VFO but B with
+                // -RIG_EINVAL (thd72.c:268-271), before any I/O (targetable
+                // frequency, so no set_vfo first: thd72.c:1701, rig.c:6620).
+                if await rigController.rawProtocol is THD72Protocol {
+                    return .error(.invalidParam, command: command)
+                }
                 throw RigError.unsupportedOperation("Requested split TX VFO is not implemented")
             }
             guard await rigController.capabilities.hasSplit else {
