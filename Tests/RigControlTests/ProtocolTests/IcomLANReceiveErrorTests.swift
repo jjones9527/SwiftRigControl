@@ -1,0 +1,197 @@
+import Foundation
+import Darwin
+import Testing
+@testable import RigControl
+
+/// A hard receive error does not end an Icom LAN socket's stream, as it does
+/// not end Hamlib's receive loop (`icom_network_session_recv_timeout`,
+/// `network_session.c:517-563` at `ba5c3640c`): the error is noted, the next
+/// packet clears it (`:1009`), and only silence for the liveness timeout loses
+/// the session (`check_health`, `:1057`). Real loopback UDP; the ICMP
+/// port-unreachable stands in for the radio vanishing (the cable-pull case
+/// benched on 2026-12-25). Nothing here has been run against a radio.
+@Suite(.serialized) struct IcomLANReceiveErrorTests {
+
+    private static func address(_ port: UInt16) -> sockaddr_in {
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        return address
+    }
+
+    /// A UDP socket bound to `127.0.0.1:port` (0 for any free port).
+    private func bound(port: UInt16 = 0) throws -> (Int32, UInt16) {
+        let size = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let descriptor = socket(AF_INET, SOCK_DGRAM, 0)
+        try #require(descriptor >= 0)
+        var enabled: Int32 = 1
+        _ = setsockopt(descriptor, SOL_SOCKET, SO_REUSEADDR, &enabled, socklen_t(MemoryLayout<Int32>.size))
+        var local = Self.address(port)
+        let result = withUnsafePointer(to: &local) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(descriptor, $0, size) }
+        }
+        try #require(result == 0)
+        var length = size
+        _ = withUnsafeMutablePointer(to: &local) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(descriptor, $0, &length) }
+        }
+        return (descriptor, UInt16(bigEndian: local.sin_port))
+    }
+
+    private func send(_ bytes: [UInt8], from descriptor: Int32, to port: UInt16) {
+        var target = Self.address(port)
+        var datagram = bytes
+        _ = withUnsafePointer(to: &target) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                sendto(descriptor, &datagram, datagram.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+    }
+
+    /// Collects `socket`'s events until `stop` says so or `seconds` pass.
+    private func events(
+        _ socket: IcomLANSocket, seconds: Double = 2, until stop: @escaping @Sendable ([IcomLANSocket.Event]) -> Bool
+    ) async -> [IcomLANSocket.Event] {
+        await withTaskGroup(of: [IcomLANSocket.Event]?.self) { group in
+            group.addTask {
+                var seen: [IcomLANSocket.Event] = []
+                for await event in socket.events {
+                    seen.append(event)
+                    if stop(seen) { break }
+                }
+                return seen
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(seconds))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first ?? []
+        }
+    }
+
+    // MARK: Socket
+
+    /// The radio's port goes away (ICMP port unreachable: `ECONNREFUSED` on
+    /// the connected socket), then comes back: the error is reported once and
+    /// the stream goes on to deliver the next datagram. Through v1.6.0 the
+    /// first error finished the stream.
+    @Test func aRefusedPortIsReportedOnceAndReceivingGoesOn() async throws {
+        var radio = try bound()
+        let port = radio.1
+        let socket = try await IcomLANSocket.open(role: .civ, host: "127.0.0.1", port: port)
+        defer { socket.close() }
+
+        Darwin.close(radio.0)
+        for index in 0..<3 {
+            socket.send([UInt8(index)])
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        // The radio is back on the same port and sends.
+        radio = try bound(port: port)
+        defer { Darwin.close(radio.0) }
+        let sender = radio.0, clientPort = socket.localPort
+        let feeder = Task {
+            for _ in 0..<50 where !Task.isCancelled {
+                send([0xaa, 0x55], from: sender, to: clientPort)
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        defer { feeder.cancel() }
+
+        let seen = await events(socket) { $0.contains(.packet([0xaa, 0x55])) }
+        #expect(seen.first == .receiveError(ECONNREFUSED))
+        #expect(seen.filter { if case .receiveError = $0 { true } else { false } }.count == 1)
+        #expect(seen.last == .packet([0xaa, 0x55]))
+    }
+
+    /// A new error after a packet is reported again.
+    @Test func anErrorAfterAPacketIsReportedAgain() async throws {
+        let radio = try bound()
+        let port = radio.1
+        let socket = try await IcomLANSocket.open(role: .civ, host: "127.0.0.1", port: port)
+        defer { socket.close() }
+        Darwin.close(radio.0)
+        let clientPort = socket.localPort
+        let driver = Task {
+            socket.send([1])
+            try await Task.sleep(for: .milliseconds(60))
+            let again = try bound(port: port)
+            send([7], from: again.0, to: clientPort)
+            try await Task.sleep(for: .milliseconds(60))
+            Darwin.close(again.0)
+            socket.send([2])
+        }
+        defer { driver.cancel() }
+        let seen = await events(socket) { $0.count == 3 }
+        #expect(seen == [.receiveError(ECONNREFUSED), .packet([7]), .receiveError(ECONNREFUSED)])
+    }
+
+    @Test func errorClassesFollowHamlib() {
+        for code in [EAGAIN, EWOULDBLOCK, EINTR, ENOBUFS] { #expect(IcomLANDescriptor.isTransient(code)) }
+        for code in [ECONNREFUSED, ENETDOWN, EHOSTUNREACH, ENETUNREACH, EHOSTDOWN] {
+            #expect(!IcomLANDescriptor.isTransient(code))
+            #expect(!IcomLANDescriptor.isUnusableDescriptor(code))
+        }
+        #expect(IcomLANDescriptor.receiveErrorPause == 10_000)  // ICOM_NETWORK_SESSION_RECV_ERROR_PAUSE_MS
+    }
+
+    // MARK: Session
+
+    private static let fast = IcomLANTiming(
+        handshakeAttempts: 6, handshakeTimeout: .milliseconds(150), idleInterval: .milliseconds(20),
+        pingInterval: .milliseconds(60), tokenRenewal: .seconds(60), disconnectGrace: .milliseconds(20),
+        civDrainQuiet: .milliseconds(30), civDrainTotal: .milliseconds(120), tick: .milliseconds(10),
+        retransmitInterval: .milliseconds(40), minimumLiveness: .milliseconds(100),
+        reconnectInitial: .milliseconds(80), reconnectMaximum: .milliseconds(320))
+
+    private func open(_ radio: FakeIcomRadio, liveness: Duration) async throws -> IcomLANTransport {
+        let configuration = try IcomLANConfiguration(
+            host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: "secret",
+            livenessTimeout: liveness, autoReconnect: false)
+        let lan = try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: Self.fast)
+        try await lan.open()
+        return lan
+    }
+
+    private func eventually(_ seconds: Double = 3, _ condition: () async -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
+        while ContinuousClock.now < deadline {
+            if await condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return await condition()
+    }
+
+    /// A receive error followed by traffic is a hiccup: the next packet clears
+    /// it and the session is not lost however long it runs.
+    @Test func anErrorFollowedByTrafficDoesNotLoseTheSession() async throws {
+        let radio = try FakeIcomRadio()
+        radio.start()
+        defer { radio.stop() }
+        let lan = try await open(radio, liveness: .milliseconds(300))
+        let civ = try #require(await lan.session.channels[.civ]?.localID)
+
+        await lan.session.receiveFailed(.civ, localID: civ)
+        #expect(await lan.session.channels[.civ]?.failed == true)
+        #expect(await eventually { await lan.session.channels[.civ]?.failed == false })
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(await lan.lossReason == nil)
+        await lan.close()
+    }
+
+    /// The radio vanishes (its ports closed, so the client's idles and pings
+    /// draw ICMP port-unreachable): silence with a real receive error is
+    /// reported as a socket error, not a plain link timeout.
+    @Test func silenceWithReceiveErrorsIsASocketError() async throws {
+        let radio = try FakeIcomRadio()
+        radio.start()
+        let lan = try await open(radio, liveness: .milliseconds(300))
+        radio.stop()
+        #expect(await eventually { await lan.lossReason == .socketError })
+        await lan.close()
+    }
+}

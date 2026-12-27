@@ -20,14 +20,24 @@ import Darwin
 /// tracker depends on it.
 struct IcomLANSocket: Sendable {
     let role: IcomLAN.SocketRole
-    /// Datagrams as they arrive; finishes when the socket fails or is closed.
-    let packets: AsyncStream<[UInt8]>
+    /// Datagrams and receive errors as they happen; finishes when the socket
+    /// is closed (or its descriptor is unusable).
+    let events: AsyncStream<Event>
     /// The socket's local port, which the connection-info request reports to the radio.
     let localPort: UInt16
     /// The local IPv4 address the kernel chose for this route.
     let localIPv4: (UInt8, UInt8, UInt8, UInt8)
 
     private let descriptor: IcomLANDescriptor
+
+    /// What the reader thread saw.
+    enum Event: Sendable, Equatable {
+        /// One datagram, whole.
+        case packet([UInt8])
+        /// A hard receive error (`errno`), reported once until the next
+        /// datagram. The socket keeps receiving.
+        case receiveError(Int32)
+    }
 
     /// Why a socket could not be opened: the error the session reports, and
     /// the last system error behind it, for the reconnect history.
@@ -101,12 +111,12 @@ struct IcomLANSocket: Sendable {
     }
 
     private static func start(_ descriptor: IcomLANDescriptor, role: IcomLAN.SocketRole) -> IcomLANSocket {
-        let (stream, continuation) = AsyncStream<[UInt8]>.makeStream(bufferingPolicy: .unbounded)
+        let (stream, continuation) = AsyncStream<Event>.makeStream(bufferingPolicy: .unbounded)
         continuation.onTermination = { _ in descriptor.close() }
         descriptor.startReading(role: role, into: continuation)
         let address = descriptor.localAddress
         return IcomLANSocket(
-            role: role, packets: stream, localPort: address.port, localIPv4: address.octets,
+            role: role, events: stream, localPort: address.port, localIPv4: address.octets,
             descriptor: descriptor)
     }
 
