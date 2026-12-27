@@ -64,12 +64,16 @@ extension IcomCIVProtocol {
     /// Reads `04`, `1A 03` and (for USB, LSB, AM, FM) `1A 06` on the
     /// selected VFO, as Hamlib does before a mode set (see above).
     ///
-    /// - Throws: `RigError.invalidResponse` when `04` or `1A 06` is refused
-    ///   or malformed (Hamlib fails the mode set then).
+    /// - Throws: `RigError.commandFailed` when `04` or `1A 06` is refused
+    ///   or malformed: Hamlib fails the mode set then with -RIG_ERJCTED
+    ///   (`RPRT -9`) for a NAK and a wrong-length reply alike
+    ///   (`icom.c:2756-2760`, `2933-2958`). Until 2026-12-27 `RPRT -8`.
     func readModeBeforeHamlibSet() async throws -> HamlibModeReading {
         try await sendFrame(CIVFrame(to: civAddress, command: commandSet.readModeCommand()))
         let response = try await receiveFrame()
-        let code = try commandSet.parseModeResponse(response)
+        guard let code = try? commandSet.parseModeResponse(response) else {
+            throw RigError.commandFailed("Mode read refused before the mode set")
+        }
         let filter = response.data.count >= 2 ? response.data[1] : CIVFrame.FilterCode.fil1
         let base = try icomCodeToMode(code, filter: filter)
 
@@ -92,7 +96,12 @@ extension IcomCIVProtocol {
         guard dataCapable.contains(code) else {
             return HamlibModeReading(mode: base, filter: filter, width: width)
         }
-        let flag = try await readDataModeFlag()
+        let flag: (dataMode: UInt8, filter: UInt8)
+        do {
+            flag = try await readDataModeFlag()
+        } catch RigError.invalidResponse {
+            throw RigError.commandFailed("DATA mode read refused before the mode set")
+        }
         let mode = try icomCodeToMode(code, filter: filter, isData: flag.dataMode != 0x00)
         return HamlibModeReading(mode: mode, filter: filter, width: width)
     }

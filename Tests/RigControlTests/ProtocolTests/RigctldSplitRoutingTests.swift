@@ -127,7 +127,8 @@ import Testing
         await mock.reset()
         #expect(try await run("X USB 0", handler).returnCode == .ok)
         #expect(await mock.recordedWrites == [set])
-        #expect(try await run("s", handler).data == ["1", "VFOB"])
+        // Hamlib's current VFO is still unknown: `otherVFO` (rigctl, 2026-12-27).
+        #expect(try await run("s", handler).data == ["1", "otherVFO"])
     }
 
     /// With split on in the cache (`S 1 VFOB`), `X` writes only the mode.

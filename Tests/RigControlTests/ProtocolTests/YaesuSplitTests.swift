@@ -123,17 +123,17 @@ import Testing
         #expect(sent.last == "VS0;")
     }
 
+    /// `x` stays refused on the FT-991A; `X` copies A to B as Hamlib does
+    /// (RigctldAssistedSplitModeTests).
     @Test
-    func rigctldRejectsUntargetableSplitMode() async throws {
+    func rigctldRejectsUntargetableSplitModeRead() async throws {
         let radio = RadioDefinition.Yaesu.ft991A
         let rig = try RigController(radio: radio, connection: .mock)
         try await rig.connect()
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         let handler = RigctldCommandHandler(rigController: rig)
-        let set = await handler.handle(.setSplitMode(mode: "USB", passband: nil))
         let get = await handler.handle(.getSplitMode)
-        #expect(set.returnCode == .notSupported)
         #expect(get.returnCode == .notSupported)
         #expect(await mock.recordedWrites.isEmpty)
     }

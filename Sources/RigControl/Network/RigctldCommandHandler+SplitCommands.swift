@@ -17,10 +17,20 @@ extension RigctldCommandHandler {
             let icom = await rigController.rawProtocol as? IcomCIVProtocol
             let reverse = enabled && target != nil && target != .b && target != .sub
             if reverse && icom == nil {
+                // thd72_set_split_vfo refuses any TX VFO but B with
+                // -RIG_EINVAL (thd72.c:268-271), before any I/O (targetable
+                // frequency, so no set_vfo first: thd72.c:1701, rig.c:6620).
+                if await rigController.rawProtocol is THD72Protocol {
+                    return .error(.invalidParam, command: command)
+                }
                 throw RigError.unsupportedOperation("Requested split TX VFO is not implemented")
             }
             guard await rigController.capabilities.hasSplit else {
                 return .error(.notSupported, command: command)
+            }
+            // A repeat of the cached state sends nothing (RigctldCommandHandler+SplitRouting).
+            if let target, await repeatsCachedSplit(enabled: enabled, transmit: target) {
+                return .ok(command: command)
             }
             // Satellite mode on and off from the TX VFO (RigctldCommandHandler+SatelliteSplit).
             if let icom, Self.icomSatelliteModeSplitModels.contains(icom.radioModel),
@@ -74,7 +84,11 @@ extension RigctldCommandHandler {
                 let wasOn = cachedSplit == true
                 try await rigController.setRigctldSplitFrequency(hz)
                 // Split on publishes the other VFO as TX (RigctldCommandHandler+SplitRouting).
-                if !wasOn { publishSplitRouting(enabled: true, transmit: await publishedSplitVFOName(await otherSplitVFO())) }
+                if !wasOn {
+                    let other = await publishedSplitVFOName(await otherSplitVFO())
+                    publishSplitRouting(enabled: true, transmit: await hamlibOtherVFOName() ?? other)
+                    await noteHamlibCurrentVFOAfterSplitFrequency()
+                }
                 return .ok(command: command)
             } else {
                 return .error(.notSupported, command: command)
@@ -92,7 +106,8 @@ extension RigctldCommandHandler {
         case .setSplitMode(let modeStr, let passband):
             let caps = await rigController.capabilities
             if caps.hasSplit {
-                guard await supportsDirectSplitMode() else {
+                let ft991 = (await rigController.rawProtocol as? YaesuCATProtocol)?.usesFT991SplitMode == true
+                guard await supportsDirectSplitMode() || ft991 else {
                     return .error(.notSupported, command: command)
                 }
                 if let refusal = await satelliteModeSplitWriteRefusal(for: command) { return refusal }
@@ -105,10 +120,17 @@ extension RigctldCommandHandler {
                    let failure = try await turnSplitOnForSplitMode() {
                     return failure
                 }
+                // Hamlib's assisted path, split off around the mode write, on
+                // the FT-991 / FT-991A and FR/FT Kenwoods
+                // (YaesuCATProtocol+FT991SplitMode, KenwoodProtocol+AssistedSplitMode).
                 if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol {
-                    try await yaesu.setSplitMode(mode)
+                    if ft991 { try await yaesu.setFT991SplitModeAssisted(mode) } else { try await yaesu.setSplitMode(mode) }
                 } else if let kenwood = await rigController.rawProtocol as? KenwoodProtocol {
-                    try await kenwood.setSplitMode(mode)
+                    if kenwood.usesAssistedSplitMode {
+                        try await kenwood.setSplitModeAssisted(mode)
+                    } else {
+                        try await kenwood.setSplitMode(mode)
+                    }
                 } else if let icom = await rigController.rawProtocol as? IcomCIVProtocol {
                     let passband = await followsHamlibPassband() ? passband : nil
                     try await icom.setSplitMode(mode, passband: passband, selectedVFO: rigController.currentVFO())

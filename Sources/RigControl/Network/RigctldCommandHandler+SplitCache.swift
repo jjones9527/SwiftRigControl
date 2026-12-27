@@ -46,7 +46,15 @@ extension RigctldCommandHandler {
         switch command {
         case .setSplitVFO(let enabled, let transmit):
             if let vfo = transmit.flatMap({ try? parseVFO($0) }) {
-                publishSplitRouting(enabled: enabled, transmit: await publishedSplitVFOName(vfo), refresh: false)
+                // Split off on the satellite-mode Icoms publishes the current
+                // VFO (RigctldCommandHandler+HamlibCurrentVFO).
+                var name = await publishedSplitVFOName(vfo)
+                if !enabled, let icom = await rigController.rawProtocol as? IcomCIVProtocol,
+                   Self.icomSatelliteModeSplitModels.contains(icom.radioModel),
+                   let current = await hamlibCurrentVFOName() {
+                    name = current
+                }
+                publishSplitRouting(enabled: enabled, transmit: name, refresh: false)
             } else {
                 cachedSplit = enabled
                 splitRouting = nil
