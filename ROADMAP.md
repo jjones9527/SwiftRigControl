@@ -2144,7 +2144,7 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
     - [x] `THD72Protocol.getSplit` parses `BC n,m` but the radio answers `BC n` (Hamlib `thd72.c:315-330` has the same inconsistency). Done 2026-12-26 wave 5, mock-tested. `getSplit` returns the state set through `setSplit`; PTT keys band B while split is on (`thd72.c:193-216`, `ba5c3640c`).
     - [x] TM-D710/TM-V71 and TH-F6A/F7E do not read the control band at connect. Done 2026-12-26 wave 5, mock-tested.
     - [x] TH-D72 `dump_state` differs from Hamlib: TX range modes (ours include AM), 7 RX ranges against 2, low-power floor 1 W against 50 mW, tuning steps (ours have 100 kHz, lack 8.33 kHz). Done 2026-12-26 wave 5, mock-tested. `HamlibRangeManifest`; range lists in rigctld's order (`rig.c:1279-1282`).
-    - [ ] Hamlib keeps receiving after a hard LAN receive error; we end the socket's stream. Wave 5 only made LAN reads end at a collision byte; the hard-error case is unchanged.
+    - [x] Hamlib keeps receiving after a hard LAN receive error; we end the socket's stream. Wave 5 only made LAN reads end at a collision byte; the hard-error case is unchanged. Done 2026-12-27 wave 6, mock-tested. A receive error is noted and cleared by the next packet; only silence for the liveness timeout loses the session (`network_session.c:517`, `:1057`). Only EBADF, ENOTSOCK, EFAULT and EINVAL still end the stream.
     - [x] A trailing `FC` jam with no frame after it ends as a timeout. Done 2026-12-26 wave 5, mock-tested. Treated as a collision at once (`frame.c:699-760`, `ba5c3640c`).
     - [ ] Rerun the IC-9700 validator at 115200 and the 5-minute polls (rows 2.1, 3.1 squelch-closed, 7.1 blank channel, 7.5, 8.13, 6.1, 6.6 not run).
 - [x] FT-100 and FT-817/857/897 `vfo` argument: select, write and restore as
@@ -2224,6 +2224,8 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
       (`Scripts/generate-hamlib-filter-manifest.py`,
       `Scripts/generate-hamlib-mode-list-manifest.py`). Standing instruction;
       the filter manifest was regenerated at `ba5c3640c` on 2026-12-25 with no data change.
+      Both regenerated 2026-12-27 from `HAMLIB_CATALOG_2026-12-27.json` (`ba5c3640c`): QMX +SSB/AM,
+      QCX/QDX and (tr)uSDX entries added.
 
 **Wave 3 (2026-12-25), new open items:**
 
@@ -2244,17 +2246,18 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
       FT-817/818/857/857D/897/897D and TS-450S RFPOWER; TS-850S and TS-870S COMP). Changing it
       changes public API gating; needs a decision. Done 2026-12-25 wave 4: the manifest includes get-only levels (14 radios); the Eagle reports `rfGain` as readable.
 - [ ] TH-F6A/F7E tone writes are refused until a radio shows whether Hamlib's read (0-based) or
-      write (index + 1) is right.
-- [ ] TM-D710/V71: a channel without a name fails its read (as in Hamlib) and is skipped, so
-      backups drop unnamed channels; owner decision whether to diverge.
+      write (index + 1) is right; needs one read: TH-F6A `MR 0,005` with 100.0 Hz stored; field 8 = 12
+      (0-based) or 13 (1-based).
+- [x] TM-D710/V71: a channel without a name fails its read (as in Hamlib) and is skipped, so
+      backups drop unnamed channels; owner decision whether to diverge. Done 2026-12-27 wave 6, mock-tested. The export keeps the channel with no name; the bridge `h` read keeps Hamlib's failure.
 - [x] TS-570D/S and TS-850S memory writes are refused even for split channels, which Hamlib
       writes cleanly. Done 2026-12-25 wave 4, mock-tested for split channels (`MW0` then `MW1`); non-split channels, tones and scan skip are still refused because Hamlib's frame is truncated.
 - [ ] FTX-1 memory content is refused (its read cannot tell an empty channel from a failed read). Wave 4: Hamlib gives no way to tell empty from failed (`ftx1_mem.c:544`) and its write cannot confirm tones, shift or clarifier; needs a radio.
 - [x] `set_channel`: after a refused value the rest of the line is still dropped (rigctld reads it
       as commands). Done 2026-12-25 wave 4, mock-tested.
 - [x] Jupiter: Hamlib flushes the port before each write (`tentec.c:65`); we do not. Done 2026-12-25 wave 4, mock-tested (Jupiter and the RX-320 signal read discard unread input before each command).
-- [ ] Regenerate `HamlibModeListManifest.swift` when the catalog is refreshed (it was generated
-      from the `49d0aeb` catalog).
+- [x] Regenerate `HamlibModeListManifest.swift` when the catalog is refreshed (it was generated
+      from the `49d0aeb` catalog). Done 2026-12-27 wave 6, from `HAMLIB_CATALOG_2026-12-27.json`.
 - [x] The diff-audit harness keeps no per-row file, so moved rows cannot be named between runs
       (524 MATCH now, 508 before). Done 2026-12-25 wave 4: `Scripts/hamlib-diff-audit.py --rows-json`. A dated rows file is still to be committed after the next full audit (see 5.10.7 wave 4).
 - [x] `linkEchoes` setter is module-internal after the receive-loop split; tighten with a setter
@@ -2293,11 +2296,12 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
 - [ ] IC-746PRO-style exchange wrap: if `07 B0` swaps VFO contents on a real radio the TX
       frequency may land in VFO A; matches Hamlib's bytes, cannot be benched here.
 - [ ] Pegasus signal strength: Hamlib reads `?S` (`tt550.c:1216`); we send `X`. K4 antenna count:
-      Hamlib `K4_ANTS` is 4, ours 3. Dummy `.exchange` swaps only frequencies where Hamlib swaps
+      Hamlib `K4_ANTS` is 4, ours 3. Pegasus `?S` and K4 antenna 4 done 2026-12-27 wave 6,
+      mock-tested; the rest of this line stays open. Dummy `.exchange` swaps only frequencies where Hamlib swaps
       whole channels; `.toggle` is unreachable through `RigController` (no
       `supportedVFOOperations`).
-- [ ] TS-570 / TS-850 tone writes refused (Hamlib writes tone index + 1, reads 0-based; same open
-      question as the TH-F6A).
+- [x] TS-570 / TS-850 tone writes refused (Hamlib writes tone index + 1, reads 0-based; same open
+      question as the TH-F6A). Done 2026-12-27 wave 6, mock-tested. Tones are stored numbered from 1 (`ts570.c:708-723`, `ts850.c:529-544`); `getMemoryChannel` reads from 1; `h` keeps the 0-based read.
 - [ ] CSV: check the CHIRP-compatible column set against a real CHIRP export.
 - [ ] Doppler: confirm on the IC-9700 that SAT mode transmits on Sub (routing follows Hamlib, not
       the CI-V manual); uplink retune while transmitting full-duplex is untested.
@@ -2329,15 +2333,62 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
   - [ ] The native-channel "one tone setting" refusal is `invalidParameter`, not
         `unsupportedOperation`.
 - [ ] Leftovers:
-  - [ ] Split cache: repeated `S` still sends; `otherVFO` / `currVFO` names; FT-857 / FT-897 /
-        FT-100 / TT-550.
-  - [ ] `X` differs from Hamlib on the TS-590SG, FT-991A and FTDX-101D.
-  - [ ] TH-D72 `S 1 VFOA` answers -11 where Hamlib answers -1.
-  - [ ] Kenwood `AI` off at connect is not implemented.
-  - [ ] Icom DCD has the same VFO-B refusal (`IcomCIVProtocol+DCD.swift`).
+  - [x] Split cache: repeated `S` still sends; `otherVFO` / `currVFO` names; FT-857 / FT-897 /
+        FT-100 / TT-550. Done 2026-12-27 wave 6, mock-tested.
+  - [x] `X` differs from Hamlib on the TS-590SG, FT-991A and FTDX-101D. Done 2026-12-27 wave 6,
+        mock-tested. TS-590SG and FT-991A follow Hamlib; the FTDX-101D `X` differs only in the mode write (same class as `M`), no change.
+  - [x] TH-D72 `S 1 VFOA` answers -11 where Hamlib answers -1. Done 2026-12-27 wave 6, mock-tested.
+  - [x] IC-9700 `16 5A` sent twice. Not a bug in our split logic: it appears only after `s` reads
+        `0F` from the Hamlib simulator, which answers a malformed frame (`FE FE E0 A2 0F FD 01 FD`);
+        the stray bytes make the next exchange retry. A real IC-9700 answers well-formed. Left as a simulator artefact.
+  - [x] Kenwood `AI` off at connect is not implemented. Done 2026-12-27 wave 6, mock-tested.
+  - [x] Icom DCD has the same VFO-B refusal (`IcomCIVProtocol+DCD.swift`). Done 2026-12-27 wave 6, mock-tested.
   - [ ] Explicit `.a` with VFO B selected writes the selected VFO on radios without select routing.
-  - [ ] FTX-1 DCS memory read and newcat `MR` P8 values 3/4 are dropped.
-  - [ ] Yaesu `NL` receiver digit is always Main.
+  - [x] FTX-1 DCS memory read and newcat `MR` P8 values 3/4 are dropped. Done 2026-12-27 wave 6,
+        mock-tested. FTX-1 `h` reads `CN01` into `DCS`; P8 3/4 kept as Hamlib, refused in `getMemoryChannel`.
+  - [x] Yaesu `NL` receiver digit is always Main. Done 2026-12-27 wave 6, mock-tested, FTDX-101D and
+        FTX-1 only (Hamlib excludes the FTDX-101MP by name). Gap: Hamlib reads `VS;` at open; we start at A until a `V`.
+
+**Wave 6 baselines (2026-12-27, Hamlib `ba5c3640c`):** 15 `Documentation/HAMLIB_*_2026-12-27.json`
+files. No verdict got worse. Diff-audit MATCH 525 → 529 (IC-7300 / IC-7300MK2 `s`). Coverage: yes
+4876 → 4882, refused rows 793 → 778 (Icom `get_dcd` on VFO B, Kenwood and FT-991 `X`). The Pegasus
+`STRENGTH` / `RAWSTR` rows went from "yes" to "attempt": the coverage fake cannot give the 6-byte
+unterminated `?S` reply Hamlib reads, so this is the fake, not the change. The other wave 6 split
+fixes (FT-857 / FT-897 `s`, TH-D72 `S 1 VFOA`, repeat `S`, in-session `currVFO`) have no harness
+row; they are covered by mock tests and single-process `rigctl` measurements only.
+
+**Wave 6 (2026-12-27), new open items:**
+
+- [ ] `HamlibLevelManifest` still cites the 2026-12-01 catalog. Regenerating it gives the QCX/QDX
+      Hamlib's TS-480 level masks (adds SLOPE_LOW / SLOPE_HIGH / BKIN_DLYMS, and METER set), which
+      our Kenwood protocol does not serve for that model; the generator has no exclusion. Either
+      serve them (unverified on a real QCX/QDX) or add an exclusion. Already wrong today: QCX/QDX
+      `dump_state` advertises VOXDELAY but `L`/`l VOXDELAY` is refused. The (tr)uSDX would get a
+      0/0 mask row (every `l`/`L` refused up front).
+- [ ] TS-590: Hamlib does not resend `S` after a `V VFOB` in between (`kenwood.c:2165-2174`); we resend.
+- [ ] Hamlib accepts a reverse split (`S 1 VFOA`) on the TS-590SG / FT-991 / FTDX-101D / FT-710 / KX3;
+      not modelled.
+- [ ] Our `S` on the IC-7300 / MK2 / IC-705 does not send the `07 00` RX select Hamlib sends while
+      its current VFO is unknown.
+- [ ] Hamlib's FT-991 `X` mode-cache skip (`ft991.c:672-677`) is not modelled.
+- [ ] Check newcat `MR`/`MT` P8 values 3/4 against the FT-991A / FTDX-10 CAT manual (no manual in the repo).
+- [ ] Icom LAN send errors are not recorded against the socket; Hamlib's `send_raw` records them
+      (affects only the reported loss reason).
+- [ ] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
+- [ ] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
+      so `V Sub` on the FTDX-101D moves TX, not the receive side (pre-existing).
+- [ ] QMX adapter connect sends an unverified `AI0`; Hamlib verifies it with `ID` (`qmx.c:480`).
+- [ ] Kenwood connect does not send Hamlib's `PS`, `FV`, `IF` reads; stays lenient where Hamlib fails
+      the open (no `ID` answer, or `?`).
+- [ ] Owner decisions:
+  - [ ] FTX-1 `dcsCode` holds Hamlib's raw code number 000-103, not the DCS code (matches rigctl `h`;
+        decode would diverge).
+  - [ ] `exportMemoryChannels` aborts on a channel refused with `unsupportedOperation` (newcat P8 3+,
+        Icom tone-type); should it skip instead?
+- [ ] Behaviour change on verified radios (IC-7100 / IC-7600): with split on, `s` keeps the last TX
+      VFO (sticky, as Hamlib) instead of following the radio when split is toggled at the front panel.
+- [ ] Bench retests for wave 6: see "Retests still needed (operator)" in
+      `Documentation/BENCH_RUN_SHEET_v1.7.0.md`.
 
 ---
 

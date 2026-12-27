@@ -184,7 +184,8 @@ extension RigctldCommandHandler {
                 guard let number = Double(value) else {
                     throw RigError.invalidParameter("Invalid NB value: \(value)")
                 }
-                try await yaesu.setNoiseBlankerLevel(try await yaesu.noiseBlankerStep(hamlibValue: number))
+                try await yaesu.setNoiseBlankerLevel(
+                    try await yaesu.noiseBlankerStep(hamlibValue: number), vfo: await noiseBlankerLevelVFO())
                 return .ok(command: command)
             }
             // Hamlib RIG_LEVEL_NB is a float 0.0-1.0 (rig.h). Through

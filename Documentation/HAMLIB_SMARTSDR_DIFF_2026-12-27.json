@@ -1,0 +1,4541 @@
+{
+ "hamlib_sha": "ba5c3640c",
+ "slices": [
+  {
+   "radio": "FlexRadio SmartSDR Slice A",
+   "model": 23005,
+   "rows": [
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 7074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 0 7.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 0 7.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 14074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 0 14.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 0 14.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M USB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=USB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=USB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "CW",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "CW",
+       "500"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTUSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=DIGU"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=DIGU"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTUSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTUSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTLSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=DIGL"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=DIGL"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTLSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTLSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M AM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=AM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=AM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=FM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=FM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FMN 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=FMN"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=NFM"
+      ]
+     },
+     "wire": "DIFFER",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "FM",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "FMN",
+       "10000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M LSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=LSB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=LSB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M RTTY 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTFM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 1",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 1 tx=1",
+       "slice set 0 tx=1",
+       "xmit 1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 1 tx=1",
+       "slice set 0 tx=1",
+       "xmit 1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 tx=1",
+       "xmit 0"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 tx=1",
+       "xmit 0"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": "error = **2:rig.c(3776):rig_get_mode entered",
+      "wire": []
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -1",
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 0 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "\\stop_morse",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    }
+   ]
+  },
+  {
+   "radio": "FlexRadio SmartSDR Slice B",
+   "model": 23006,
+   "rows": [
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 7074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 1 7.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 1 7.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 14074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 1 14.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 1 14.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M USB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=USB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=USB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "CW",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "CW",
+       "500"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTUSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=DIGU"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=DIGU"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTUSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTUSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTLSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=DIGL"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=DIGL"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTLSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTLSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M AM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=AM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=AM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=FM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=FM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FMN 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=FMN"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=NFM"
+      ]
+     },
+     "wire": "DIFFER",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "FM",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "FMN",
+       "10000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M LSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=LSB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=LSB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M RTTY 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTFM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 1",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 2 tx=1",
+       "slice set 1 tx=1",
+       "xmit 1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 2 tx=1",
+       "slice set 1 tx=1",
+       "xmit 1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 tx=1",
+       "xmit 0"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 tx=1",
+       "xmit 0"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": "error = **2:rig.c(3776):rig_get_mode entered",
+      "wire": []
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -1",
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 1 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "\\stop_morse",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    }
+   ]
+  },
+  {
+   "radio": "FlexRadio SmartSDR Slice C",
+   "model": 23007,
+   "rows": [
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 7074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 2 7.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 2 7.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 14074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 2 14.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 2 14.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M USB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=USB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=USB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "CW",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "CW",
+       "500"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTUSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=DIGU"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=DIGU"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTUSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTUSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTLSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=DIGL"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=DIGL"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTLSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTLSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M AM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=AM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=AM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=FM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=FM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FMN 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=FMN"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=NFM"
+      ]
+     },
+     "wire": "DIFFER",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "FM",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "FMN",
+       "10000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M LSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=LSB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=LSB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M RTTY 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTFM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 1",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 3 tx=1",
+       "slice set 2 tx=1",
+       "xmit 1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 3 tx=1",
+       "slice set 2 tx=1",
+       "xmit 1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 tx=1",
+       "xmit 0"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 tx=1",
+       "xmit 0"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": "error = **2:rig.c(3776):rig_get_mode entered",
+      "wire": []
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -1",
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 2 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "\\stop_morse",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    }
+   ]
+  },
+  {
+   "radio": "FlexRadio SmartSDR Slice D",
+   "model": 23008,
+   "rows": [
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 7074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 3 7.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 3 7.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 14074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 3 14.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 3 14.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M USB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=USB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=USB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "CW",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "CW",
+       "500"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTUSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=DIGU"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=DIGU"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTUSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTUSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTLSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=DIGL"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=DIGL"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTLSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTLSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M AM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=AM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=AM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=FM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=FM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FMN 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=FMN"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=NFM"
+      ]
+     },
+     "wire": "DIFFER",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "FM",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "FMN",
+       "10000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M LSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=LSB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=LSB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M RTTY 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTFM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 1",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 4 tx=1",
+       "slice set 3 tx=1",
+       "xmit 1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 4 tx=1",
+       "slice set 3 tx=1",
+       "xmit 1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 tx=1",
+       "xmit 0"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 tx=1",
+       "xmit 0"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": "error = **2:rig.c(3776):rig_get_mode entered",
+      "wire": []
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -1",
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 3 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "\\stop_morse",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    }
+   ]
+  },
+  {
+   "radio": "FlexRadio SmartSDR Slice E",
+   "model": 23009,
+   "rows": [
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 7074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 4 7.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 4 7.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 14074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 4 14.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 4 14.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M USB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=USB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=USB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "CW",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "CW",
+       "500"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTUSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=DIGU"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=DIGU"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTUSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTUSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTLSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=DIGL"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=DIGL"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTLSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTLSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M AM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=AM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=AM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=FM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=FM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FMN 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=FMN"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=NFM"
+      ]
+     },
+     "wire": "DIFFER",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "FM",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "FMN",
+       "10000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M LSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=LSB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=LSB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M RTTY 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTFM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 1",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 5 tx=1",
+       "slice set 4 tx=1",
+       "xmit 1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 5 tx=1",
+       "slice set 4 tx=1",
+       "xmit 1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 tx=1",
+       "xmit 0"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 tx=1",
+       "xmit 0"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": "error = **2:rig.c(3776):rig_get_mode entered",
+      "wire": []
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -1",
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 4 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "\\stop_morse",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    }
+   ]
+  },
+  {
+   "radio": "FlexRadio SmartSDR Slice F",
+   "model": 23010,
+   "rows": [
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 7074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 5 7.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 5 7.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 14074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 5 14.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 5 14.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M USB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=USB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=USB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "CW",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "CW",
+       "500"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTUSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=DIGU"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=DIGU"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTUSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTUSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTLSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=DIGL"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=DIGL"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTLSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTLSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M AM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=AM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=AM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=FM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=FM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FMN 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=FMN"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=NFM"
+      ]
+     },
+     "wire": "DIFFER",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "FM",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "FMN",
+       "10000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M LSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=LSB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=LSB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M RTTY 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTFM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 1",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 6 tx=1",
+       "slice set 5 tx=1",
+       "xmit 1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 6 tx=1",
+       "slice set 5 tx=1",
+       "xmit 1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 tx=1",
+       "xmit 0"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 tx=1",
+       "xmit 0"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": "error = **2:rig.c(3776):rig_get_mode entered",
+      "wire": []
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -1",
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 5 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "\\stop_morse",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    }
+   ]
+  },
+  {
+   "radio": "FlexRadio SmartSDR Slice G",
+   "model": 23011,
+   "rows": [
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 7074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 6 7.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 6 7.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 14074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 6 14.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 6 14.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M USB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=USB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=USB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "CW",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "CW",
+       "500"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTUSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=DIGU"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=DIGU"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTUSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTUSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTLSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=DIGL"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=DIGL"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTLSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTLSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M AM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=AM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=AM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=FM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=FM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FMN 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=FMN"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=NFM"
+      ]
+     },
+     "wire": "DIFFER",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "FM",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "FMN",
+       "10000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M LSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=LSB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=LSB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M RTTY 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTFM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 1",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 7 tx=1",
+       "slice set 6 tx=1",
+       "xmit 1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 7 tx=1",
+       "slice set 6 tx=1",
+       "xmit 1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 tx=1",
+       "xmit 0"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 tx=1",
+       "xmit 0"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": "error = **2:rig.c(3776):rig_get_mode entered",
+      "wire": []
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -1",
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 6 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "\\stop_morse",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    }
+   ]
+  },
+  {
+   "radio": "FlexRadio SmartSDR Slice H",
+   "model": 23012,
+   "rows": [
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "14074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 7074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 7 7.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 7 7.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "f",
+     "hamlib": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "7074000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "F 14074000",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 7 14.074000 autopan=1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice tune 7 14.074000 autopan=1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M USB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=USB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=USB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "USB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "USB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "CW",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "CW",
+       "500"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTUSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=DIGU"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=DIGU"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTUSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTUSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTLSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=DIGL"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=DIGL"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "PKTLSB",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "PKTLSB",
+       "2400"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M AM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=AM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=AM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=FM"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=FM"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M FMN 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=FMN"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=NFM"
+      ]
+     },
+     "wire": "DIFFER",
+     "values": "MATCH"
+    },
+    {
+     "command": "m",
+     "hamlib": {
+      "values": [
+       "FM",
+       "2800"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "FMN",
+       "10000"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M LSB 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=LSB"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=LSB"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M RTTY 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "M PKTFM 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=(null)"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -11",
+      "wire": []
+     },
+     "wire": "DIFFER",
+     "values": "DIFFER"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 1",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 8 tx=1",
+       "slice set 7 tx=1",
+       "xmit 1"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "dax audio set 8 tx=1",
+       "slice set 7 tx=1",
+       "xmit 1"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "1"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "T 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 tx=1",
+       "xmit 0"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 tx=1",
+       "xmit 0"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "t",
+     "hamlib": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "swift": {
+      "values": [
+       "0"
+      ],
+      "error": null,
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": "error = **2:rig.c(3776):rig_get_mode entered",
+      "wire": []
+     },
+     "swift": {
+      "values": [],
+      "error": "RPRT -1",
+      "wire": []
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "M CW 0",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=CW"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "slice set 7 mode=CW"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "b CQ",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx send \"CQ\""
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    },
+    {
+     "command": "\\stop_morse",
+     "hamlib": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "swift": {
+      "values": [],
+      "error": null,
+      "wire": [
+       "cwx clear"
+      ]
+     },
+     "wire": "MATCH",
+     "values": "MATCH"
+    }
+   ]
+  }
+ ]
+}

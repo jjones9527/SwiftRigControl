@@ -23,8 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Still planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 4 (2026-12-24 and
 > 25). Waves 1 to 4 were benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2,
-> ID-51A Plus and TH-D72A (see `Documentation/BENCH_RUN_SHEET_v1.7.0.md`). Wave 5 (2026-12-26) is
-> mock-tested only. 3085 tests pass. Items say "Mock-tested only" unless the bench exercised them.
+> ID-51A Plus and TH-D72A (see `Documentation/BENCH_RUN_SHEET_v1.7.0.md`). Waves 5 and 6 (2026-12-26 and
+> 27) are mock-tested only. 3085 tests pass. Items say "Mock-tested only" unless the bench exercised them.
 
 ### Added
 
@@ -294,6 +294,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   52nd is the FTX-1 METER item.) Mock-tested only.
 - **Tools: `THD72Validator` keys only when `RIGCONTROL_PTT_CONFIRM=TH-D72A` is set,** and sends
   PTT off if keying fails part-way.
+- **Icom DCD (`\get_dcd`, `dcd(vfo:)`) reads VFO B when it is the selected VFO** on the IC-7000,
+  IC-703, IC-718, IC-7200, IC-7410, IC-R75, IC-R7100, ID-51, ID-52 / PLUS, G90 and X6100/X6200; it
+  was refused before any I/O. Matches Hamlib `rig_get_dcd` (`rig.c:5034`, `ba5c3640c`).
+  Mock-tested only.
+- **Icom LAN: a socket receive error no longer ends the socket.** For example `ECONNREFUSED`,
+  `ENETDOWN` or `EHOSTUNREACH` while a cable is out. It is noted and cleared by the next packet, and
+  only silence for the liveness timeout loses the session, as Hamlib's
+  `icom_network_session_recv_timeout` / `check_health` do (`network_session.c:517`, `:1057`). Before,
+  a cable pulled and put back within the timeout still lost the session. Mock-tested only.
+- **Yaesu FTDX-101D and FTX-1: `L NB` / `l NB` on VFO B / Sub use the Sub receiver (`NL1...`),** as
+  Hamlib (`newcat.c:4919`, `ftx1.h:110`). `setNoiseBlankerLevel(_:vfo:)` / `noiseBlankerLevel(vfo:)`
+  gain a defaulted `vfo:`. Other models keep `NL0`, as Hamlib does. Mock-tested only.
+- **FTX-1 `h` reads a DCS channel's `CN01` code number into `DCS`,** as Hamlib `ftx1_mem.c:478`.
+  Mock-tested only.
+- **Ten-Tec Pegasus (TT-550) signal strength reads `?S` and scales it as Hamlib** (`tt550.c:1209`);
+  it sent the RX-320's `X`. Mock-tested only.
+- **Elecraft K4 accepts antenna 4 (`AN4`),** as Hamlib `K4_ANTS` (`k3.c:63`). Mock-tested only.
+- **rigctld bridge: `X` on the TS-590S / TS-590SG (and other FR/FT Kenwoods) follows Hamlib's
+  assisted path** (`rig.c:5949-6023`) and leaves split on (it used to leave it off). `X` on the
+  FT-991 / FT-991A now works (was `RPRT -11`), sending Hamlib's `AB;`-copy sequence
+  (`ft991.c:655-735`). Mock-tested only.
+- **rigctld bridge: TH-D72 `S 1` with a TX VFO other than B answers `RPRT -1`** (was -11;
+  `thd72.c:268-271`), and an IC-9100 mode set whose pre-read is refused answers `RPRT -9` (was -8;
+  `icom.c:2756-2760`), as Hamlib. Mock-tested only.
 
 
 ### Changed
@@ -396,6 +420,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`rig.c:1279-1282`, `ba5c3640c`). Mock-tested only.
 - **FTX-1 `L METER` with a value that is not a meter is still rejected before I/O** (Hamlib maps it
   to PO; intentional).
+- **rigctld bridge: `s` on the IC-705, IC-905, IC-7300 / MK2, IC-9700 and IC-910H prints Hamlib's
+  `currVFO` / `otherVFO` until a `V`, `S` or `I` names the current VFO.** `I` and `X` publish
+  `otherVFO`. With split on, `s` keeps the cached TX VFO, as Hamlib (`rig.c:2182-2195`,
+  `misc.c:2224-2244`, `icom.c:5888-5913`). On the IC-7100 and IC-7600 this means `s` no longer
+  follows the radio when split is toggled at the front panel. Mock-tested only.
+- **rigctld bridge: repeating `S` with the split state and TX VFO unchanged sends nothing to the
+  radio,** as Hamlib (`rig.c:6628-6636`; not on the K3 / K3S / K4). Mock-tested only.
+- **rigctld bridge: `s` on the FT-857(D), FT-897(D), FT-100 and TT-550 prints the TX VFO last set**
+  (`None` before any), as Hamlib (`ft857.c:873-904`, `tt550.c:1431-1438`). Mock-tested only.
+- **Yaesu newcat `getMemoryChannel` refuses a channel whose `MR`/`MT` tone mode (P8) is not 0-2**
+  (`unsupportedOperation`) instead of reading it as no tone, so a backup cannot write it back
+  without its squelch. `h` still matches Hamlib. Mock-tested only.
+- **Kenwood: connect now follows Hamlib's open for `AI` (auto-information;
+  `kenwood.c:1519-1783`).** It sends `ID`; on the radio's own reply it reads `AI` and turns it off
+  unless it was off (verified with `ID`). Disconnect writes the state back on the TS-590S/SG,
+  TS-870S, TS-940S (`AI1`) and TS-990S (`AI2`). Models with no `AI` read (TS-450S/690S/850S/950S/SDX),
+  PiHPSDR and the Flex 6000 send `AI0`; PowerSDR and Thetis no longer get an `AI0` they do not have.
+  TH-D74/D75 send `AI 0`; TM-V71 and TH-F6A/F7E send Hamlib's `AI` / `AI0`. TX-500, SDR Console and
+  QCX/QDX keep their `AI0` (Hamlib's ID table never matches them; upstream does the same for the
+  QMX). TH-D72 and TM-D710 connect unchanged. Mock-tested only.
+- **TM-D710(G)/TM-V71(A): a memory channel without a name is exported with no name instead of being
+  skipped** (Hamlib fails the read). The rigctld `h` read still answers as Hamlib does; an `N` to
+  `MN` now answers RPRT -11. Mock-tested only.
+- **rigctld bridge: `HamlibModeListManifest` and `HamlibFilterManifest` regenerated** from
+  `HAMLIB_CATALOG_2026-12-27.json` (Hamlib `ba5c3640c`). The QRP Labs QMX `get_modes` and
+  `dump_state` masks now include USB, LSB and AM (Hamlib `qmx.c:33`). The QCX/QDX now reports
+  Hamlib's mode and filter lists, and the (tr)uSDX Hamlib's mode list. No other radio changed.
+- **rigctld bridge: memory and channel manifests regenerated** from Hamlib `ba5c3640c`. The
+  IC-7760's channel list has eight voice and eight keyer memories, as Hamlib now declares
+  (`ic7760.c:340-345`); channel reads and writes are unchanged. The level manifest was not
+  regenerated (see ROADMAP 5.10.7, QCX/QDX levels).
+- **TS-570D/S, TS-850S: memory channels now store their CTCSS tone,** numbered from 1 as Hamlib's
+  `ts570_set_channel` writes it and the radios' `tone_table_base` says (`ts570.c:708-723`,
+  `ts850.c:529-544`). `getMemoryChannel` reads it from 1 so a backup round-trips; the rigctld `h`
+  read keeps Hamlib's 0-based reading. Mock-tested only.
 
 ## [1.6.0] - 2026-12-24
 

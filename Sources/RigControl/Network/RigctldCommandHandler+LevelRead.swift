@@ -115,7 +115,8 @@ extension RigctldCommandHandler {
             // Newer Yaesus read the `NL` depth (YaesuCATProtocol+NoiseBlankerLevel).
             if let yaesu = await rigController.rawProtocol as? YaesuCATProtocol,
                await yaesu.supportsNoiseBlankerLevel {
-                let value = await yaesu.hamlibNoiseBlankerValue(step: try await yaesu.noiseBlankerLevel())
+                let step = try await yaesu.noiseBlankerLevel(vfo: await noiseBlankerLevelVFO())
+                let value = await yaesu.hamlibNoiseBlankerValue(step: step)
                 return RigctldResponse(value: String(format: "%.6f", value), command: command)
             }
             // Hamlib float 0.0-1.0; an enabled blanker without a level

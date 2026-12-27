@@ -65,10 +65,27 @@ public actor THFamilyCAT:
     /// CR terminator (EOM_TH in Hamlib).
     private static let terminator: UInt8 = 0x0D
 
+    /// The `ID` replies (after `ID `) that name this radio to Hamlib's
+    /// open: `TH-F6` for the TH-F6A, `TH-F7` for the TH-F7E
+    /// (`kenwood_id_string_list`, kenwood.c:135-136).
+    let identityModels: Set<String>
+
+    /// The `AI` command disconnect sends (`kenwood_close`); nil when nothing
+    /// is restored (`KenwoodAutoInformation.swift`).
+    var autoInformationToRestore: String?
+
     /// Creates a TH-family protocol instance over the given transport.
+    ///
+    /// Either model's `ID` reply counts as a match; the library's TH-F6A and
+    /// TH-F7E definitions accept only their own, as Hamlib's drivers do.
     public init(transport: any SerialTransport, capabilities: RigCapabilities) {
+        self.init(transport: transport, capabilities: capabilities, identityModels: ["TH-F6", "TH-F7"])
+    }
+
+    init(transport: any SerialTransport, capabilities: RigCapabilities, identityModels: Set<String>) {
         self.transport = transport
         self.capabilities = capabilities
+        self.identityModels = identityModels
     }
 
     // MARK: - Connection
@@ -84,8 +101,16 @@ public actor THFamilyCAT:
         try await transport.flush()
     }
 
+    /// Writes back the `AI` state read at connect where Hamlib's close does
+    /// (`kenwood_close`), then closes the port.
     public func disconnect() async {
         await transactionGate.acquire()
+        if let command = autoInformationToRestore {
+            autoInformationToRestore = nil
+            await KenwoodAutoInformation.writeHandheld(
+                on: command == "AI1", .hfForm,
+                send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+        }
         await transport.close()
         await transactionGate.release()
     }

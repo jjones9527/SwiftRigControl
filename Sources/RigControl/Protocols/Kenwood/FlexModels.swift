@@ -30,7 +30,8 @@ extension RadioDefinition.Flex {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Flex.flex6000,
                 modeStyle: .flexDigital,
-                levelProfile: .noAttenuator
+                levelProfile: .noAttenuator,
+                autoInformation: .flex6000
             )
         }
     )
@@ -113,7 +114,8 @@ extension RadioDefinition.Flex {
                 capabilities: RadioCapabilitiesDatabase.Flex.powerSDR,
                 modeStyle: .powerSDR,
                 levelProfile: .powerSDR,
-                clarifierStyle: .switchOnly
+                clarifierStyle: .switchOnly,
+                autoInformation: .powerSDR
             )
         },
         hostRequirement: .windowsCompanion(app: "PowerSDR")
@@ -152,7 +154,8 @@ extension RadioDefinition.Flex {
                 capabilities: RadioCapabilitiesDatabase.Flex.thetis,
                 modeStyle: .powerSDR,
                 levelProfile: .powerSDR,
-                clarifierStyle: .switchOnly
+                clarifierStyle: .switchOnly,
+                autoInformation: .powerSDR
             )
         },
         hostRequirement: .windowsCompanion(app: "Thetis")
@@ -198,7 +201,8 @@ extension RadioDefinition.Flex {
                 transport: transport,
                 capabilities: RadioCapabilitiesDatabase.Flex.sdrConsole,
                 levelProfile: .sdrConsole,
-                clarifierStyle: .unsupported
+                clarifierStyle: .unsupported,
+                autoInformation: .unlisted
             )
         },
         hostRequirement: .windowsCompanion(app: "SDR-Console")
@@ -243,7 +247,8 @@ extension RadioDefinition.Flex {
                 receiverSettingsModel: .pihpsdr,
                 levelProfile: .piHPSDR,
                 dcdProfile: .single,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .piHPSDR
             )
         },
         hostRequirement: .linuxCompanion(app: "PiHPSDR")

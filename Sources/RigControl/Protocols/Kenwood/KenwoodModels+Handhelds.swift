@@ -61,7 +61,8 @@ extension RadioDefinition.Kenwood {
         protocolFactory: { transport in
             THFamilyCAT(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.Kenwood.thf6a
+                capabilities: RadioCapabilitiesDatabase.Kenwood.thf6a,
+                identityModels: ["TH-F6"]
             )
         }
     )
@@ -79,7 +80,8 @@ extension RadioDefinition.Kenwood {
         protocolFactory: { transport in
             THFamilyCAT(
                 transport: transport,
-                capabilities: RadioCapabilitiesDatabase.Kenwood.thf7e
+                capabilities: RadioCapabilitiesDatabase.Kenwood.thf7e,
+                identityModels: ["TH-F7"]
             )
         }
     )

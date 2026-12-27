@@ -85,15 +85,23 @@ extension YaesuCATProtocol: ReportsMemoryContentAccess {
     /// - Parameter number: Channel number in the radio's numbering.
     /// - Returns: The stored channel.
     /// - Throws: `RigError.commandFailed` for an empty channel (the radio answers
-    ///   `?;`); `RigError.unsupportedOperation` on models without a content read;
+    ///   `?;`); `RigError.unsupportedOperation` on models without a content read
+    ///   or for a channel whose tone mode is not CTCSS tone, tone squelch or off
+    ///   (a DCS setting, which the record's reading here does not carry);
     ///   `RigError.invalidParameter` for a number outside the model's channel list.
     public func getMemoryChannel(_ number: Int) async throws -> MemoryChannel {
         guard let rows = memoryContentRows else { throw RigError.unsupportedOperation(Self.noContentAccess) }
         guard rows.contains(where: { number >= $0.first && number <= $0.last }) else {
             throw RigError.invalidParameter("Channel \(number) is outside this radio's memory list")
         }
-        let native = try await readNativeChannel(number, isMemory: true)
+        guard let model = receiverSettingsModel else { throw RigError.unsupportedOperation(Self.noContentAccess) }
+        let (native, toneMode) = try await readNewcatChannel(number, model: model)
         guard native.frequency > 0 else { throw RigError.commandFailed("Memory channel \(number) is empty") }
+        // Hamlib reads only P8 0-2 and drops the rest (see YaesuCATProtocol+ChannelRead).
+        if let toneMode, !["0", "1", "2"].contains(toneMode) {
+            throw RigError.unsupportedOperation(
+                "Memory channel \(number) uses tone mode \(toneMode) (P8), which is not read here")
+        }
         return try MemoryChannel(native: native)
     }
 

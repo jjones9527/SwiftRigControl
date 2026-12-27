@@ -251,7 +251,7 @@ extension KenwoodProtocol {
         }
     }
 
-    private func selectReceiveVFO(_ vfo: VFO) async throws {
+    func selectReceiveVFO(_ vfo: VFO) async throws {
         if splitProfile == .ts990 {
             let digit = (vfo == .b || vfo == .sub) ? "1" : "0"
             try await sendSetCommand("CB\(digit)")

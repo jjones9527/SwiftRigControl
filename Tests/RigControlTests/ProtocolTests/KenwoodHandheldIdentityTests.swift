@@ -36,8 +36,9 @@ import Testing
         (RadioDefinition.Kenwood.thF6A, "TH-F6"), (.Kenwood.thF7E, "TH-F7"),
     ])
     func thfRecordsTheIdentity(radio: RadioDefinition, id: String) async throws {
-        let (rig, mock) = try await connected(radio, script: ["ID": "ID \(id)", "BC": "BC 0", "VMC 0": "VMC 0,0"])
-        #expect(await writes(mock) == ["ID\r", "BC\r", "VMC 0\r"])
+        let (rig, mock) = try await connected(
+            radio, script: ["ID": "ID \(id)", "AI": "AI 0", "BC": "BC 0", "VMC 0": "VMC 0,0"])
+        #expect(await writes(mock) == ["ID\r", "AI\r", "AI0\r", "ID\r", "BC\r", "VMC 0\r"])
         let thf = try #require(await rig.rawProtocol as? THFamilyCAT)
         #expect(await thf.identityAtConnect == .identified(id))
     }

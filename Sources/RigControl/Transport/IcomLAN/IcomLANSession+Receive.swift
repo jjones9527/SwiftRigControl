@@ -11,17 +11,24 @@ extension IcomLANSession {
     func startReader(_ role: IcomLAN.SocketRole) {
         guard let channel = channels[role] else { return }
         channels[role]?.reader = Task { [weak self] in
-            for await packet in channel.socket.packets {
+            for await event in channel.socket.events {
                 guard let self else { return }
-                await self.receive(packet, on: role)
+                switch event {
+                case .packet(let packet): await self.receive(packet, on: role)
+                case .receiveError: await self.receiveFailed(role, localID: channel.localID)
+                }
             }
             // The stream also ends when teardown cancels this task; only an
             // end the socket caused is a failure.
-            if !Task.isCancelled { await self?.readerEnded(role, localID: channel.localID) }
+            if !Task.isCancelled { await self?.receiveFailed(role, localID: channel.localID) }
         }
     }
 
-    func readerEnded(_ role: IcomLAN.SocketRole, localID: UInt32) {
+    /// Notes a receive error on `role`, or the end of its stream. The error
+    /// alone ends nothing: it names the cause if silence follows
+    /// (`checkLiveness`), and the next packet clears it, as Hamlib's
+    /// `error_since_ms` (`network_session.c:431-448`, cleared at `:1009`).
+    func receiveFailed(_ role: IcomLAN.SocketRole, localID: UInt32) {
         guard channels[role]?.localID == localID else { return }
         channels[role]?.failed = true
     }
@@ -62,6 +69,8 @@ extension IcomLANSession {
         // answers those, and it sends idles while it serves it
         // (`network_session.c:951-957`).
         if !(role == .civ && kind == .ping) { channel.lastHeard = .now }
+        // Any packet clears an earlier receive error (`network_session.c:1009`).
+        channel.failed = false
         // The radio's connection id is learned from the first packet it sends.
         if channel.remoteID == 0, let header = try? IcomLANPacket.parseHeader(packet) {
             channel.remoteID = header.localID

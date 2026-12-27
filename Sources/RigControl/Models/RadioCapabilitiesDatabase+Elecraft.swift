@@ -226,7 +226,9 @@ extension RadioCapabilitiesDatabase.Elecraft {
         supportsALCMeter: true,
         supportsCWKeyer: true,
         supportsSendCW: true,
-        antennaCount: 3,
+        // Hamlib K4_ANTS is ANT 1-4 (`k3.c:63` at `ba5c3640c`) and
+        // `kenwood_set_ant_no_ack` writes `AN1`...`AN4` (`kenwood.c:5657`).
+        antennaCount: 4,
         supportedVFOOperations: [.stepUp, .stepDown, .tune],
         supportedFunctions: .elecraftKStandard.union([.mute]),
         preampLevels: [10, 20, 30]

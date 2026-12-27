@@ -29,7 +29,8 @@ extension RadioDefinition.Lab599 {
                 receiverSettingsModel: .tx500,
                 levelProfile: .tx500,
                 dcdProfile: .single,
-                clarifierStyle: .steps(hertz: 10)
+                clarifierStyle: .steps(hertz: 10),
+                autoInformation: .unlisted
             )
         }
     )

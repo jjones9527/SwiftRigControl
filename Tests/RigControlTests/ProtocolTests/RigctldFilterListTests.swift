@@ -136,6 +136,7 @@ import Testing
         #expect(Set(fallback) == Self.fallbackRadios)
     }
 
-    /// Not in `HAMLIB_CATALOG_2026-12-01.json`, the generator's radio list.
-    static let fallbackRadios: Set<String> = ["DL2MAN truSDX", "QRP Labs QCX/QDX"]
+    /// Hamlib's (tr)uSDX declares no `.filters` ("Filters: None" in
+    /// `rigctl -m 2055 -u` at ba5c3640c), so the generator skips it.
+    static let fallbackRadios: Set<String> = ["DL2MAN truSDX"]
 }

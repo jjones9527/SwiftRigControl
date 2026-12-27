@@ -39,12 +39,19 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
     }
 
     /// The model's `get_channel` routine, nil for an empty channel (Hamlib's `RIG_ENAVAIL`).
-    func readChannelContents(_ number: Int) async throws -> NativeChannel? {
+    ///
+    /// - Parameters:
+    ///   - number: The channel number.
+    ///   - legacyToneBase: The number of the first tone in the TS-570D/S and
+    ///     TS-850S record: 0 as `kenwood_get_channel` reads it (the rigctld
+    ///     bridge), 1 as the radios number it (the memory API; see
+    ///     `KenwoodProtocol+MemoryChannels.swift`).
+    func readChannelContents(_ number: Int, legacyToneBase: Int = 0) async throws -> NativeChannel? {
         switch receiverSettingsModel {
         case .ts2000?, .tx500?, .pihpsdr?:
             return try await readTS2000Channel(number)
         case .ts570d?, .ts570s?, .ts850s?:
-            return try await readLegacyChannel(number, tones: KenwoodChannelTables.kenwood38CTCSS)
+            return try await readLegacyChannel(number, tones: KenwoodChannelTables.kenwood38CTCSS, base: legacyToneBase)
         default:
             guard readsMemoryChannelFromIF else {
                 throw RigError.unsupportedOperation("Channel reads are not implemented for this radio")
@@ -70,7 +77,7 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
 
     // MARK: kenwood_get_channel
 
-    private func readLegacyChannel(_ number: Int, tones: [Int]) async throws -> NativeChannel? {
+    private func readLegacyChannel(_ number: Int, tones: [Int], base: Int = 0) async throws -> NativeChannel? {
         let bank = usesTS940Channels ? "0" : " "
         return try await withCATTransaction {
             try await sendCommand(String(format: "MR0%@%02d", bank, number))
@@ -81,8 +88,9 @@ extension KenwoodProtocol: SupportsNativeChannelRead {
             }
             var channel = NativeChannel(number: channelNumber, isMemory: false, frequency: Double(frequency))
             channel.vfoName = "VFO"  // kenwood.c:6603
-            if c[19] != "0", c[19] != " ", !tones.isEmpty, let index = Int(String(c[20..<22])), index < tones.count {
-                channel.ctcssTone = tones[index]
+            if c[19] != "0", c[19] != " ", !tones.isEmpty, let number = Int(String(c[20..<22])),
+               tones.indices.contains(number - base) {
+                channel.ctcssTone = tones[number - base]
             }
             channel.skip = c[18] == "1"  // memory lockout, kenwood.c:6635-6639 at ba5c3640c
             channel.mode = channelMode(c[17])

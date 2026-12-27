@@ -71,7 +71,8 @@ extension RadioDefinition.QRPLabs {
                 modeStyle: .standard,
                 levelProfile: .qrpLabsQCXQDX,
                 dcdProfile: .single,
-                splitProfile: .frFT
+                splitProfile: .frFT,
+                autoInformation: .unlisted
             )
         },
         // The QDX works digital modes as USB audio. Hamlib's PKTUSB is

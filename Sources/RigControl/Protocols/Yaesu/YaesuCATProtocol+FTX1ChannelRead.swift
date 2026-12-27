@@ -16,7 +16,16 @@ import Foundation
 // newcat_get_channel, which treats `?;` as an empty channel); Hamlib's
 // ftx1_get_channel returns the command's status. We follow it. Width stays 0
 // (RIG_PASSBAND_NORMAL) and `read_only` is ignored, as in ftx1_get_channel.
-// The DCS code is not part of `NativeChannel` and is dropped.
+//
+// DCS (tone mode 3) reads `CN01` into `dcsCode` (ftx1_mem.c:478-486 at
+// `ba5c3640c`). Hamlib stores the reply's three-digit field as it stands,
+// which is the code *number* (000-103), not the code: `ftx1_get_dcs_code`
+// maps the same field through `ftx1_dcs_num_to_code` (ftx1_ctcss.c:345), and
+// `ftx1_set_channel` writes `dcs_code` back raw as `CN11%03u`
+// (ftx1_mem.c:288-296; ported in YaesuCATProtocol+FTX1ChannelWrite). Followed
+// as Hamlib does it, so `h` prints what rigctl prints and a read round-trips
+// through the native write. The FTX-1 has no `MemoryChannel` content access
+// (YaesuCATProtocol+MemoryChannels), so no caller sees the number as a code.
 
 extension YaesuCATProtocol {
 
@@ -64,22 +73,28 @@ extension YaesuCATProtocol {
     }
 
     /// `ftx1_read_channel_tone_state` (ftx1_mem.c:449): select the channel, read
-    /// `CN00`/`CN01`, restore VFO or memory mode. Best effort, like Hamlib's.
+    /// `CN01` (DCS) or `CN00` (CTCSS), restore VFO or memory mode. Best effort,
+    /// like Hamlib's.
     private func readFTX1ChannelTone(_ number: Int, toneMode: Int, into channel: inout NativeChannel) async {
         var savedMode: String?
         var savedChannel: String?
         if (try? await sendCommand("VM0")) != nil, let reply = try? await receiveResponse() { savedMode = reply }
         if (try? await sendCommand("MC0")) != nil, let reply = try? await receiveResponse() { savedChannel = reply }
 
-        if (try? await sendSetCommand(String(format: "MC%06d", number))) != nil, toneMode != 3 {
-            if (try? await sendCommand("CN00")) != nil, let reply = try? await receiveResponse(),
+        if (try? await sendSetCommand(String(format: "MC%06d", number))) != nil {
+            if toneMode == 3 {
+                // Main-side DCS number, stored raw (see the top of this file).
+                if (try? await sendCommand("CN01")) != nil, let reply = try? await receiveResponse(),
+                   let value = Self.ftx1ToneIndex(reply) {
+                    channel.dcsCode = value
+                }
+            } else if (try? await sendCommand("CN00")) != nil, let reply = try? await receiveResponse(),
                let index = Self.ftx1ToneIndex(reply), index < Self.commonCTCSS.count {
                 let tone = Self.commonCTCSS[index]
                 channel.ctcssTone = tone
                 if toneMode == 1 { channel.ctcssSquelch = tone }  // TSQ: encode and decode (ftx1_mem.c:499)
             }
         }
-        // DCS (toneMode 3) is read by Hamlib into dcs_code; NativeChannel has no DCS field.
 
         if savedMode == "VM011", let savedChannel {
             try? await sendSetCommand(savedChannel)

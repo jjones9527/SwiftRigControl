@@ -7,7 +7,13 @@ import Foundation
 // and indices), tone number, CTCSS number, DCS number, offset, mode, transmit
 // frequency, an unknown field, lockout. `tmd710_scan_me` needs all sixteen or the
 // read is RIG_ERJCTED. The name is `MN %03d` parsed with `%d,%30s`, so an empty
-// name (no token after the comma) fails the whole read the same way.
+// name (no token after the comma) fails the whole read the same way; an `N` to `MN`
+// is RIG_ENAVAIL (kenwood.c:578-586).
+//
+// Divergence, for ``TMFamilyCAT/getMemoryChannel(_:)`` (memory export) only: once
+// `ME` has read cleanly, an `MN` reply with an empty name field (`MN 005,`) or an
+// `N` is an unnamed channel, not a failed read, so a backup keeps the channel. No
+// command is added. The rigctld channel read keeps Hamlib's failure.
 //
 // Everything is reported as `currVFO` (tmd710.c:2192), without a chan_list
 // check, and the transmit frequency is always printed although the split flag
@@ -31,7 +37,12 @@ extension TMFamilyCAT: SupportsNativeChannelRead {
     }
 
     /// `tmd710_get_channel` for channel `number`, nil for an empty channel (the radio's `N`).
-    func readChannelContents(_ number: Int) async throws -> NativeChannel? {
+    ///
+    /// - Parameters:
+    ///   - number: The channel number.
+    ///   - allowsMissingName: Whether an empty or `N` name reply is an unnamed
+    ///     channel (memory export) rather than a failed read (Hamlib).
+    func readChannelContents(_ number: Int, allowsMissingName: Bool = false) async throws -> NativeChannel? {
         try await withCATTransaction { () -> NativeChannel? in
             try await sendCommand(String(format: "ME %03d", number))
             let reply = try await receiveResponse()
@@ -71,15 +82,36 @@ extension TMFamilyCAT: SupportsNativeChannelRead {
             channel.txFrequency = txFrequency
 
             try await sendCommand(String(format: "MN %03d", number))
-            let nameReply = try await receiveResponse()
-            let parts = nameReply.dropFirst(3).split(separator: ",", maxSplits: 1, omittingEmptySubsequences: false)
-            guard nameReply.hasPrefix("MN "), parts.count == 2,
-                  let token = parts[1].split(whereSeparator: { $0.isWhitespace }).first else {
-                throw RigError.commandFailed("Unexpected reply to MN")  // tmd710.c:907
-            }
-            channel.name = String(token.prefix(30))
+            channel.name = try Self.memoryName(from: try await receiveResponse(), allowsMissing: allowsMissingName)
             return channel
         }
+    }
+
+    /// The name in an `MN nnn,name` reply, as `tmd710_get_memory_name` scans it
+    /// (`MN %d,%30s`, tmd710.c:909): the first whitespace-free token, at most 30
+    /// characters.
+    ///
+    /// - Parameters:
+    ///   - reply: The reply without its terminator.
+    ///   - allowsMissing: Whether `N` or an empty name field reads as no name.
+    /// - Returns: The name, empty for an unnamed channel when allowed.
+    /// - Throws: ``RigError/unsupportedOperation(_:)`` for `N` (RIG_ENAVAIL) and
+    ///   ``RigError/commandFailed(_:)`` for any other unparsable reply
+    ///   (RIG_ERJCTED), unless `allowsMissing` covers it.
+    static func memoryName(from reply: String, allowsMissing: Bool) throws -> String {
+        if reply == "N" {
+            if allowsMissing { return "" }
+            throw RigError.unsupportedOperation("Radio answered N to MN")
+        }
+        let parts = reply.dropFirst(3).split(separator: ",", maxSplits: 1, omittingEmptySubsequences: false)
+        guard reply.hasPrefix("MN "), parts.count == 2, Int(parts[0]) != nil else {
+            throw RigError.commandFailed("Unexpected reply to MN")  // tmd710.c:911-915
+        }
+        guard let token = parts[1].split(whereSeparator: { $0.isWhitespace }).first else {
+            if allowsMissing { return "" }
+            throw RigError.commandFailed("Unexpected reply to MN")  // tmd710.c:911-915
+        }
+        return String(token.prefix(30))
     }
 
     /// The tuning-step table (tmd710.c:338 and 496).

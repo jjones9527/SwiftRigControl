@@ -33,6 +33,10 @@ public actor RigctldCommandHandler {
     /// Hamlib's default `cache_timeout`, 1000 ms (`cache.c:92`).
     var splitRoutingWindow: Duration = .milliseconds(1000)
 
+    /// Hamlib's cached current VFO, where it is `currVFO` or named apart
+    /// from our selection (RigctldCommandHandler+HamlibCurrentVFO).
+    var hamlibCurrentVFO: HamlibCurrentVFO = .atOpen
+
     /// Whether `w` / `W` (raw bytes to the radio) are served; see
     /// ``RigControlServer/allowsRawCommands``.
     public nonisolated let allowsRawCommands: Bool
@@ -122,6 +126,7 @@ public actor RigctldCommandHandler {
         if let cached = await cachedSplitVFOResponse(for: command) { return cached }
         let response = try await dispatchCommand(command)
         await noteSplitState(after: command, response: response)
+        await noteHamlibCurrentVFO(after: command, response: response)
         return response
     }
 
