@@ -186,16 +186,8 @@ import Testing
         let proto = try #require(await rig.rawProtocol as? IcomCIVProtocol)
         let mock = try #require(await proto.transport as? MockSerialTransport)
 
-        // Allow the controller's event subscriber registration task to
-        // settle before the transaction can deliver the broadcast.
-        let stream = rig.events
-        let collector = Task<(VFO, UInt64)?, Never> {
-            for await event in stream {
-                if case .frequencyChanged(let vfo, let hz) = event { return (vfo, hz) }
-            }
-            return nil
-        }
-        try await Task.sleep(nanoseconds: 50_000_000)
+        // Subscribe before the transaction can deliver the broadcast.
+        let log = await RigEventLog.start(rig)
 
         await mock.setChunkedResponse([
             Self.transceiveFrequencyBroadcast(civAddr: 0x88),
@@ -208,11 +200,11 @@ import Testing
         // RigController's connection hook consumed the async frame. It is
         // not cached: the frame does not say which VFO it is for
         // (RigController+IcomAsyncState), so it names the selected VFO, A.
-        let timeout = Task { try await Task.sleep(nanoseconds: 500_000_000); collector.cancel() }
-        let event = await collector.value
-        timeout.cancel()
-        #expect(event?.0 == .a)
-        #expect(event?.1 == 14_300_000)
+        _ = await pollUntil { await !log.frequencies.isEmpty }
+        await log.stop()
+        let event = await log.frequencies.first
+        #expect(event?.vfo == .a)
+        #expect(event?.hz == 14_300_000)
         await rig.disconnect()
     }
 

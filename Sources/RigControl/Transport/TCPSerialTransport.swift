@@ -47,6 +47,9 @@ public actor TCPSerialTransport: SerialTransport {
     /// handed back through ``read(timeout:)`` / ``readUntil(terminator:timeout:)``.
     private var receiveBuffer: Data = Data()
 
+    /// Test hook: how many received bytes wait in ``receiveBuffer``.
+    var bufferedByteCount: Int { receiveBuffer.count }
+
     /// Continuations parked in ``read(timeout:)`` /
     /// ``readUntil(terminator:timeout:)`` waiting for bytes to arrive
     /// or for a terminator to land. Each waiter holds a predicate

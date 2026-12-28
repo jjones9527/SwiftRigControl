@@ -106,7 +106,8 @@ public actor RigControlServer {
     /// Server state
     private var state: State = .stopped
 
-    /// Port the server is listening on
+    /// Port the server is listening on: the one passed to ``start(port:)``,
+    /// or the one the system chose when that was `0`. `nil` when stopped.
     public private(set) var port: UInt16?
 
     /// Initialize with a rig controller
@@ -179,7 +180,16 @@ public actor RigControlServer {
     /// Listens on ``listenAddress`` if one was given, otherwise on every
     /// interface.
     ///
-    /// - Parameter port: TCP port to listen on (default: 4532)
+    /// Pass `0` to let the system choose a free port; ``port`` then reports
+    /// the one it chose:
+    ///
+    /// ```swift
+    /// try await server.start(port: 0)
+    /// let chosen = await server.port   // e.g. 52731
+    /// ```
+    ///
+    /// - Parameter port: TCP port to listen on (default: 4532), or `0` for
+    ///   any free port
     /// - Throws: ``RigControlServerError/alreadyRunning``, or
     ///   ``RigControlServerError/cannotBind(port:)`` if the port is
     ///   unavailable or ``listenAddress`` cannot be bound
@@ -234,6 +244,8 @@ public actor RigControlServer {
             throw RigControlServerError.cannotBind(port: port)
         }
 
+        // With port 0 the system chose one; report it.
+        if let bound = listener.port?.rawValue, bound != 0 { self.port = bound }
         state = .running
     }
 

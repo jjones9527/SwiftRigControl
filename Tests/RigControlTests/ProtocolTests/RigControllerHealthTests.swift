@@ -20,18 +20,27 @@ import Testing
 
     /// Collect events from `rig.events`, stopping when `predicate`
     /// returns true OR `maxWait` elapses. Returns whatever arrived.
+    ///
+    /// `body` runs once the subscriber is registered (its connection-state
+    /// replay has arrived), so events it causes cannot be missed. The
+    /// collection stops at the predicate, so `maxWait` is only a ceiling for
+    /// a failing test: the 1-2 s it used to be was short for a loaded runner.
     private func collectEvents(
         from rig: RigController,
         until predicate: @Sendable @escaping ([RigStateEvent]) -> Bool,
-        maxWait: TimeInterval
+        maxWait: TimeInterval = 10,
+        after body: @Sendable () async -> Void = {}
     ) async -> [RigStateEvent] {
         let stream = rig.events
+        let (registered, signal) = AsyncStream<Void>.makeStream()
         let collector = Task<[RigStateEvent], Never> {
             var collected: [RigStateEvent] = []
             for await event in stream {
                 collected.append(event)
+                signal.finish()
                 if predicate(collected) { break }
             }
+            signal.finish()
             return collected
         }
         let timeout = Task {
@@ -39,6 +48,8 @@ import Testing
             collector.cancel()
         }
         defer { timeout.cancel() }
+        for await _ in registered {}
+        await body()
         return await collector.value
     }
 
@@ -97,8 +108,7 @@ import Testing
                     if case .connectionStateChanged(.degraded) = event { return true }
                     return false
                 }
-            },
-            maxWait: 1.0
+            }
         )
 
         let degradedEvents = events.filter {
@@ -131,8 +141,7 @@ import Testing
                     if case .connectionStateChanged(.degraded) = event { return true }
                     return false
                 }
-            },
-            maxWait: 1.0
+            }
         )
         #expect(phase1.contains { event in
             if case .connectionStateChanged(.degraded) = event { return true }
@@ -150,8 +159,7 @@ import Testing
                     if case .connectionStateChanged(.connected) = event { return true }
                     return false
                 }
-            },
-            maxWait: 1.0
+            }
         )
         #expect(phase2.contains { event in
             if case .connectionStateChanged(.connected) = event { return true }
@@ -219,8 +227,7 @@ import Testing
                     if case .connectionStateChanged(.reconnecting) = event { return true }
                     return false
                 }
-            },
-            maxWait: 1.0
+            }
         )
         #expect(phase1.contains { event in
             if case .connectionStateChanged(.reconnecting) = event { return true }
@@ -238,8 +245,7 @@ import Testing
                     if case .connectionStateChanged(.connected) = event { return true }
                     return false
                 }
-            },
-            maxWait: 1.0
+            }
         )
         #expect(phase2.contains { event in
             if case .connectionStateChanged(.connected) = event { return true }
@@ -263,14 +269,8 @@ import Testing
             maxDelay: 0.05,
             multiplier: 1.0
         )
-        await rig.startHealthMonitor(.init(
-            heartbeatInterval: 0.05,
-            degradeAfter: 1,
-            retryPolicy: policy
-        ))
-
-        await proto.simulateFailure(.timeout)
-
+        // Subscribed first: the whole sequence takes about 200 ms, and a
+        // subscriber registered late would see only its end.
         let events = await collectEvents(
             from: rig,
             until: { events in
@@ -281,7 +281,14 @@ import Testing
                     return false
                 }
             },
-            maxWait: 2.0
+            after: {
+                await rig.startHealthMonitor(.init(
+                    heartbeatInterval: 0.05,
+                    degradeAfter: 1,
+                    retryPolicy: policy
+                ))
+                await proto.simulateFailure(.timeout)
+            }
         )
 
         // We should have seen .degraded, at least one .reconnecting,

@@ -3,18 +3,16 @@ import Network
 import Testing
 @testable import RigControl
 
-/// Starts `server` on a random free port and returns it.
+/// Starts `server` on a port the system chooses and returns it.
+///
+/// A random pick from a range collided under `--parallel`: a listener bound
+/// to `127.0.0.1` and one bound to every interface can share a port (the
+/// address reuse `RigControlServer` sets allows it), and a client then
+/// reached the other test's server, which answered for its own radio or
+/// closed the connection when that test ended.
 func startOnFreePort(_ server: RigControlServer) async throws -> UInt16 {
-    for _ in 0..<10 {
-        let port = UInt16.random(in: 40_000...60_000)
-        do {
-            try await server.start(port: port)
-            return port
-        } catch RigControlServerError.cannotBind {
-            continue
-        }
-    }
-    throw RigControlServerError.cannotBind(port: 0)
+    try await server.start(port: 0)
+    return try #require(await server.port)
 }
 
 /// Minimal line-oriented TCP client over Network.framework.

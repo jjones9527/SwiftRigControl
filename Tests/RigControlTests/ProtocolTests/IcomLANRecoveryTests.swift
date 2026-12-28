@@ -26,7 +26,7 @@ import Testing
 
     private func transport(
         to radio: FakeIcomRadio, liveness: Duration? = .seconds(5), autoReconnect: Bool = false,
-        unkeyAnswerWindow: Duration = .seconds(10)
+        unkeyAnswerWindow: Duration = .seconds(10), handshakeTimeout: Duration? = nil
     ) throws -> IcomLANTransport {
         let configuration = try IcomLANConfiguration(
             host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: "secret",
@@ -35,6 +35,9 @@ import Testing
         // Wide by default, so a loaded runner cannot lapse the claim in the
         // tests that rely on it; the expiry test narrows it.
         timing.unkeyAnswerWindow = unkeyAnswerWindow
+        // Widened by tests that count logins: a fake radio slower than
+        // 150 ms on a loaded runner draws a resend, as it should.
+        if let handshakeTimeout { timing.handshakeTimeout = handshakeTimeout }
         return try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: timing)
     }
 
@@ -45,7 +48,7 @@ import Testing
     }
 
     /// Polls until `condition` holds, or fails after `seconds`.
-    private func eventually(_ seconds: Double = 3, _ condition: () async -> Bool) async -> Bool {
+    private func eventually(_ seconds: Double = 10, _ condition: () async -> Bool) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
         while ContinuousClock.now < deadline {
             if await condition() { return true }
@@ -195,7 +198,7 @@ import Testing
     @Test func aDisconnectedSessionIsReestablishedInTheBackground() async throws {
         let radio = try makeRadio { $0.frequencyHz = 144_250_000 }
         defer { radio.stop() }
-        let lan = try transport(to: radio, autoReconnect: true)
+        let lan = try transport(to: radio, autoReconnect: true, handshakeTimeout: .seconds(5))
         try await lan.open()
         _ = try await readReply(lan)
 
@@ -206,7 +209,7 @@ import Testing
             try await lan.write(Data(readFrequency))
         }
 
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         #expect(await lan.session.reconnectCount == 1)
         #expect(radio.log.logins == 2)
         let attempts = await lan.reconnectAttempts
@@ -229,7 +232,7 @@ import Testing
             try await lan.write(Data(readFrequency))
         }
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         _ = try await readReply(lan)
         await lan.close()
     }
@@ -260,7 +263,7 @@ import Testing
             await #expect(throws: IcomLANError.self) { try await lan.write(Data(Self.unkey)) }
         }
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
 
         #expect(await eventually { self.unkeysSent(radio) - unkeysBefore == 1 })
         #expect(await lan.session.unkeysAfterReconnect == 1)
@@ -291,7 +294,7 @@ import Testing
         radio.silent = true
         #expect(await eventually { await lan.lossReason == .linkTimeout })
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         #expect(await lan.session.unkeysAfterReconnect == 1)
 
         let reply = try await readReply(lan)
@@ -328,7 +331,7 @@ import Testing
         radio.silent = true
         #expect(await eventually { await lan.lossReason == .linkTimeout })
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         #expect(await lan.session.unkeysAfterReconnect == 1)
         #expect(await lan.session.pendingUnkeyAnswer != nil)
 
@@ -360,7 +363,7 @@ import Testing
         radio.silent = true
         #expect(await eventually { await lan.lossReason == .linkTimeout })
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         #expect(await lan.session.unkeysAfterReconnect == 1)
 
         try await lan.write(Data(Self.key))
@@ -400,7 +403,7 @@ import Testing
         radio.silent = true
         #expect(await eventually { await lan.lossReason == .linkTimeout })
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         _ = try await readReply(lan)
         #expect(unkeysSent(radio) == unkeysBefore)
         #expect(await lan.session.unkeysAfterReconnect == 0)
@@ -416,11 +419,11 @@ import Testing
         radio.loginError = IcomLAN.loginErrorCredentials
         radio.disconnectClient()
         // Attempts at 80, 160, 320 ms ... each one logs in once.
-        #expect(await eventually(5) { radio.log.logins >= 4 })
+        #expect(await eventually { radio.log.logins >= 4 })
         #expect(await lan.lossReason != nil)
 
         radio.loginError = 0
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         _ = try await readReply(lan)
         await lan.close()
     }
@@ -445,7 +448,7 @@ import Testing
     @Test func aTransportCanBeReopenedAfterClose() async throws {
         let radio = try makeRadio()
         defer { radio.stop() }
-        let lan = try transport(to: radio)
+        let lan = try transport(to: radio, handshakeTimeout: .seconds(5))
         try await lan.open()
         _ = try await readReply(lan)
         await lan.close()

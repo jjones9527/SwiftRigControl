@@ -123,8 +123,12 @@ import Testing
         #expect(try await frequency.value == 14_074_000)
         try await lifecycle.value
         #expect(paused && queued)
-        #expect(eventsWhilePaused == ["open", "flush"])
-        #expect(await transport.lifecycle == (reconnect ? ["open", "flush", "open", "flush"] : ["open", "flush", "close"]))
+        // KenwoodProtocol flushes stale input before each operation, the
+        // read and a reconnect included (kenwood.c:400-401).
+        let flush = usdx ? [String]() : ["flush"]
+        let connected = ["open", "flush"] + flush
+        #expect(eventsWhilePaused == connected)
+        #expect(await transport.lifecycle == connected + (reconnect ? flush + ["open", "flush"] : ["close"]))
     }
 
     private func makeRadio(usdx: Bool, failRead: Bool = false) async throws

@@ -25,7 +25,7 @@ import Testing
         return try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: Self.fast)
     }
 
-    private func eventually(_ seconds: Double = 5, _ condition: () async -> Bool) async -> Bool {
+    private func eventually(_ seconds: Double = 10, _ condition: () async -> Bool) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
         while ContinuousClock.now < deadline {
             if await condition() { return true }
@@ -67,7 +67,7 @@ import Testing
         // Control, CI-V and audio.
         #expect(Self.socketsConnected(to: radio) == 3)
         await lan.close()
-        #expect(await eventually(2) { Self.socketsConnected(to: radio) == 0 })
+        #expect(await eventually { Self.socketsConnected(to: radio) == 0 })
     }
 
     /// The radio up but silent (the bench's `handshakeTimeout(step: "probe")`
@@ -80,7 +80,7 @@ import Testing
         radio.silent = true
         let lan = try transport(to: radio, autoReconnect: false)
         await #expect(throws: IcomLANError.handshakeTimeout(step: "probe")) { try await lan.open() }
-        #expect(await eventually(2) { Self.socketsConnected(to: radio) == 0 })
+        #expect(await eventually { Self.socketsConnected(to: radio) == 0 })
         #expect(await lan.session.keepalive == nil)
         #expect(await lan.session.channels.isEmpty)
 
@@ -116,6 +116,6 @@ import Testing
         _ = try await readReply(lan)
         #expect(Self.socketsConnected(to: radio) == 3)
         await lan.close()
-        #expect(await eventually(2) { Self.socketsConnected(to: radio) == 0 })
+        #expect(await eventually { Self.socketsConnected(to: radio) == 0 })
     }
 }
