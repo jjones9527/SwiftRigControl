@@ -37,6 +37,10 @@ struct IcomLANSocket: Sendable {
         /// A hard receive error (`errno`), reported once until the next
         /// datagram. The socket keeps receiving.
         case receiveError(Int32)
+        /// A send that failed (`errno`, or 0 for a short send), reported
+        /// each time. Like a receive error it ends nothing; it names the
+        /// cause if silence follows.
+        case sendError(Int32)
     }
 
     /// Why a socket could not be opened: the error the session reports, and
@@ -120,10 +124,21 @@ struct IcomLANSocket: Sendable {
             descriptor: descriptor)
     }
 
-    /// Sends one datagram. UDP: a failure surfaces later as silence or a
-    /// receive error, never here.
+    /// Sends one datagram. A failure is not thrown: it arrives on
+    /// ``events`` as ``Event/sendError(_:)``, after the datagrams received
+    /// before it, and the radio going away usually shows as silence or a
+    /// receive error instead (the kernel reports an ICMP refusal on
+    /// whichever call comes next).
     func send(_ bytes: [UInt8]) {
         descriptor.send(bytes)
+    }
+
+    /// Datagrams on ``events`` that the session has not handled yet.
+    var unhandledPackets: Int { descriptor.unhandledPackets }
+
+    /// Called once for each ``Event/packet(_:)`` the session has handled.
+    func packetHandled() {
+        descriptor.packetHandled()
     }
 
     /// Sends one datagram. A BSD `send` has handed the datagram to the kernel

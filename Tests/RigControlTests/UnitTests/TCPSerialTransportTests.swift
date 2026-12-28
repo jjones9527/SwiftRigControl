@@ -185,6 +185,50 @@ import Testing
         }
     }
 
+    // MARK: - Deadline with bytes delivered
+
+    /// A reply the connection delivered while the task that hands bytes to
+    /// the actor was stalled is taken when the read's timer fires, not left
+    /// for the next command. The timer is fired by hand, so no wall-clock
+    /// race decides the outcome.
+    @Test func aReplyDeliveredDuringAStallIsTakenAtTheDeadline() async throws {
+        let server = try await EchoServer.start()
+        defer { server.stop() }
+        let transport = TCPSerialTransport(host: "127.0.0.1", port: server.port)
+        try await transport.open()
+        defer { Task { await transport.close() } }
+
+        let read = Task { try await transport.readUntil(terminator: 0x3B, timeout: 60) }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while await transport.parkedReadCount == 0, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        await transport.deliverWithoutHandOver("FA00014250000;MD2;".data(using: .ascii)!)
+        await transport.expireParkedReads()
+
+        #expect(try await read.value == "FA00014250000;".data(using: .ascii)!)
+        // The rest stays for the next read.
+        #expect(try await transport.readUntil(terminator: 0x3B, timeout: 0) == "MD2;".data(using: .ascii)!)
+    }
+
+    /// With nothing delivered, the timer still times the read out.
+    @Test func aDeadlineWithNothingDeliveredTimesOut() async throws {
+        let server = try await EchoServer.start()
+        defer { server.stop() }
+        let transport = TCPSerialTransport(host: "127.0.0.1", port: server.port)
+        try await transport.open()
+        defer { Task { await transport.close() } }
+
+        let read = Task { try await transport.readUntil(terminator: 0x3B, timeout: 60) }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while await transport.parkedReadCount == 0, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        await transport.deliverWithoutHandOver("FA000".data(using: .ascii)!)
+        await transport.expireParkedReads()
+        await #expect(throws: RigError.timeout) { _ = try await read.value }
+    }
+
     // MARK: - Write on closed transport
 
     @Test func writeThrowsAfterClose() async throws {

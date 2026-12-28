@@ -13,10 +13,7 @@ extension IcomLANSession {
         channels[role]?.reader = Task { [weak self] in
             for await event in channel.socket.events {
                 guard let self else { return }
-                switch event {
-                case .packet(let packet): await self.receive(packet, on: role)
-                case .receiveError: await self.receiveFailed(role, localID: channel.localID)
-                }
+                await self.handle(event, on: role, socket: channel.socket, localID: channel.localID)
             }
             // The stream also ends when teardown cancels this task; only an
             // end the socket caused is a failure.
@@ -24,8 +21,24 @@ extension IcomLANSession {
         }
     }
 
-    /// Notes a receive error on `role`, or the end of its stream. The error
-    /// alone ends nothing: it names the cause if silence follows
+    /// Handles one event from `socket`, the socket of `role` when its reader
+    /// started.
+    func handle(_ event: IcomLANSocket.Event, on role: IcomLAN.SocketRole, socket: IcomLANSocket, localID: UInt32) {
+        switch event {
+        case .packet(let packet):
+            socket.packetHandled()
+            receive(packet, on: role)
+            if role == .civ { countOverdueFramePacket() }
+        case .receiveError, .sendError:
+            // Hamlib notes send and receive failures alike
+            // (`icom_network_session_note_error`, `network_session.c:435`,
+            // from `send_raw` at `:466` and the receive at `:552`).
+            receiveFailed(role, localID: localID)
+        }
+    }
+
+    /// Notes a send or receive error on `role`, or the end of its stream. The
+    /// error alone ends nothing: it names the cause if silence follows
     /// (`checkLiveness`), and the next packet clears it, as Hamlib's
     /// `error_since_ms` (`network_session.c:431-448`, cleared at `:1009`).
     func receiveFailed(_ role: IcomLAN.SocketRole, localID: UInt32) {
@@ -52,6 +65,42 @@ extension IcomLANSession {
             }
             waiters.append(Waiter(
                 id: waiterID, role: role, accept: accept, continuation: continuation, timeout: timer))
+        }
+    }
+
+    /// The frame waiter's timer. Datagrams the reader thread had already
+    /// received but the session had not yet handled are taken first: the
+    /// waiter stays parked until that many more CI-V packets have been
+    /// handled, or one more `grace` passes. On a loaded Mac the reader task
+    /// can be stalled past a read's whole timeout with the reply received;
+    /// timing out then left it for the next command, the clock-before-buffer
+    /// flaw fixed in `IOKitSerialPort`. Hamlib's network session waits with
+    /// `select(2)` (`icom_network_session_recv_timeout`,
+    /// `network_session.c:517-563` at `ba5c3640c`), which reports a packet
+    /// that arrived during a stall.
+    func frameWaiterDeadline(_ id: Int, grace: Duration) {
+        guard let waiter = frameWaiter, waiter.id == id else { return }
+        let backlog = channels[.civ]?.socket.unhandledPackets ?? 0
+        guard backlog > 0 else { return expireFrameWaiter(id) }
+        overdueFrameWaiter = (id: id, packetsLeft: backlog)
+        frameWaiter?.timeout = Task { [weak self] in
+            try? await Task.sleep(for: grace)
+            if !Task.isCancelled { await self?.expireFrameWaiter(id) }
+        }
+    }
+
+    /// Counts a handled CI-V packet against an overdue frame waiter, ending
+    /// the wait once every packet received before its deadline is handled.
+    private func countOverdueFramePacket() {
+        guard let overdue = overdueFrameWaiter else { return }
+        guard let waiter = frameWaiter, waiter.id == overdue.id else {
+            overdueFrameWaiter = nil
+            return
+        }
+        if overdue.packetsLeft <= 1 {
+            expireFrameWaiter(overdue.id)
+        } else {
+            overdueFrameWaiter = (id: overdue.id, packetsLeft: overdue.packetsLeft - 1)
         }
     }
 

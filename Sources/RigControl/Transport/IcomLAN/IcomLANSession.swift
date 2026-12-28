@@ -197,6 +197,10 @@ actor IcomLANSession {
     // CI-V frames from the radio, oldest first (a full queue drops the oldest).
     var frames: [[UInt8]] = []
     var frameWaiter: (continuation: CheckedContinuation<[UInt8]?, Never>, id: Int, timeout: Task<Void, Never>?)?
+    /// The frame waiter whose deadline passed with CI-V datagrams received
+    /// but not yet handled, and how many of them are left
+    /// (``frameWaiterDeadline(_:grace:)``).
+    var overdueFrameWaiter: (id: Int, packetsLeft: Int)?
     static let frameQueueLimit = 32
 
     init(
@@ -367,7 +371,7 @@ actor IcomLANSession {
         await withCheckedContinuation { continuation in
             let timer = Task { [weak self] in
                 try? await Task.sleep(for: timeout)
-                if !Task.isCancelled { await self?.expireFrameWaiter(waiterID) }
+                if !Task.isCancelled { await self?.frameWaiterDeadline(waiterID, grace: timeout) }
             }
             frameWaiter = (continuation, waiterID, timer)
             // Cancelled before it parked: the handler's hop may have run first.
@@ -378,6 +382,7 @@ actor IcomLANSession {
     func expireFrameWaiter(_ id: Int) {
         guard let waiter = frameWaiter, waiter.id == id else { return }
         frameWaiter = nil
+        overdueFrameWaiter = nil
         waiter.timeout?.cancel()
         waiter.continuation.resume(returning: nil)
     }

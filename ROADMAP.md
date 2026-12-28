@@ -2378,8 +2378,10 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
       `staleFramesFromAPreviousClientAreDiscarded` (IcomLANSessionTests) and
       `aClientThatStopsReadingIsClosedAndOthersAreServed` (RigControlServerSendTimeoutTests).
       Not seen on CI; harden if they appear there.
-- [ ] Check the TCP and Icom LAN read loops for the same check-the-clock-before-the-buffer pattern
-      fixed in `IOKitSerialPort`.
+- [x] Check the TCP and Icom LAN read loops for the same check-the-clock-before-the-buffer pattern
+      fixed in `IOKitSerialPort`. Done 2026-12-28 wave 7, mock-tested: TCP reads take delivered
+      bytes when their timer fires, Icom LAN frame reads wait for datagrams already received,
+      chunked Icom reads (`nextIncomingFrame`) look again after the deadline.
 - [ ] The Hamlib diff audit cannot open the K2 (or K4) simulator, so the K2 rows compare nothing.
 
 **Wave 6 baselines (2026-12-27, Hamlib `ba5c3640c`):** 15 `Documentation/HAMLIB_*_2026-12-27.json`
@@ -2405,8 +2407,11 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
       its current VFO is unknown.
 - [ ] Hamlib's FT-991 `X` mode-cache skip (`ft991.c:672-677`) is not modelled.
 - [ ] Check newcat `MR`/`MT` P8 values 3/4 against the FT-991A / FTDX-10 CAT manual (no manual in the repo).
-- [ ] Icom LAN send errors are not recorded against the socket; Hamlib's `send_raw` records them
-      (affects only the reported loss reason).
+- [x] Icom LAN send errors are not recorded against the socket; Hamlib's `send_raw` records them
+      (affects only the reported loss reason). Done 2026-12-28 wave 7, mock-tested: reported as
+      `.sendError` on the socket's event stream.
+- [ ] Hamlib fails a CI-V command at once when its send fails or the CI-V socket has an error
+      pending (`network_session.c:2616-2620` at `ba5c3640c`); we send and wait out the timeout.
 - [ ] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
 - [ ] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
       so `V Sub` on the FTDX-101D moves TX, not the receive side (pre-existing).
