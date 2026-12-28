@@ -158,7 +158,7 @@ public actor RigctldCommandHandler {
         case .getMode:
             let vfo = await targetVFO()
             let mode = try await rigController.mode(vfo: vfo, cached: false)
-            let passband = await passband(for: mode, vfo: vfo)
+            let passband = try await passband(for: mode, vfo: vfo)
             return .mode(formatMode(mode), passband: passband, command: command)
 
         // VFO control

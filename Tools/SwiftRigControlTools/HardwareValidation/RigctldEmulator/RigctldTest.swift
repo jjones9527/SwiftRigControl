@@ -17,82 +17,29 @@ struct RigctldTest {
         print("SwiftRigControl rigctld Server Test")
         print("=====================================\n")
 
-        // Parse command line arguments
-        let arguments = CommandLine.arguments
-        var port: UInt16 = 4532
-        var serialPort: String?
-        var baudRate: UInt32 = 19200
-        var radioModel: String = "IC-7600"
-        var vfoMode = false
-        var allowsRawCommands = false
-        var icomLANHost: String?
-        var autoReconnect = false
-        var stopBitsOverride: Int?
-        var trace = false
-
-        var i = 1
-        while i < arguments.count {
-            switch arguments[i] {
-            case "-p", "--port":
-                if i + 1 < arguments.count, let p = UInt16(arguments[i + 1]) {
-                    port = p
-                    i += 1
-                }
-            case "-s", "--serial":
-                if i + 1 < arguments.count {
-                    serialPort = arguments[i + 1]
-                    i += 1
-                }
-            case "-b", "--baud":
-                if i + 1 < arguments.count, let b = UInt32(arguments[i + 1]) {
-                    baudRate = b
-                    i += 1
-                }
-            case "-r", "--radio":
-                if i + 1 < arguments.count {
-                    radioModel = arguments[i + 1]
-                    i += 1
-                }
-            case "-l", "--icom-lan":
-                if i + 1 < arguments.count {
-                    icomLANHost = arguments[i + 1]
-                    i += 1
-                }
-            case "--auto-reconnect":
-                // IcomLANConfiguration.autoReconnect: re-establish a lost
-                // LAN session in the background (bench check for review I5).
-                autoReconnect = true
-            case "-C", "--set-conf":
-                // Hamlib rigctld syntax, `-C stop_bits=1`. Only stop_bits is
-                // supported: some USB-serial adapters garble the K2's 8-N-2.
-                guard i + 1 < arguments.count else { break }
-                for setting in arguments[i + 1].split(separator: ",") {
-                    let pair = setting.split(separator: "=", maxSplits: 1).map(String.init)
-                    guard pair.count == 2, pair[0] == "stop_bits",
-                          let bits = Int(pair[1]), bits == 1 || bits == 2 else {
-                        print("Unsupported -C setting '\(setting)'; only stop_bits=1|2 is supported")
-                        return
-                    }
-                    stopBitsOverride = bits
-                }
-                i += 1
-            case "-o", "--vfo":
-                // Like rigctld -o: clients send a VFO with each command.
-                vfoMode = true
-            case "--trace":
-                // Print every byte written and read (TracingTransport, stderr).
-                trace = true
-            case "--allow-raw":
-                // Serve w / W (raw CAT bytes); off by default in the library.
-                allowsRawCommands = true
-            case "-h", "--help":
-                printUsage()
-                return
-            default:
-                break
-            }
-            i += 1
+        // Parse command line arguments. Anything unrecognised stops here,
+        // before a port is opened (EmulatorOptions).
+        let options: EmulatorOptions
+        do {
+            options = try EmulatorOptions.parse(Array(CommandLine.arguments.dropFirst()))
+        } catch {
+            FileHandle.standardError.write(Data("RigctldEmulator: \(error)\nRun with -h for the options.\n".utf8))
+            Foundation.exit(2)
         }
+        if options.showHelp {
+            printUsage()
+            return
+        }
+        let port = options.port
+        let serialPort = options.serialPort
+        let baudRate = options.baudRate
+        let radioModel = options.radioModel
+        let vfoMode = options.vfoMode
+        let allowsRawCommands = options.allowsRawCommands
+        let icomLANHost = options.icomLANHost
+        let autoReconnect = options.autoReconnect
+        let stopBitsOverride = options.stopBitsOverride
+        let trace = options.trace
 
         // Determine radio type
         var radio: RadioDefinition
@@ -338,12 +285,15 @@ struct RigctldTest {
           --auto-reconnect         With --icom-lan: re-establish a lost session in the background
           -C, --set-conf stop_bits=<1|2>
                                    Override the radio's serial stop bits, as rigctld -C
+          --stop-bits <1|2>        Same as -C stop_bits=<1|2> (Bench170's spelling)
           -o, --vfo                VFO-argument mode, as rigctld -o
           --trace                  Print every byte on the wire to stderr (TX / RX, hex and ASCII)
           --allow-raw              Serve w / W raw CAT commands (rigctld always does; off by default here)
           -r, --radio <model>      Radio model (default: IC-7600)
                                    Supported: IC-9700, IC-7610, IC-7300, IC-7300MK2, IC-7600, IC-7100, IC-705, IC-7760, IC-905, ID-51, K2, DUMMY (in-memory)
           -h, --help               Show this help message
+
+        Any other argument is refused (exit 2) before a port is opened.
 
         Examples:
           # Run with simulated radio (no serial port)

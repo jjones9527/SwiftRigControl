@@ -7,6 +7,7 @@ import ValidationHelpers
 @main
 struct IC9700ComprehensiveTest {
     static func main() async {
+        ValidationHelpers.refuseArguments(configuration: "IC9700_SERIAL_PORT (or RIG_SERIAL_PORT)")
         print("\n" + String(repeating: "=", count: 70))
         print("IC-9700 Comprehensive CI-V Command Test")
         print("Testing VHF/UHF/1.2GHz SDR with dual receivers")

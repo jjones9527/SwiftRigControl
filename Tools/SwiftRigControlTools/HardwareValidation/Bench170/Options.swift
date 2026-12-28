@@ -18,6 +18,14 @@ struct Options {
         "--leave-sat-on", "--help", "-h",
     ]
 
+    /// Subcommand options that take a value (`--radio`, `--serial`,
+    /// `--baud` and `--lan` are parsed separately). Anything else is refused.
+    static let valueOptions: Set<String> = [
+        "--amplitudes", "--band", "--bank", "--channel", "--channels", "--diff",
+        "--downlink", "--end", "--ignore", "--in", "--interval", "--out",
+        "--seconds", "--stop-bits", "--uplink", "--uplink-band",
+    ]
+
     static func parse(_ arguments: [String]) throws -> Options {
         var o = Options()
         var i = 0
@@ -36,7 +44,12 @@ struct Options {
                     guard let b = Int(v) else { throw BenchError.usage("bad --baud \(v)") }
                     o.baud = b
                 case "--lan", "-l": o.lan = v
-                default: o.values[a] = v
+                case _ where Self.valueOptions.contains(a): o.values[a] = v
+                default:
+                    // Refused before any port opens: a misspelt option used to
+                    // be stored and never read, so the run went ahead without it
+                    // (as `RigctldEmulator --stop-bits 1` ran a K2 at 8-N-2).
+                    throw BenchError.usage("unknown option \(a)")
                 }
                 i += 1
             } else if o.subcommand.isEmpty {

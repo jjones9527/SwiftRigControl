@@ -7,6 +7,7 @@ import ValidationHelpers
 @main
 struct K2Validator {
     static func main() async {
+        ValidationHelpers.refuseArguments(configuration: "K2_SERIAL_PORT (or RIG_SERIAL_PORT) and K2_STOP_BITS")
         print("\n" + String(repeating: "=", count: 70))
         print("Elecraft K2 Comprehensive Validation Test")
         print("Testing HF QRP transceiver with text-based CAT protocol")

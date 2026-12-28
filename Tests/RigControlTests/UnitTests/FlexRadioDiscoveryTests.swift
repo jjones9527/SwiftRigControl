@@ -214,7 +214,9 @@ import Testing
             }
             try await group.waitForAll()
         }
-        #expect(start.duration(to: clock.now) < .seconds(2))
+        // 32 serial 100 ms scans would take 3.2 s; 3 s still proves they run
+        // concurrently and leaves room for a loaded CI runner (2.12 s seen).
+        #expect(start.duration(to: clock.now) < .seconds(3))
     }
 
     private static func canBindExclusively(_ port: UInt16) throws -> Bool {

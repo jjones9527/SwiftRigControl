@@ -7,6 +7,7 @@ import ValidationHelpers
 @main
 struct IC7100ComprehensiveTest {
     static func main() async {
+        ValidationHelpers.refuseArguments(configuration: "IC7100_SERIAL_PORT (or RIG_SERIAL_PORT)")
         print("\n" + String(repeating: "=", count: 70))
         print("IC-7100 Comprehensive CI-V Command Test")
         print("Testing all practicable commands for bench validation")

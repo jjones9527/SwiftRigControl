@@ -27,6 +27,7 @@ import ValidationHelpers
 @main
 struct THD72Validator {
     static func main() async {
+        ValidationHelpers.refuseArguments(configuration: "THD72_SERIAL_PORT and \(ValidationHelpers.pttConfirmKey)")
         print("==========================================")
         print("  Kenwood TH-D72 Hardware Validation")
         print("==========================================\n")

@@ -2359,9 +2359,16 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
 - [ ] Hamlib's extra `0F` / `16 5A` reads in `S 0` are not modelled.
 - [ ] `V VFOA` on an IC-9700 in memory or DR mode puts it in VFO mode (`07 00`), as Hamlib; the
       bridge has no way back (`V MEM` answers RPRT -1).
-- [ ] K2 `m` prints `USB 2400`; rigctl 4.7.2 prints `USB 1600` on the same radio. Not looked into.
-- [ ] `RigctldEmulator` silently ignores an unknown option (`--stop-bits 1` instead of
-      `-C stop_bits=1`); it should refuse it.
+- [x] K2 / K3-family `m` reads the filter width as Hamlib (K2: `MD;` `K22;` `FW;` `K20;`; K3, K3S,
+      K4, KX2, KX3: `BW;`). Done 2026-12-27; the K2 prints `USB 1600` on the bench, as rigctl 4.7.2.
+- [x] `RigctldEmulator`, `Bench170` and the validators refuse unknown arguments. Done 2026-12-27.
+- [ ] K2 `M <mode> <passband>` sends only `MD`; Hamlib picks `FW0000n` from the filter table
+      `k2_open` builds by cycling modes and filters at connect (`k2.c:540-720`), which we do not do.
+- [ ] K2 `setIFFilter` sends basic `FWxxxx`, which selects the next filter (KIO2 rev E); it should
+      be `K22; FW0000n; K20;`.
+- [ ] K2 `m` leaves the radio at K20 and our K2 connect does not save the extension level; Hamlib's
+      close restores it.
+- [ ] The Hamlib diff audit cannot open the K2 (or K4) simulator, so the K2 rows compare nothing.
 
 **Wave 6 baselines (2026-12-27, Hamlib `ba5c3640c`):** 15 `Documentation/HAMLIB_*_2026-12-27.json`
 files. No verdict got worse. Diff-audit MATCH 525 → 529 (IC-7300 / IC-7300MK2 `s`). Coverage: yes

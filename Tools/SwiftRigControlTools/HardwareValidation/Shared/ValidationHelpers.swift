@@ -27,6 +27,27 @@ public enum ValidationHelpers {
         return serialPorts
     }
 
+    /// Exits with status 2 if the tool was given any command-line argument.
+    ///
+    /// For validators configured only by environment variables: they used to
+    /// ignore their arguments, so `K2Validator --stop-bits 1` ran at the
+    /// default 8-N-2 (the RigctldEmulator failure on the 2026-12-27 bench).
+    /// Call it first in `main`, before any port is opened.
+    ///
+    /// - Parameter configuration: What configures the tool instead, for the
+    ///   message (e.g. "K2_SERIAL_PORT and K2_STOP_BITS").
+    public static func refuseArguments(configuration: String) {
+        let arguments = CommandLine.arguments
+        guard arguments.count > 1 else { return }
+        let tool = URL(fileURLWithPath: arguments[0]).lastPathComponent
+        FileHandle.standardError.write(Data("""
+            \(tool): unexpected argument \(arguments[1]); this tool takes no arguments.
+            Configure it with \(configuration).
+
+            """.utf8))
+        Foundation.exit(2)
+    }
+
     /// Gets serial port from environment variable or exits with helpful message
     public static func getRequiredSerialPort(environmentKey: String, radioName: String) -> String {
         if let port = ProcessInfo.processInfo.environment[environmentKey] {

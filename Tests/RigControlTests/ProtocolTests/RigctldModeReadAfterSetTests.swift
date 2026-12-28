@@ -23,6 +23,8 @@ import Testing
         let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
         await mock.reset()
         await mock.setResponse(for: Self.ascii("MD;"), response: Self.ascii("MD2;"))
+        // The K2 passband is the extended `FW` width (`k2_get_mode`).
+        await mock.setResponse(for: Self.ascii("FW;"), response: Self.ascii("FW160020;"))
         let handler = RigctldCommandHandler(rigController: rig)
 
         #expect(await handler.handle(.setMode(mode: "USB", passband: 0)).returnCode == .ok)
@@ -30,6 +32,6 @@ import Testing
         let read = await handler.handle(.getMode)
 
         #expect(await mock.recordedWrites.dropFirst(writesAfterSet).contains(Self.ascii("MD;")))
-        #expect(read.formatDefault() == "USB\n2400\n")
+        #expect(read.formatDefault() == "USB\n1600\n")
     }
 }
