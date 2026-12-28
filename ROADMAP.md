@@ -2364,10 +2364,13 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
 - [x] `RigctldEmulator`, `Bench170` and the validators refuse unknown arguments. Done 2026-12-27.
 - [ ] K2 `M <mode> <passband>` sends only `MD`; Hamlib picks `FW0000n` from the filter table
       `k2_open` builds by cycling modes and filters at connect (`k2.c:540-720`), which we do not do.
-- [ ] K2 `setIFFilter` sends basic `FWxxxx`, which selects the next filter (KIO2 rev E); it should
-      be `K22; FW0000n; K20;`.
-- [ ] K2 `m` leaves the radio at K20 and our K2 connect does not save the extension level; Hamlib's
-      close restores it.
+- [x] K2 `setIFFilter` sends basic `FWxxxx`, which selects the next filter (KIO2 rev E); it should
+      be `K22; FW0000n; K20;`. Done 2026-12-28 wave 7, mock-tested. `.filter1`-`.filter3` are FL1-FL3;
+      `getIFFilter` reads the filter number (FL4 reads as `.filter3`; `IFFilter` has no FL4).
+- [x] K2 `m` leaves the radio at K20 and our K2 connect does not save the extension level; Hamlib's
+      close restores it. Done 2026-12-28 wave 7, mock-tested. Connect sends `K2;` then `K20;`;
+      disconnect sends the saved `K2n;`. A K2 that doesn't answer `K2;` still connects (Hamlib fails).
+  - [ ] Bench-check the new K2 connect / close bytes and `setIFFilter` on the real K2.
 - [x] Kenwood single-read queries throw `invalidResponse` on a reply with the wrong prefix;
       Hamlib skips it and reads again (`kenwood.c:680-707` at ba5c3640c), which also covers a late
       reply still on its way when the next command is written. Done 2026-12-28 wave 7, mock-tested:
@@ -2420,9 +2423,17 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
       `.sendError` on the socket's event stream.
 - [ ] Hamlib fails a CI-V command at once when its send fails or the CI-V socket has an error
       pending (`network_session.c:2616-2620` at `ba5c3640c`); we send and wait out the timeout.
-- [ ] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
-- [ ] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
-      so `V Sub` on the FTDX-101D moves TX, not the receive side (pre-existing).
+- [x] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
+      Done 2026-12-28 wave 7, mock-tested.
+- [x] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
+      so `V Sub` on the FTDX-101D moves TX, not the receive side (pre-existing). Done 2026-12-28
+      wave 7, mock-tested. `VS0;`/`VS1;` on every newcat `set_vfo` model and the FTX-1; FT-991/991A
+      send nothing (`ft991.c:1230`); FT-891 refuses `V`. Connect reads `VS;` (`rig.c:2179`) where
+      `v` already did.
+  - [ ] Not modelled from `newcat_set_vfo`: the `IF;` memory-mode check and `VM;` toggle, the
+        frontend's `VS;` read that skips an unchanged VFO, and the skip while transmitting.
+  - [ ] FTDX-10, FT-2000 and FT-450/450D lack `supportsReceiveVFOSelection` though Hamlib's table
+        lists `VS` for them, so `v` and the connect-time `VS;` read are not done there.
 - [x] QMX adapter connect sends an unverified `AI0`; Hamlib verifies it with `ID` (`qmx.c:480`).
       Done 2026-12-28 wave 7, mock-tested: `ID;` probe, then `AI0;` verified with `ID;`, and the
       connect fails if it is rejected. Hamlib's `VN` firmware read (`qmx.c:62`) is still not sent.

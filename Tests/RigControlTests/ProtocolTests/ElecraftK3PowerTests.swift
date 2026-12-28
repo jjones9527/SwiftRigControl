@@ -87,13 +87,14 @@ import Testing
         #expect(writes == ["AI;", "AI0;", "ID;", "K2;", "K22;", "K21;", "ID;", "AI1;", "ID;"])
     }
 
-    /// The K2 keeps its plain `PCnnn` and doesn't switch to K22.
+    /// The K2 keeps its plain `PCnnn` and doesn't switch to K22: connect
+    /// saves the level with `K2;` and selects `K20;` (wave 7), never `K22;`.
     @Test func k2IsUnchanged() async throws {
         let mock = MockTransport()
         let k2 = try #require(RadioDefinition.Elecraft.k2.createProtocol(transport: mock) as? ElecraftProtocol)
         try await k2.connectAnsweringK2()
         let writes = await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
-        #expect(!writes.contains("K2;") && !writes.contains("K22;"))
+        #expect(writes.suffix(2) == ["K2;", "K20;"] && !writes.contains("K22;"))
         await mock.reset()
         try await k2.setPower(5)
         #expect(await mock.recordedWrites.first == Self.ascii("PC005;"))

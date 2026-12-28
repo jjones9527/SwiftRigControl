@@ -227,12 +227,16 @@ extension ElecraftProtocol {
 
     /// Sets the IF bandwidth (DSP filter).
     ///
-    /// The K3/K4 support the `BW` command for IF bandwidth in 10 Hz steps (e.g. `BW0270` = 2700 Hz).
-    /// The K2 uses the `FW` command. For simplicity this implementation uses three fixed
-    /// filter slots mapped to common CW/SSB bandwidths:
+    /// The K3/K4 support the `BW` command for IF bandwidth in 10 Hz steps (e.g. `BW0270` = 2700 Hz),
+    /// and this maps the slots to three fixed bandwidths:
     /// - `.filter1` → 2700 Hz (SSB wide)
     /// - `.filter2` → 2100 Hz (SSB medium)
     /// - `.filter3` → 500 Hz (CW/narrow)
+    ///
+    /// The K2 selects the crystal filter by number instead: `.filter1` to
+    /// `.filter3` are FL1 to FL3 of the current mode, sent as the extended
+    /// `K22;` `FW0000n;` `K20;` (Hamlib `k2_set_mode`, `k2.c:391-415`). FL4
+    /// can't be selected through ``IFFilter``.
     ///
     /// - Parameter filter: The desired filter slot
     /// - Throws: `RigError` if the command fails
@@ -243,31 +247,43 @@ extension ElecraftProtocol {
     }
 
     func setIFFilterInTransaction(_ filter: IFFilter) async throws {
+        if isK2 {
+            // The basic `FWxxxx;` ignores xxxx and steps to the next crystal
+            // filter (KIO2 Programmer's Reference rev E, "FW"); only the
+            // extended `FWxxxxn;` picks FLn. Hamlib sends it between `K22`
+            // and `K20` (`k2.c:391-415` at ba5c3640c), which also leaves the
+            // radio at the K20 the session assumes. As in `readK2Filter`,
+            // `K20;` still goes out if the `FW` write fails.
+            try await sendSetCommand("K22")
+            do {
+                try await sendSetCommand("FW0000\(filter.rawValue)")
+            } catch {
+                try? await sendSetCommand("K20")
+                throw error
+            }
+            try await sendSetCommand("K20")
+            return
+        }
         let bwHz: Int
         switch filter {
         case .filter1: bwHz = 2700
         case .filter2: bwHz = 2100
         case .filter3: bwHz = 500
         }
-        if isK2 {
-            // K2 uses FW (filter width) command: FWnnnn in Hz
-            let command = String(format: "FW%04d", bwHz)
-            try await sendCommand(command)
-            try await CATTransactionGate.pause(nanoseconds: k2CommandDelay)
-        } else {
-            // K3/K4 use BW command: BWnnnn in 10 Hz units
-            let units = bwHz / 10
-            let command = String(format: "BW%04d", units)
-            try await sendSetCommand(command)
-        }
+        // K3/K4 use BW command: BWnnnn in 10 Hz units
+        let units = bwHz / 10
+        let command = String(format: "BW%04d", units)
+        try await sendSetCommand(command)
     }
 
     /// Gets the current IF filter slot by reading the IF bandwidth.
     ///
     /// K3/K4: `BW;` — Response: `BWnnnn;` (10 Hz units)
     /// K2:    `K22;` `FW;` `K20;` — Response: `FWnnnnfa;` (Hz units, filter
-    ///        and AF slot), as Hamlib `k2_get_mode` reads it. The radio is
-    ///        left in basic mode (`K20`).
+    ///        and AF slot), as Hamlib `k2_get_mode` reads it. The filter
+    ///        number `f` is returned, so it reads back what ``setIFFilter(_:)``
+    ///        selected; FL4 has no ``IFFilter`` case and reads as `.filter3`.
+    ///        The radio is left in basic mode (`K20`).
     ///
     /// - Returns: The closest matching filter slot
     /// - Throws: `RigError` if the command fails
@@ -281,9 +297,14 @@ extension ElecraftProtocol {
         let bwHz: Int
         if isK2 {
             // The basic `FW;` reply is only `0000` or `2500` in SSB (KIO2
-            // rev E, "FW"), so read the width in K22 as `k2_get_mode` does
+            // rev E, "FW"), so read in K22 as `k2_get_mode` does
             // (ElecraftProtocol+Passband). Leaves the radio at K20.
-            bwHz = try await readK2FilterWidth()
+            switch try await readK2Filter().slot {
+            case UInt8(ascii: "1"): return .filter1
+            case UInt8(ascii: "2"): return .filter2
+            case UInt8(ascii: "3"), UInt8(ascii: "4"): return .filter3
+            default: throw RigError.invalidResponse
+            }
         } else {
             try await sendCommand("BW")
             let response = try await receiveResponse()

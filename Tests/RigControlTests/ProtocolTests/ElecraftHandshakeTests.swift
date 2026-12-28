@@ -20,27 +20,47 @@ import Testing
         await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
     }
 
-    // MARK: - K2 (hardware-verified; wire bytes must not change)
+    // MARK: - K2 (AI bytes hardware-verified; K2 / K20 mock-tested)
 
-    /// The exact K2 operations at connect and close, as recorded before the
-    /// K3-family handshake changes: flush, `AI;`, `AI0;`, then `AI<n>;` at
-    /// close. No `K2;`, no `K22;` (a deliberate divergence from
-    /// `k2.c:269,563`), and no `ID;` verification.
-    @Test func k2ConnectAndCloseBytesAreUnchanged() async throws {
+    /// The exact K2 operations at connect and close: flush, `AI;`, `AI0;`
+    /// (hardware-verified), then `K2;` and `K20;`, the level save and the
+    /// basic mode `k2_open` ends at (`elecraft.c:170-181`,
+    /// `k2.c:681-712`). Close restores the level, then `AI`, in
+    /// `elecraft_close`'s order (`elecraft.c:411-431`). No `K22;` filter
+    /// probe and no `ID;` verification.
+    @Test func k2ConnectSavesAndCloseRestoresTheExtensionLevel() async throws {
         let (k2, mock) = try make(.Elecraft.k2)
         await mock.setResponse(for: Self.ascii("AI;"), response: Self.ascii("AI1;"))
+        await mock.setResponse(for: Self.ascii("K2;"), response: Self.ascii("K21;"))
         try await k2.connect()
         await k2.disconnect()
         #expect(await mock.recordedOperations == [
             .flush,
             .write(Self.ascii("AI;")),
             .write(Self.ascii("AI0;")),
+            .write(Self.ascii("K2;")),
+            .write(Self.ascii("K20;")),
+            .write(Self.ascii("K21;")),
             .write(Self.ascii("AI1;")),
         ])
     }
 
-    /// Without an `AI` reply the K2 restores nothing, as before.
-    @Test func k2WithoutAutoInfoReplyRestoresNothing() async throws {
+    /// A K2 at `K22` is put back at `K22`, after the session's `m` left
+    /// it at `K20` (the ROADMAP item this closes).
+    @Test func k2RestoresK22AfterAPassbandRead() async throws {
+        let (k2, radio) = try makeScripted(.Elecraft.k2)
+        await radio.setReplies(["AI;": "AI0;", "K2;": "K22;", "FW;": "FW160020;"])
+        try await k2.connect()
+        _ = try await k2.readPassband(vfo: .a)
+        await k2.disconnect()
+        #expect(await radio.writes == [
+            "AI;", "AI0;", "K2;", "K20;", "K22;", "FW;", "K20;", "K22;", "AI0;",
+        ])
+    }
+
+    /// Without `AI` or `K2` replies the K2 connects and restores nothing;
+    /// `K20;` isn't sent when the level wasn't read.
+    @Test func k2WithoutRepliesRestoresNothing() async throws {
         let (k2, mock) = try make(.Elecraft.k2)
         try await k2.connect()
         await k2.disconnect()
@@ -48,7 +68,18 @@ import Testing
             .flush,
             .write(Self.ascii("AI;")),
             .write(Self.ascii("AI0;")),
+            .write(Self.ascii("K2;")),
         ])
+    }
+
+    /// A malformed `K2;` reply is ignored the same way.
+    @Test(arguments: ["K24;", "K2x;", "?;"])
+    func k2IgnoresAMalformedExtensionLevel(reply: String) async throws {
+        let (k2, radio) = try makeScripted(.Elecraft.k2)
+        await radio.setReplies(["AI;": "AI1;", "K2;": reply])
+        try await k2.connect()
+        await k2.disconnect()
+        #expect(await radio.writes == ["AI;", "AI0;", "K2;", "AI1;"])
     }
 
     // MARK: - K3 family: K22 only after a parsed K2 reply

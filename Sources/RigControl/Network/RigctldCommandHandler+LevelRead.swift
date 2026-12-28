@@ -155,6 +155,11 @@ extension RigctldCommandHandler {
             return RigctldResponse(value: String(dB), command: command)
 
         case "RAWSTR":
+            // The Pegasus reads RAWSTR with its own `?X` query (tt550.c:1236-1255).
+            if let tenTec = await rigController.rawProtocol as? TenTecLegacyProtocol,
+               await tenTec.readsRawStrengthSeparately {
+                return RigctldResponse(value: String(try await tenTec.pegasusRawSignalStrength()), command: command)
+            }
             let strength = try await rigController.signalStrength(cached: false)
             return RigctldResponse(value: String(strength.raw), command: command)
 
