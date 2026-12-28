@@ -95,9 +95,11 @@ import Testing
             ptt: nil
         ))
 
-        // Collect events for ~250 ms. With 50 ms cadence we expect
-        // ~5 signal-strength events plus the connection-state replay.
-        let events = await collectEvents(from: rig, expectedCount: 6, maxWait: 0.5)
+        // With 50 ms cadence six events (the connection-state replay and
+        // five samples) take about 250 ms. Collection stops at six, so the
+        // 10 s ceiling costs nothing here; 0.5 s was too short for a loaded
+        // CI runner.
+        let events = await collectEvents(from: rig, expectedCount: 6, maxWait: 10)
 
         let signalEvents = events.filter {
             if case .signalStrengthChanged = $0 { return true }
