@@ -140,6 +140,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **TCP, Icom LAN and chunked Icom reads take a reply that already arrived before timing out**,
+  the stall fixed for serial reads below. `TCPSerialTransport` checks bytes the connection has
+  delivered when a read's timer fires (they used to wait on a task that could be stalled); an Icom
+  LAN frame read waits at its deadline for the datagrams the socket had already received; and an
+  Icom command read in chunks while unsolicited updates or the scope run (`nextIncomingFrame`)
+  takes what has arrived after its deadline. Hamlib waits with `select(2)` in each case.
+  Mock- and loopback-tested only.
+
+- **Icom LAN send failures are recorded against the socket**, as Hamlib's `send_raw` does
+  (`network_session.c:452-469`). A session that then falls silent is reported lost with
+  `.socketError` instead of `.linkTimeout`. Mock- and loopback-tested only.
+
 - **The default `readExact` takes a reply that arrived while its task was stalled past the
   deadline**, instead of timing out and leaving it for the next command, as `IOKitSerialPort` does
   since the fix above. Affects transports that use the protocol's default (TCP and test fakes).
