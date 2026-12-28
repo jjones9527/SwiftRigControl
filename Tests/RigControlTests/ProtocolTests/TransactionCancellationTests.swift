@@ -82,10 +82,14 @@ import Testing
         )
         try await radio.connect()
 
-        await transport.setLatency(.milliseconds(1_100))
+        // The reply comes a full second after the 1 s timeout: a read now
+        // looks once more after its deadline, so a margin of 0.1 s let a
+        // slow CI runner take the reply in time (run 52203730713).
+        await transport.setLatency(.milliseconds(2_000))
         await #expect(throws: RigError.timeout) { try await radio.getFrequency(vfo: .a) }
         await transport.setLatency(.milliseconds(20))
-        try await Task.sleep(for: .milliseconds(200))
+        // Past the late reply's arrival, so it is on the line to be discarded.
+        try await Task.sleep(for: .milliseconds(1_200))
 
         #expect(try await radio.getFrequency(vfo: .a) == 7_074_000)
         #expect(await transport.unreadByteCount == 0)
