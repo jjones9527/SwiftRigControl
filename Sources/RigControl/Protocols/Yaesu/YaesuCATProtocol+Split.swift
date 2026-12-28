@@ -26,7 +26,7 @@ extension YaesuCATProtocol {
         if quirks.supportsSTSplit {
             try await sendSetCommand(enabled ? "ST1" : "ST0")
         } else if quirks.supportsFTVFOSelection {
-            try await selectVFOInTransaction(enabled ? .b : .a)
+            try await selectTXVFOInTransaction(enabled ? .b : .a)
         } else {
             throw RigError.unsupportedOperation("Split is not available over CAT on this Yaesu radio")
         }

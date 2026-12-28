@@ -41,7 +41,7 @@ extension YaesuCATProtocol {
         }
         let memory = Array(status)[offset] != "0"
         if transmit == "FT1" || memory {
-            try await selectVFOInTransaction(.b)
+            try await selectTXVFOInTransaction(.b)
         }
         try await sendCommand("MD0")
         let receiveMode = try await receiveResponse()
