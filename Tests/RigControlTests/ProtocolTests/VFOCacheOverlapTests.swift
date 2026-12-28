@@ -144,27 +144,18 @@ import Testing
         // event, rather than sleeping and hoping it has happened: under a
         // loaded parallel run the first poll can take longer than any fixed
         // delay, and its event then lands after the write's.
-        let stream = rig.events
-        let (firstPoll, firstPollSeen) = AsyncStream<Void>.makeStream()
-        let collector = Task<[UInt64], Never> {
-            var seen: [UInt64] = []
-            for await event in stream {
-                if case .frequencyChanged(_, let hz) = event {
-                    seen.append(hz)
-                    if seen.count == 1 { firstPollSeen.yield() }
-                }
-            }
-            return seen
-        }
+        let log = await RigEventLog.start(rig)
         await rig.startPolling(.init(signalStrength: nil, frequency: 0.05, mode: nil, ptt: nil))
-        for await _ in firstPoll { break }   // the poller has published VFO A
+        #expect(await pollUntil { await log.frequencies.count == 1 })   // the poller has published VFO A
 
         // A write to B: VFO A, which the poller reads, did not change.
         try await rig.setFrequency(7_100_000, vfo: .b)
-        try await Task.sleep(nanoseconds: 300_000_000)   // six more poll ticks
-        collector.cancel()
+        #expect(await pollUntil { await log.frequencies.count == 2 })
+        // Then six more poll ticks, which must add nothing.
+        try await Task.sleep(nanoseconds: 300_000_000)
         await rig.stopPolling()
-        let seen = await collector.value
+        await log.stop()
+        let seen = await log.frequencies.map(\.hz)
         #expect(seen == [14_074_000, 7_100_000], "Unexpected frequency events: \(seen)")
     }
 }
