@@ -143,16 +143,21 @@ import Testing
 
     @Test func announcementsStreamYieldsUntilConsumerStops() async throws {
         let port = UInt16.random(in: 40_000...60_000)
+        let heard = HeardSerial()
         let consumer = Task {
             for try await radio in FlexRadioDiscovery(port: port).announcements() {
+                await heard.set(radio.serial)
                 return radio.serial as String?
             }
             return nil
         }
         // Resend until the listener, which binds asynchronously, hears one.
-        for _ in 0..<20 {
-            try await Task.sleep(for: .milliseconds(50))
+        // 20 sends over 1 s was short of what a loaded runner can take to
+        // start the listener's detached task.
+        let deadline = ContinuousClock.now + .seconds(10)
+        while await heard.serial == nil, ContinuousClock.now < deadline {
             try Self.sendLoopback(Self.packet("model=FLEX-6700 serial=C ip=10.0.0.3"), port: port)
+            try await Task.sleep(for: .milliseconds(50))
         }
         // If nothing arrived, cancelling ends the stream and the test fails
         // instead of hanging.
@@ -172,7 +177,7 @@ import Testing
         defer { consumer.cancel() }
 
         var listening = false
-        for _ in 0..<100 {
+        for _ in 0..<1000 {   // up to 10 s: the detached listener can start late under load
             if try !Self.canBindExclusively(port) {
                 listening = true
                 break
@@ -190,7 +195,7 @@ import Testing
         // Exclusive binding proves the old socket was closed, not merely
         // that another SO_REUSEPORT listener could share its address.
         var released = false
-        for _ in 0..<100 {
+        for _ in 0..<1000 {
             if try Self.canBindExclusively(port) {
                 released = true
                 break
@@ -202,21 +207,29 @@ import Testing
         do { try await consumer.value } catch is CancellationError {}
     }
 
+    /// Concurrent scans run side by side: 32 scans of 500 ms would take 16 s
+    /// one after another, and take about 0.5 s together. The 5 s bound keeps
+    /// the two apart with room for a loaded runner (32 scans of 100 ms
+    /// against 3 s, 0.2 s short of a serial run, failed at 2.1 s on CI).
+    ///
+    /// This cannot show that an idle scan leaves its worker free: with the
+    /// idle wait replaced by a blocking `usleep` the scans still finished in
+    /// 1.6 s on a 14-core Mac, so the runtime does not hold them to one per
+    /// core. That property rests on the nonblocking socket and the
+    /// `Task.sleep` in `listen`.
     @Test func concurrentIdleScansMeetTheirDeadlines() async throws {
         let clock = ContinuousClock()
         let start = clock.now
         try await withThrowingTaskGroup(of: Void.self) { group in
             for _ in 0..<32 {
                 group.addTask {
-                    let radios = try await FlexRadioDiscovery(port: 0).discover(timeout: .milliseconds(100))
+                    let radios = try await FlexRadioDiscovery(port: 0).discover(timeout: .milliseconds(500))
                     #expect(radios.isEmpty)
                 }
             }
             try await group.waitForAll()
         }
-        // 32 serial 100 ms scans would take 3.2 s; 3 s still proves they run
-        // concurrently and leaves room for a loaded CI runner (2.12 s seen).
-        #expect(start.duration(to: clock.now) < .seconds(3))
+        #expect(start.duration(to: clock.now) < .seconds(5))
     }
 
     private static func canBindExclusively(_ port: UInt16) throws -> Bool {
@@ -256,4 +269,10 @@ import Testing
         }
         guard sent == data.count else { throw FlexRadioDiscoveryError.socketFailed(errno: errno) }
     }
+}
+
+/// The serial the announcements consumer heard first, for the sender to poll.
+private actor HeardSerial {
+    private(set) var serial: String?
+    func set(_ value: String) { if serial == nil { serial = value } }
 }
