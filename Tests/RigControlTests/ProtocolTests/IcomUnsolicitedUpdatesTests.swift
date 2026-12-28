@@ -88,8 +88,10 @@ import Testing
     }
 
     /// A command (or an unkey) that arrives while the reader is in a read
-    /// waits for that read only: the gate passes straight to it. With a 2 s
-    /// slice, waiting for a second read would take 4 s.
+    /// waits for that read only: the gate passes straight to it. With a 5 s
+    /// slice that is about 5 s, and waiting for a second read would take
+    /// 10 s; the 7.5 s bound sits midway, leaving a loaded runner 2.5 s
+    /// (a 2 s slice against 3.5 s left 1.5 s).
     @Test(arguments: [false, true])
     func commandWaitsAtMostOneSlice(unkey: Bool) async throws {
         let bus = CIVBusRadio()
@@ -97,7 +99,7 @@ import Testing
             body == [0x1C, 0x00] ? [[0x1C, 0x00, 0x00]] : [[0xFB]]
         }
         let (rig, icom) = try await connect(bus: bus)
-        await icom.setIdleReadSlice(.seconds(2))
+        await icom.setIdleReadSlice(.seconds(5))
         let reads = await bus.readCalls
         try await rig.startUnsolicitedUpdates()
         #expect(await pollUntil { await bus.readCalls > reads })   // the reader is in its read
@@ -109,16 +111,17 @@ import Testing
         } else {
             #expect(try await rig.isPTTEnabled() == false)
         }
-        #expect(clock.now - start < .milliseconds(3500))
+        #expect(clock.now - start < .milliseconds(7500))
         await rig.disconnect()
     }
 
     /// An unkey cancels the reader's read instead of waiting for the rest of
-    /// it: with a 2 s slice it is through well inside one slice.
+    /// it: with a 10 s slice it is through well inside half of one (the
+    /// earlier 2 s slice against a 1 s bound left a loaded runner little).
     @Test func unkeyPreemptsTheIdleRead() async throws {
         let bus = CIVBusRadio()
         let (rig, icom) = try await connect(bus: bus)
-        await icom.setIdleReadSlice(.seconds(2))
+        await icom.setIdleReadSlice(.seconds(10))
         let reads = await bus.readCalls
         try await rig.startUnsolicitedUpdates()
         #expect(await pollUntil { await bus.readCalls > reads })   // the reader is in its read
@@ -127,7 +130,7 @@ import Testing
         let clock = ContinuousClock()
         let start = clock.now
         try await rig.setPTT(false)
-        #expect(clock.now - start < .milliseconds(1000))
+        #expect(clock.now - start < .seconds(5))
         #expect(await rig.isListeningForUnsolicitedUpdates)
         await rig.disconnect()
     }

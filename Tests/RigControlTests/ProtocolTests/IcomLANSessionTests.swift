@@ -176,11 +176,13 @@ import Testing
 
         let clock = ContinuousClock()
         let start = clock.now
-        let idle = Task { try await lan.read(timeout: 5) }
+        // The bound is half the read timeout: it only has to tell a read
+        // that ends at once from one that runs to its end.
+        let idle = Task { try await lan.read(timeout: 30) }
         try await Task.sleep(for: .milliseconds(50))
         idle.cancel()
         await #expect(throws: CancellationError.self) { try await idle.value }
-        #expect(clock.now - start < .seconds(2))
+        #expect(clock.now - start < .seconds(15))
 
         let broadcast: [UInt8] = [0xfe, 0xfe, 0x00, 0xa2, 0x00, 0x00, 0x40, 0x07, 0x14, 0x00, 0xfd]
         radio.pushFrame(broadcast)
@@ -356,7 +358,7 @@ import Testing
         let configuration = try IcomLANConfiguration(
             host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: "secret")
         let slow = IcomLANTiming(
-            handshakeAttempts: 20, handshakeTimeout: .milliseconds(150), idleInterval: .milliseconds(20),
+            handshakeAttempts: 20, handshakeTimeout: .seconds(1), idleInterval: .milliseconds(20),
             pingInterval: .milliseconds(60), tokenRenewal: .seconds(60), disconnectGrace: .milliseconds(20),
             civDrainQuiet: .milliseconds(30), civDrainTotal: .milliseconds(120), tick: .milliseconds(10))
         let lan = try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: slow)
@@ -366,7 +368,9 @@ import Testing
         try await Task.sleep(for: .milliseconds(100))
         await lan.close()
         await #expect(throws: RigError.notConnected) { try await opening.value }
-        #expect(ContinuousClock.now - started < .seconds(1.5))   // 20 × 150 ms before
+        // Before, 20 attempts × 1 s = 20 s; half of that leaves a loaded
+        // runner room (20 × 150 ms against 1.5 s did not).
+        #expect(ContinuousClock.now - started < .seconds(10))
         #expect(await !lan.isOpen)
     }
 

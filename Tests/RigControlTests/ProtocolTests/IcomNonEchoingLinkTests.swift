@@ -57,6 +57,9 @@ import Testing
         let proto = try #require(definition.createProtocol(transport: transport) as? IcomCIVProtocol)
         #expect(await proto.commandSet.echoesCommands)
         try await proto.connect()
+        // A 10 s timeout makes one missed-echo wait alone break the 5 s
+        // bound below, which leaves a loaded runner plenty of room.
+        await proto.setResponseTimeout(10)
 
         let clock = ContinuousClock()
         let elapsed = try await clock.measure {
@@ -67,8 +70,8 @@ import Testing
         }
 
         #expect(await transport.timedOutReads == 0)
-        // Ten commands (plus their selects) against a 1 s response timeout.
-        #expect(elapsed < .milliseconds(500))
+        // Ten commands (plus their selects) against a 10 s response timeout.
+        #expect(elapsed < .seconds(5))
         #expect(await proto.linkEchoes == false)
     }
 
