@@ -140,6 +140,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A reply that arrives after its timeout is no longer read as the next command's reply.**
+  Serial reads (`IOKitSerialPort`) look at the port once more after their deadline, so a reply
+  that arrived while the process was stalled is taken instead of being left for the next command
+  (Hamlib waits with `select(2)`, `iofunc.c:742-758`). Kenwood and Kenwood-derived radios also
+  discard stale input before each operation, as Hamlib `kenwood_transaction` flushes before each
+  command (`kenwood.c:400-401`). Found from a CI failure on a loaded runner, where a cancelled
+  read's late `FA` reply was returned as the next frequency read. Receive-only recheck on
+  2026-12-28 on the IC-7100, IC-7600, IC-9700 and K2: frequency, mode, split and PTT reads clean.
+
 - **Elecraft `m` passband.** The rigctld bridge printed a nominal width for every Elecraft (2400
   for SSB). The K2 now reads the filter width as Hamlib `k2_get_mode` does (`k2.c:429-482`): `MD;`
   `K22;` `FW;` `K20;`, leaving the radio at K20 (no `ID;` after `K20;`). The K3, K3S, K4, KX2 and
@@ -342,6 +351,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Changed
+
+- **`RigControlServer.start(port: 0)` lets the system choose a free port**, and `port` now
+  reports the chosen port instead of `0`.
 
 - **rigctld bridge, levels: every catalog radio refuses a level its Hamlib backend does not
   declare**, as rigctld does (`L` answers `RPRT -11`, `l` answers `RPRT -1`, nothing is sent), and

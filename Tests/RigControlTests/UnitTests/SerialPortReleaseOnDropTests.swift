@@ -194,8 +194,9 @@ import Darwin
 
         weak let weakRig = rig
         rig = nil
-        // The background tasks get a moment to observe the drop.
-        for _ in 0..<50 where weakRig != nil {
+        // The background tasks get up to 10 s to observe the drop (0.5 s was
+        // short for a loaded runner); the loop ends as soon as they have.
+        for _ in 0..<1000 where weakRig != nil {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         #expect(weakRig == nil, "polling or the health monitor kept RigController alive")
@@ -211,12 +212,12 @@ import Darwin
             return count
         }
         // Let the stream register with the controller.
-        for _ in 0..<50 where await rig!.eventSubscribers.isEmpty {
+        for _ in 0..<10_000 where await rig!.eventSubscribers.isEmpty {
             try await Task.sleep(nanoseconds: 1_000_000)
         }
         rig = nil
         let watchdog = Task {
-            try await Task.sleep(nanoseconds: 2_000_000_000)
+            try await Task.sleep(nanoseconds: 10_000_000_000)   // a ceiling: the stream ends at once
             drained.cancel()
         }
         _ = await drained.value

@@ -2368,6 +2368,13 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
       be `K22; FW0000n; K20;`.
 - [ ] K2 `m` leaves the radio at K20 and our K2 connect does not save the extension level; Hamlib's
       close restores it.
+- [ ] Kenwood single-read queries throw `invalidResponse` on a reply with the wrong prefix;
+      Hamlib skips it and reads again (`kenwood.c:711-724`), which also covers a late reply still
+      on its way when the next command is written.
+- [ ] Check whether Elecraft, TH/TM/TH-D72, Hamgeek and (tr)uSDX need the same per-operation flush
+      of stale input as Kenwood, against their Hamlib backends.
+- [ ] Check the TCP and Icom LAN read loops for the same check-the-clock-before-the-buffer pattern
+      fixed in `IOKitSerialPort`.
 - [ ] The Hamlib diff audit cannot open the K2 (or K4) simulator, so the K2 rows compare nothing.
 
 **Wave 6 baselines (2026-12-27, Hamlib `ba5c3640c`):** 15 `Documentation/HAMLIB_*_2026-12-27.json`

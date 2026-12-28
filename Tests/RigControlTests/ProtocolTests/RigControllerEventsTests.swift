@@ -9,39 +9,52 @@ import Testing
 /// without hardware, byte-level mocking, or timing dependencies.
 @Suite struct RigControllerEventsTests {
 
-    /// Subscribe in a child task, perform `body`, then return the
-    /// events received in `maxWait` seconds (default 0.5s — plenty
-    /// for in-process async fan-out, fast enough that a regression
-    /// surfaces quickly).
+    /// Subscribes to `rig.events` and returns once the subscription is
+    /// registered, with a task that collects up to `count` events (the
+    /// connection-state replay included) or ends after `maxWait` seconds.
     ///
-    /// `expectedCount`: stop early once this many events arrive.
-    /// `body` runs *after* the subscription is established to avoid
-    /// the test racing against the broadcaster's setup.
-    private func collectEvents(
-        from rig: RigController,
-        expectedCount: Int,
-        maxWait: TimeInterval = 0.5,
-        body: @Sendable @escaping () async throws -> Void
-    ) async throws -> [RigStateEvent] {
+    /// Registration runs in a task the stream starts, so a fixed pause
+    /// before acting (10 ms, before) could end first on a loaded runner and
+    /// the event was missed. The replay is sent on registration, so its
+    /// arrival proves the subscriber is in place. Collection stops at
+    /// `count`, so the long `maxWait` costs nothing when a test passes.
+    private func subscribe(
+        _ rig: RigController, collecting count: Int, maxWait: TimeInterval = 10
+    ) async -> Task<[RigStateEvent], Never> {
         let stream = rig.events
+        let (registered, signal) = AsyncStream<Void>.makeStream()
         let collector = Task<[RigStateEvent], Never> {
             var collected: [RigStateEvent] = []
             for await event in stream {
                 collected.append(event)
-                if collected.count >= expectedCount { break }
+                signal.finish()
+                if collected.count >= count { break }
             }
+            signal.finish()
             return collected
         }
-        // Give the registration task a tick to run before body fires.
-        try await Task.sleep(nanoseconds: 10_000_000)  // 10 ms
-
-        try await body()
-
         let timeout = Task {
             try await Task.sleep(nanoseconds: UInt64(maxWait * 1_000_000_000))
             collector.cancel()
         }
-        defer { timeout.cancel() }
+        for await _ in registered {}
+        return Task {
+            let events = await collector.value
+            timeout.cancel()
+            return events
+        }
+    }
+
+    /// Subscribes, performs `body` once the subscription is registered, and
+    /// returns the events received (see `subscribe(_:collecting:maxWait:)`).
+    private func collectEvents(
+        from rig: RigController,
+        expectedCount: Int,
+        maxWait: TimeInterval = 10,
+        body: @Sendable @escaping () async throws -> Void
+    ) async throws -> [RigStateEvent] {
+        let collector = await subscribe(rig, collecting: expectedCount, maxWait: maxWait)
+        try await body()
         return await collector.value
     }
 
@@ -148,35 +161,9 @@ import Testing
         let rig = try RigController(radio: .dummy(), connection: .mock)
         try await rig.connect()
 
-        let stream1 = rig.events
-        let stream2 = rig.events
-
-        let collector1 = Task<[RigStateEvent], Never> {
-            var collected: [RigStateEvent] = []
-            for await event in stream1 {
-                collected.append(event)
-                if collected.count >= 2 { break }
-            }
-            return collected
-        }
-        let collector2 = Task<[RigStateEvent], Never> {
-            var collected: [RigStateEvent] = []
-            for await event in stream2 {
-                collected.append(event)
-                if collected.count >= 2 { break }
-            }
-            return collected
-        }
-
-        try await Task.sleep(nanoseconds: 20_000_000)  // 20 ms for both registrations
+        let collector1 = await subscribe(rig, collecting: 2)
+        let collector2 = await subscribe(rig, collecting: 2)
         try await rig.setFrequency(14_230_000, vfo: .a)
-
-        let timeout = Task {
-            try await Task.sleep(nanoseconds: 500_000_000)
-            collector1.cancel()
-            collector2.cancel()
-        }
-        defer { timeout.cancel() }
 
         let events1 = await collector1.value
         let events2 = await collector2.value
@@ -240,16 +227,7 @@ import Testing
         )
         try await rig.connect()
 
-        let stream = rig.events
-        let collector = Task<[RigStateEvent], Never> {
-            var collected: [RigStateEvent] = []
-            for await event in stream {
-                collected.append(event)
-                if collected.count >= 2 { break }
-            }
-            return collected
-        }
-        try await Task.sleep(nanoseconds: 10_000_000)
+        let collector = await subscribe(rig, collecting: 2)
 
         // This must throw and not emit.
         await #expect(throws: RigError.self) {
@@ -258,12 +236,6 @@ import Testing
         // Successful set, to give the collector something to find
         // (we want expectedCount=2 to finish: replay + this event).
         try await rig.setFrequency(146_520_000, vfo: .a)
-
-        let timeout = Task {
-            try await Task.sleep(nanoseconds: 500_000_000)
-            collector.cancel()
-        }
-        defer { timeout.cancel() }
         let events = await collector.value
 
         // The 14.230 MHz set should not appear.
