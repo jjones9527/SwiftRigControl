@@ -26,16 +26,19 @@ jobs:
   # 2026-12-28, 58 of 147 macos-15 job attempts never got one and were
   # cancelled after GitHub's 15-minute wait, often several times in a row.
   # So the build runs on two images at once and the gate below passes when
-  # either passes and neither failed. A starved image is cancelled, which
+  # either passes and neither failed. The second image is Intel: macos-15
+  # and macos-26 share the arm64 pool and starved together (run
+  # 52280180630, "capacity constraints ... macOS arm64 runners"). A starved image is cancelled, which
   # the gate ignores; a real failure on either image fails it.
   build-and-test:
     name: Build & test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # Intel runs take about 16 minutes against arm64's 8 (PR #126).
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
+        os: [macos-15, macos-15-intel]
 
     steps:
       - name: Checkout
@@ -206,8 +209,8 @@ jobs:
             echo "::error::A macOS image ran and failed."
           elif grep -q ' success$' legs.txt; then
             passed=true
-            # Prefer the newer image's docs for Pages when both passed.
-            image="$(grep ' success$' legs.txt | sed -E 's/^Build & test \((macos-[0-9]+)\).*/\1/' | sort | tail -1)"
+            # Prefer the arm64 image's docs for Pages when both passed.
+            image="$(grep ' success$' legs.txt | sed -E 's/^Build & test \((macos-[^)]+)\).*/\1/' | sort | head -1)"
           else
             echo "::error::No macOS image got a runner (or none finished)."
           fi

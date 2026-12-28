@@ -108,7 +108,10 @@ import Testing
         #expect(seen.last == .packet([0xaa, 0x55]))
     }
 
-    /// A new error after a packet is reported again.
+    /// A new error after a packet is reported again. Each step waits for the
+    /// event before the next one starts (fixed 60 ms sleeps lost the order
+    /// under a load average near 130, 2026-12-28), and datagrams are resent
+    /// until their effect shows, in case the kernel rate-limits ICMP.
     @Test func anErrorAfterAPacketIsReportedAgain() async throws {
         let radio = try bound()
         let port = radio.1
@@ -116,18 +119,72 @@ import Testing
         defer { socket.close() }
         Darwin.close(radio.0)
         let clientPort = socket.localPort
-        let driver = Task {
-            socket.send([1])
-            try await Task.sleep(for: .milliseconds(60))
-            let again = try bound(port: port)
-            send([7], from: again.0, to: clientPort)
-            try await Task.sleep(for: .milliseconds(60))
-            Darwin.close(again.0)
-            socket.send([2])
+        let rebound = Self.bindSocket(port: port)
+        let seen = await withTaskGroup(of: [IcomLANSocket.Event]?.self) { group in
+            group.addTask {
+                var seen: [IcomLANSocket.Event] = []
+                var events = socket.events.makeAsyncIterator()
+                func repeating(_ body: @escaping @Sendable () -> Void) -> Task<Void, Never> {
+                    Task { while !Task.isCancelled { body(); try? await Task.sleep(for: .milliseconds(50)) } }
+                }
+                // 1. The closed port refuses: the error is reported once.
+                let poke = repeating { socket.send([1]) }
+                guard let first = await events.next() else { return seen }
+                poke.cancel()
+                seen.append(first)
+                // 2. A packet arrives from the rebound port and clears it.
+                guard let again = rebound() else { return seen }
+                let feed = repeating { Self.sendDatagram([7], from: again, to: clientPort) }
+                guard let packet = await events.next() else { return seen }
+                feed.cancel()
+                seen.append(packet)
+                // 3. Closed again: the next error is reported again (packets
+                //    still in flight from step 2 may come first).
+                Darwin.close(again)
+                let poke2 = repeating { socket.send([2]) }
+                defer { poke2.cancel() }
+                while let event = await events.next() {
+                    if case .receiveError = event { seen.append(event); break }
+                }
+                return seen
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(20))
+                return nil
+            }
+            let result = await group.next() ?? nil
+            group.cancelAll()
+            return result ?? []
         }
-        defer { driver.cancel() }
-        let seen = await events(socket) { $0.count == 3 }
         #expect(seen == [.receiveError(ECONNREFUSED), .packet([7]), .receiveError(ECONNREFUSED)])
+    }
+
+    /// Binds a UDP socket to `port` on 127.0.0.1 when called; nil on failure.
+    private static func bindSocket(port: UInt16) -> @Sendable () -> Int32? {
+        {
+            let descriptor = socket(AF_INET, SOCK_DGRAM, 0)
+            guard descriptor >= 0 else { return nil }
+            var enabled: Int32 = 1
+            _ = setsockopt(descriptor, SOL_SOCKET, SO_REUSEADDR, &enabled, socklen_t(MemoryLayout<Int32>.size))
+            var local = Self.address(port)
+            let result = withUnsafePointer(to: &local) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+            if result != 0 { Darwin.close(descriptor); return nil }
+            return descriptor
+        }
+    }
+
+    private static func sendDatagram(_ bytes: [UInt8], from descriptor: Int32, to port: UInt16) {
+        var target = Self.address(port)
+        var datagram = bytes
+        _ = withUnsafePointer(to: &target) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                sendto(descriptor, &datagram, datagram.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
     }
 
     @Test func errorClassesFollowHamlib() {

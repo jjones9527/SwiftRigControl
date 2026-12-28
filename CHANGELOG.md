@@ -140,6 +140,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The default `readExact` takes a reply that arrived while its task was stalled past the
+  deadline**, instead of timing out and leaving it for the next command, as `IOKitSerialPort` does
+  since the fix above. Affects transports that use the protocol's default (TCP and test fakes).
+  Found on the slower Intel CI runner.
+
 - **A reply that arrives after its timeout is no longer read as the next command's reply.**
   Serial reads (`IOKitSerialPort`) look at the port once more after their deadline, so a reply
   that arrived while the process was stalled is taken instead of being left for the next command
