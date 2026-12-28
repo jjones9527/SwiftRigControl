@@ -152,6 +152,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`network_session.c:452-469`). A session that then falls silent is reported lost with
   `.socketError` instead of `.linkTimeout`. Mock- and loopback-tested only.
 
+- **Kenwood-protocol queries read past a reply with the wrong prefix**, as Hamlib
+  `kenwood_transaction` does (`kenwood.c:680-707` at ba5c3640c), instead of throwing
+  `invalidResponse` on it. A late reply to an earlier command, or an unsolicited frame, is skipped
+  and the next one read, without writing the command again, up to the Hamlib backend's `.retry`
+  (TS-890S and PiHPSDR 1; TS-590S/SG, TS-480, TS-2000, SDR Console, QCX/QDX, QMX, handhelds,
+  Hamgeek uSDX and (tr)uSDX 3; Elecraft K3, K3S, KX2, KX3 5; TS-990S, TS-870S, TS-850S, TS-570D/S,
+  TS-450S, TS-690S, TS-940S, TS-950S/SDX, TX-500, PowerSDR, Thetis and K2 10; Flex 6000 13); then
+  it still throws `invalidResponse`. `?;`, `N;`, `E;` and `O;` are not read past. A timeout still
+  throws (Hamlib writes the command again). The `ID;` set-verification loops keep their own budgets.
+- **Elecraft (but the K4), TH/TM handhelds and mobiles, TH-D72/D74/D75, Hamgeek uSDX and (tr)uSDX
+  discard stale input before each operation and read past wrong-prefix replies**, as their Hamlib
+  backends do through `kenwood_transaction` (`kenwood.c:400-401`). The K4 keeps its `ID`-boundary
+  recovery, which models Hamlib's separate `k4_query` path. The K2 keeps its timing (the flush adds
+  no wait). Mock-tested only.
+- **QMX connect verifies `AI0` with `ID`** and fails when the radio rejects it, as Hamlib
+  `qrplabs_qmx_open` does (`qmx.c:477-481`); through v1.6.0 it sent an unverified `AI0;` and no
+  `ID;`. The QMX's own queries (`MD`, `PC`, `SW`, split, power-scale probe) now flush first and
+  read past wrong-prefix replies too.
+
 - **The default `readExact` takes a reply that arrived while its task was stalled past the
   deadline**, instead of timing out and leaving it for the next command, as `IOKitSerialPort` does
   since the fix above. Affects transports that use the protocol's default (TCP and test fakes).

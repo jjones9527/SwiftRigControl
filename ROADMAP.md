@@ -2368,11 +2368,19 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
       be `K22; FW0000n; K20;`.
 - [ ] K2 `m` leaves the radio at K20 and our K2 connect does not save the extension level; Hamlib's
       close restores it.
-- [ ] Kenwood single-read queries throw `invalidResponse` on a reply with the wrong prefix;
-      Hamlib skips it and reads again (`kenwood.c:711-724`), which also covers a late reply still
-      on its way when the next command is written.
-- [ ] Check whether Elecraft, TH/TM/TH-D72, Hamgeek and (tr)uSDX need the same per-operation flush
-      of stale input as Kenwood, against their Hamlib backends.
+- [x] Kenwood single-read queries throw `invalidResponse` on a reply with the wrong prefix;
+      Hamlib skips it and reads again (`kenwood.c:680-707` at ba5c3640c), which also covers a late
+      reply still on its way when the next command is written. Done 2026-12-28 wave 7, mock-tested:
+      `KenwoodReplyMatching`, bounded by each backend's `.retry` (1 to 13); a timeout still throws
+      where Hamlib writes the command again.
+- [x] Check whether Elecraft, TH/TM/TH-D72, Hamgeek and (tr)uSDX need the same per-operation flush
+      of stale input as Kenwood, against their Hamlib backends. Done 2026-12-28 wave 7,
+      mock-tested: every one goes through `kenwood_transaction` in Hamlib, so Elecraft K2, K3, K3S,
+      KX2, KX3, TH family, TM family, TH-D72/D74/D75, Hamgeek uSDX and (tr)uSDX got both the flush
+      and the wrong-prefix reread (the QMX adapter's own queries too). The K4 got neither: Hamlib
+      sends its queries through `k4_query` (`kenwood.c:1175-1215`), which our `ID`-boundary
+      recovery already models. Loops with their own skip budgets (set `ID;` verification, TH-D72
+      `BY`, PTT acks, connect probes, TH-F `OK` acks) read unchecked, as before.
 - [ ] Under an extreme local load (load average 100-170: background `mediaanalysisd` plus 32 busy
       loops, 2026-12-28) single runs still tripped `keepsTheSessionAliveWithIdlesAndPings`,
       `staleFramesFromAPreviousClientAreDiscarded` (IcomLANSessionTests) and
@@ -2415,7 +2423,9 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
 - [ ] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
 - [ ] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
       so `V Sub` on the FTDX-101D moves TX, not the receive side (pre-existing).
-- [ ] QMX adapter connect sends an unverified `AI0`; Hamlib verifies it with `ID` (`qmx.c:480`).
+- [x] QMX adapter connect sends an unverified `AI0`; Hamlib verifies it with `ID` (`qmx.c:480`).
+      Done 2026-12-28 wave 7, mock-tested: `ID;` probe, then `AI0;` verified with `ID;`, and the
+      connect fails if it is rejected. Hamlib's `VN` firmware read (`qmx.c:62`) is still not sent.
 - [ ] Kenwood connect does not send Hamlib's `PS`, `FV`, `IF` reads; stays lenient where Hamlib fails
       the open (no `ID` answer, or `?`).
 - [ ] Owner decisions:

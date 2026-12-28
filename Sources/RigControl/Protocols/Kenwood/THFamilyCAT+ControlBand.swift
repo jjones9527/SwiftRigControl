@@ -73,14 +73,14 @@ extension THFamilyCAT: ReadsSelectedVFO, ReadsVFOAtConnect {
         try? await withCATTransaction {
             // kenwood_open's `ID` first (KenwoodHandheldIdentity.swift).
             identityAtConnect = await KenwoodIdentityProbe.probe(
-                send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                send: { try await sendCommand($0) }, receive: { try await readReplyFrame() })
             if identityAtConnect == .noAnswer { return nil }
             // On this model's reply, kenwood_open's `AI` read and `AI0`
             // (KenwoodAutoInformation.swift).
             if case .identified(let model) = identityAtConnect, identityModels.contains(model) {
                 autoInformationToRestore = await KenwoodAutoInformation.openHandheld(
                     .hfForm, restores: true,
-                    send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                    send: { try await sendCommand($0) }, receive: { try await readReplyFrame() })
             }
             return try await readVFOInTransaction()
         }

@@ -94,6 +94,9 @@ import Testing
             try await k3.connect()
             Issue.record("connect succeeded with K2 reply \(reply)")
         } catch RigError.commandFailed {
+        } catch RigError.timeout where reply == "FA00014074000;" {
+            // A reply with another prefix is read past, as kenwood_transaction
+            // does (kenwood.c:680-707); nothing else comes, so the read times out.
         } catch {
             Issue.record("unexpected error \(error) for \(reply)")
         }
