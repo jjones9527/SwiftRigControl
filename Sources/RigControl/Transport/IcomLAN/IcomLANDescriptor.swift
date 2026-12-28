@@ -16,6 +16,10 @@ final class IcomLANDescriptor: @unchecked Sendable {
     private let lock = NSLock()
     private var closed = false
     private var released = false
+    /// Where the reader thread reports; sends report their errors here too.
+    private var events: AsyncStream<IcomLANSocket.Event>.Continuation?
+    /// Datagrams yielded to the stream that the session has not handled yet.
+    private var unhandled = 0
 
     private init(_ descriptor: Int32) { self.descriptor = descriptor }
 
@@ -180,6 +184,9 @@ final class IcomLANDescriptor: @unchecked Sendable {
     /// session. Only errors that mean the descriptor itself is unusable
     /// (``isUnusableDescriptor(_:)``) still end it; they cannot clear.
     func startReading(role: IcomLAN.SocketRole, into continuation: AsyncStream<IcomLANSocket.Event>.Continuation) {
+        lock.lock()
+        events = continuation
+        lock.unlock()
         let thread = Thread { [self] in
             var buffer = [UInt8](repeating: 0, count: 65_536)
             var failing = false
@@ -187,6 +194,7 @@ final class IcomLANDescriptor: @unchecked Sendable {
                 let count = buffer.withUnsafeMutableBytes { recv(descriptor, $0.baseAddress, $0.count, 0) }
                 if count > 0 {
                     failing = false
+                    noteQueued()
                     continuation.yield(.packet(Array(buffer[0..<count])))
                     continue
                 }
@@ -241,11 +249,44 @@ final class IcomLANDescriptor: @unchecked Sendable {
         Darwin.close(descriptor)
     }
 
+    /// Sends one datagram. A failure is reported on the event stream as
+    /// ``IcomLANSocket/Event/sendError(_:)``, as Hamlib's
+    /// `icom_network_session_send_raw` notes it against the socket
+    /// (`network_session.c:452-469` at `ba5c3640c`): momentary shortages are
+    /// ignored (`:440`), and a short send counts as an error with code 0
+    /// (`:466-467`).
     func send(_ bytes: [UInt8]) {
         lock.lock()
+        guard !closed else { lock.unlock(); return }
+        let sent = bytes.withUnsafeBytes { Darwin.send(descriptor, $0.baseAddress, $0.count, 0) }
+        let code = sent < 0 ? errno : 0
+        let events = events
+        lock.unlock()
+        guard sent != bytes.count, !Self.isTransient(code) else { return }
+        events?.yield(.sendError(code))
+    }
+
+    // MARK: Backlog
+
+    /// How many datagrams the reader has yielded that the session has not
+    /// handled yet: received, but waiting on a task that may be stalled.
+    var unhandledPackets: Int {
+        lock.lock()
         defer { lock.unlock() }
-        guard !closed else { return }
-        _ = bytes.withUnsafeBytes { Darwin.send(descriptor, $0.baseAddress, $0.count, 0) }
+        return unhandled
+    }
+
+    /// The session has handled one yielded datagram.
+    func packetHandled() {
+        lock.lock()
+        defer { lock.unlock() }
+        unhandled = max(0, unhandled - 1)
+    }
+
+    private func noteQueued() {
+        lock.lock()
+        defer { lock.unlock() }
+        unhandled += 1
     }
 
     /// Marks the socket closed and wakes the reader, which releases it.

@@ -17,8 +17,6 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
 
     let kenwood: KenwoodProtocol
     private var powerFullScale = 6.0
-    private static let terminator: UInt8 = 0x3B
-    private static let timeout: TimeInterval = 1.0
 
     /// Creates a QMX adapter over the radio's USB serial transport.
     /// - Parameter transport: Openable transport connected to the QMX CAT port.
@@ -28,7 +26,8 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
         self.kenwood = KenwoodProtocol(
             transport: transport,
             capabilities: RadioCapabilitiesDatabase.QRPLabs.qmx,
-            modeStyle: .qmx
+            modeStyle: .qmx,
+            autoInformation: .qmx
         )
     }
 
@@ -40,6 +39,17 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
 
     func connectInTransaction() async throws {
         try await kenwood.connect()
+
+        // `qrplabs_qmx_open` turns `AI` off itself, verified with `ID`, and
+        // fails the open when that fails (qmx.c:477-481): the QMX answers
+        // `ID` as a TS-480, so `kenwood_open` leaves `AI` alone. Through
+        // v1.6.0 this `AI0` went out unverified.
+        do {
+            try await kenwood.sendSetCommand("AI0")
+        } catch {
+            await kenwood.disconnect()
+            throw error
+        }
 
         // Firmware with Menu Manager reports `MM6W` or `MM12W`. Older
         // firmware rejects this optional probe, for which Hamlib uses 6 W.
@@ -243,16 +253,14 @@ public actor QRPLabsQMXProtocol: CATProtocol, SupportsSplit, SupportsTXMeters {
     }
 
     func transact(_ command: String) async throws -> String {
-        guard let bytes = "\(command);".data(using: .ascii) else {
-            throw RigError.invalidResponse
-        }
-        try await transport.write(bytes)
-        let data = try await transport.readUntil(terminator: Self.terminator,
-                                                 timeout: Self.timeout)
-        guard let response = String(data: data.dropLast(), encoding: .ascii) else {
-            throw RigError.invalidResponse
-        }
-        return response
+        // qmx.c sends these through kenwood_transaction, which flushes input
+        // before the write (kenwood.c:400-401) and reads past a reply with the
+        // wrong prefix (qmx.c `.retry` 3, the default;
+        // `KenwoodReplyMatching.swift`). These queries bypass the engine's
+        // gate, and with it the engine's per-operation flush.
+        if await transport.isOpen { try? await transport.flush() }
+        try await kenwood.sendCommand(command)
+        return try await kenwood.receiveResponse()
     }
 
     private func parseMeter(_ response: String, prefix: String) throws -> Int {

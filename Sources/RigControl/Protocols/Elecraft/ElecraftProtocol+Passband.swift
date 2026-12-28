@@ -19,10 +19,10 @@ import Foundation
 // Hamlib 4.7.2 printed `USB` / `1600` (bench recheck 2026-12-27).
 //
 // The K2 read leaves the radio at `K20`, as Hamlib's does: our K2 connect
-// never reads or changes the extension level (ElecraftProtocol+Handshake),
-// and every K2 parser here expects basic-mode replies, so `K20` is the
-// level the session already assumes. Disconnect restores what connect saved
-// (`AI` only on the K2), untouched by this read. Two deliberate differences
+// saves the extension level and selects `K20` (ElecraftProtocol+Handshake,
+// as `k2_open` ends at `K20`, `k2.c:681-712`), and every K2 parser here
+// expects basic-mode replies, so `K20` is the level the session assumes.
+// Disconnect restores the saved level, untouched by this read. Two deliberate differences
 // from Hamlib's bytes: `K22;` / `K20;` are the K2's plain writes with the
 // 100 ms gap (Hamlib follows `K20;` with an `ID;` check, `kenwood.c:451-474`;
 // moving K2 sets to that check waits for ROADMAP 5.8.1), and `K20;` is still
@@ -66,21 +66,34 @@ extension ElecraftProtocol {
     /// - Throws: `RigError.invalidResponse` unless the reply is the
     ///   eight-character extended form Hamlib requires (`k2.c:458`).
     func readK2FilterWidth() async throws -> Int {
+        try await readK2Filter().width
+    }
+
+    /// `K22;`, `FW;`, `K20;`, returning both fields of the extended
+    /// `FWxxxxnm` reply (KIO2 Programmer's Reference rev E, "FW"): the width
+    /// in hertz and the ASCII filter-number byte `n` (FL1-FL4 are `1`-`4`).
+    /// The number isn't checked here; `m` uses only the width, as
+    /// `k2_get_mode` does.
+    ///
+    /// - Returns: The width and the filter-number byte.
+    /// - Throws: As ``readK2FilterWidth()``.
+    func readK2Filter() async throws -> (width: Int, slot: UInt8) {
         try await sendSetCommand("K22")
-        let width: Int
+        let result: (width: Int, slot: UInt8)
         do {
             try await sendCommand("FW")
             let reply = try await receiveResponse()
-            guard reply.utf8.count == 8, let value = Self.fourDigits(after: "FW", in: reply) else {
+            let bytes = Array(reply.utf8)
+            guard bytes.count == 8, let value = Self.fourDigits(after: "FW", in: reply) else {
                 throw RigError.invalidResponse
             }
-            width = value
+            result = (value, bytes[6])
         } catch {
             try? await sendSetCommand("K20")
             throw error
         }
         try await sendSetCommand("K20")
-        return width
+        return result
     }
 
     /// The four ASCII digits right after `prefix` in `reply`, or `nil`.

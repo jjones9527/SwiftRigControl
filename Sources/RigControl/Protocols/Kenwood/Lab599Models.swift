@@ -30,7 +30,8 @@ extension RadioDefinition.Lab599 {
                 levelProfile: .tx500,
                 dcdProfile: .single,
                 clarifierStyle: .steps(hertz: 10),
-                autoInformation: .unlisted
+                autoInformation: .unlisted,
+                wrongReplyRereads: 10 // tx500.c:146
             )
         }
     )

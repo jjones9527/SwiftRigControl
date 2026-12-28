@@ -15,6 +15,12 @@ public actor HamgeekUSDXProtocol: CATProtocol {
     private static let timeout: TimeInterval = 2.0
     private static let postWriteDelay: UInt64 = 50_000_000
 
+    /// hamgeek.c `.retry`, 3: wrong-prefix replies a query reads past.
+    let wrongReplyRereads = KenwoodReplyPrefix.defaultRereads
+
+    /// The prefix the next query reply must carry (`KenwoodReplyMatching`).
+    var expectedReplyPrefix: String?
+
     /// Creates a Hamgeek uSDX adapter over USB serial or serial Bluetooth.
     /// - Parameter transport: Openable transport connected to the radio.
     public init(transport: any SerialTransport) {
@@ -154,8 +160,16 @@ public actor HamgeekUSDXProtocol: CATProtocol {
         try await CATTransactionGate.pause(nanoseconds: Self.postWriteDelay)
     }
 
+    /// Writes a query and reads its reply, reading past replies with another
+    /// prefix as `kenwood_transaction` does (`KenwoodReplyMatching.swift`).
     private func transact(_ command: String) async throws -> String {
         try await write(command)
+        expectReply(to: command)
+        return try await readMatchingReply()
+    }
+
+    /// Reads one reply, unchecked.
+    func readReplyFrame() async throws -> String {
         let data = try await transport.readUntil(terminator: Self.terminator,
                                                  timeout: Self.timeout)
         // Hamlib strips occasional non-printable garbage emitted by uSDX.

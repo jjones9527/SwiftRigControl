@@ -37,6 +37,23 @@ import Testing
         #expect(response.formatDefault().split(separator: "\n").map(String.init) == ["-12"])
     }
 
+    /// `l RAWSTR` writes `?X\r` and prints `(reply[1] << 8) + reply[2]`
+    /// from the five-byte reply, with C `char` sign extension as on the
+    /// macOS Hamlib build (`tt550.c:1236-1255`).
+    @Test(arguments: [
+        ([UInt8(ascii: "X"), 0x00, 0x7F, 0x00, 0x0D], "127"),
+        ([UInt8(ascii: "X"), 0x01, 0x10, 0x00, 0x0D], "272"),
+        ([UInt8(ascii: "X"), 0x00, 0x90, 0x00, 0x0D], "-112"),
+    ])
+    func bridgeLevelRawStrengthReadsQuestionX(reply: [UInt8], expected: String) async throws {
+        let (rig, mock) = try await makePegasus(reply: [])
+        await mock.setResponse(for: Data("?X\r".utf8), response: Data(reply))
+        let handler = RigctldCommandHandler(rigController: rig)
+        let response = await handler.handle(try RigctldCommandParser().parse("l RAWSTR"))
+        #expect(response.formatDefault().split(separator: "\n").map(String.init) == [expected])
+        #expect(await mock.recordedWrites == [Data("?X\r".utf8)])
+    }
+
     /// The RX-320 keeps Hamlib `tentec_get_level`'s `X` query.
     @Test func rx320StillSendsX() async throws {
         let rig = try RigController(radio: .TenTec.rx320, connection: .mock)

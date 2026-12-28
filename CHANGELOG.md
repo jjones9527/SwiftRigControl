@@ -140,6 +140,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **TCP, Icom LAN and chunked Icom reads take a reply that already arrived before timing out**,
+  the stall fixed for serial reads below. `TCPSerialTransport` checks bytes the connection has
+  delivered when a read's timer fires (they used to wait on a task that could be stalled); an Icom
+  LAN frame read waits at its deadline for the datagrams the socket had already received; and an
+  Icom command read in chunks while unsolicited updates or the scope run (`nextIncomingFrame`)
+  takes what has arrived after its deadline. Hamlib waits with `select(2)` in each case.
+  Mock- and loopback-tested only.
+
+- **Icom LAN send failures are recorded against the socket**, as Hamlib's `send_raw` does
+  (`network_session.c:452-469`). A session that then falls silent is reported lost with
+  `.socketError` instead of `.linkTimeout`. Mock- and loopback-tested only.
+
+- **Kenwood-protocol queries read past a reply with the wrong prefix**, as Hamlib
+  `kenwood_transaction` does (`kenwood.c:680-707` at ba5c3640c), instead of throwing
+  `invalidResponse` on it. A late reply to an earlier command, or an unsolicited frame, is skipped
+  and the next one read, without writing the command again, up to the Hamlib backend's `.retry`
+  (TS-890S and PiHPSDR 1; TS-590S/SG, TS-480, TS-2000, SDR Console, QCX/QDX, QMX, handhelds,
+  Hamgeek uSDX and (tr)uSDX 3; Elecraft K3, K3S, KX2, KX3 5; TS-990S, TS-870S, TS-850S, TS-570D/S,
+  TS-450S, TS-690S, TS-940S, TS-950S/SDX, TX-500, PowerSDR, Thetis and K2 10; Flex 6000 13); then
+  it still throws `invalidResponse`. `?;`, `N;`, `E;` and `O;` are not read past. A timeout still
+  throws (Hamlib writes the command again). The `ID;` set-verification loops keep their own budgets.
+- **Elecraft (but the K4), TH/TM handhelds and mobiles, TH-D72/D74/D75, Hamgeek uSDX and (tr)uSDX
+  discard stale input before each operation and read past wrong-prefix replies**, as their Hamlib
+  backends do through `kenwood_transaction` (`kenwood.c:400-401`). The K4 keeps its `ID`-boundary
+  recovery, which models Hamlib's separate `k4_query` path. The K2 keeps its timing (the flush adds
+  no wait). Mock-tested only.
+- **QMX connect verifies `AI0` with `ID`** and fails when the radio rejects it, as Hamlib
+  `qrplabs_qmx_open` does (`qmx.c:477-481`); through v1.6.0 it sent an unverified `AI0;` and no
+  `ID;`. The QMX's own queries (`MD`, `PC`, `SW`, split, power-scale probe) now flush first and
+  read past wrong-prefix replies too.
+
+- **K2 `setIFFilter` selects the filter it names.** It sent the basic `FWxxxx;`, which the K2
+  ignores the value of and steps to the next crystal filter (KIO2 Programmer's Reference rev E);
+  it now sends `K22;` `FW0000n;` `K20;` for FLn, as Hamlib `k2_set_mode` (`k2.c:391-415`).
+  `getIFFilter` returns the filter number from the extended `FW` reply instead of a width bucket;
+  FL4 has no `IFFilter` case and reads as `.filter3`. Mock-tested only.
+
+- **K2 connect saves the extension level and disconnect restores it.** Connect reads `K2;` and
+  selects `K20;`, the level `k2_open` ends at (`k2.c:681-712`); disconnect sends the saved
+  `K2n;` before `AI`, as `elecraft_close` (`elecraft.c:411-421`). Before, a K2 left at `K22` by
+  the operator ended the session at `K20` after any `m` / `getIFFilter`. A K2 that doesn't answer
+  `K2;` still connects (Hamlib fails the open) and nothing is restored. Mock-tested only.
+
+- **Pegasus (TT-550) `l RAWSTR` reads `?X`**, as Hamlib `tt550_get_level` (`tt550.c:1236-1255`),
+  and prints `(byte1 << 8) + byte2` with the C `char` sign extension of the macOS Hamlib build.
+  It printed the `?S` S digit. Mock-tested only.
+
+- **Yaesu newcat `selectVFO` (rigctld `V`) selects the receive VFO with `VS0;` / `VS1;`**, as
+  Hamlib `newcat_set_vfo` (`newcat.c:1981-2125`) and `ftx1_set_vfo`, on the FT-450 / 450D, FT-950,
+  FT-2000, FTDX-1200 / 3000 / 5000 / 9000, FTDX-10, FTDX-101D / MP, FT-710 and FTX-1. It sent the
+  `FT` transmit-VFO command, so `V Sub` on an FTDX-101D moved TX instead of the receiver. The
+  FT-991 / 991A send nothing (`ft991_set_vfo` only records the VFO) and the FT-891 refuses `V`
+  (no `set_vfo` in Hamlib). Split on radios without `ST` still uses `FT`. Connect now reads `VS;`
+  where the selected-VFO read already used it (all of those but the FTDX-10, FT-2000 and FT-450 /
+  450D), as `rig_open` calls `get_vfo` (`rig.c:2179-2183`). Mock-tested only.
+
 - **The default `readExact` takes a reply that arrived while its task was stalled past the
   deadline**, instead of timing out and leaving it for the next command, as `IOKitSerialPort` does
   since the fix above. Affects transports that use the protocol's default (TCP and test fakes).

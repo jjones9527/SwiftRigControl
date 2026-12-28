@@ -9,6 +9,9 @@ extension ElecraftProtocol {
         await transactionGate.acquire()
         do {
             try CATTransactionGate.checkCancellation()
+            // Not the K4, whose boundary recovery below flushes when needed
+            // (`ElecraftProtocol+ReplyMatching.swift`).
+            await discardStaleInputIfNeeded()
             let result = try await CATTransactionGate.runToCompletion {
                 try await restoreCATBoundaryIfNeeded()
                 return try await operation()

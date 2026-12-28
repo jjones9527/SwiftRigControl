@@ -39,6 +39,12 @@ public actor THD72Protocol:
     public let transport: any SerialTransport
 
     let transactionGate = CATTransactionGate()
+
+    /// thd72.c / thd74.c `.retry`, 3: wrong-prefix replies a query reads past.
+    let wrongReplyRereads = KenwoodReplyPrefix.defaultRereads
+
+    /// The prefix the next query reply must carry (`KenwoodReplyMatching`).
+    var expectedReplyPrefix: String?
     public let capabilities: RigCapabilities
 
     /// Which specific TH-family radio is on the other end. Different
@@ -270,7 +276,7 @@ public actor THD72Protocol:
         // the bench 2026-12-10), and the unkey does not need one.
         try await sendCommand(enabled ? "TX" : "RX")
         // The radio answers `TX 0` / `RX`; read it so it is not left behind.
-        try await readKenwoodPTTAck(enabled: enabled) { try await receiveResponse() }
+        try await readKenwoodPTTAck(enabled: enabled) { try await readReplyFrame() }
     }
 
     public func getPTT() async throws -> Bool {
@@ -441,7 +447,7 @@ public actor THD72Protocol:
         // our BY reply. Read up to a few lines until we see the
         // actual `BY n,m` frame.
         for _ in 0..<32 {
-            let response = try await receiveResponse()
+            let response = try await readReplyFrame()
             if response == "?" || response == "N" {
                 throw RigError.commandFailed("Radio rejected BY \(bandChar)")
             }

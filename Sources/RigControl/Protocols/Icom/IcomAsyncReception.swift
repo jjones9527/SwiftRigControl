@@ -43,6 +43,11 @@ internal struct IcomAsyncReception: Sendable {
     /// The carry is capped so a port that never sends `FD` cannot grow it.
     static let carryLimit = 4096
 
+    /// Reads with no wait a command takes after its deadline, for bytes that
+    /// arrived while it was stalled. Over LAN each read is one frame, and the
+    /// session queues at most 32 (`IcomLANSession.frameQueueLimit`).
+    static let lateLooks = 32
+
     /// The collision byte. It ends a frame as `FD` does, as in Hamlib's
     /// `read_icom_frame` (`icom_block_end`, `rigs/icom/frame.c:699` at
     /// `ba5c3640c`), so a jam with no frame after it is seen at once.

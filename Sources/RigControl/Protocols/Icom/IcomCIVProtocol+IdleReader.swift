@@ -225,9 +225,29 @@ extension IcomCIVProtocol {
         // queued behind sweeps would not be reached before its timeout.
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(responseTimeout))
+        var lateLooks = 0
         while true {
             let remaining = deadline - clock.now
-            guard remaining > .zero else { throw RigError.timeout }
+            if remaining <= .zero {
+                // Take what has already arrived before timing out: a task
+                // stalled past the deadline between chunks must not leave
+                // the rest of its reply for the next command (as
+                // `IOKitSerialPort` and the default `readExact`; Hamlib
+                // waits with select(2), `iofunc.c:742-758` at `ba5c3640c`).
+                // Bounded: a few looks with no wait, which a scope stream
+                // cannot keep alive for long.
+                guard lateLooks < IcomAsyncReception.lateLooks,
+                      let chunk = try? await transport.read(timeout: 0), !chunk.isEmpty else {
+                    throw RigError.timeout
+                }
+                lateLooks += 1
+                asyncReception.carry.append(contentsOf: chunk)
+                if let frame = takeCarriedFrame() { return frame }
+                if asyncReception.carry.count > IcomAsyncReception.carryLimit {
+                    asyncReception.carry.removeAll()
+                }
+                continue
+            }
             let chunk = try await transport.read(timeout: Self.seconds(remaining))
             asyncReception.carry.append(contentsOf: chunk)
             if let frame = takeCarriedFrame() { return frame }

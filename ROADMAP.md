@@ -2364,22 +2364,38 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
 - [x] `RigctldEmulator`, `Bench170` and the validators refuse unknown arguments. Done 2026-12-27.
 - [ ] K2 `M <mode> <passband>` sends only `MD`; Hamlib picks `FW0000n` from the filter table
       `k2_open` builds by cycling modes and filters at connect (`k2.c:540-720`), which we do not do.
-- [ ] K2 `setIFFilter` sends basic `FWxxxx`, which selects the next filter (KIO2 rev E); it should
-      be `K22; FW0000n; K20;`.
-- [ ] K2 `m` leaves the radio at K20 and our K2 connect does not save the extension level; Hamlib's
-      close restores it.
-- [ ] Kenwood single-read queries throw `invalidResponse` on a reply with the wrong prefix;
-      Hamlib skips it and reads again (`kenwood.c:711-724`), which also covers a late reply still
-      on its way when the next command is written.
-- [ ] Check whether Elecraft, TH/TM/TH-D72, Hamgeek and (tr)uSDX need the same per-operation flush
-      of stale input as Kenwood, against their Hamlib backends.
+- [x] K2 `setIFFilter` sends basic `FWxxxx`, which selects the next filter (KIO2 rev E); it should
+      be `K22; FW0000n; K20;`. Done 2026-12-28 wave 7, mock-tested. `.filter1`-`.filter3` are FL1-FL3;
+      `getIFFilter` reads the filter number (FL4 reads as `.filter3`; `IFFilter` has no FL4).
+- [x] K2 `m` leaves the radio at K20 and our K2 connect does not save the extension level; Hamlib's
+      close restores it. Done 2026-12-28 wave 7, mock-tested. Connect sends `K2;` then `K20;`;
+      disconnect sends the saved `K2n;`. A K2 that doesn't answer `K2;` still connects (Hamlib fails).
+  - [x] Bench-check the new K2 connect / close bytes on the real K2. Done 2026-12-28, receive only:
+        connect `K2;` → `K20;`, `m` still `USB 1600`, close `K20;` `AI0;`.
+  - [ ] Bench-check `setIFFilter` on the real K2 (operator: it sits on FL4, which `IFFilter` cannot
+        select back).
+- [x] Kenwood single-read queries throw `invalidResponse` on a reply with the wrong prefix;
+      Hamlib skips it and reads again (`kenwood.c:680-707` at ba5c3640c), which also covers a late
+      reply still on its way when the next command is written. Done 2026-12-28 wave 7, mock-tested:
+      `KenwoodReplyMatching`, bounded by each backend's `.retry` (1 to 13); a timeout still throws
+      where Hamlib writes the command again.
+- [x] Check whether Elecraft, TH/TM/TH-D72, Hamgeek and (tr)uSDX need the same per-operation flush
+      of stale input as Kenwood, against their Hamlib backends. Done 2026-12-28 wave 7,
+      mock-tested: every one goes through `kenwood_transaction` in Hamlib, so Elecraft K2, K3, K3S,
+      KX2, KX3, TH family, TM family, TH-D72/D74/D75, Hamgeek uSDX and (tr)uSDX got both the flush
+      and the wrong-prefix reread (the QMX adapter's own queries too). The K4 got neither: Hamlib
+      sends its queries through `k4_query` (`kenwood.c:1175-1215`), which our `ID`-boundary
+      recovery already models. Loops with their own skip budgets (set `ID;` verification, TH-D72
+      `BY`, PTT acks, connect probes, TH-F `OK` acks) read unchecked, as before.
 - [ ] Under an extreme local load (load average 100-170: background `mediaanalysisd` plus 32 busy
       loops, 2026-12-28) single runs still tripped `keepsTheSessionAliveWithIdlesAndPings`,
       `staleFramesFromAPreviousClientAreDiscarded` (IcomLANSessionTests) and
       `aClientThatStopsReadingIsClosedAndOthersAreServed` (RigControlServerSendTimeoutTests).
       Not seen on CI; harden if they appear there.
-- [ ] Check the TCP and Icom LAN read loops for the same check-the-clock-before-the-buffer pattern
-      fixed in `IOKitSerialPort`.
+- [x] Check the TCP and Icom LAN read loops for the same check-the-clock-before-the-buffer pattern
+      fixed in `IOKitSerialPort`. Done 2026-12-28 wave 7, mock-tested: TCP reads take delivered
+      bytes when their timer fires, Icom LAN frame reads wait for datagrams already received,
+      chunked Icom reads (`nextIncomingFrame`) look again after the deadline.
 - [ ] The Hamlib diff audit cannot open the K2 (or K4) simulator, so the K2 rows compare nothing.
 
 **Wave 6 baselines (2026-12-27, Hamlib `ba5c3640c`):** 15 `Documentation/HAMLIB_*_2026-12-27.json`
@@ -2405,12 +2421,25 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
       its current VFO is unknown.
 - [ ] Hamlib's FT-991 `X` mode-cache skip (`ft991.c:672-677`) is not modelled.
 - [ ] Check newcat `MR`/`MT` P8 values 3/4 against the FT-991A / FTDX-10 CAT manual (no manual in the repo).
-- [ ] Icom LAN send errors are not recorded against the socket; Hamlib's `send_raw` records them
-      (affects only the reported loss reason).
-- [ ] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
-- [ ] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
-      so `V Sub` on the FTDX-101D moves TX, not the receive side (pre-existing).
-- [ ] QMX adapter connect sends an unverified `AI0`; Hamlib verifies it with `ID` (`qmx.c:480`).
+- [x] Icom LAN send errors are not recorded against the socket; Hamlib's `send_raw` records them
+      (affects only the reported loss reason). Done 2026-12-28 wave 7, mock-tested: reported as
+      `.sendError` on the socket's event stream.
+- [ ] Hamlib fails a CI-V command at once when its send fails or the CI-V socket has an error
+      pending (`network_session.c:2616-2620` at `ba5c3640c`); we send and wait out the timeout.
+- [x] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
+      Done 2026-12-28 wave 7, mock-tested.
+- [x] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
+      so `V Sub` on the FTDX-101D moves TX, not the receive side (pre-existing). Done 2026-12-28
+      wave 7, mock-tested. `VS0;`/`VS1;` on every newcat `set_vfo` model and the FTX-1; FT-991/991A
+      send nothing (`ft991.c:1230`); FT-891 refuses `V`. Connect reads `VS;` (`rig.c:2179`) where
+      `v` already did.
+  - [ ] Not modelled from `newcat_set_vfo`: the `IF;` memory-mode check and `VM;` toggle, the
+        frontend's `VS;` read that skips an unchanged VFO, and the skip while transmitting.
+  - [ ] FTDX-10, FT-2000 and FT-450/450D lack `supportsReceiveVFOSelection` though Hamlib's table
+        lists `VS` for them, so `v` and the connect-time `VS;` read are not done there.
+- [x] QMX adapter connect sends an unverified `AI0`; Hamlib verifies it with `ID` (`qmx.c:480`).
+      Done 2026-12-28 wave 7, mock-tested: `ID;` probe, then `AI0;` verified with `ID;`, and the
+      connect fails if it is rejected. Hamlib's `VN` firmware read (`qmx.c:62`) is still not sent.
 - [ ] Kenwood connect does not send Hamlib's `PS`, `FV`, `IF` reads; stays lenient where Hamlib fails
       the open (no `ID` answer, or `?`).
 - [ ] Owner decisions:

@@ -360,39 +360,6 @@ public actor YaesuCATProtocol:
         }
     }
 
-    func selectVFOInTransaction(_ vfo: VFO) async throws {
-        // The Yaesu newcat `FT` command has two encodings depending
-        // on the radio family. On FT-950 / FT-2000 / FT-DX3000 /
-        // FT-DX5000 / FT-DX1200 / FT-991(A) / FT-DX10 /
-        // FT-DX101(D/MP), `FT0;` and `FT1;` *toggle* the TX
-        // function, and `FT2;` / `FT3;` select VFO A / B — sending
-        // `FT0;` on those radios where the operator meant "select
-        // VFO A" would silently toggle TX-VFO assignment instead,
-        // which is exactly the class of error the pre-fix code
-        // could produce. On radios that use the classic 0/1
-        // encoding (FT-710, FT-450), the offset does not apply.
-        // FT-891 has no `FT` command at all per Hamlib
-        // `newcat.c:516`.
-        //
-        // Reference: Hamlib `newcat_set_tx_vfo` (newcat.c:8164) and
-        // the model-specific offset at newcat.c:8216-8222.
-        guard quirks.supportsFTVFOSelection else {
-            throw RigError.unsupportedOperation(
-                "TX VFO selection via CAT is not supported by this Yaesu radio (FT command unavailable)"
-            )
-        }
-
-        let digit: Character
-        switch vfo {
-        case .a, .main:
-            digit = quirks.usesFT23ForVFOSelection ? "2" : "0"
-        case .b, .sub:
-            digit = quirks.usesFT23ForVFOSelection ? "3" : "1"
-        }
-
-        try await sendSetCommand("FT\(digit)")
-    }
-
     // MARK: - Power Control
 
     public func setPower(_ level: Int) async throws {

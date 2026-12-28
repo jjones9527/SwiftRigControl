@@ -38,7 +38,7 @@ extension THFamilyCAT: SupportsHamlibParameters {
         }
         try await withCATTransaction {
             try await sendCommand(command)
-            let reply = try await receiveResponse()
+            let reply = try await readReplyFrame() // "OK" or the echo: a set ack, unchecked
             guard reply == command || reply == "OK" else {
                 throw RigError.commandFailed("Radio did not accept \(command) (replied \(reply))")
             }

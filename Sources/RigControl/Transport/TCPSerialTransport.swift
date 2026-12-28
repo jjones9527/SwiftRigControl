@@ -56,9 +56,13 @@ public actor TCPSerialTransport: SerialTransport {
     /// that decides when its continuation is ready to resume.
     private var waiters: [PendingRead] = []
 
-    /// Background task draining bytes from the connection's
-    /// `receiveMessage` callback into ``receiveBuffer``.
-    private var receiveLoop: Task<Void, Never>?
+    /// Bytes the connection has delivered that the actor has not taken into
+    /// ``receiveBuffer`` yet. The receive callback fills it directly, so a
+    /// read timing out can still take a reply that arrived while the task
+    /// that would have handed it over was stalled (see `expireWaiter(id:)`).
+    /// One inbox per connection: a late callback from a closed connection
+    /// fills only its own.
+    private var inbox = ReceiveInbox()
 
     // MARK: - Init
 
@@ -134,15 +138,16 @@ public actor TCPSerialTransport: SerialTransport {
         }
 
         openState = true
-        startReceiveLoop()
+        startReceiving(on: connection)
     }
 
     public func close() async {
         openState = false
-        receiveLoop?.cancel()
-        receiveLoop = nil
-        connection?.cancel()
+        // Cleared first, so the cancelled connection's last callback is ignored.
+        let closing = connection
         connection = nil
+        closing?.cancel()
+        _ = inbox.take()
         let pending = waiters
         waiters.removeAll()
         for waiter in pending {
@@ -170,6 +175,7 @@ public actor TCPSerialTransport: SerialTransport {
 
     public func read(timeout: TimeInterval) async throws -> Data {
         try checkOpen()
+        absorbInbox()
         if !receiveBuffer.isEmpty {
             let data = receiveBuffer
             receiveBuffer.removeAll(keepingCapacity: true)
@@ -199,6 +205,7 @@ public actor TCPSerialTransport: SerialTransport {
         terminator: UInt8, orAnyOf alternates: Set<UInt8>, timeout: TimeInterval
     ) async throws -> Data {
         try checkOpen()
+        absorbInbox()
         let isEnd: @Sendable (UInt8) -> Bool = { $0 == terminator || alternates.contains($0) }
         if let idx = receiveBuffer.firstIndex(where: isEnd) {
             let endExclusive = receiveBuffer.index(after: idx)
@@ -216,6 +223,8 @@ public actor TCPSerialTransport: SerialTransport {
 
     public func flush() async throws {
         try checkOpen()
+        // Bytes already delivered are stale input too.
+        absorbInbox()
         receiveBuffer.removeAll(keepingCapacity: true)
     }
 
@@ -241,41 +250,49 @@ public actor TCPSerialTransport: SerialTransport {
         }
     }
 
-    private func startReceiveLoop() {
-        guard let connection else { return }
-        receiveLoop = Task { [weak self] in
-            while !Task.isCancelled {
-                let chunk: Data
-                do {
-                    chunk = try await Self.receiveOnce(connection)
-                } catch {
-                    await self?.handleReceiveError(error)
-                    return
-                }
-                if chunk.isEmpty { continue }
-                await self?.appendReceived(chunk)
+    /// Keeps one receive outstanding on `connection`, re-armed from its own
+    /// callback, so delivered bytes reach ``inbox`` without waiting for a
+    /// task to be scheduled. Each delivery then asks the actor to take them.
+    private func startReceiving(on connection: NWConnection) {
+        let inbox = ReceiveInbox()
+        self.inbox = inbox
+        Self.receive(on: connection, into: inbox) { [weak self] error in
+            Task { await self?.delivered(on: connection, error: error) }
+        }
+    }
+
+    private static func receive(
+        on connection: NWConnection, into inbox: ReceiveInbox,
+        notify: @escaping @Sendable ((any Error)?) -> Void
+    ) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, isComplete, error in
+            if let data, !data.isEmpty { inbox.append(data) }
+            if let error {
+                notify(error)
+            } else if isComplete && (data?.isEmpty ?? true) {
+                notify(RigError.serialPortError("Remote closed connection"))
+            } else {
+                notify(nil)
+                receive(on: connection, into: inbox, notify: notify)
             }
         }
     }
 
-    private static func receiveOnce(_ connection: NWConnection) async throws -> Data {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data, Error>) in
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, isComplete, error in
-                if let error {
-                    cont.resume(throwing: error)
-                    return
-                }
-                if isComplete && (data?.isEmpty ?? true) {
-                    cont.resume(throwing: RigError.serialPortError("Remote closed connection"))
-                    return
-                }
-                cont.resume(returning: data ?? Data())
-            }
-        }
+    /// Takes what `connection` delivered, then reports its error, if any.
+    /// Notifications may run out of order; each takes everything delivered
+    /// so far, in arrival order, so bytes cannot be reordered, and the error
+    /// comes after the bytes that preceded it.
+    private func delivered(on connection: NWConnection, error: (any Error)?) {
+        guard connection === self.connection else { return }
+        absorbInbox()
+        if let error { handleReceiveError(error) }
     }
 
-    private func appendReceived(_ chunk: Data) {
-        receiveBuffer.append(chunk)
+    /// Moves delivered bytes into ``receiveBuffer`` and serves parked reads.
+    private func absorbInbox() {
+        let delivered = inbox.take()
+        guard !delivered.isEmpty else { return }
+        receiveBuffer.append(delivered)
         drainWaiters()
     }
 
@@ -357,7 +374,16 @@ public actor TCPSerialTransport: SerialTransport {
         }
     }
 
+    /// Times a parked read out, after taking what has already been
+    /// delivered. On a loaded Mac the task that hands bytes over can be
+    /// stalled past a read's whole timeout with the reply already received;
+    /// timing out then left the reply for the next command, the
+    /// clock-before-buffer flaw fixed in `IOKitSerialPort`. Hamlib waits on
+    /// the socket with `select(2)` (`port_wait_for_data_direct`,
+    /// `iofunc.c:742-758` at `ba5c3640c`), which reports data that arrived
+    /// during a stall.
     private func expireWaiter(id: UUID) {
+        absorbInbox()
         guard let idx = waiters.firstIndex(where: { $0.id == id }) else { return }
         let waiter = waiters.remove(at: idx)
         waiter.continuation.resume(throwing: RigError.timeout)
@@ -371,7 +397,43 @@ public actor TCPSerialTransport: SerialTransport {
         waiter.continuation.resume(throwing: CancellationError())
     }
 
+    // MARK: - Test hooks
+
+    /// Test hook: bytes the connection has delivered whose hand-over to the
+    /// actor has not run yet, as when the receiving task is stalled.
+    func deliverWithoutHandOver(_ data: Data) {
+        inbox.append(data)
+    }
+
+    /// Test hook: how many reads are parked.
+    var parkedReadCount: Int { waiters.count }
+
+    /// Test hook: every parked read's timer fires now.
+    func expireParkedReads() {
+        for id in waiters.map(\.id) { expireWaiter(id: id) }
+    }
+
     // MARK: - Helper types
+
+    /// Bytes handed over by the connection's callback, which runs off the actor.
+    private final class ReceiveInbox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var bytes = Data()
+
+        func append(_ data: Data) {
+            lock.lock()
+            defer { lock.unlock() }
+            bytes.append(data)
+        }
+
+        func take() -> Data {
+            lock.lock()
+            defer { lock.unlock() }
+            let taken = bytes
+            bytes = Data()
+            return taken
+        }
+    }
 
     private struct PendingRead {
         let id: UUID

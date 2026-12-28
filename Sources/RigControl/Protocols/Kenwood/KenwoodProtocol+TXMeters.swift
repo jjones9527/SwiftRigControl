@@ -214,7 +214,7 @@ extension KenwoodProtocol: SupportsTXMeters {
         var selectedValue: Int?
         var invalidReply = false
         for _ in 0..<7 {
-            let response = try await receiveResponse()
+            let response = try await readReplyFrame()
             if response.hasPrefix("ID") {
                 let id = response.dropFirst(2)
                 guard !id.isEmpty, id.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }),

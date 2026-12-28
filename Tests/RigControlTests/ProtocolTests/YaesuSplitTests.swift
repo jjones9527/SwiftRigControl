@@ -53,10 +53,70 @@ import Testing
         #expect(await sets(mock) == ["FT1;", "FT0;"], "\(radio.fullName)")
     }
 
-    @Test func ftdx9000SelectVFOUsesFT01() async throws {
-        let (mock, proto) = try await connect(.Yaesu.ftdx9000)
+    /// `selectVFO` selects the receive VFO with `VS`, as `newcat_set_vfo`
+    /// (`newcat.c:1981-2125`) and `ftx1_set_vfo` (`ftx1_vfo.c:70`); it sent
+    /// the `FT` transmit VFO (`FT1;` / `FT3;`) through wave 6.
+    @Test(arguments: [
+        RadioDefinition.Yaesu.ftdx9000, .Yaesu.ft450, .Yaesu.ft450D, .Yaesu.ft950, .Yaesu.ft2000,
+        .Yaesu.ftdx1200, .Yaesu.ftdx3000, .Yaesu.ftdx5000, .Yaesu.ftdx10, .Yaesu.ftdx101D,
+        .Yaesu.ftdx101MP, .Yaesu.ft710, .Yaesu.ftx1,
+    ])
+    func selectVFOSendsVS(radio: RadioDefinition) async throws {
+        let (mock, proto) = try await connect(radio)
+        try await proto.selectVFO(radio.model.hasPrefix("FTDX-101") || radio.model == "FTX-1" ? .sub : .b)
+        try await proto.selectVFO(radio.model.hasPrefix("FTDX-101") || radio.model == "FTX-1" ? .main : .a)
+        #expect(await sets(mock).filter { !$0.hasPrefix("SV") } == ["VS1;", "VS0;"], "\(radio.fullName)")
+    }
+
+    /// FT-991 / FT-991A: `ft991_set_vfo` sends nothing (`ft991.c:1230-1234`).
+    @Test(arguments: [RadioDefinition.Yaesu.ft991, .Yaesu.ft991A])
+    func ft991SelectVFOSendsNothing(radio: RadioDefinition) async throws {
+        let (mock, proto) = try await connect(radio)
         try await proto.selectVFO(.b)
-        #expect(await sets(mock) == ["FT1;"])
+        #expect(await sets(mock).isEmpty)
+    }
+
+    /// FT-891: no `set_vfo` in Hamlib's caps, so `V` is refused.
+    @Test func ft891SelectVFOIsRefused() async throws {
+        let (mock, proto) = try await connect(.Yaesu.ft891)
+        await #expect(throws: RigError.self) { try await proto.selectVFO(.b) }
+        #expect(await sets(mock).isEmpty)
+    }
+
+    /// `rig_open` reads `VS;` through `get_vfo` (`rig.c:2179-2183`), so an
+    /// untargeted request after connect addresses the selected receiver.
+    @Test func connectReadsTheSelectedVFO() async throws {
+        let rig = try RigController(radio: .Yaesu.ftdx101D, connection: .mock)
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.setResponse(for: Self.ascii("VS;"), response: Self.ascii("VS1;"))
+        try await rig.connect()
+        #expect(await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }.contains("VS;"))
+        #expect(await rig.lastSelectedVFO() == .sub)
+    }
+
+    /// The ROADMAP case: rigctld `V Sub` on the FTDX-101D moves the receive
+    /// side (`VS1;`), not TX (`FT3;`).
+    @Test func bridgeVSubSelectsTheSubReceiver() async throws {
+        let rig = try RigController(radio: .Yaesu.ftdx101D, connection: .mock)
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.setResponse(for: Self.ascii("VS;"), response: Self.ascii("VS0;"))
+        try await rig.connect()
+        await mock.reset()
+        await mock.setResponse(for: Self.ascii("ID;"), response: Self.ascii("ID0681;"))
+        let handler = RigctldCommandHandler(rigController: rig)
+        let response = await handler.handle(try RigctldCommandParser().parse("V Sub"))
+        #expect(response.returnCode == .ok)
+        let writes = await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }
+        #expect(writes.contains("VS1;") && !writes.contains("FT3;"))
+    }
+
+    /// The FT-991 has no `VS`, so connect reads nothing and keeps VFO A.
+    @Test func ft991ConnectDoesNotReadVS() async throws {
+        let rig = try RigController(radio: .Yaesu.ft991A, connection: .mock)
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        try await rig.connect()
+        #expect(!(await mock.recordedWrites.map { String(decoding: $0, as: UTF8.self) }.contains("VS;")))
+        #expect(await rig.lastSelectedVFO() == .a)
     }
 
     @Test func splitReadsTheTXVFO() async throws {

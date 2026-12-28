@@ -43,7 +43,7 @@ extension ElecraftProtocol {
         try await transport.flush()
         try await sendCommand("ID")
         for _ in 0..<Self.boundaryRecoveryFrameBudget {
-            if try await receiveResponse().hasPrefix("ID") {
+            if try await readReplyFrame().hasPrefix("ID") {
                 catBoundaryLost = false
                 return
             }

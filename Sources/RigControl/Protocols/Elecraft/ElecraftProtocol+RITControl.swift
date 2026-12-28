@@ -222,27 +222,37 @@ extension ElecraftProtocol {
 
     // MARK: - Private Methods
 
-    /// Sends a command to the radio.
+    /// Sends a command to the radio, and (but on the K4) records the prefix
+    /// its reply must carry (`ElecraftProtocol+ReplyMatching.swift`).
     func sendCommand(_ command: String) async throws {
         var data = command.data(using: .ascii) ?? Data()
         // Add terminator (semicolon)
         data.append(ElecraftProtocol.terminator)
 
+        if usesQueryReplyMatching { expectReply(to: command) }
         try await transport.write(data)
     }
 
-    /// Receives a response from the radio.
+    /// Receives the reply to the last command, reading past replies with
+    /// another prefix as `kenwood_transaction` does (not on the K4).
     ///
-    /// For K2 radios, adds a delay after receiving to prevent buffer overflow
-    /// on subsequent commands.
+    /// For K2 radios, adds a delay after each reply read to prevent buffer
+    /// overflow on subsequent commands.
     ///
     /// ## Busy State Detection
     /// Per K2 documentation: Most SET commands cannot be safely handled when the K2 is in a busy state
     /// (transmit, direct frequency entry, scanning). The K2 will respond with `?;` to disallowed commands.
     ///
     /// - Throws: RigError.busy if radio returns `?;` (busy indication)
-    /// - Throws: RigError.invalidResponse if response cannot be decoded
+    /// - Throws: RigError.invalidResponse if response cannot be decoded, or
+    ///   when every reply read had the wrong prefix
     func receiveResponse() async throws -> String {
+        try await readMatchingReply()
+    }
+
+    /// Reads one reply, unchecked: for loops that skip unrelated frames with
+    /// their own budget.
+    func readReplyFrame() async throws -> String {
         try await receiveResponse(timeout: responseTimeout)
     }
 

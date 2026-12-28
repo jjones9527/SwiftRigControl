@@ -130,13 +130,23 @@ extension THD72Protocol {
 
     // MARK: - Transport
 
+    /// Writes `command` and records the prefix its reply must carry.
     func sendCommand(_ command: String) async throws {
         var data = command.data(using: .ascii) ?? Data()
         data.append(THD72Protocol.terminator)
+        expectReply(to: command)
         try await transport.write(data)
     }
 
+    /// Reads the reply to the last command, reading past replies with another
+    /// prefix (an APRS / NMEA line, a late reply) as thd72.c's and thd74.c's
+    /// `kenwood_transaction` does (`KenwoodReplyMatching.swift`).
     func receiveResponse() async throws -> String {
+        try await readMatchingReply()
+    }
+
+    /// Reads one reply, unchecked.
+    func readReplyFrame() async throws -> String {
         let data = try await transport.readUntil(
             terminator: THD72Protocol.terminator,
             timeout: responseTimeout
