@@ -30,30 +30,38 @@ import Testing
     // MARK: Reply stage
 
     /// IC-9700 over USB (no echo): the jam is `.busy` at once, not `.timeout`.
+    /// The old behaviour waited out the whole reply timeout and threw
+    /// `.timeout`. The reply takes about 1 ms; a 30 s timeout with a bound of
+    /// half that keeps the two apart however loaded the CI runner is (a
+    /// 400 ms bound against 500 ms was too close).
     @Test func trailingJamInTheReplyIsBusy() async throws {
         let radio = JamCIVTransport(address: 0xA2) { _, _ in Self.jam }
         let ic9700 = try await make(.Icom.ic9700(), transport: radio)
+        await ic9700.setResponseTimeout(30)
 
         try await ic9700.sendFrame(Self.read03(to: 0xA2))
         let start = ContinuousClock.now
         await #expect(throws: RigError.busy) { _ = try await ic9700.receiveFrame() }
-        #expect(ContinuousClock.now - start < .milliseconds(400))
+        #expect(ContinuousClock.now - start < .seconds(15))
     }
 
     /// With the exchange retry on, the resend after the jam is answered well
-    /// inside one reply timeout.
+    /// inside one reply timeout. The old behaviour timed out (30 s here) before
+    /// resending, and timing is the only thing that tells the two apart, so
+    /// the bound is half the timeout. The exchange takes about 1 ms; a 1 s
+    /// bound against a 2 s timeout failed at 1.08 s on a loaded CI runner.
     @Test func trailingJamInTheReplyIsRetriedAtOnce() async throws {
         let radio = JamCIVTransport(address: 0xA2) { index, _ in
             index == 0 ? Self.jam : JamCIVTransport.reply(from: 0xA2, [0x03] + Self.bcd14074)
         }
         let ic9700 = try await make(.Icom.ic9700(), transport: radio)
         await ic9700.setExchangeRetries(3)
-        await ic9700.setResponseTimeout(2)
+        await ic9700.setResponseTimeout(30)
 
         let start = ContinuousClock.now
         try await ic9700.sendFrame(Self.read03(to: 0xA2))
         #expect(try await ic9700.receiveFrame().data == Self.bcd14074)
-        #expect(ContinuousClock.now - start < .seconds(1))
+        #expect(ContinuousClock.now - start < .seconds(15))
         #expect(await radio.writes.count == 2)
     }
 

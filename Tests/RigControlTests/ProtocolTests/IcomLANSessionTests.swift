@@ -19,14 +19,20 @@ import Testing
         return radio
     }
 
+    /// `handshakeTimeout` is widened by tests that count handshake packets:
+    /// on a loaded runner the fake radio can take longer than 150 ms to
+    /// answer, and the client then resends, as it should.
     private func transport(
         to radio: FakeIcomRadio, for definition: RadioDefinition = .Icom.ic9700(),
-        password: String = "secret", selection: IcomLANConfiguration.RadioSelection = .matchingRadio
+        password: String = "secret", selection: IcomLANConfiguration.RadioSelection = .matchingRadio,
+        handshakeTimeout: Duration? = nil
     ) throws -> IcomLANTransport {
         let configuration = try IcomLANConfiguration(
             host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: password,
             radioSelection: selection)
-        return try IcomLANTransport(configuration: configuration, for: definition, timing: Self.fast)
+        var timing = Self.fast
+        if let handshakeTimeout { timing.handshakeTimeout = handshakeTimeout }
+        return try IcomLANTransport(configuration: configuration, for: definition, timing: timing)
     }
 
     /// FE FE <radio> E0 03 FD: read the operating frequency.
@@ -37,7 +43,8 @@ import Testing
     @Test func connectsAndCarriesACIVExchange() async throws {
         let radio = try makeRadio { $0.frequencyHz = 144_174_000 }
         defer { radio.stop() }
-        let lan = try transport(to: radio)
+        // One login is counted below: no resend however slow the runner.
+        let lan = try transport(to: radio, handshakeTimeout: .seconds(5))
 
         try await lan.open()
         #expect(await lan.isOpen)
@@ -83,7 +90,9 @@ import Testing
     @Test func resendsALoginTheRadioIgnored() async throws {
         let radio = try makeRadio { $0.dropLoginRequests = 1 }
         defer { radio.stop() }
-        let lan = try transport(to: radio)
+        // The resend comes after one handshake timeout; 1 s keeps a slow
+        // answer to it from drawing a third login.
+        let lan = try transport(to: radio, handshakeTimeout: .seconds(1))
         try await lan.open()
         #expect(radio.log.logins == 2)
         await lan.close()
@@ -167,11 +176,13 @@ import Testing
 
         let clock = ContinuousClock()
         let start = clock.now
-        let idle = Task { try await lan.read(timeout: 5) }
+        // The bound is half the read timeout: it only has to tell a read
+        // that ends at once from one that runs to its end.
+        let idle = Task { try await lan.read(timeout: 30) }
         try await Task.sleep(for: .milliseconds(50))
         idle.cancel()
         await #expect(throws: CancellationError.self) { try await idle.value }
-        #expect(clock.now - start < .seconds(2))
+        #expect(clock.now - start < .seconds(15))
 
         let broadcast: [UInt8] = [0xfe, 0xfe, 0x00, 0xa2, 0x00, 0x00, 0x40, 0x07, 0x14, 0x00, 0xfd]
         radio.pushFrame(broadcast)
@@ -347,7 +358,7 @@ import Testing
         let configuration = try IcomLANConfiguration(
             host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: "secret")
         let slow = IcomLANTiming(
-            handshakeAttempts: 20, handshakeTimeout: .milliseconds(150), idleInterval: .milliseconds(20),
+            handshakeAttempts: 20, handshakeTimeout: .seconds(1), idleInterval: .milliseconds(20),
             pingInterval: .milliseconds(60), tokenRenewal: .seconds(60), disconnectGrace: .milliseconds(20),
             civDrainQuiet: .milliseconds(30), civDrainTotal: .milliseconds(120), tick: .milliseconds(10))
         let lan = try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: slow)
@@ -357,7 +368,9 @@ import Testing
         try await Task.sleep(for: .milliseconds(100))
         await lan.close()
         await #expect(throws: RigError.notConnected) { try await opening.value }
-        #expect(ContinuousClock.now - started < .seconds(1.5))   // 20 × 150 ms before
+        // Before, 20 attempts × 1 s = 20 s; half of that leaves a loaded
+        // runner room (20 × 150 ms against 1.5 s did not).
+        #expect(ContinuousClock.now - started < .seconds(10))
         #expect(await !lan.isOpen)
     }
 

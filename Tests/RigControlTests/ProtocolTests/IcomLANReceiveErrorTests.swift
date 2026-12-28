@@ -52,7 +52,7 @@ import Testing
 
     /// Collects `socket`'s events until `stop` says so or `seconds` pass.
     private func events(
-        _ socket: IcomLANSocket, seconds: Double = 2, until stop: @escaping @Sendable ([IcomLANSocket.Event]) -> Bool
+        _ socket: IcomLANSocket, seconds: Double = 10, until stop: @escaping @Sendable ([IcomLANSocket.Event]) -> Bool
     ) async -> [IcomLANSocket.Event] {
         await withTaskGroup(of: [IcomLANSocket.Event]?.self) { group in
             group.addTask {
@@ -95,7 +95,7 @@ import Testing
         defer { Darwin.close(radio.0) }
         let sender = radio.0, clientPort = socket.localPort
         let feeder = Task {
-            for _ in 0..<50 where !Task.isCancelled {
+            for _ in 0..<500 where !Task.isCancelled {   // until cancelled, up to 10 s
                 send([0xaa, 0x55], from: sender, to: clientPort)
                 try? await Task.sleep(for: .milliseconds(20))
             }
@@ -157,7 +157,7 @@ import Testing
         return lan
     }
 
-    private func eventually(_ seconds: Double = 3, _ condition: () async -> Bool) async -> Bool {
+    private func eventually(_ seconds: Double = 10, _ condition: () async -> Bool) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
         while ContinuousClock.now < deadline {
             if await condition() { return true }
@@ -184,19 +184,34 @@ import Testing
     }
 
     /// The radio vanishes: silence with a receive error pending is reported
-    /// as a socket error, not a plain link timeout. The error is injected
-    /// rather than waited for: whether the kernel delivers an ICMP
-    /// port-unreachable in time depends on its rate limit, which made this
-    /// flaky on CI. The real `ECONNREFUSED` path is covered by the socket
-    /// tests above.
+    /// as a socket error, not a plain link timeout.
+    ///
+    /// The error is injected rather than waited for: whether the kernel
+    /// delivers an ICMP port-unreachable in time depends on its rate limit
+    /// (the real `ECONNREFUSED` path is covered by the socket tests above).
+    /// A vanished radio draws errors on every socket the client sends on, so
+    /// the error goes on both: liveness judges only the sockets that have gone
+    /// silent (`network_session.c:1077-1092` at `ba5c3640c`), and the control
+    /// socket, last heard a moment before CI-V, is often silent alone in the
+    /// first sweep. With the error on CI-V only this reported `.linkTimeout`
+    /// in 10 of 40 runs on a loaded Mac. The error is re-noted until the loss
+    /// so a packet the client had not yet processed when the radio fell
+    /// silent cannot clear it (any packet clears it, `:1009`).
     @Test func silenceWithReceiveErrorsIsASocketError() async throws {
         let radio = try FakeIcomRadio()
         radio.start()
+        defer { radio.stop() }
         let lan = try await open(radio, liveness: .milliseconds(300))
+        let control = try #require(await lan.session.channels[.control]?.localID)
         let civ = try #require(await lan.session.channels[.civ]?.localID)
-        radio.stop()
-        await lan.session.receiveFailed(.civ, localID: civ)
-        #expect(await eventually { await lan.lossReason == .socketError })
+        radio.silent = true
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while await lan.lossReason == nil, ContinuousClock.now < deadline {
+            await lan.session.receiveFailed(.control, localID: control)
+            await lan.session.receiveFailed(.civ, localID: civ)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await lan.lossReason == .socketError)
         await lan.close()
     }
 }

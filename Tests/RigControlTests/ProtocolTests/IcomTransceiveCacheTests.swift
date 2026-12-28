@@ -38,24 +38,15 @@ import Testing
             guard frame.count == 7, frame[4] == 0x1C, frame[5] == 0x00 else { return [] }
             return [[0xFE, 0xFE, 0x00, 0xA2, 0x00] + BCDEncoding.encodeFrequency(446_500_000) + [0xFD]]
         }
-        let stream = rig.events
-        let collector = Task<[RigStateEvent], Never> {
-            var seen: [RigStateEvent] = []
-            for await event in stream {
-                if case .frequencyChanged = event { seen.append(event); break }
-            }
-            return seen
-        }
-        try await Task.sleep(nanoseconds: 50_000_000)   // let the subscriber register
+        let log = await RigEventLog.start(rig)
         _ = try await rig.isPTTEnabled()
         _ = try await rig.power()   // reads past the queued broadcast
-        let timeout = Task { try await Task.sleep(nanoseconds: 500_000_000); collector.cancel() }
-        let events = await collector.value
-        timeout.cancel()
+        _ = await pollUntil { await !log.frequencies.isEmpty }
+        await log.stop()
         // The event names the selected VFO, as Hamlib's names RIG_VFO_CURR.
-        if case .frequencyChanged(let vfo, let hz)? = events.first {
-            #expect(vfo == .b)
-            #expect(hz == 446_500_000)
+        if let first = await log.frequencies.first {
+            #expect(first.vfo == .b)
+            #expect(first.hz == 446_500_000)
         } else {
             Issue.record("No frequency event for the transceive frame")
         }
