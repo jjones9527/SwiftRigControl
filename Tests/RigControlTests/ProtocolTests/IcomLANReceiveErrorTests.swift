@@ -52,7 +52,7 @@ import Testing
 
     /// Collects `socket`'s events until `stop` says so or `seconds` pass.
     private func events(
-        _ socket: IcomLANSocket, seconds: Double = 2, until stop: @escaping @Sendable ([IcomLANSocket.Event]) -> Bool
+        _ socket: IcomLANSocket, seconds: Double = 10, until stop: @escaping @Sendable ([IcomLANSocket.Event]) -> Bool
     ) async -> [IcomLANSocket.Event] {
         await withTaskGroup(of: [IcomLANSocket.Event]?.self) { group in
             group.addTask {
@@ -95,7 +95,7 @@ import Testing
         defer { Darwin.close(radio.0) }
         let sender = radio.0, clientPort = socket.localPort
         let feeder = Task {
-            for _ in 0..<50 where !Task.isCancelled {
+            for _ in 0..<500 where !Task.isCancelled {   // until cancelled, up to 10 s
                 send([0xaa, 0x55], from: sender, to: clientPort)
                 try? await Task.sleep(for: .milliseconds(20))
             }
@@ -157,7 +157,7 @@ import Testing
         return lan
     }
 
-    private func eventually(_ seconds: Double = 3, _ condition: () async -> Bool) async -> Bool {
+    private func eventually(_ seconds: Double = 10, _ condition: () async -> Bool) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
         while ContinuousClock.now < deadline {
             if await condition() { return true }

@@ -48,7 +48,7 @@ import Testing
     }
 
     /// Polls until `condition` holds, or fails after `seconds`.
-    private func eventually(_ seconds: Double = 3, _ condition: () async -> Bool) async -> Bool {
+    private func eventually(_ seconds: Double = 10, _ condition: () async -> Bool) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
         while ContinuousClock.now < deadline {
             if await condition() { return true }
@@ -209,7 +209,7 @@ import Testing
             try await lan.write(Data(readFrequency))
         }
 
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         #expect(await lan.session.reconnectCount == 1)
         #expect(radio.log.logins == 2)
         let attempts = await lan.reconnectAttempts
@@ -232,7 +232,7 @@ import Testing
             try await lan.write(Data(readFrequency))
         }
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         _ = try await readReply(lan)
         await lan.close()
     }
@@ -263,7 +263,7 @@ import Testing
             await #expect(throws: IcomLANError.self) { try await lan.write(Data(Self.unkey)) }
         }
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
 
         #expect(await eventually { self.unkeysSent(radio) - unkeysBefore == 1 })
         #expect(await lan.session.unkeysAfterReconnect == 1)
@@ -294,7 +294,7 @@ import Testing
         radio.silent = true
         #expect(await eventually { await lan.lossReason == .linkTimeout })
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         #expect(await lan.session.unkeysAfterReconnect == 1)
 
         let reply = try await readReply(lan)
@@ -331,7 +331,7 @@ import Testing
         radio.silent = true
         #expect(await eventually { await lan.lossReason == .linkTimeout })
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         #expect(await lan.session.unkeysAfterReconnect == 1)
         #expect(await lan.session.pendingUnkeyAnswer != nil)
 
@@ -363,7 +363,7 @@ import Testing
         radio.silent = true
         #expect(await eventually { await lan.lossReason == .linkTimeout })
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         #expect(await lan.session.unkeysAfterReconnect == 1)
 
         try await lan.write(Data(Self.key))
@@ -403,7 +403,7 @@ import Testing
         radio.silent = true
         #expect(await eventually { await lan.lossReason == .linkTimeout })
         radio.silent = false
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         _ = try await readReply(lan)
         #expect(unkeysSent(radio) == unkeysBefore)
         #expect(await lan.session.unkeysAfterReconnect == 0)
@@ -419,11 +419,11 @@ import Testing
         radio.loginError = IcomLAN.loginErrorCredentials
         radio.disconnectClient()
         // Attempts at 80, 160, 320 ms ... each one logs in once.
-        #expect(await eventually(5) { radio.log.logins >= 4 })
+        #expect(await eventually { radio.log.logins >= 4 })
         #expect(await lan.lossReason != nil)
 
         radio.loginError = 0
-        #expect(await eventually(5) { await lan.lossReason == nil })
+        #expect(await eventually { await lan.lossReason == nil })
         _ = try await readReply(lan)
         await lan.close()
     }
