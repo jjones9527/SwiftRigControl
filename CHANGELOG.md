@@ -352,6 +352,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`RigControlServer.start(port: 0)` lets the system choose a free port**, and `port` now
+  reports the chosen port instead of `0`.
+
 - **rigctld bridge, levels: every catalog radio refuses a level its Hamlib backend does not
   declare**, as rigctld does (`L` answers `RPRT -11`, `l` answers `RPRT -1`, nothing is sent), and
   `dump_state` reports Hamlib's level masks. The earlier Xiegu-only gate answered -11 to `l`;
