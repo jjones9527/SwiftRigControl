@@ -32,7 +32,13 @@ jobs:
 
   publish:
     name: Publish GitHub release
-    needs: ci
+    needs: [changelog, ci]
+    # ci.yml's gate passes when one macOS image passed and the other never
+    # got a runner; the called workflow as a whole then reads as failed,
+    # so publish on the gate's verdict rather than the workflow result.
+    if: >-
+      always() && needs.changelog.result == 'success'
+      && needs.ci.outputs.passed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
