@@ -183,14 +183,19 @@ import Testing
         await lan.close()
     }
 
-    /// The radio vanishes (its ports closed, so the client's idles and pings
-    /// draw ICMP port-unreachable): silence with a real receive error is
-    /// reported as a socket error, not a plain link timeout.
+    /// The radio vanishes: silence with a receive error pending is reported
+    /// as a socket error, not a plain link timeout. The error is injected
+    /// rather than waited for: whether the kernel delivers an ICMP
+    /// port-unreachable in time depends on its rate limit, which made this
+    /// flaky on CI. The real `ECONNREFUSED` path is covered by the socket
+    /// tests above.
     @Test func silenceWithReceiveErrorsIsASocketError() async throws {
         let radio = try FakeIcomRadio()
         radio.start()
         let lan = try await open(radio, liveness: .milliseconds(300))
+        let civ = try #require(await lan.session.channels[.civ]?.localID)
         radio.stop()
+        await lan.session.receiveFailed(.civ, localID: civ)
         #expect(await eventually { await lan.lossReason == .socketError })
         await lan.close()
     }
