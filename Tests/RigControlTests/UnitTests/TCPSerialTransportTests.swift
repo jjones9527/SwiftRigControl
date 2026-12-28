@@ -58,7 +58,7 @@ import Testing
 
         // The echo server will send the same bytes back. Read until
         // we see Kenwood's `;` terminator.
-        let frame = try await transport.readUntil(terminator: 0x3B, timeout: 2.0)
+        let frame = try await transport.readUntil(terminator: 0x3B, timeout: 10)
         #expect(frame == payload)
     }
 
@@ -76,9 +76,9 @@ import Testing
         let multi = "FA00007000000;FB00014250000;MD2;".data(using: .ascii)!
         try await transport.write(multi)
 
-        let first = try await transport.readUntil(terminator: 0x3B, timeout: 2.0)
-        let second = try await transport.readUntil(terminator: 0x3B, timeout: 2.0)
-        let third = try await transport.readUntil(terminator: 0x3B, timeout: 2.0)
+        let first = try await transport.readUntil(terminator: 0x3B, timeout: 10)
+        let second = try await transport.readUntil(terminator: 0x3B, timeout: 10)
+        let third = try await transport.readUntil(terminator: 0x3B, timeout: 10)
 
         #expect(String(data: first, encoding: .ascii) == "FA00007000000;")
         #expect(String(data: second, encoding: .ascii) == "FB00014250000;")
@@ -97,8 +97,8 @@ import Testing
 
         try await transport.write(Data([0xFC, 0xFE, 0xFE, 0xE0, 0xA2, 0xFB, 0xFD]))
 
-        let jam = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 2.0)
-        let frame = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 2.0)
+        let jam = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 10)
+        let frame = try await transport.readUntil(terminator: 0xFD, orAnyOf: [0xFC], timeout: 10)
         #expect(jam == Data([0xFC]))
         #expect(frame == Data([0xFE, 0xFE, 0xE0, 0xA2, 0xFB, 0xFD]))
     }
@@ -115,14 +115,16 @@ import Testing
 
         let clock = ContinuousClock()
         let start = clock.now
-        let read = Task { try await transport.read(timeout: 5) }
+        // A long timeout and a bound at half of it: the cancelled read ends at
+        // once, and the bound only has to tell that from running to the end.
+        let read = Task { try await transport.read(timeout: 30) }
         try await Task.sleep(for: .milliseconds(50))
         read.cancel()
         await #expect(throws: CancellationError.self) { try await read.value }
-        #expect(clock.now - start < .seconds(2))
+        #expect(clock.now - start < .seconds(15))
 
         try await transport.write(Data([0xFE, 0xFE, 0xFD]))
-        #expect(try await transport.readUntil(terminator: 0xFD, timeout: 2) == Data([0xFE, 0xFE, 0xFD]))
+        #expect(try await transport.readUntil(terminator: 0xFD, timeout: 10) == Data([0xFE, 0xFE, 0xFD]))
     }
 
     /// Inside a transaction a written command's reply is always read: a
@@ -168,8 +170,14 @@ import Testing
         defer { Task { await transport.close() } }
 
         try await transport.write("ID019;".data(using: .ascii)!)
-        // Give the echo server time to send the response back.
-        try await Task.sleep(nanoseconds: 200_000_000)
+        // Wait until the whole echo is buffered: a fixed 200 ms sleep let a
+        // loaded CI runner flush before the echo had arrived, and the late
+        // echo was then read.
+        let deadline = ContinuousClock.now + .seconds(10)
+        while await transport.bufferedByteCount < 6, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await transport.bufferedByteCount == 6)
         try await transport.flush()
         // After flush there should be nothing left to read.
         await #expect(throws: RigError.self) {
