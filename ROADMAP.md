@@ -2370,7 +2370,10 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
 - [x] K2 `m` leaves the radio at K20 and our K2 connect does not save the extension level; Hamlib's
       close restores it. Done 2026-12-28 wave 7, mock-tested. Connect sends `K2;` then `K20;`;
       disconnect sends the saved `K2n;`. A K2 that doesn't answer `K2;` still connects (Hamlib fails).
-  - [ ] Bench-check the new K2 connect / close bytes and `setIFFilter` on the real K2.
+  - [x] Bench-check the new K2 connect / close bytes on the real K2. Done 2026-12-28, receive only:
+        connect `K2;` → `K20;`, `m` still `USB 1600`, close `K20;` `AI0;`.
+  - [ ] Bench-check `setIFFilter` on the real K2 (operator: it sits on FL4, which `IFFilter` cannot
+        select back).
 - [x] Kenwood single-read queries throw `invalidResponse` on a reply with the wrong prefix;
       Hamlib skips it and reads again (`kenwood.c:680-707` at ba5c3640c), which also covers a late
       reply still on its way when the next command is written. Done 2026-12-28 wave 7, mock-tested:
