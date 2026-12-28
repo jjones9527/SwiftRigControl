@@ -112,12 +112,43 @@ import Testing
         await rig.stopPolling()
     }
 
+    /// Records every event from `rig.events` once its subscription is
+    /// registered (the connection-state replay has arrived).
+    private actor EventLog {
+        private(set) var events: [RigStateEvent] = []
+        func add(_ event: RigStateEvent) { events.append(event) }
+
+        static func subscribe(_ rig: RigController) async -> (EventLog, Task<Void, Never>) {
+            let log = EventLog()
+            let task = Task { for await event in rig.events { await log.add(event) } }
+            _ = await pollUntil { await !log.events.isEmpty }
+            return (log, task)
+        }
+    }
+
+    private func frequencies(_ log: EventLog) async -> [UInt64] {
+        await log.events.compactMap { event -> UInt64? in
+            if case .frequencyChanged(_, let hz) = event { return hz }
+            return nil
+        }
+    }
+
+    private func pttStates(_ log: EventLog) async -> [Bool] {
+        await log.events.compactMap { event -> Bool? in
+            if case .pttChanged(let on) = event { return on }
+            return nil
+        }
+    }
+
+    /// Changes made behind the controller's back reach the stream through
+    /// the poller. Each change waits for its event before the next is made:
+    /// with fixed 100 ms gaps a poller starved on a loaded runner could miss
+    /// the first value altogether.
     @Test func frequencyOnlyEmitsOnChange() async throws {
-        // Reach into the dummy via the controller's protocol handle.
-        // Drive a frequency change between polls and confirm exactly
-        // one event arrives for each unique value.
         let rig = try await makeRig()
         let proto = await rig.rawProtocol as! DummyCATProtocol
+        let (log, task) = await EventLog.subscribe(rig)
+        defer { task.cancel() }
 
         await rig.startPolling(.init(
             signalStrength: nil,
@@ -126,59 +157,22 @@ import Testing
             ptt: nil
         ))
 
-        // Let the poller see the initial value (which the first poll
-        // emits, since the cache hadn't seen it yet).
-        try await Task.sleep(nanoseconds: 100_000_000)  // 100 ms
-
-        let stream = rig.events
-        let collector = Task<[RigStateEvent], Never> {
-            var collected: [RigStateEvent] = []
-            for await event in stream {
-                if case .frequencyChanged(_, let hz) = event {
-                    collected.append(event)
-                    // Stop on the last set, not after two events: an
-                    // event for the default 14.2 MHz can still arrive
-                    // after subscribing and would use up a slot.
-                    if hz == 14_074_000 { break }
-                }
-            }
-            return collected
-        }
-
-        // Wait long enough that, if the poller were emitting every
-        // tick (not just on change), we'd see many more events.
-        try await Task.sleep(nanoseconds: 100_000_000)  // 100 ms — no change should fire
-        try await proto.setFrequency(7_074_000, vfo: .a)  // → change → emit
-        try await Task.sleep(nanoseconds: 100_000_000)
+        try await proto.setFrequency(7_074_000, vfo: .a)   // → change → emit
+        #expect(await pollUntil { await self.frequencies(log).contains(7_074_000) })
         try await proto.setFrequency(14_074_000, vfo: .a)  // → change → emit
-        try await Task.sleep(nanoseconds: 200_000_000)
-
-        let timeout = Task {
-            try await Task.sleep(nanoseconds: 500_000_000)
-            collector.cancel()
-        }
-        defer { timeout.cancel() }
-        let events = await collector.value
-
-        // We expect the two changes; we tolerate one extra (the
-        // initial poll seeing the default value before our test
-        // setup ran).
-        let frequencies = events.compactMap { event -> UInt64? in
-            if case .frequencyChanged(_, let hz) = event { return hz }
-            return nil
-        }
-        #expect(frequencies.contains(7_074_000))
-        #expect(frequencies.contains(14_074_000))
+        #expect(await pollUntil { await self.frequencies(log).contains(14_074_000) })
 
         await rig.stopPolling()
     }
 
+    /// PTT changed directly on the protocol (as front-panel mic PTT would,
+    /// bypassing `RigController.setPTT`) is seen by the poller. Each change
+    /// waits for its event, for the reason above.
     @Test func pttPolledChangesEmit() async throws {
-        // The interesting case: PTT changes via direct protocol
-        // (simulating front-panel mic PTT, which bypasses
-        // RigController.setPTT).
         let rig = try await makeRig()
         let proto = await rig.rawProtocol as! DummyCATProtocol
+        let (log, task) = await EventLog.subscribe(rig)
+        defer { task.cancel() }
 
         await rig.startPolling(.init(
             signalStrength: nil,
@@ -187,47 +181,10 @@ import Testing
             ptt: 0.05
         ))
 
-        // Subscribe BEFORE settling, then wait for the registration
-        // task to run before we start mutating state. `rig.events`
-        // schedules registration in a detached Task; under parallel
-        // test load it can lag the first poll otherwise.
-        let stream = rig.events
-        try await Task.sleep(nanoseconds: 100_000_000)  // settle + let subscriber register
-
-        let collector = Task<[RigStateEvent], Never> {
-            var collected: [RigStateEvent] = []
-            for await event in stream {
-                if case .pttChanged = event {
-                    collected.append(event)
-                    if collected.count >= 2 { break }
-                }
-            }
-            return collected
-        }
-        // Brief yield so the for-await is in the iterator before
-        // we start firing events.
-        try await Task.sleep(nanoseconds: 10_000_000)
-
-        // Flip PTT directly on the protocol — does NOT go through
-        // RigController.setPTT (which would emit synchronously).
         try await proto.setPTT(true)
-        try await Task.sleep(nanoseconds: 200_000_000)
+        #expect(await pollUntil { await self.pttStates(log).contains(true) })
         try await proto.setPTT(false)
-        try await Task.sleep(nanoseconds: 200_000_000)
-
-        let timeout = Task {
-            try await Task.sleep(nanoseconds: 800_000_000)
-            collector.cancel()
-        }
-        defer { timeout.cancel() }
-        let events = await collector.value
-
-        let states = events.compactMap { event -> Bool? in
-            if case .pttChanged(let on) = event { return on }
-            return nil
-        }
-        #expect(states.contains(true))
-        #expect(states.contains(false))
+        #expect(await pollUntil { await self.pttStates(log).last == false })
 
         await rig.stopPolling()
     }
