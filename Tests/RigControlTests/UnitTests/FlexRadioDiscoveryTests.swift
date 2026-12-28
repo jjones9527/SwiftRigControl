@@ -229,7 +229,9 @@ import Testing
             }
             try await group.waitForAll()
         }
-        #expect(start.duration(to: clock.now) < .seconds(5))
+        // 16 s one after another; 10 s leaves room for the Intel runner
+        // (5.9 s seen on macos-15-intel, PR #126) and still separates them.
+        #expect(start.duration(to: clock.now) < .seconds(10))
     }
 
     private static func canBindExclusively(_ port: UInt16) throws -> Bool {

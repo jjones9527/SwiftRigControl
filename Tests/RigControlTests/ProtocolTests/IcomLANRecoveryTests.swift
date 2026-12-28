@@ -161,10 +161,15 @@ import Testing
 
     // MARK: Liveness
 
+    /// Long enough that a loaded runner's scheduling gaps do not end the
+    /// session before the fake radio is silenced (300 ms did, under a
+    /// load average near 170, 2026-12-28); the waits below allow 10 s.
+    private static let liveness: Duration = .seconds(1)
+
     @Test func silenceIsReportedButKeepsTimingOutWithoutAutoReconnect() async throws {
         let radio = try makeRadio()
         defer { radio.stop() }
-        let lan = try transport(to: radio, liveness: .milliseconds(300))
+        let lan = try transport(to: radio, liveness: Self.liveness)
         try await lan.open()
         #expect(await lan.lossReason == nil)
 
@@ -223,7 +228,7 @@ import Testing
     @Test func silenceStartsAReconnectWhenItIsOn() async throws {
         let radio = try makeRadio()
         defer { radio.stop() }
-        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        let lan = try transport(to: radio, liveness: Self.liveness, autoReconnect: true)
         try await lan.open()
 
         radio.silent = true
@@ -251,7 +256,7 @@ import Testing
     func aReconnectUnkeysARadioLeftKeyed(appTriedToUnkey: Bool) async throws {
         let radio = try makeRadio()
         defer { radio.stop() }
-        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        let lan = try transport(to: radio, liveness: Self.liveness, autoReconnect: true)
         try await lan.open()
         try await lan.write(Data(Self.key))
         _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
@@ -286,7 +291,7 @@ import Testing
             }
         }
         defer { radio.stop() }
-        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        let lan = try transport(to: radio, liveness: Self.liveness, autoReconnect: true)
         try await lan.open()
         try await lan.write(Data(Self.key))
         _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
@@ -323,7 +328,7 @@ import Testing
             }
         }
         defer { radio.stop() }
-        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        let lan = try transport(to: radio, liveness: Self.liveness, autoReconnect: true)
         try await lan.open()
         try await lan.write(Data(Self.key))
         _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
@@ -355,7 +360,7 @@ import Testing
         }
         defer { radio.stop() }
         let lan = try transport(
-            to: radio, liveness: .milliseconds(300), autoReconnect: true, unkeyAnswerWindow: .milliseconds(50))
+            to: radio, liveness: Self.liveness, autoReconnect: true, unkeyAnswerWindow: .milliseconds(50))
         try await lan.open()
         try await lan.write(Data(Self.key))
         _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)
@@ -392,7 +397,7 @@ import Testing
     @Test func aReconnectLeavesAnUnkeyedRadioAlone() async throws {
         let radio = try makeRadio()
         defer { radio.stop() }
-        let lan = try transport(to: radio, liveness: .milliseconds(300), autoReconnect: true)
+        let lan = try transport(to: radio, liveness: Self.liveness, autoReconnect: true)
         try await lan.open()
         try await lan.write(Data(Self.key))
         _ = try await lan.readUntil(terminator: 0xfd, timeout: 2)

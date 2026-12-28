@@ -174,6 +174,16 @@ extension SerialTransport {
         while buffer.count < count {
             let remaining = deadline.timeIntervalSinceNow
             if remaining <= 0 {
+                // Take what has already arrived before timing out: a task
+                // stalled past its deadline on a loaded Mac must not leave a
+                // complete reply for the next command (as IOKitSerialPort,
+                // and Hamlib's select(2) wait). Bounded: at most one look per
+                // byte still missing, each with no wait.
+                for _ in 0..<(count - buffer.count) {
+                    guard let chunk = try? await read(timeout: 0), !chunk.isEmpty else { break }
+                    buffer.append(chunk.prefix(count - buffer.count))
+                    if buffer.count == count { return buffer }
+                }
                 throw RigError.timeout
             }
             let chunk = try await read(timeout: remaining)

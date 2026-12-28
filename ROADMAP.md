@@ -2373,6 +2373,11 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
       on its way when the next command is written.
 - [ ] Check whether Elecraft, TH/TM/TH-D72, Hamgeek and (tr)uSDX need the same per-operation flush
       of stale input as Kenwood, against their Hamlib backends.
+- [ ] Under an extreme local load (load average 100-170: background `mediaanalysisd` plus 32 busy
+      loops, 2026-12-28) single runs still tripped `keepsTheSessionAliveWithIdlesAndPings`,
+      `staleFramesFromAPreviousClientAreDiscarded` (IcomLANSessionTests) and
+      `aClientThatStopsReadingIsClosedAndOthersAreServed` (RigControlServerSendTimeoutTests).
+      Not seen on CI; harden if they appear there.
 - [ ] Check the TCP and Icom LAN read loops for the same check-the-clock-before-the-buffer pattern
       fixed in `IOKitSerialPort`.
 - [ ] The Hamlib diff audit cannot open the K2 (or K4) simulator, so the K2 rows compare nothing.
