@@ -19,14 +19,20 @@ import Testing
         return radio
     }
 
+    /// `handshakeTimeout` is widened by tests that count handshake packets:
+    /// on a loaded runner the fake radio can take longer than 150 ms to
+    /// answer, and the client then resends, as it should.
     private func transport(
         to radio: FakeIcomRadio, for definition: RadioDefinition = .Icom.ic9700(),
-        password: String = "secret", selection: IcomLANConfiguration.RadioSelection = .matchingRadio
+        password: String = "secret", selection: IcomLANConfiguration.RadioSelection = .matchingRadio,
+        handshakeTimeout: Duration? = nil
     ) throws -> IcomLANTransport {
         let configuration = try IcomLANConfiguration(
             host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: password,
             radioSelection: selection)
-        return try IcomLANTransport(configuration: configuration, for: definition, timing: Self.fast)
+        var timing = Self.fast
+        if let handshakeTimeout { timing.handshakeTimeout = handshakeTimeout }
+        return try IcomLANTransport(configuration: configuration, for: definition, timing: timing)
     }
 
     /// FE FE <radio> E0 03 FD: read the operating frequency.
@@ -37,7 +43,8 @@ import Testing
     @Test func connectsAndCarriesACIVExchange() async throws {
         let radio = try makeRadio { $0.frequencyHz = 144_174_000 }
         defer { radio.stop() }
-        let lan = try transport(to: radio)
+        // One login is counted below: no resend however slow the runner.
+        let lan = try transport(to: radio, handshakeTimeout: .seconds(5))
 
         try await lan.open()
         #expect(await lan.isOpen)
@@ -83,7 +90,9 @@ import Testing
     @Test func resendsALoginTheRadioIgnored() async throws {
         let radio = try makeRadio { $0.dropLoginRequests = 1 }
         defer { radio.stop() }
-        let lan = try transport(to: radio)
+        // The resend comes after one handshake timeout; 1 s keeps a slow
+        // answer to it from drawing a third login.
+        let lan = try transport(to: radio, handshakeTimeout: .seconds(1))
         try await lan.open()
         #expect(radio.log.logins == 2)
         await lan.close()

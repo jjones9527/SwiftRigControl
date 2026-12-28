@@ -26,7 +26,7 @@ import Testing
 
     private func transport(
         to radio: FakeIcomRadio, liveness: Duration? = .seconds(5), autoReconnect: Bool = false,
-        unkeyAnswerWindow: Duration = .seconds(10)
+        unkeyAnswerWindow: Duration = .seconds(10), handshakeTimeout: Duration? = nil
     ) throws -> IcomLANTransport {
         let configuration = try IcomLANConfiguration(
             host: "127.0.0.1", controlPort: radio.controlPort, username: "user", password: "secret",
@@ -35,6 +35,9 @@ import Testing
         // Wide by default, so a loaded runner cannot lapse the claim in the
         // tests that rely on it; the expiry test narrows it.
         timing.unkeyAnswerWindow = unkeyAnswerWindow
+        // Widened by tests that count logins: a fake radio slower than
+        // 150 ms on a loaded runner draws a resend, as it should.
+        if let handshakeTimeout { timing.handshakeTimeout = handshakeTimeout }
         return try IcomLANTransport(configuration: configuration, for: .Icom.ic9700(), timing: timing)
     }
 
@@ -195,7 +198,7 @@ import Testing
     @Test func aDisconnectedSessionIsReestablishedInTheBackground() async throws {
         let radio = try makeRadio { $0.frequencyHz = 144_250_000 }
         defer { radio.stop() }
-        let lan = try transport(to: radio, autoReconnect: true)
+        let lan = try transport(to: radio, autoReconnect: true, handshakeTimeout: .seconds(5))
         try await lan.open()
         _ = try await readReply(lan)
 
@@ -445,7 +448,7 @@ import Testing
     @Test func aTransportCanBeReopenedAfterClose() async throws {
         let radio = try makeRadio()
         defer { radio.stop() }
-        let lan = try transport(to: radio)
+        let lan = try transport(to: radio, handshakeTimeout: .seconds(5))
         try await lan.open()
         _ = try await readReply(lan)
         await lan.close()
