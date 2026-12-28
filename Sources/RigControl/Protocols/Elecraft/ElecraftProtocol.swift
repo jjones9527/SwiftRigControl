@@ -254,6 +254,7 @@ public actor ElecraftProtocol:
         // answer is left as it is on close.
         captureAutoInfoMode(await readAutoInfoMode())
         try await sendAutoInfoOff()
+        try await saveK2ExtensionLevel()
         do {
             try await selectExtendedMode()
         } catch {

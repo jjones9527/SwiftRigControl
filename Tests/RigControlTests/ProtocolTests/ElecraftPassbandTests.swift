@@ -86,6 +86,29 @@ import Testing
         #expect(await writes(mock) == ["K22;", "FW;", "K20;"])
     }
 
+    /// `getIFFilter` returns the filter number, not a width bucket, so a
+    /// narrow FL2 still reads back as `.filter2`; FL4 reads as `.filter3`.
+    @Test(arguments: [
+        ("FW240010;", IFFilter.filter1), ("FW040020;", .filter2),
+        ("FW200030;", .filter3), ("FW020042;", .filter3),
+    ])
+    func k2IFFilterReadsTheFilterNumber(reply: String, expected: IFFilter) async throws {
+        let (rig, _, _) = try await make(.Elecraft.k2, replies: ["FW;": reply])
+        #expect(try await rig.ifFilter() == expected)
+    }
+
+    /// `setIFFilter` selects FLn with the extended `FW0000n;` between
+    /// `K22;` and `K20;`, as `k2_set_mode` does (`k2.c:391-415`); the basic
+    /// `FWxxxx;` it sent before steps to the next filter (KIO2 rev E, "FW").
+    @Test(arguments: [(IFFilter.filter1, "FW00001;"), (.filter2, "FW00002;"), (.filter3, "FW00003;")])
+    func k2SetIFFilterSelectsTheFilterNumber(filter: IFFilter, command: String) async throws {
+        let (rig, _, mock) = try await make(.Elecraft.k2, replies: [:])
+
+        try await rig.setIFFilter(filter)
+
+        #expect(await writes(mock) == ["K22;", command, "K20;"])
+    }
+
     // MARK: - K3 family
 
     @Test(arguments: [

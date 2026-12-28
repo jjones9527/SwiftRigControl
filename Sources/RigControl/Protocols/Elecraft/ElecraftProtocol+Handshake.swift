@@ -17,9 +17,11 @@ import Foundation
 //   then connect (`RigController+Health.swift`), which hits exactly that
 //   case when the link drops. Here a value is captured only while nothing
 //   is saved and cleared only by a restore that worked.
-// - The K2 never gets `K2;` / `K22;` (Hamlib `k2.c:269,563` does it), keeps
-//   an unverified `AI0;` and restores with plain writes: the K2 is
-//   hardware-verified on these exact bytes (ROADMAP 5.8.1).
+// - The K2 reads `K2;` and selects `K20;` (see `saveK2ExtensionLevel`) but
+//   never gets the `K22;` filter probe (Hamlib `k2.c:563-712`), keeps an
+//   unverified `AI0;` and restores with plain writes: the K2's `AI` bytes
+//   are hardware-verified (ROADMAP 5.8.1); the `K2;` / `K20;` pair (wave 7,
+//   2026-12-28) is mock-tested only.
 
 extension ElecraftProtocol {
 
@@ -80,6 +82,30 @@ extension ElecraftProtocol {
         }
         if savedExtensionLevel == nil { savedExtensionLevel = digit }
         try? await sendSetCommand("K22")
+    }
+
+    /// K2 only: saves the `K2` extension level and selects `K20`, the basic
+    /// mode every K2 parser here expects.
+    ///
+    /// Hamlib's K2 open saves the level (`elecraft.c:170-181` at
+    /// ba5c3640c), passes through `K22` for its filter probe and ends at
+    /// `K20` (`k2_mdfw_rest`, `k2.c:681-712`); `elecraft_close` restores the
+    /// saved level (`elecraft.c:411-421`). The probe in between (cycling
+    /// modes and filters) isn't done here, so the bytes are `K2;` then
+    /// `K20;`, a plain write with the K2's 100 ms gap.
+    ///
+    /// Unlike Hamlib, a missing or malformed `K2;` reply doesn't fail the
+    /// connect: the K2's connect is hardware-verified without this read, and
+    /// with nothing saved there is nothing to restore. `K20;` then isn't
+    /// sent either, leaving the radio as it was.
+    func saveK2ExtensionLevel() async throws {
+        guard isK2 else { return }
+        try await sendCommand("K2")
+        guard let reply = try? await receiveResponse(),
+              reply.utf8.count == 3, reply.hasPrefix("K2"),
+              let digit = reply.last, ("0"..."3").contains(digit) else { return }
+        if savedExtensionLevel == nil { savedExtensionLevel = digit }
+        try await sendSetCommand("K20")
     }
 
     /// Puts back the `K2` level and then the `AI` mode, in
