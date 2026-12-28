@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:   # release.yml runs this before publishing a tag
+    outputs:
+      passed:
+        description: "'true' when the gate passed (at least one macOS image passed, none failed)"
+        value: ${{ jobs.gate.outputs.passed }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,10 +22,20 @@ permissions:
   contents: read
 
 jobs:
+  # GitHub often cannot find a hosted macOS runner: from 2026-12-10 to
+  # 2026-12-28, 58 of 147 macos-15 job attempts never got one and were
+  # cancelled after GitHub's 15-minute wait, often several times in a row.
+  # So the build runs on two images at once and the gate below passes when
+  # either passes and neither failed. A starved image is cancelled, which
+  # the gate ignores; a real failure on either image fails it.
   build-and-test:
-    name: Build & test (macOS)
-    runs-on: macos-15
+    name: Build & test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
 
     steps:
       - name: Checkout
@@ -45,9 +59,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .build
-          key: spm-${{ runner.os }}-${{ hashFiles('Package.resolved', 'Package.swift') }}
+          key: spm-${{ matrix.os }}-${{ hashFiles('Package.resolved', 'Package.swift') }}
           restore-keys: |
-            spm-${{ runner.os }}-
+            spm-${{ matrix.os }}-
 
       - name: Check public-symbol documentation
         # Inheritance-aware audit: flags any public declaration in
@@ -156,11 +170,59 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./docs-build
+          name: github-pages-${{ matrix.os }}
+
+  gate:
+    # The required status check. It keeps the old job's name so branch
+    # protection did not have to change.
+    name: Build & test (macOS)
+    needs: build-and-test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.verdict.outputs.passed }}
+      pages-image: ${{ steps.verdict.outputs.pages-image }}
+    steps:
+      - name: Combine the macOS results
+        id: verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # filter=latest: each job's newest attempt, so a re-run image
+          # counts with its new result and a passed one keeps its pass.
+          gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | select(.name | startswith("Build & test (macos-")) | "\(.name) \(.conclusion)"' \
+            > legs.txt
+          cat legs.txt
+          passed=false
+          image=""
+          if grep -q ' failure$' legs.txt; then
+            echo "::error::A macOS image ran and failed."
+          elif grep -q ' success$' legs.txt; then
+            passed=true
+            # Prefer the newer image's docs for Pages when both passed.
+            image="$(grep ' success$' legs.txt | sed -E 's/^Build & test \((macos-[0-9]+)\).*/\1/' | sort | tail -1)"
+          else
+            echo "::error::No macOS image got a runner (or none finished)."
+          fi
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+          echo "pages-image=$image" >> "$GITHUB_OUTPUT"
+          echo "### macOS images" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/- /' legs.txt >> "$GITHUB_STEP_SUMMARY"
+          [[ "$passed" == true ]]
 
   deploy-docs:
     name: Deploy DocC to GitHub Pages
-    needs: build-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: gate
+    if: >-
+      always() && needs.gate.outputs.passed == 'true'
+      && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -176,3 +238,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deploy-docs
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ needs.gate.outputs.pages-image }}

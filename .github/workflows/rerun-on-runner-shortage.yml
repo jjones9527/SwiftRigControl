@@ -6,9 +6,16 @@ name: Re-run on runner shortage
 # shows as cancelled, the run as failed, and no step ever ran (runs
 # 51109561856 and 51160415937, 2026-12-22).
 #
-# This re-runs the failed jobs of such a run, at most twice (run attempt
-# 3 is the last). A job that got a runner and then failed is never
-# retried: only jobs that ran no step and carry that annotation count.
+# This re-runs the failed jobs of such a run, at most three times (run
+# attempt 4 is the last), after a 5-minute wait: starvation comes in
+# bursts, and an immediate re-run often starved again (2026-12 history).
+# A job that got a runner and then failed is never retried: only jobs that
+# ran no step and carry that annotation count.
+#
+# CI runs on two macOS images behind a gate job (ci.yml). When the gate
+# passed, one image starving is expected and nothing is re-run: a re-run
+# would put the required check back to pending. The gate's own failure
+# (both images starved) is not counted as a real failure.
 #
 # workflow_run workflows only run from the default branch, so this takes
 # effect once it is on main.
@@ -26,9 +33,9 @@ jobs:
     name: Re-run jobs that never got a runner
     if: >-
       contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
-      && github.event.workflow_run.run_attempt < 3
+      && github.event.workflow_run.run_attempt < 4
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       actions: write   # gh run rerun
       checks: read     # job annotations
@@ -41,6 +48,12 @@ jobs:
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           set -euo pipefail
+          jobs="repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs"
+          gate="$(gh api "$jobs" --jq '.jobs[] | select(.name == "Build & test (macOS)") | .conclusion' || true)"
+          if [[ "$gate" == "success" ]]; then
+            echo "Gate passed on run $RUN_ID; a starved image is expected, nothing to re-run." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           starved=0
           other=0
           # Jobs of this attempt that ended without running a step.
@@ -56,11 +69,14 @@ jobs:
                                             and ((.steps // []) | length) == 0) | .id')
 
           # Jobs that did run and then failed: real failures, leave them.
-          real="$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
-                    --jq '[.jobs[] | select(.conclusion == "failure" and ((.steps // []) | length) > 0)] | length')"
+          # The gate's failure only reports the images, so it is not one.
+          real="$(gh api "$jobs" \
+                    --jq '[.jobs[] | select(.conclusion == "failure" and .name != "Build & test (macOS)"
+                                       and ((.steps // []) | length) > 0)] | length')"
 
           echo "Run $RUN_ID attempt $ATTEMPT: $starved starved job(s), $real failed after starting, $other other."
           if [[ "$starved" -gt 0 && "$real" -eq 0 ]]; then
+            sleep 300
             gh run rerun "$RUN_ID" --failed --repo "$REPO"
             echo "Re-ran the failed jobs of run $RUN_ID." >> "$GITHUB_STEP_SUMMARY"
           else
