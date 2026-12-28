@@ -51,13 +51,16 @@ import Testing
     }
 
     /// Collects `socket`'s events until `stop` says so or `seconds` pass.
+    /// Send errors are skipped: the kernel may report the refusal on the
+    /// test's own pokes instead of the receive, and these tests are about
+    /// the receive.
     private func events(
         _ socket: IcomLANSocket, seconds: Double = 10, until stop: @escaping @Sendable ([IcomLANSocket.Event]) -> Bool
     ) async -> [IcomLANSocket.Event] {
         await withTaskGroup(of: [IcomLANSocket.Event]?.self) { group in
             group.addTask {
                 var seen: [IcomLANSocket.Event] = []
-                for await event in socket.events {
+                for await event in socket.events where !event.isSendError {
                     seen.append(event)
                     if stop(seen) { break }
                 }
@@ -123,7 +126,7 @@ import Testing
         let seen = await withTaskGroup(of: [IcomLANSocket.Event]?.self) { group in
             group.addTask {
                 var seen: [IcomLANSocket.Event] = []
-                var events = socket.events.makeAsyncIterator()
+                var events = socket.events.filter { !$0.isSendError }.makeAsyncIterator()
                 func repeating(_ body: @escaping @Sendable () -> Void) -> Task<Void, Never> {
                     Task { while !Task.isCancelled { body(); try? await Task.sleep(for: .milliseconds(50)) } }
                 }
@@ -270,5 +273,64 @@ import Testing
         }
         #expect(await lan.lossReason == .socketError)
         await lan.close()
+    }
+
+    // MARK: Send errors
+
+    /// A datagram larger than UDP allows (`EMSGSIZE`) stands in for a send
+    /// the kernel refuses; Hamlib's `send_raw` notes such a failure against
+    /// the socket (`network_session.c:452-469` at `ba5c3640c`).
+    private static let oversized = [UInt8](repeating: 0, count: 70_000)
+
+    /// A refused send is reported on the socket's event stream. Before
+    /// wave 7 it was dropped.
+    @Test func aRefusedSendIsReportedAsASendError() async throws {
+        let radio = try bound()
+        defer { Darwin.close(radio.0) }
+        let socket = try await IcomLANSocket.open(role: .civ, host: "127.0.0.1", port: radio.1)
+        defer { socket.close() }
+        socket.send(Self.oversized)
+        let seen = await withTaskGroup(of: IcomLANSocket.Event?.self) { group in
+            group.addTask {
+                for await event in socket.events where event.isSendError { return event }
+                return nil
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(10))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        #expect(seen == .sendError(EMSGSIZE))
+    }
+
+    /// Silence after refused sends is a socket error, as silence after
+    /// receive errors is (the test above), with the failure coming from real
+    /// sends rather than an injected note. Re-sent until the loss for the
+    /// same reason the receive errors are re-noted there.
+    @Test func silenceWithSendErrorsIsASocketError() async throws {
+        let radio = try FakeIcomRadio()
+        radio.start()
+        defer { radio.stop() }
+        let lan = try await open(radio, liveness: .milliseconds(300))
+        let control = try #require(await lan.session.channels[.control]?.socket)
+        let civ = try #require(await lan.session.channels[.civ]?.socket)
+        radio.silent = true
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while await lan.lossReason == nil, ContinuousClock.now < deadline {
+            control.send(Self.oversized)
+            civ.send(Self.oversized)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await lan.lossReason == .socketError)
+        await lan.close()
+    }
+}
+
+extension IcomLANSocket.Event {
+    var isSendError: Bool {
+        if case .sendError = self { true } else { false }
     }
 }
