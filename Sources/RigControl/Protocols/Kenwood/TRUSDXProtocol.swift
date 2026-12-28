@@ -11,7 +11,7 @@ import Foundation
 /// - `RX;` and `PS1;` are not followed by `ID;`; they get 200 ms to settle;
 /// - frequency and mode are read first, and an unchanged value is not written;
 /// - there is one VFO, and no PTT read.
-public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
+public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState, KenwoodReplyMatching {
     public let transport: any SerialTransport
 
     let transactionGate = CATTransactionGate()
@@ -24,6 +24,12 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
     private static let frequencySettle: Duration = .milliseconds(50)
     /// `kenwood_transaction` waits after the commands it does not verify.
     private static let unverifiedSettle: Duration = .milliseconds(200)
+
+    /// trusdx.c `.retry`, 3: wrong-prefix replies a query reads past.
+    let wrongReplyRereads = KenwoodReplyPrefix.defaultRereads
+
+    /// The prefix the next query reply must carry (`KenwoodReplyMatching`).
+    var expectedReplyPrefix: String?
 
     /// Creates a (tr)uSDX adapter over USB serial.
     /// - Parameter transport: Openable transport connected to the radio.
@@ -154,16 +160,19 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
         try await send(command)
         try await send("ID")
         for _ in 0..<3 {
-            let reply = try await receive()
+            let reply = try await readReplyFrame()
             if reply.hasPrefix("ID") { return }
             if reply == "?" { throw RigError.commandFailed("(tr)uSDX refused \(command)") }
         }
         throw RigError.invalidResponse
     }
 
+    /// Writes a query and reads its reply, reading past replies with another
+    /// prefix as `kenwood_transaction` does (`KenwoodReplyMatching.swift`).
     private func query(_ command: String) async throws -> String {
         try await send(command)
-        let reply = try await receive()
+        expectReply(to: command)
+        let reply = try await readMatchingReply()
         if reply == "?" { throw RigError.commandFailed("(tr)uSDX refused \(command)") }
         return reply
     }
@@ -172,7 +181,8 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
         try await transport.write(Data("\(command);".utf8))
     }
 
-    private func receive() async throws -> String {
+    /// Reads one reply, unchecked.
+    func readReplyFrame() async throws -> String {
         let data = try await transport.readUntil(terminator: Self.terminator, timeout: Self.timeout)
         guard let text = String(data: data, encoding: .ascii), text.hasSuffix(";") else {
             throw RigError.invalidResponse
@@ -184,6 +194,10 @@ public actor TRUSDXProtocol: CATProtocol, SupportsRemotePowerState {
         await transactionGate.acquire()
         do {
             try CATTransactionGate.checkCancellation()
+            // trusdx.c goes through kenwood_transaction, which flushes input
+            // before each write (kenwood.c:400-401 at ba5c3640c). Once per
+            // operation, as in KenwoodProtocol; errors ignored, as in Hamlib.
+            if await transport.isOpen { try? await transport.flush() }
             let result = try await CATTransactionGate.runToCompletion(operation)
             await transactionGate.release()
             return result

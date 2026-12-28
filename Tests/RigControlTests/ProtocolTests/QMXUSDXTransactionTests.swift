@@ -24,7 +24,8 @@ import Testing
     }
 
     @Test func qmxDelegatedSetVerificationFinishesBeforeMeterRead() async throws {
-        let transport = PausedQRPTransport(pauseCommand: "ID;")
+        // Armed after connect, whose `ID;` probe and `AI0;` check read `ID` too.
+        let transport = PausedQRPTransport(pauseCommand: "ID;", armed: false)
         let radio = QRPLabsQMXProtocol(transport: transport)
         try await radio.connect()
         await transport.resetWrites()
@@ -55,8 +56,10 @@ import Testing
         let reading = try await meter.value
         #expect(reading.physicalValue == 6 && reading.normalized == 0.5)
         #expect(paused && queued)
-        #expect(writesWhilePaused == ["AI0;", PausedQRPTransport.powerProbe])
-        #expect(await transport.writes == ["AI0;", PausedQRPTransport.powerProbe, "PC;"])
+        // `ID` probe, then `AI0` verified with `ID` (qmx.c:477-481).
+        let connect = ["ID;", "AI0;", "ID;", PausedQRPTransport.powerProbe]
+        #expect(writesWhilePaused == connect)
+        #expect(await transport.writes == connect + ["PC;"])
     }
 
     @Test(arguments: ["RX0;", "RX1;"])
@@ -123,12 +126,13 @@ import Testing
         #expect(try await frequency.value == 14_074_000)
         try await lifecycle.value
         #expect(paused && queued)
-        // KenwoodProtocol flushes stale input before each operation, the
-        // read and a reconnect included (kenwood.c:400-401).
-        let flush = usdx ? [String]() : ["flush"]
-        let connected = ["open", "flush"] + flush
+        // Both flush stale input before each operation, the read and a
+        // reconnect included (kenwood.c:400-401); the QMX connect's power-scale
+        // probe flushes too, as qmx.c's kenwood_transaction does.
+        let connect = usdx ? ["open", "flush"] : ["open", "flush", "flush"]
+        let connected = connect + ["flush"]
         #expect(eventsWhilePaused == connected)
-        #expect(await transport.lifecycle == connected + (reconnect ? flush + ["open", "flush"] : ["close"]))
+        #expect(await transport.lifecycle == connected + (reconnect ? ["flush"] + connect : ["close"]))
     }
 
     private func makeRadio(usdx: Bool, failRead: Bool = false) async throws
@@ -175,7 +179,10 @@ private actor PausedQRPTransport: SerialTransport {
     private var didPause = false
     private var paused: CheckedContinuation<Void, Never>?
 
-    init(pauseCommand: String, rxReply: String = "RX0;", failRead: Bool = false) {
+    private var armed: Bool
+
+    init(pauseCommand: String, rxReply: String = "RX0;", failRead: Bool = false, armed: Bool = true) {
+        self.armed = armed
         self.pauseCommand = pauseCommand
         self.rxReply = rxReply
         self.failRead = failRead
@@ -185,7 +192,7 @@ private actor PausedQRPTransport: SerialTransport {
     func flush() { replies.removeAll(); lifecycle.append("flush") }
     func setDTR(_ enabled: Bool) {}
     func setRTS(_ enabled: Bool) {}
-    func resetWrites() { writes.removeAll() }
+    func resetWrites() { writes.removeAll(); armed = true }
     func write(_ data: Data) throws {
         guard isOpen else { throw RigError.notConnected }
         let command = String(decoding: data, as: UTF8.self)
@@ -209,7 +216,7 @@ private actor PausedQRPTransport: SerialTransport {
     func readUntil(terminator: UInt8, timeout: TimeInterval) async throws -> Data {
         guard !replies.isEmpty else { throw RigError.timeout }
         let response = replies.removeFirst()
-        if response.command == pauseCommand, !didPause {
+        if armed, response.command == pauseCommand, !didPause {
             didPause = true
             await withCheckedContinuation { paused = $0 }
             if failRead { throw RigError.timeout }

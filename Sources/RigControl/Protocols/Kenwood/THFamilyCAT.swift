@@ -54,6 +54,13 @@ public actor THFamilyCAT:
     public let transport: any SerialTransport
 
     let transactionGate = CATTransactionGate()
+
+    /// `.retry` of every th.c-family backend (thf6a.c, thf7.c, thg71.c,
+    /// thd7.c): 3 wrong-prefix replies a query reads past.
+    let wrongReplyRereads = KenwoodReplyPrefix.defaultRereads
+
+    /// The prefix the next query reply must carry (`KenwoodReplyMatching`).
+    var expectedReplyPrefix: String?
     public let capabilities: RigCapabilities
 
     private let responseTimeout: TimeInterval = 2.0
@@ -109,7 +116,7 @@ public actor THFamilyCAT:
             autoInformationToRestore = nil
             await KenwoodAutoInformation.writeHandheld(
                 on: command == "AI1", .hfForm,
-                send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                send: { try await sendCommand($0) }, receive: { try await readReplyFrame() })
         }
         await transport.close()
         await transactionGate.release()
@@ -256,7 +263,7 @@ public actor THFamilyCAT:
     func setPTTInTransaction(_ enabled: Bool) async throws {
         try await sendCommand(enabled ? "TX" : "RX")
         // Hamlib th_set_ptt reads the ack (th.c:1809); see KenwoodHandheldPTTAck.
-        try await readKenwoodPTTAck(enabled: enabled) { try await receiveResponse() }
+        try await readKenwoodPTTAck(enabled: enabled) { try await readReplyFrame() }
     }
 
     public func getPTT() async throws -> Bool {
@@ -318,13 +325,22 @@ public actor THFamilyCAT:
 
     // MARK: - Wire helpers
 
+    /// Writes `command` and records the prefix its reply must carry.
     func sendCommand(_ command: String) async throws {
         var data = command.data(using: .ascii) ?? Data()
         data.append(Self.terminator)
+        expectReply(to: command)
         try await transport.write(data)
     }
 
+    /// Reads the reply to the last command, reading past replies with another
+    /// prefix as th.c's `kenwood_transaction` does (`KenwoodReplyMatching.swift`).
     func receiveResponse() async throws -> String {
+        try await readMatchingReply()
+    }
+
+    /// Reads one reply, unchecked.
+    func readReplyFrame() async throws -> String {
         let data = try await transport.readUntil(
             terminator: Self.terminator,
             timeout: responseTimeout

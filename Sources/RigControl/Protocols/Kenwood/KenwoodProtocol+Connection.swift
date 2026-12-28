@@ -56,7 +56,7 @@ extension KenwoodProtocol {
         let policy = autoInformation
 
         guard policy.identity != .notProbed else {
-            // The public initializer (and the QMX adapter built on it): the
+            // The public initializer: the
             // unverified `AI0` every connect sent through v1.6.0.
             try? await sendCommand("AI0")
             return
@@ -100,7 +100,7 @@ extension KenwoodProtocol {
         do {
             try await sendCommand("ID")
             for _ in 0..<Self.verifyReplySkipBudget {
-                let reply = try await receiveResponse()
+                let reply = try await readReplyFrame()
                 if reply.hasPrefix("ID") || ["?", "N", "E", "O"].contains(reply) {
                     return KenwoodIdentityProbe.parse(reply)
                 }
@@ -117,7 +117,7 @@ extension KenwoodProtocol {
         do {
             try await sendCommand("AI")
             for _ in 0..<Self.verifyReplySkipBudget {
-                let reply = try await receiveResponse()
+                let reply = try await readReplyFrame()
                 if reply.hasPrefix("AI") {
                     return KenwoodAutoInformation.state(fromHFReply: reply)
                 }

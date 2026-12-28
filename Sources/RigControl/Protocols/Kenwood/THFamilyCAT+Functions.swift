@@ -20,7 +20,7 @@ extension THFamilyCAT: SupportsFunctions {
             let prefix = function == .lock ? "LK" : function == .beatCancel ? "NSFT" : "ARO"
             let command = prefix + (enabled ? " 1" : " 0")
             try await sendCommand(command)
-            let reply = try await receiveResponse()
+            let reply = try await readReplyFrame() // "OK" or the echo: a set ack, unchecked
             let accepted = function == .lock ? reply.hasPrefix("LK") : reply == command || reply == "OK"
             guard accepted else { throw RigError.commandFailed("Radio did not accept \(command) (replied \(reply))") }
         }
@@ -89,7 +89,7 @@ extension THFamilyCAT: SupportsHamlibLevels {
                 command = level == .voxGain ? "VXG \(Int(value * 9))" : "BAL \(4 - Int(value * 4))"
             }
             try await sendCommand(command)
-            let reply = try await receiveResponse()
+            let reply = try await readReplyFrame() // "OK" or the echo: a set ack, unchecked
             guard reply == "OK" || reply == command else { throw RigError.commandFailed("\(level.rawValue) rejected") }
         }
     }

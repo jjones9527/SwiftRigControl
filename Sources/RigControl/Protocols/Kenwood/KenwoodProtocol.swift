@@ -48,10 +48,10 @@ public actor KenwoodProtocol:
     public let capabilities: RigCapabilities
 
     /// Default timeout for radio responses
-    private let responseTimeout: TimeInterval = 1.0
+    let responseTimeout: TimeInterval = 1.0
 
     /// Command terminator (semicolon)
-    private static let terminator: UInt8 = 0x3B  // ';'
+    static let terminator: UInt8 = 0x3B  // ';'
 
     /// How this radio selects modes, including DATA modes. See
     /// ``KenwoodModeCommandStyle``.
@@ -141,9 +141,11 @@ public actor KenwoodProtocol:
         readsMemoryChannelFromIF: Bool = false,
         usesTS940Channels: Bool = false,
         clarifierStyle: KenwoodClarifierStyle = .offsetCommand,
-        autoInformation: KenwoodAutoInformationPolicy
+        autoInformation: KenwoodAutoInformationPolicy,
+        wrongReplyRereads: Int = KenwoodReplyPrefix.defaultRereads
     ) {
         self.autoInformation = autoInformation
+        self.wrongReplyRereads = wrongReplyRereads
         self.readsMemoryChannelFromIF = readsMemoryChannelFromIF
         self.usesTS940Channels = usesTS940Channels
         self.transport = transport
@@ -158,6 +160,13 @@ public actor KenwoodProtocol:
 
     /// How connect and disconnect handle `AI` (`KenwoodAutoInformation.swift`).
     let autoInformation: KenwoodAutoInformationPolicy
+
+    /// Wrong-prefix replies a query reads past: the Hamlib backend's `.retry`
+    /// (`KenwoodReplyMatching.swift`).
+    let wrongReplyRereads: Int
+
+    /// The prefix the next query reply must carry (`KenwoodReplyMatching`).
+    var expectedReplyPrefix: String?
 
     /// The `AI` command disconnect sends; nil when nothing is restored.
     var autoInformationToRestore: String?
@@ -391,91 +400,5 @@ public actor KenwoodProtocol:
         let overS9 = sUnits >= 9 ? max((rawValue - 27) * 2, 0) : 0
 
         return SignalStrength(sUnits: sUnits, overS9: overS9, raw: rawValue)
-    }
-
-    // MARK: - Private Methods
-
-    /// Sends a command to the radio.
-    func sendCommand(_ command: String) async throws {
-        var data = command.data(using: .ascii) ?? Data()
-        // Add terminator (semicolon)
-        data.append(KenwoodProtocol.terminator)
-
-        try await transport.write(data)
-    }
-
-    /// Receives a response from the radio.
-    func receiveResponse() async throws -> String {
-        // Read until semicolon
-        let data = try await transport.readUntil(
-            terminator: KenwoodProtocol.terminator,
-            timeout: responseTimeout
-        )
-
-        // Remove the terminator
-        var responseData = data
-        if responseData.last == KenwoodProtocol.terminator {
-            responseData.removeLast()
-        }
-
-        guard let response = String(data: responseData, encoding: .ascii) else {
-            throw RigError.invalidResponse
-        }
-
-        return response
-    }
-
-    /// Sends a set command and confirms the radio accepted it.
-    ///
-    /// Kenwood set commands produce no reply, so waiting for one only
-    /// times out. Like Hamlib `kenwood_transaction`
-    /// (`kenwood.c:427-443`), each set is followed by `ID;`, which
-    /// always answers. If the radio rejects the set command, its `?;`,
-    /// `N;`, `E;` or `O;` arrives before the `ID` reply
-    /// (`kenwood.c:518-600`). Unsolicited replies such as `FA` / `FB`
-    /// auto-information are skipped, as Hamlib does at
-    /// `kenwood.c:691-696`.
-    ///
-    /// - Parameter command: The set command, without the `;`
-    ///   terminator.
-    /// - Throws: `RigError.commandFailed` for `?;`,
-    ///   `RigError.unsupportedOperation` for `N;`,
-    ///   `RigError.serialPortError` for `E;`,
-    ///   `RigError.invalidResponse` for `O;` or when no `ID` reply
-    ///   arrives within ``verifyReplySkipBudget`` replies, and
-    ///   `RigError.timeout` if the radio does not answer at all.
-    func sendSetCommand(_ command: String) async throws {
-        try await sendCommand(command)
-        try await sendCommand("ID")
-
-        for _ in 0..<Self.verifyReplySkipBudget {
-            let reply = try await receiveResponse()
-            if reply.hasPrefix("ID") {
-                return
-            }
-
-            let failure: RigError
-            switch reply {
-            case "?":
-                failure = .commandFailed("Radio rejected \(command);")
-            case "N":
-                failure = .unsupportedOperation("Radio does not support \(command);")
-            case "E":
-                failure = .serialPortError("Radio reported a communication error for \(command);")
-            case "O":
-                failure = .invalidResponse
-            default:
-                // Unsolicited auto-information; keep reading.
-                continue
-            }
-
-            // The radio still answers the ID; that followed the
-            // rejected command. Consume it so the next transaction
-            // starts clean.
-            _ = try? await receiveResponse()
-            throw failure
-        }
-
-        throw RigError.invalidResponse
     }
 }

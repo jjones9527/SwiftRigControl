@@ -77,7 +77,7 @@ extension THD72Protocol: ReadsSelectedVFO, ReadsVFOAtConnect {
                     // kenwood_open's `ID` first; the TH-D72 sends none
                     // (KenwoodHandheldIdentity.swift).
                     identityAtConnect = await KenwoodIdentityProbe.probe(
-                        send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                        send: { try await sendCommand($0) }, receive: { try await readReplyFrame() })
                     if identityAtConnect == .noAnswer { throw RigError.timeout }
                     // On this model's reply, kenwood_open's `AI` read and
                     // `AI 0`; thd74.c has no `.rig_close`, so nothing is
@@ -85,7 +85,7 @@ extension THD72Protocol: ReadsSelectedVFO, ReadsVFOAtConnect {
                     if identityAtConnect == .identified(isTHD75 ? "TH-D75" : "TH-D74") {
                         _ = await KenwoodAutoInformation.openHandheld(
                             .spaced, restores: false,
-                            send: { try await sendCommand($0) }, receive: { try await receiveResponse() })
+                            send: { try await sendCommand($0) }, receive: { try await readReplyFrame() })
                     }
                     return try await readControlBandInTransaction()
                 }

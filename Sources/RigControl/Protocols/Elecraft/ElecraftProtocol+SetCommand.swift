@@ -56,8 +56,11 @@ extension ElecraftProtocol {
     /// - Throws: As ``sendSetCommand(_:)``.
     func confirmSetCommand(_ command: String) async throws {
         try await sendCommand("ID")
+        // kenwood.c's verify path (721-770), not the query prefix check: this
+        // loop reads past unrelated frames with its own budget.
+        expectedReplyPrefix = nil
         for _ in 0..<Self.verifyReplySkipBudget {
-            let reply = try await receiveResponse()
+            let reply = try await readReplyFrame()
             if reply.hasPrefix("ID") {
                 return
             }
@@ -79,7 +82,7 @@ extension ElecraftProtocol {
 
             // The radio still answers the ID; that followed the rejected
             // command. Consume it so the next transaction starts clean.
-            _ = try? await receiveResponse()
+            _ = try? await readReplyFrame()
             throw failure
         }
         throw RigError.invalidResponse

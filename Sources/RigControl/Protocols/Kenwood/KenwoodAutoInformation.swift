@@ -85,6 +85,11 @@ struct KenwoodAutoInformationPolicy: Sendable, Equatable {
     /// TX-500, SDR Console, QCX/QDX: Hamlib's `ID` never matches the driver.
     static let unlisted = Self(identity: .unlisted, readsState: false, turnOff: .always, restoreOnCommand: nil)
 
+    /// QRP Labs QMX: `kenwood_open` sends `ID`, which answers as a TS-480, so
+    /// `AI` is left alone there; `qrplabs_qmx_open` then sends `AI0` itself,
+    /// verified with `ID` (qmx.c:477-481). ``QRPLabsQMXProtocol`` sends it.
+    static let qmx = Self(identity: .unlisted, readsState: false, turnOff: .never, restoreOnCommand: nil)
+
     /// `flexradio_open` for the Flex 6000 (CAT port).
     static let flex6000 = Self(identity: .anyReply, readsState: true, turnOff: .always, restoreOnCommand: nil)
 

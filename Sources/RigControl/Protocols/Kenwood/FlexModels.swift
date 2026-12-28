@@ -31,7 +31,8 @@ extension RadioDefinition.Flex {
                 capabilities: RadioCapabilitiesDatabase.Flex.flex6000,
                 modeStyle: .flexDigital,
                 levelProfile: .noAttenuator,
-                autoInformation: .flex6000
+                autoInformation: .flex6000,
+                wrongReplyRereads: 13 // flex6xxx.c:1361
             )
         }
     )
@@ -115,7 +116,8 @@ extension RadioDefinition.Flex {
                 modeStyle: .powerSDR,
                 levelProfile: .powerSDR,
                 clarifierStyle: .switchOnly,
-                autoInformation: .powerSDR
+                autoInformation: .powerSDR,
+                wrongReplyRereads: 10 // flex6xxx.c:1506
             )
         },
         hostRequirement: .windowsCompanion(app: "PowerSDR")
@@ -155,7 +157,8 @@ extension RadioDefinition.Flex {
                 modeStyle: .powerSDR,
                 levelProfile: .powerSDR,
                 clarifierStyle: .switchOnly,
-                autoInformation: .powerSDR
+                autoInformation: .powerSDR,
+                wrongReplyRereads: 10 // flex6xxx.c:1660
             )
         },
         hostRequirement: .windowsCompanion(app: "Thetis")
@@ -248,7 +251,8 @@ extension RadioDefinition.Flex {
                 levelProfile: .piHPSDR,
                 dcdProfile: .single,
                 clarifierStyle: .steps(hertz: 10),
-                autoInformation: .piHPSDR
+                autoInformation: .piHPSDR,
+                wrongReplyRereads: 1 // pihpsdr.c:119
             )
         },
         hostRequirement: .linuxCompanion(app: "PiHPSDR")
