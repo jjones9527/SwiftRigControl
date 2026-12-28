@@ -258,20 +258,23 @@ public actor IOKitSerialPort: SerialTransport {
         var buffer = [UInt8](repeating: 0, count: 4096)
         let startTime = Date()
 
-        while Date().timeIntervalSince(startTime) < timeout {
+        while true {
+            // Measured before the read, so the port is read once after the
+            // deadline (see `readUntil(terminator:orAnyOf:timeout:)`).
+            let expired = Date().timeIntervalSince(startTime) >= timeout
             let bytesRead = Darwin.read(fileDescriptor, &buffer, buffer.count)
 
             if bytesRead > 0 {
                 return Data(buffer[..<bytesRead])
             } else if bytesRead < 0 && errno != EAGAIN && errno != EWOULDBLOCK {
                 throw RigError.serialPortError("Read failed: \(String(cString: strerror(errno)))")
+            } else if expired {
+                throw RigError.timeout
             }
 
             // Brief sleep to avoid busy-waiting
             try await CATTransactionGate.pause(nanoseconds: 10_000_000) // 10ms
         }
-
-        throw RigError.timeout
     }
 
     /// Reads data until a terminator byte is encountered.
@@ -308,8 +311,9 @@ public actor IOKitSerialPort: SerialTransport {
         var result = Data()
         var buffer = [UInt8](repeating: 0, count: 1)
         let startTime = Date()
+        var expired = false
 
-        while Date().timeIntervalSince(startTime) < timeout {
+        while true {
             let bytesRead = Darwin.read(fileDescriptor, &buffer, 1)
 
             if bytesRead == 1 {
@@ -317,15 +321,28 @@ public actor IOKitSerialPort: SerialTransport {
                 if buffer[0] == terminator || alternates.contains(buffer[0]) {
                     return result
                 }
+                // After the deadline, take what has already arrived without pausing.
+                if expired { continue }
             } else if bytesRead < 0 && errno != EAGAIN && errno != EWOULDBLOCK {
                 throw RigError.serialPortError("Read failed: \(String(cString: strerror(errno)))")
+            } else if expired {
+                throw RigError.timeout
             }
 
+            if Date().timeIntervalSince(startTime) >= timeout {
+                // Look once more before timing out. On a loaded Mac the task
+                // can resume from a 1 ms pause after the whole timeout, with
+                // the reply already in the driver's buffer; checking the
+                // clock first timed out with the reply unread, and the next
+                // command took it as its own. Hamlib waits with `select(2)`
+                // (`port_wait_for_data_direct`, iofunc.c:742-758 at
+                // ba5c3640c), which reports data that arrived during a stall.
+                expired = true
+                continue
+            }
             // Brief sleep to avoid busy-waiting
             try await CATTransactionGate.pause(nanoseconds: 1_000_000) // 1ms
         }
-
-        throw RigError.timeout
     }
 
     /// Reads exactly `count` bytes with a total-elapsed timeout.
@@ -354,9 +371,9 @@ public actor IOKitSerialPort: SerialTransport {
         let deadline = Date().addingTimeInterval(timeout)
 
         while result.count < count {
-            if Date() >= deadline {
-                throw RigError.timeout
-            }
+            // Measured before the read, so the port is read once after the
+            // deadline (see `readUntil(terminator:orAnyOf:timeout:)`).
+            let expired = Date() >= deadline
 
             let want = count - result.count
             let bytesRead = Darwin.read(fileDescriptor, &chunk, want)
@@ -369,6 +386,8 @@ public actor IOKitSerialPort: SerialTransport {
                 continue
             } else if bytesRead < 0 && errno != EAGAIN && errno != EWOULDBLOCK {
                 throw RigError.serialPortError("Read failed: \(String(cString: strerror(errno)))")
+            } else if expired {
+                throw RigError.timeout
             }
 
             try await CATTransactionGate.pause(nanoseconds: 1_000_000) // 1 ms
