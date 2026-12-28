@@ -217,7 +217,10 @@ import Testing
         // The next command finishes it.
         let second = bus.broadcast([0x00, 0x00, 0x00, 0x50, 0x45, 0x01])   // 145.5 MHz
         await bus.push(Array(second.prefix(7)))
-        #expect(await pollUntil { await bus.pending.isEmpty })
+        // Wait for the carry, not for the bus to empty: the reader takes the
+        // bytes off the bus before it resumes on the actor to append them, and
+        // a loaded CI runner checked the carry in between.
+        #expect(await pollUntil { await icom.asyncReception.carry == Array(second.prefix(7)) })
         await rig.stopUnsolicitedUpdates()
         #expect(await pollUntil { await icom.asyncReception.task == nil })
         #expect(await icom.asyncReception.carry == Array(second.prefix(7)))
