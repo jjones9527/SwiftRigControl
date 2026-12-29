@@ -44,7 +44,9 @@ import Foundation
 //   PKTUSB / PKTLSB and keep-the-filter sets (`rig.c:3583-3591`), so Hamlib
 //   sends the three reads twice there; we read once.
 //
-// Only the IC-9100 reads: the IC-910H has no DATA modes, so Hamlib calls
+// Only the IC-9100 reads, and the IC-9700 in satellite mode on B / Sub
+// (IcomCIVProtocol+SatelliteModeMode; no `1A 03` read in FM there,
+// `icom.c:2806-2811`): the IC-910H has no DATA modes, so Hamlib calls
 // `icom_set_mode_without_data` with no read (`icom.c:2459-2473`), and every
 // other Icom keeps its own mode set (owner decision for the
 // hardware-verified IC-7100, IC-7600, IC-9700 and ID-51).
@@ -77,11 +79,15 @@ extension IcomCIVProtocol {
         let filter = response.data.count >= 2 ? response.data[1] : CIVFrame.FilterCode.fil1
         let base = try icomCodeToMode(code, filter: filter)
 
-        let index = try await readDSPFilterWidthIndexIgnoringRefusal()
+        // The IC-9700 reads no width in FM (`icom.c:2806-2811`) and takes it
+        // from the filter (`icom.c:2826-2836`).
+        let fmOnIC9700 = radioModel == .ic9700 && base == .fm
+        let index = fmOnIC9700 ? nil : try await readDSPFilterWidthIndexIgnoringRefusal()
         var width = 0
         switch base {
         case .fm:
-            width = 12_000
+            width = fmOnIC9700
+                ? RigctldCommandHandler.satelliteFMWidth(base, filter: filter) ?? 12_000 : 12_000
         case .am:
             if let index, index <= 49 { width = (index + 1) * 200 }
         case .usb, .lsb, .cw, .cwR, .rtty, .rttyR:

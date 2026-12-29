@@ -21,7 +21,8 @@ import Foundation
 // (`icom_satmode_fix`, `icom.c:1041-1057`), because the radio cannot execute
 // `0x25` / `0x26` there (`icom.c:1040`, `7564`). Frequency then goes through
 // the band select and `03` / `05` (measured: `F 435200000` sends `05`, `f`
-// on Sub `03`). Mode does not: see `IcomCIVProtocol+Mode.swift`.
+// on Sub `03`). Mode on B / Sub does too, with Hamlib's reads and writes
+// (IcomCIVProtocol+SatelliteModeMode); mode on A / Main keeps its bytes.
 //
 // Hamlib knows the state from `icom_get_func` / `icom_set_func`, which cache
 // it (`icom.c:7561-7580`, `7832-7856`), and reads it at open on radios whose
@@ -36,9 +37,9 @@ import Foundation
 // `U SATMODE 1`, `V VFOB` still sends `07 01`.
 //
 // The rigctld split commands in satellite mode (`S` turning it on and off,
-// `I` / `X` refused, `s` answering Sub) are in
-// RigctldCommandHandler+SatelliteSplit; `i` / `x` reading the Sub band in
-// IcomCIVProtocol+SatelliteSplitRead.
+// `s` answering Sub) are in RigctldCommandHandler+SatelliteSplit; `i` / `x`
+// reading the Sub band in IcomCIVProtocol+SatelliteSplitRead; `I` / `X`
+// writing it in IcomCIVProtocol+SatelliteSplitWrite.
 
 extension IcomCIVProtocol {
 

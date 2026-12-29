@@ -255,15 +255,23 @@ final class IcomLANDescriptor: @unchecked Sendable {
     /// (`network_session.c:452-469` at `ba5c3640c`): momentary shortages are
     /// ignored (`:440`), and a short send counts as an error with code 0
     /// (`:466-467`).
-    func send(_ bytes: [UInt8]) {
+    ///
+    /// - Returns: The failure's code (`errno`, or 0 for a short send) when the
+    ///   send failed and the failure is reported, so a CI-V command can fail at
+    ///   once as Hamlib's `icom_network_civ_send` does (`network_session.c:2616-2620`);
+    ///   `nil` when the datagram went out, the failure was momentary, or the
+    ///   socket is closed.
+    @discardableResult
+    func send(_ bytes: [UInt8]) -> Int32? {
         lock.lock()
-        guard !closed else { lock.unlock(); return }
+        guard !closed else { lock.unlock(); return nil }
         let sent = bytes.withUnsafeBytes { Darwin.send(descriptor, $0.baseAddress, $0.count, 0) }
         let code = sent < 0 ? errno : 0
         let events = events
         lock.unlock()
-        guard sent != bytes.count, !Self.isTransient(code) else { return }
+        guard sent != bytes.count, !Self.isTransient(code) else { return nil }
         events?.yield(.sendError(code))
+        return code
     }
 
     // MARK: Backlog

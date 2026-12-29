@@ -32,8 +32,9 @@ extension RigController {
     ///
     /// On the IC-9100 and IC-910H the passband picks the `06` filter byte
     /// and sets the DSP filter width (`1A 03`) as Hamlib does; see
-    /// ``IcomCIVProtocol/setMode(_:passband:vfo:)``. On every other radio the
-    /// passband is not used and this is ``setMode(_:vfo:)``.
+    /// ``IcomCIVProtocol/setMode(_:passband:vfo:)``. So does the IC-9700 in
+    /// satellite mode for VFO B / Sub. On every other radio the passband is
+    /// not used and this is ``setMode(_:vfo:)``.
     ///
     /// - Parameters:
     ///   - mode: The desired operating mode.

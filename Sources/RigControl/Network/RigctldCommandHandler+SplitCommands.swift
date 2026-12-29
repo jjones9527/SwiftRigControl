@@ -79,8 +79,8 @@ extension RigctldCommandHandler {
         case .setSplitFrequency(let hz):
             let caps = await rigController.capabilities
             if caps.hasSplit {
-                // Fails in satellite mode (RigctldCommandHandler+SatelliteSplitWrites).
-                if let refusal = await satelliteModeSplitWriteRefusal(for: command) { return refusal }
+                // Satellite mode (RigctldCommandHandler+SatelliteSplitWrites).
+                if let answer = try await satelliteModeSplitWrite(for: command) { return answer }
                 let wasOn = cachedSplit == true
                 try await rigController.setRigctldSplitFrequency(hz)
                 // Split on publishes the other VFO as TX (RigctldCommandHandler+SplitRouting).
@@ -112,7 +112,7 @@ extension RigctldCommandHandler {
                 guard await supportsDirectSplitMode() || ft991 else {
                     return .error(.notSupported, command: command)
                 }
-                if let refusal = await satelliteModeSplitWriteRefusal(for: command) { return refusal }
+                if let answer = try await satelliteModeSplitWrite(for: command) { return answer }
                 let mode = try parseMode(modeStr)
                 // Split on first, except the K3 / K3S (after) and the K4
                 // (never): RigctldCommandHandler+SplitRouting.

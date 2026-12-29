@@ -8,10 +8,14 @@ extension RigctldCommandHandler {
 
     /// Whether `M` / `X` pass their passband to the radio: the IC-9100 and
     /// IC-910H, whose mode set follows Hamlib's passband rule
-    /// (`IcomCIVProtocol+HamlibPassband.swift`). Every other radio keeps the
-    /// mode set it had and ignores the passband.
+    /// (`IcomCIVProtocol+HamlibPassband.swift`), and the IC-9700 in satellite
+    /// mode, where the B / Sub mode set does
+    /// (`IcomCIVProtocol+SatelliteModeMode.swift`; its other mode sets ignore
+    /// the passband). Every other radio keeps the mode set it had and ignores
+    /// the passband.
     func followsHamlibPassband() async -> Bool {
         guard let icom = await rigController.rawProtocol as? IcomCIVProtocol else { return false }
+        if icom.radioModel == .ic9700 { return await icom.isSatelliteModeRouting }
         return IcomCIVProtocol.hamlibPassbandModels.contains(icom.radioModel)
     }
 

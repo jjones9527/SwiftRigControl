@@ -2325,8 +2325,12 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
   - [ ] TH-D72A `\dump_state`; split (`S 1 VFOB`, `s`; is `VMC 0,0` accepted?); validator gate.
   - [ ] ID-51 `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
 - [ ] Owner decisions:
-  - [ ] IC-9700 satellite-mode mode set on VFO B / Sub is refused; Hamlib sends `07 Dx`, `04`,
-        `1A 03`, `1A 06`, `06`, `1A 06`.
+  - [x] IC-9700 satellite-mode mode set on VFO B / Sub is refused; Hamlib sends `07 Dx`, `04`,
+        `1A 03`, `1A 06`, `06`, `1A 06`. Decided 2026-12-28: implement in satellite mode only.
+        Done 2026-12-28 wave 8, mock-tested. Also `1A 03` (width) after the `06`, as Hamlib; not
+        Hamlib's `26 00` attempts (IcomCIVProtocol+SatelliteModeMode).
+    - [ ] Operator bench check on the IC-9700 in satellite mode: `setMode` / `M` on VFO B and Sub,
+          then `S 1 Sub`, `I`, `X` (mode and width land on Sub; Main unchanged).
   - [ ] IC-9700 `v`: Hamlib answers RPRT -11, ours answers.
   - [ ] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib
         list-1 TX ranges are ITU Region 1 band plans).
@@ -2353,8 +2357,9 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
 results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-9700 in-session `i` /
 `x` in satellite mode. Still open from it:
 
-- [ ] IC-9700 satellite mode: in-session `I` / `X` after `S 1 Sub` answer RPRT -1; Hamlib master
+- [x] IC-9700 satellite mode: in-session `I` / `X` after `S 1 Sub` answer RPRT -1; Hamlib master
       sends them (the `I` prefix depends on its current-VFO state; `X` writes the mode on Sub).
+      Done 2026-12-28 wave 8, mock-tested.
 - [ ] IC-9100 / IC-910H `i` / `x` in satellite mode follow different Hamlib paths; not modelled.
 - [ ] Hamlib's extra `0F` / `16 5A` reads in `S 0` are not modelled.
 - [ ] `V VFOA` on an IC-9700 in memory or DR mode puts it in VFO mode (`07 00`), as Hamlib; the
@@ -2424,8 +2429,9 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
 - [x] Icom LAN send errors are not recorded against the socket; Hamlib's `send_raw` records them
       (affects only the reported loss reason). Done 2026-12-28 wave 7, mock-tested: reported as
       `.sendError` on the socket's event stream.
-- [ ] Hamlib fails a CI-V command at once when its send fails or the CI-V socket has an error
+- [x] Hamlib fails a CI-V command at once when its send fails or the CI-V socket has an error
       pending (`network_session.c:2616-2620` at `ba5c3640c`); we send and wait out the timeout.
+      Done 2026-12-28 wave 8, mock-tested: `RigError.serialPortError` (RPRT -6).
 - [x] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
       Done 2026-12-28 wave 7, mock-tested.
 - [x] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
