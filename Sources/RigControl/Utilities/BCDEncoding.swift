@@ -4,6 +4,12 @@ import Foundation
 ///
 /// BCD encoding represents each decimal digit as a 4-bit binary value.
 /// For example, the number 123 would be encoded as 0x01 0x23.
+///
+/// ```swift
+/// let bytes = BCDEncoding.encodeFrequency(14_230_000)
+/// // [0x00, 0x00, 0x23, 0x14, 0x00] (little-endian BCD)
+/// let hz = try BCDEncoding.decodeFrequency(bytes)   // 14_230_000
+/// ```
 public enum BCDEncoding {
     /// Encodes a frequency in Hz to BCD format used by Icom radios.
     ///

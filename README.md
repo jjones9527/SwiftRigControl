@@ -1146,7 +1146,7 @@ migration.
 
 ### For App Developers
 
-- **[API Reference](Documentation/API_REFERENCE.md)** - Complete API documentation (markdown form; see DocC site above for symbol-linked version)
+- **[API Reference (DocC)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)** - Every public symbol, with articles on everyday control, the radio catalog and memory channels. The how-to guides below stay in `Documentation/`.
 - **[Usage Examples](Documentation/USAGE_EXAMPLES.md)** - Common use cases and patterns
 - **[Troubleshooting Guide](Documentation/TROUBLESHOOTING.md)** - Problem solving
 - **[Serial Port Guide](Documentation/SERIAL_PORT_GUIDE.md)** - Connection setup
