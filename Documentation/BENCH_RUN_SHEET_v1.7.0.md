@@ -220,6 +220,9 @@ unless it says so.
     VFO B is unchanged and stays selected.
   - IC-9700 LAN: with the cable pulled, a command fails at once (RPRT -6) instead of waiting out the
     timeout, once the socket reports the error.
+- Wave 9 (2026-12-29, mock-tested only; none key the transmitter):
+  - ID-51: on VFO A, `C VFOB 885`: expect `07 D1`, `1B 00 00 08 85`, `07 D0`; VFO A stays selected
+    and its tone is unchanged. `dcd(vfo: .b)` routes the same way (library call; rigctld `\get_dcd` takes no VFO).
 
 ## Rechecked after the fixes (2026-12-25, read only, no operator)
 

@@ -2355,6 +2355,9 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
         the target, operate and select back (Hamlib `rig.c:2992-3001`, `3094-3100`); the selected VFO is
         still one bare frame (ID-51 common case unchanged). Xiegu G90 / X6100 / X6200 unchanged (Hamlib
         `0x25`, not modelled); Kenwood TH-family `FQ` still writes the selected band (Hamlib `th.c:218-221` refuses it).
+  - [x] Receiver settings and DCD on the other VFO still refused on radios without select routing.
+        Decided 2026-12-28 (#16). Done 2026-12-29 wave 9, mock-tested. They now select, operate and
+        select back like frequency and mode (Hamlib `rig.c:5043-5055`, `7130-7139`, `tones.c:129-137`).
   - [x] FTX-1 DCS memory read and newcat `MR` P8 values 3/4 are dropped. Done 2026-12-27 wave 6,
         mock-tested. FTX-1 `h` reads `CN01` into `DCS`; P8 3/4 kept as Hamlib, refused in `getMemoryChannel`.
   - [x] Yaesu `NL` receiver digit is always Main. Done 2026-12-27 wave 6, mock-tested, FTDX-101D and

@@ -87,8 +87,22 @@ import Foundation
 // also reads `03` before writing (`icom.c:1515`); not sent here, as on
 // every other Icom. Xiegu G90 / X6100 / X6200 are excluded (Hamlib
 // addresses them with `0x25`; see `hamlibTargetableXieguModels`).
-// Receiver settings and DCD still refuse receiver B before any I/O while A
-// is selected (`requireReachableReceiver`).
+//
+// Receiver settings and DCD route the same way (decided 2026-12-28, #16).
+// Hamlib switches for every one of them on `targetable_vfo = 0`: for a VFO
+// that is neither `RIG_VFO_CURR` nor the current one, `rig_get_dcd`
+// (`rig.c:5034-5055`), `rig_set_ts` / `rig_get_ts` (`rig.c:7123-7139`,
+// `7186-7200`), `rig_set_rptr_shift` / `rig_get_rptr_shift`
+// (`rig.c:5141-5156`, `5210-5225`) and `rig_set_rptr_offs` /
+// `rig_get_rptr_offs` (`rig.c:5273-5288`, `5341-5356`) call `prepare_vfo`,
+// the backend and `finish_vfo` (`rig.c:504-526`: select, operate, select
+// the saved VFO, the operation's error first). The `tones.c` CTCSS / DCS
+// calls (`tones.c:121-137` and the seven like it) use
+// `rig_prepare_setting` / `rig_restore_vfo` instead, which ignore a failed
+// restore; here a failed restore after a successful operation is thrown
+// for those too, as for every other routed call. Radios with no `07`
+// select for the target, and the Xiegu models above, still refuse receiver
+// B before any I/O while A is selected (`requireReachableVFO`).
 
 // Current-VFO requests through the rigctld bridge:
 //
@@ -153,6 +167,27 @@ extension IcomCIVProtocol {
         }
         try await selectVFOInTransaction(restore)
         return result
+    }
+
+    /// Refuses receiver B before any I/O when no select reaches it: it is
+    /// not the selected VFO (``currentVFO``) and either this radio has no
+    /// `07` select for it or it is one of ``hamlibTargetableXieguModels``
+    /// (which act on the selected VFO). Otherwise ``withVFOSelected(_:selecting:_:)``
+    /// selects it, operates and restores. Receiver A / Main is not checked:
+    /// it is the radio's default and always has a select where one exists.
+    ///
+    /// - Parameters:
+    ///   - vfo: The VFO the operation targets.
+    ///   - operation: Named in the error, e.g. "DCD".
+    /// - Throws: `RigError.unsupportedOperation` when `vfo` is unreachable.
+    func requireReachableVFO(_ vfo: VFO, for operation: String) throws {
+        guard vfo == .b || vfo == .sub, !selectsSameVFO(vfo, currentVFO) else { return }
+        let reachable = vfoSelectCommand(vfo) != nil
+            && (capabilities.requiresVFOSelection
+                || !Self.hamlibTargetableXieguModels.contains(radioModel))
+        if !reachable {
+            throw RigError.unsupportedOperation("\(operation) cannot target receiver B on this model")
+        }
     }
 
     /// Icom-family models with `requiresVFOSelection` false that Hamlib
