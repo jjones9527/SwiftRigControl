@@ -74,7 +74,9 @@ extension IcomCIVProtocol {
     /// IC-9100 and IC-910H: the passband picks the `06` filter byte and sets
     /// the DSP filter width with `1A 03` (see the note at the top of
     /// `IcomCIVProtocol+HamlibPassband.swift`). On every other Icom the
-    /// passband is not used and this is ``setMode(_:vfo:)``.
+    /// passband is not used and this is ``setMode(_:vfo:)``, except on an
+    /// IC-9700 in satellite mode for VFO B / Sub, which follows Hamlib there
+    /// (`IcomCIVProtocol+SatelliteModeMode.swift`).
     ///
     /// ```swift
     /// try await icom.setMode(.usb, passband: 2400, vfo: .a)   // 06 01 02, 1A 03 28, 1A 06 00 00
@@ -171,8 +173,10 @@ extension IcomCIVProtocol {
     }
 
     /// `rig_passband_normal`: the first filter-list entry for the mode
-    /// (`ic9100.c:232-237`, `ic910.c:298-303`), 0 when none matches.
+    /// (`ic9100.c:232-237`, `ic910.c:298-303`, `ic9700.c:397-412`), 0 when
+    /// none matches.
     func hamlibNormalPassband(_ base: Mode) -> Int {
+        if radioModel == .ic9700 { return RigctldCommandHandler.ic9700NormalPassband(base) }
         let ssbWidth = radioModel == .ic910h ? 2300 : 2400
         switch base {
         case .usb, .lsb, .cw, .cwR: return ssbWidth

@@ -9,20 +9,24 @@ import Foundation
 //
 // In satellite mode (IC-9100 and IC-9700, which cache the state):
 //
-// - `I` and `X` fail. Hamlib's cached split is off there, so
-//   `rig_set_split_freq` / `rig_set_split_mode` first turn split on toward
-//   `otherVFO` (`rig.c:5420-5433`, `5846-5859`): measured `16 5A`, `0F 01`,
-//   then `ic9700_set_vfo` refuses `otherVFO` (`ic9700.c:558-576`) and rigctl
+// - `I` and `X` with Hamlib's cached split off fail. `rig_set_split_freq` /
+//   `rig_set_split_mode` first turn split on toward `otherVFO`
+//   (`rig.c:5420-5433`, `5846-5859`): measured `16 5A`, `0F 01`, then
+//   `ic9700_set_vfo` refuses `otherVFO` (`ic9700.c:558-576`) and rigctl
 //   answers `RPRT -1` (`RPRT -9` when the radio NAKs the `0F 01`). We answer
 //   `RPRT -1` with nothing sent: the `0F 01` would ask the radio for split
 //   in satellite mode, which Hamlib itself says cannot work. Until
 //   2026-12-26 they wrote the Sub band.
-//   With Hamlib's cached split on (after `S 1 Sub` / `S 1 Main`, until an
-//   `s` reads split off from the radio) master writes the Sub band instead
-//   (`icom_set_split_freq`, measured 2026-12-27 with Hamlib's current VFO
-//   unknown: `07 D0`, `03`, `03`, `07 D0`, `03`, `03`, `16 5A`, `07 D1`,
-//   `03`, `03`, `05 f`, `03`, `03`, `07 D0`, `03`, `03`; `X` sends `06`,
-//   `1A 03` and `1A 06` writes on Sub). Not modelled: we still refuse.
+// - IC-9700, with Hamlib's cached split on (after `S 1 Sub` / `S 1 Main`,
+//   until an `s` reads split off from the radio): `I` / `X` write the Sub
+//   band and select Main again, with Hamlib's frames
+//   (IcomCIVProtocol+SatelliteSplitWrite). The `I` prefix follows Hamlib's
+//   current VFO as RigctldCommandHandler+HamlibCurrentVFO models it: while
+//   that is `currVFO` (unknown) Hamlib selects its default first
+//   (`07 D0`, `03`, `03` twice). Hamlib's current VFO is Main afterwards
+//   (`S 0 VFOA`, `s`: `0 Main`, measured). Until 2026-12-28 these answered
+//   `RPRT -1` (bench recheck 2026-12-27). The IC-9100 still refuses: its
+//   Hamlib path differs and is not modelled.
 // - `i` and `x` with the cached split on: RigctldCommandHandler+SatelliteSplitReads.
 // - `s` reports TX `Sub` (`icom_get_split_vfos_from_snapshot`,
 //   `icom.c:5934-5965`: RX Main, TX Sub in satellite mode); measured
@@ -30,12 +34,36 @@ import Foundation
 
 extension RigctldCommandHandler {
 
-    /// `I` / `X` on an IC-9100 / IC-9700 in satellite mode: Hamlib's
-    /// failure, as `RPRT -1`, or `nil` to go on.
-    func satelliteModeSplitWriteRefusal(for command: RigctldCommand) async -> RigctldResponse? {
+    /// `I` / `X` on an IC-9100 / IC-9700 in satellite mode: the IC-9700's
+    /// Sub-band write with the cached split on, otherwise Hamlib's failure as
+    /// `RPRT -1`; `nil` outside satellite mode, to go on as usual.
+    ///
+    /// - Parameter command: `.setSplitFrequency` or `.setSplitMode`.
+    /// - Returns: The response, or `nil`.
+    /// - Throws: A command error from the radio, or an unknown mode name.
+    func satelliteModeSplitWrite(for command: RigctldCommand) async throws -> RigctldResponse? {
         guard let icom = await rigController.rawProtocol as? IcomCIVProtocol,
               await icom.isSatelliteModeRouting else { return nil }
-        return .error(.invalidParam, command: command)
+        guard icom.radioModel == .ic9700, cachedSplit == true else {
+            return .error(.invalidParam, command: command)
+        }
+        let written: Bool
+        switch command {
+        case .setSplitFrequency(let hz):
+            let unknown = await hamlibCurrentVFOName() == "currVFO"
+            written = try await icom.writeSatelliteTransmitFrequency(hz, currentVFOUnknown: unknown)
+            if written { await rigController.invalidateFrequencyCache() }
+        case .setSplitMode(let name, let passband):
+            let mode = try parseMode(name)
+            written = try await icom.writeSatelliteTransmitMode(
+                mode, passband: passband ?? IcomCIVProtocol.normalPassband)
+            if written { await rigController.invalidateModeCache() }
+        default:
+            return nil
+        }
+        guard written else { return .error(.invalidParam, command: command) }
+        hamlibCurrentVFO = .named(VFO.main.rigctldName)
+        return .ok(command: command)
     }
 
     /// The `s` TX VFO in satellite mode on the IC-9100 / IC-9700 (`Sub`), or

@@ -67,7 +67,7 @@ extension IcomCIVProtocol {
 
     /// `rig_set_vfo`'s frequency read after a select: `03` twice, keeping
     /// the second answer (`icom.c:1778-1784`).
-    private func readFrequencyAfterHamlibSelect() async throws -> UInt64 {
+    func readFrequencyAfterHamlibSelect() async throws -> UInt64 {
         var hz: UInt64 = 0
         for _ in 0..<2 {
             try await sendFrame(CIVFrame(to: civAddress, command: commandSet.readFrequencyCommand()))

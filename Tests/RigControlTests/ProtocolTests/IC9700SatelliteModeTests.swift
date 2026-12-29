@@ -107,7 +107,7 @@ import Testing
         #expect(await mock.recordedWrites == [Self.frame([0x25, 0x01])])
     }
 
-    // MARK: - Mode (set bytes kept, IcomCIVProtocol+SatelliteModeMode)
+    // MARK: - Mode (VFO A bytes kept, IcomCIVProtocol+SatelliteModeMode)
 
     private static let modeRead = reply([0x26, 0x00, 0x01, 0x00, 0x01])
 
@@ -120,17 +120,8 @@ import Testing
         #expect(await mock.recordedWrites == [Self.frame([0x26, 0x00]), Self.frame([0x26, 0x00, 0x00, 0x00, 0x01])])
     }
 
-    /// VFO B, or anything after `V VFOB` (the Sub band), is refused with no
-    /// bytes in satellite mode.
-    @Test func modeOnTheSubBandThroughVFOBIsRefused() async throws {
-        let (proto, _, handler, mock) = try await make(satelliteMode: 0x01)
-        await #expect(throws: RigError.self) { try await proto.setMode(.usb, vfo: .b) }
-        #expect(await mock.recordedWrites.isEmpty)
-        #expect(try await run("V VFOB", handler).returnCode == .ok)
-        await mock.reset()
-        #expect(try await run("M USB 0", handler).returnCode == .notSupported)
-        #expect(await mock.recordedWrites.isEmpty)
-    }
+    // VFO B / Sub in satellite mode, refused until 2026-12-28, now follows
+    // Hamlib: IC9700SatelliteModeSetTests.
 
     /// Mode reads in satellite mode take the band path (`04`, `1A 06`).
     @Test func satelliteModeModeReadUsesTheSelectedBand() async throws {
