@@ -22,8 +22,15 @@ import Foundation
 // generated out of `rigctl -m <model> -u` (HamlibLevelManifest.masks).
 // Levels Hamlib declares that the bridge does not implement keep their
 // previous reply. The library API (`setMicGain(_:)` etc.) is unchanged.
-// Radios without a Hamlib model in the catalog (QCX/QDX, truSDX, the dummy
-// radio, custom definitions) are not gated.
+// Radios without a Hamlib model in the catalog (the dummy radio, custom
+// definitions) are not gated.
+//
+// Divergence: a level Hamlib declares but the library does not serve for
+// that radio can be excluded in the generator (EXCLUDED in
+// Scripts/generate-hamlib-level-manifest.py, each with its reason; listed
+// at the top of HamlibLevelManifest.swift). It is then neither advertised
+// in dump_state nor accepted, where rigctld would advertise it. Owner
+// decision 2026-12-28; first used for the QCX/QDX's TS-480-derived masks.
 //
 // Ext levels: rigctld falls back to rig_ext_lookup on the token. No catalog
 // backend has an ext level named like a RIG_LEVEL_* token (their names are

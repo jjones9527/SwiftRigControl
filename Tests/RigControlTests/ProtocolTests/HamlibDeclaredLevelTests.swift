@@ -107,11 +107,61 @@ import Testing
         #expect(await handler.hamlibLevelMasks().get & Self.bit(30) != 0)
     }
 
-    /// Radios outside Hamlib's catalog mapping keep the bridge's own masks
-    /// and are not gated.
+    /// Radios outside Hamlib's catalog mapping (the dummy radio, custom
+    /// definitions) keep the bridge's own masks and are not gated.
     @Test func radiosWithoutAHamlibModelAreNotGated() {
-        #expect(HamlibLevelManifest.masks["QRP Labs QCX/QDX"] == nil)
-        #expect(HamlibLevelManifest.masks["DL2MAN truSDX"] == nil)
+        #expect(HamlibLevelManifest.masks[RadioDefinition.dummy().fullName] == nil)
+    }
+
+    /// The QCX/QDX row is Hamlib's (`qrplabs_caps` reuses the TS-480 masks,
+    /// `ts480.c:1663-1664` at ba5c3640c) less the generator's exclusions:
+    /// VOXDELAY, SLOPE_LOW, SLOPE_HIGH, BKIN_DLYMS and METER, which
+    /// KenwoodProtocol does not serve on this radio. Through wave 7,
+    /// dump_state advertised VOXDELAY and IF while `L` / `l` refused both.
+    @Test func qcxQDXExcludesLevelsItDoesNotServe() async throws {
+        let excluded = [2, 20, 23, 24, 25].reduce(UInt64(0)) { $0 | Self.bit($1) }
+        let qcx = try #require(HamlibLevelManifest.masks["QRP Labs QCX/QDX"])
+        let ts480 = try #require(HamlibLevelManifest.masks["Kenwood TS-480SAT"])
+        #expect(qcx.get == ts480.get & ~excluded && qcx.set == ts480.set & ~excluded)
+        let declared = try #require(HamlibLevelManifest.entries["QRP Labs QCX/QDX"])
+        let cases: Set<HamlibLevel> = [.voxDelay, .slopeLow, .slopeHigh, .breakInDelayMilliseconds, .meter]
+        #expect(declared.get.isDisjoint(with: cases) && declared.set.isDisjoint(with: cases))
+
+        let rig = try RigController(radio: .QRPLabs.qcxQDX, connection: .mock)
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID019;".utf8))
+        try await rig.connect()
+        await mock.reset()
+        let handler = RigctldCommandHandler(rigController: rig)
+        let masks = await handler.hamlibLevelMasks()
+        #expect(masks.get == qcx.get && masks.set == qcx.set)
+        #expect(masks.get & (excluded | Self.bit(6)) == 0)      // nor IF, which Hamlib does not declare
+        for name in ["VOXDELAY", "SLOPE_LOW", "SLOPE_HIGH", "BKIN_DLYMS", "METER"] {
+            #expect(await handler.handle(.setLevel(name: name, value: "1")).formatDefault() == "RPRT -11\n", "L \(name)")
+            #expect(await handler.handle(.getLevel(name: name)).formatDefault() == "RPRT -1\n", "l \(name)")
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+    }
+
+    /// Hamlib's (tr)uSDX caps declare no levels (`trudx_caps`, `trusdx.c:140`
+    /// at ba5c3640c; `rigctl -m 2055 -u` prints empty level lists), and the
+    /// library serves none on it, so the 0/0 row changes only the refusal
+    /// codes: `l` answers RPRT -1 and `L` RPRT -11, as rigctld does.
+    @Test func truSDXDeclaresNoLevels() async throws {
+        let row = try #require(HamlibLevelManifest.masks["DL2MAN truSDX"])
+        #expect(row.get == 0 && row.set == 0)
+        #expect(HamlibLevelManifest.entries["DL2MAN truSDX"] == nil)
+        let rig = try RigController(radio: .DL2MAN.truSDX, connection: .mock)
+        let mock = try #require(await rig.rawProtocol.transport as? MockSerialTransport)
+        await mock.setResponse(for: Data("ID;".utf8), response: Data("ID020;".utf8))
+        try await rig.connect()
+        await mock.reset()
+        let handler = RigctldCommandHandler(rigController: rig)
+        for name in ["AF", "RFPOWER", "STRENGTH"] {
+            #expect(await handler.handle(.getLevel(name: name)).formatDefault() == "RPRT -1\n", "l \(name)")
+        }
+        #expect(await handler.handle(.setLevel(name: "AF", value: "0.5")).formatDefault() == "RPRT -11\n")
+        #expect(await mock.recordedWrites.isEmpty)
     }
 
     /// The library API keeps the levels the bridge now refuses.

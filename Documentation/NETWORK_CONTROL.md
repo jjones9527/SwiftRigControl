@@ -306,7 +306,12 @@ answers `RPRT -1`, with nothing sent to the radio, and `\dump_state` reports
 Hamlib's level masks. The named levels above are therefore served only where
 that radio's backend declares them (for example the K2 serves no `AF`, `RF`,
 `NR`, `NB` or `RAWSTR` through the bridge). The library API is not gated by
-this.
+this. One deliberate difference: a level Hamlib declares that the library
+does not serve on that radio can be excluded, and is then neither reported
+in `\dump_state` nor accepted. Today that is the QRP Labs QCX/QDX's
+`VOXDELAY`, `SLOPE_LOW`, `SLOPE_HIGH`, `BKIN_DLYMS` and `METER` (Hamlib
+gives it the TS-480's level list); the (tr)uSDX declares no levels in
+Hamlib, so every `l` / `L` on it is refused.
 
 **Examples:**
 ```
