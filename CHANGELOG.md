@@ -171,6 +171,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unchanged; only a call naming the other VFO changes. The IF filter write (`setIFFilter`) now
   reads the selected VFO's mode instead of VFO A's. The Xiegu G90, X6100 and X6200 are unchanged
   (Hamlib addresses them with `0x25`, not modelled). Mock-tested only.
+- **Icom radios without select routing: receiver settings and DCD on the other VFO are routed
+  too.** On the same 15 radios, `setReceiverSetting` / `receiverSetting` (rigctld `N`, `C`, `D`,
+  `R`, `O` and their reads) and `dcd(vfo:)` / `\get_dcd` naming VFO B while A is selected were
+  refused before any I/O; they now select B, operate and select A again, also when the operation
+  fails (ID-51: `07 D1`, `15 01`, `07 D0`). Hamlib switches for each of them (`rig_get_dcd`
+  `rig.c:5043-5055`, `rig_set_ts` `rig.c:7130-7139`, the repeater calls and `tones.c:129-137` at
+  `ba5c3640c`). The selected VFO is still one bare frame. Radios with no select for B and the
+  Xiegu G90 / X6100 / X6200 still refuse. Decided 2026-12-28 (#16). Mock-tested only.
 
 - **QRP Labs QCX/QDX `\dump_state` no longer advertises levels the bridge refuses.** It
   advertised `VOXDELAY` and `IF`, which `L` / `l` refused. Hamlib gives this radio the TS-480's
@@ -461,6 +469,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Changed
+
+- **Renamed six confusable `RigController+*` source files** (internal file names only; no API,
+  symbol or behaviour change): `+VFO` → `+VFOSelection`, `+LevelControls` → `+ReceiveLevels`,
+  `+SecondaryLevels` → `+TransmitLevels`, `+Power` → `+RFPower`, `+Functions` →
+  `+RigFunctions`, `+CacheInvalidation` → `+CacheOverlap`.
+
+- **The DocC catalog is now the only API reference.** `Documentation/API_REFERENCE.md` is a short
+  page pointing to the [hosted DocC site](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
+  and its articles. What it had that DocC lacked moved into new articles (*Controlling a radio*:
+  connection, read-backs, power units, level ranges, capabilities and band checks, the `RigError`
+  table; *Radio catalog*; *Memory channels*: channel ranges and the cross-tone table; *Guides*:
+  links to the how-to guides, which stay in `Documentation/`) and a `BCDEncoding` example. README
+  and the guides now link to DocC. Owner decision 2026-12-28.
+
+- **Archived tests cleaned up.** Of the 16 files in `Tests/RigControlTests/Archived/` (never
+  built), 15 were deleted because the live suites or the `Tools/` validators cover them: the
+  generic `IcomIntegrationTests`, the ten IC-7100 debug programs (PTT `1C 00`, power `14 0A`, mode,
+  raw frequency read, VFO, port and baud diagnostics, interactive and live testers),
+  `IcomInteractiveTester`, `IC7100VFODebug`, the pre-v1.2.19 `IC7600ModeDebug` (filter byte
+  `0x00`), and `main.swift.backup`. `IC7600ComprehensiveTest.swift` stays as a checklist: no live
+  hardware suite exercises IC-7600 noise, gain, meter, function, tuner, scan or memory commands.
+  Owner decision 2026-12-28.
 
 - **`exportMemoryChannels` skips a channel it cannot read and reports it, instead of ending the
   export.** A channel whose read throws `RigError.unsupportedOperation` (a Yaesu newcat channel in

@@ -656,7 +656,7 @@ try await rig.setSplit(true)
 
 ## See Also
 
-- [API Reference](API_REFERENCE.md) - Complete API documentation
+- [API Reference (DocC)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/) - Complete API documentation
 - [IC-7600 protocol extensions](../Sources/RigControl/Protocols/Icom/RadioExtensions/) - `IcomCIVProtocol+IC7600*.swift`, the IC-7600 command implementation
 - [IC7600Validator](../Tools/SwiftRigControlTools/HardwareValidation/IC7600Validator/) - Hardware validator
 - [IC7600ManualValidation](../Tools/SwiftRigControlTools/InteractiveValidators/IC7600ManualValidation/) - Interactive test suite

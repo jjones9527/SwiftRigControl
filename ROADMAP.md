@@ -2025,12 +2025,15 @@ scheduled:
 - [ ] Split the rigctld bridge into its own library product
       (`RigControlRigctld`), so apps that only need CAT do not carry the
       server.
-- [ ] Choose one home for user documentation: the DocC catalog or
-      `Documentation/`.
+- [x] Choose one home for user documentation: the DocC catalog or
+      `Documentation/`. Decided 2026-12-28: DocC is the API reference, how-to guides stay in
+      `Documentation/`, each links to the other. Done 2026-12-29 wave 9 (`API_REFERENCE.md`
+      now points to DocC; its examples and tables moved into DocC articles).
 - [x] Finish emptying `RadioCapabilitiesDatabase+Icom.swift` into the
       per-family files (612 lines today, over the 500-line cap). Done 2026-12-25 wave 4 (`+Icom.swift` and `+Yaesu.swift` emptied into family files).
-- [ ] Rename the `RigController+*` extensions that are easy to confuse.
-- [ ] Decide where the `Archived/` tests live.
+- [x] Rename the `RigController+*` extensions that are easy to confuse. Decided 2026-12-28 (#13). Done 2026-12-29 wave 9 (`+VFO`→`+VFOSelection`, `+LevelControls`→`+ReceiveLevels`, `+SecondaryLevels`→`+TransmitLevels`, `+Power`→`+RFPower`, `+Functions`→`+RigFunctions`, `+CacheInvalidation`→`+CacheOverlap`).
+- [x] Decide where the `Archived/` tests live. Decided 2026-12-28: delete what the live suites
+      cover, keep the rest unbuilt. Done 2026-12-29 wave 9 (one file left, noted in its README).
 
 ### 5.10.7 Backlog recorded 2026-12-24 (after waves 1 to 4)
 
@@ -2308,8 +2311,9 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
 - [x] Re-run the coverage, level-diff and bridge-diff harnesses and publish new baselines. Done 2026-12-26 at Hamlib `ba5c3640c` on `e5f8e87`: 15 `Documentation/HAMLIB_*_2026-12-26.json` files, including the first committed diff-audit rows file (1904 rows, 525 MATCH; 524 before wave 5) and coverage (10690 rows: 4876 yes, 793 no; 4826 / 890 before). `hamlib-refused-rows.py` exits 0. Only verdict change against the committed baselines: IC-7100 `L IF` MATCH to INTENTIONAL. The Elecraft K4 `s` row is OURS-ERROR in the diff-audit file; a rerun of that radio gave VALUE-DIFF as before (one-off simulator timing). Originally:
       refusal codes for undeclared `l` moved from -11 to -1, and commit a dated
       `HAMLIB_DIFF_AUDIT_ROWS_<date>.json` after the next full audit.
-- [ ] Owner decisions still open: one home for user documentation (DocC or `Documentation/`);
-      where the `Archived/` tests live; renaming easily-confused `RigController+*` extensions.
+- [x] Owner decisions: one home for user documentation (DocC or `Documentation/`); where the
+      `Archived/` tests live; renaming easily-confused `RigController+*` extensions. All decided
+      2026-12-28 and done 2026-12-29 wave 9 (ticked in the list above).
   - Decided 2026-12-26: (1) the rigctld bridge stays inside `RigControl`; revisit only at v2.0.0
     (moving it would break importers). (2) If a command is not supported by the radio, drop it
     even where Hamlib declares it (IC-7100 IF shift stays refused). (3) v1.7.0 waits for more
@@ -2334,8 +2338,11 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
           operator; see `BENCH_RUN_SHEET_v1.7.0.md`.
   - [x] IC-9700 `v`: Hamlib answers RPRT -11, ours answers. Decided 2026-12-28: keep ours; the
         divergence is commented at the bridge's `v` handling (`ic9700.c:492-493` at ba5c3640c).
-  - [ ] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib
-        list-1 TX ranges are ITU Region 1 band plans).
+  - [x] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib
+        list-1 TX ranges are ITU Region 1 band plans). Decided 2026-12-28: stays at 8 radios
+        (Hamlib's list-1 TX ranges are ITU Region 1 band plans).
+  - [x] Decided 2026-12-28: QCX/QDX `l RAWSTR` / `l RFPOWER_METER_WATTS` answer RPRT -1, as
+        rigctld; no additions list.
   - [x] The native-channel "one tone setting" refusal is `invalidParameter`, not
         `unsupportedOperation`. Decided 2026-12-28: stays `invalidParameter` (the record carries
         each setting, not two together); documented in the `setMemoryChannel(_:)` DocC.
@@ -2355,6 +2362,9 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
         the target, operate and select back (Hamlib `rig.c:2992-3001`, `3094-3100`); the selected VFO is
         still one bare frame (ID-51 common case unchanged). Xiegu G90 / X6100 / X6200 unchanged (Hamlib
         `0x25`, not modelled); Kenwood TH-family `FQ` still writes the selected band (Hamlib `th.c:218-221` refuses it).
+  - [x] Receiver settings and DCD on the other VFO still refused on radios without select routing.
+        Decided 2026-12-28 (#16). Done 2026-12-29 wave 9, mock-tested. They now select, operate and
+        select back like frequency and mode (Hamlib `rig.c:5043-5055`, `7130-7139`, `tones.c:129-137`).
   - [x] FTX-1 DCS memory read and newcat `MR` P8 values 3/4 are dropped. Done 2026-12-27 wave 6,
         mock-tested. FTX-1 `h` reads `CN01` into `DCS`; P8 3/4 kept as Hamlib, refused in `getMemoryChannel`.
   - [x] Yaesu `NL` receiver digit is always Main. Done 2026-12-27 wave 6, mock-tested, FTDX-101D and

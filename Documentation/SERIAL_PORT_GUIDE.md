@@ -639,6 +639,6 @@ let rig = try RigController(
 
 - See [USAGE_EXAMPLES.md](USAGE_EXAMPLES.md) for code examples
 - See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for common issues
-- See [API_REFERENCE.md](API_REFERENCE.md) for complete API reference
+- See the [DocC API reference](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/) for the complete API
 
 **73 de VA3ZTF**

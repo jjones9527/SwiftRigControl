@@ -18,16 +18,12 @@ extension IcomCIVProtocol: SupportsDCD {
     public func getDCD(vfo: VFO) async throws -> Bool {
         try await withCATTransaction {
             guard supportsDCD else { throw RigError.unsupportedOperation("DCD is not mapped for this Icom model") }
-            // Receiver B is reachable without a select when it already is
-            // the selected VFO: Hamlib's `rig_get_dcd` calls the backend
-            // with no `set_vfo` for `RIG_VFO_CURR` or the current VFO
-            // (`rig.c:5034-5038` at `ba5c3640c`) and `icom_get_dcd` sends a
-            // bare `15 01`. Same rule as `requireReachableReceiver` in
-            // IcomCIVProtocol+ReceiverSettings.
-            let selects = capabilities.requiresVFOSelection && vfoSelectCommand(vfo) != nil
-            if !selects, vfo == .b || vfo == .sub, !selectsSameVFO(vfo, currentVFO) {
-                throw RigError.unsupportedOperation("DCD cannot target receiver B on this model")
-            }
+            // Receiver B: reached by select-and-restore when another VFO
+            // is selected (Hamlib `rig_get_dcd`, `rig.c:5043-5055` at
+            // `ba5c3640c`), one bare `15 01` when B is the selected VFO
+            // (`rig.c:5034-5038`). Refused before I/O only where no select
+            // reaches it (IcomCIVProtocol+VFORestore).
+            try requireReachableVFO(vfo, for: "DCD")
             // Select, read, select the current VFO again (IcomCIVProtocol+VFORestore).
             return try await withVFOSelected(vfo) {
                 try await sendFrame(CIVFrame(to: civAddress, command: [0x15, 0x01], data: []))

@@ -129,8 +129,8 @@ If you're contributing a new feature trait (say, a hypothetical
    have it, some don't), add a flag to
    ``RigCapabilities`` and check it before dispatching.
 
-See `RigController+Functions.swift` and
-`RigController+SecondaryLevels.swift` for canonical examples.
+See `RigController+RigFunctions.swift` and
+`RigController+TransmitLevels.swift` for canonical examples.
 
 ## Topics
 

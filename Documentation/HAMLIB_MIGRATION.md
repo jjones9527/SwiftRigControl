@@ -666,7 +666,7 @@ await rig.disconnect()  // Optional explicit cleanup
 ## Additional Resources
 
 - [SwiftRigControl Usage Examples](USAGE_EXAMPLES.md)
-- [API Reference](API_REFERENCE.md)
+- [API Reference (DocC)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
 - [Troubleshooting Guide](TROUBLESHOOTING.md)
 - [Serial Port Configuration](SERIAL_PORT_GUIDE.md)
 

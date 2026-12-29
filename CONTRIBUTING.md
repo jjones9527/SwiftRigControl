@@ -547,7 +547,7 @@ The guide covers:
 
 - **[Adding Radio Support Guide](Documentation/ADDING_RADIOS.md)** - Complete step-by-step guide
 - **[Icom Radio Architectures](Documentation/Development/Icom/ICOM_RADIO_ARCHITECTURES.md)** - Icom-specific VFO models and quirks
-- **[API Reference](Documentation/API_REFERENCE.md)** - Protocol interfaces and requirements
+- **[API Reference (DocC)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)** - Protocol interfaces and requirements
 - **Hamlib Source** - https://github.com/Hamlib/Hamlib (excellent reference)
 
 ### Examples in Codebase

@@ -65,6 +65,9 @@ try await rig.setPTT(false)
 await rig.disconnect()
 ```
 
+For the everyday operations (frequency, mode, PTT, power, levels,
+errors), see <doc:ControllingARadio>. How-to guides for setup,
+troubleshooting and contributing are listed in <doc:Guides>.
 For the SwiftUI / reactive-state pattern, see
 <doc:ReactiveState>. For development without hardware, see
 <doc:GettingStartedWithDummy>.
@@ -73,11 +76,14 @@ For the SwiftUI / reactive-state pattern, see
 
 ### Getting started
 
+- <doc:ControllingARadio>
+- <doc:RadioCatalog>
 - <doc:GettingStartedWithDummy>
 - <doc:ReactiveState>
 - <doc:VerificationStatus>
 - <doc:AddingRadios>
 - <doc:HamlibMigration>
+- <doc:Guides>
 
 ### Working with v1.1 features
 
@@ -86,6 +92,7 @@ For the SwiftUI / reactive-state pattern, see
 - <doc:SecondaryLevels>
 - <doc:RigctldBridge>
 - <doc:TraitProtocols>
+- <doc:MemoryChannels>
 - <doc:MemoryChannelSets>
 - <doc:SatelliteDoppler>
 

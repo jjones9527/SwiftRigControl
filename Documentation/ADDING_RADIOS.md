@@ -2,6 +2,8 @@
 
 Complete guide for adding new radio models to SwiftRigControl.
 
+> API reference: the [DocC catalog](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/). This guide covers the how-to.
+
 ## Table of Contents
 
 1. [Before You Start](#before-you-start)
@@ -690,9 +692,9 @@ swift run IC7600Validator
 2. **CHANGELOG.md**
    - Add entry in "Added" section
 
-3. **API_REFERENCE.md** (for new protocol only)
-   - Document new protocol
-   - Document radio definitions
+3. **DocC catalog** (`Sources/RigControl/RigControl.docc/`)
+   - New protocol: DocC comments on every public symbol, and a topic entry in `RigControl.md`
+   - New radio worth listing: `Articles/RadioCatalog.md`
 
 4. **[ICOM_RADIO_ARCHITECTURES.md](Development/Icom/ICOM_RADIO_ARCHITECTURES.md)** (Icom only)
    - Add to appropriate VFO model section
