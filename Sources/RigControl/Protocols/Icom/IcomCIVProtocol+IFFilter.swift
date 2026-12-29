@@ -41,8 +41,11 @@ extension IcomCIVProtocol {
             throw RigError.unsupportedOperation("IF filter control not supported on \(radioModel.rawValue)")
         }
 
-        // Get current mode so we can resend it with the new filter
-        let currentMode = try await getModeInTransaction(vfo: .a)
+        // Get current mode so we can resend it with the new filter. Read the
+        // selected VFO's mode (``currentVFO``), not VFO A: the `06` below
+        // writes the selected VFO, and VFO A is reached by a select when B
+        // is selected (IcomCIVProtocol+VFORestore).
+        let currentMode = try await getModeInTransaction(vfo: currentVFO)
 
         // Send mode command with new filter (uses canonical mode-to-code mapping)
         let modeCode = try modeToIcomCode(currentMode)
