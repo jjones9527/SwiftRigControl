@@ -56,6 +56,40 @@ import Foundation
 //   Hamlib does not restore an unknown VFO (`rig.c:3369`,
 //   `if (curr_vfo != RIG_VFO_NONE)`).
 
+// Radios without select routing (`requiresVFOSelection` false, a `07`
+// select exists): IC-7000, IC-703, IC-718, IC-7200, IC-735, IC-7410,
+// IC-751, IC-R6, IC-R7100, IC-R75, IC-RX7, ID-31, ID-51, ID-52, ID-52 PLUS.
+//
+// Why: their frequency, mode and receiver-setting commands act on the
+// selected VFO and nothing selected another one, so after `selectVFO(.b)`
+// (rigctld `V VFOB`) an explicit `.a` wrote VFO B (and an explicit `.b`
+// with A selected wrote A). Hamlib declares these models
+// `targetable_vfo = 0` with `set_vfo = icom_set_vfo` (e.g. `ic7200.c:184`
+// / `260`, `id51.c:126` / `191` at `ba5c3640c`). For a VFO that is neither
+// `RIG_VFO_CURR` nor the current one, `rig_set_freq` selects it, writes and
+// selects the saved VFO again, also after a failed write (`rig.c:2894`,
+// `2992-3001`, `3094-3100`); `rig_get_freq` (`rig.c:3301`, `3346`),
+// `rig_set_mode` (`rig.c:3610`, `3649`) and `rig_get_mode` (`rig.c:3856`,
+// `3870`) do the same. When the target is the current VFO Hamlib calls the
+// backend directly, with no select (`rig.c:2894-2895`).
+//
+// The rule here: when the target selects the same VFO as ``currentVFO``
+// nothing changes (one bare frame, as through v1.6.0 and as Hamlib).
+// Otherwise select the target, operate, select ``currentVFO`` again; the
+// restore also runs when the operation fails, and the operation's error
+// wins. Unlike the routed radios above, no select is sent for the current
+// VFO: that keeps the ID-51 (bench-verified) bytes for the common case.
+//
+// Divergences: the IC-R6, IC-RX7 and ID-31 have no `set_vfo` in Hamlib, so
+// Hamlib refuses another VFO (`rig.c:2992`, `-RIG_ENAVAIL`); here a target
+// other than ``currentVFO`` can only arise after a `selectVFO` the radio
+// accepted, and the restore puts it back there. Hamlib's `icom_set_freq`
+// also reads `03` before writing (`icom.c:1515`); not sent here, as on
+// every other Icom. Xiegu G90 / X6100 / X6200 are excluded (Hamlib
+// addresses them with `0x25`; see `hamlibTargetableXieguModels`).
+// Receiver settings and DCD still refuse receiver B before any I/O while A
+// is selected (`requireReachableReceiver`).
+
 // Current-VFO requests through the rigctld bridge:
 //
 // A rigctld request with no VFO token (or `currVFO`) means "the VFO the
@@ -96,9 +130,11 @@ extension IcomCIVProtocol {
     func withVFOSelected<T: Sendable>(
         _ vfo: VFO, selecting: Bool = true, _ body: () async throws -> T
     ) async throws -> T {
-        guard selecting, capabilities.requiresVFOSelection,
-              vfoSelectCommand(vfo) != nil else {
+        guard selecting, vfoSelectCommand(vfo) != nil else {
             return try await body()
+        }
+        guard capabilities.requiresVFOSelection else {
+            return try await withOtherVFOSelected(vfo, body)
         }
         if CurrentVFORequest.isActive, selectsSameVFO(vfo, currentVFO) {
             // Hamlib `RIG_VFO_CURR`: no select, no restore (`icom.c:10142`).
@@ -108,6 +144,38 @@ extension IcomCIVProtocol {
         guard let restore = vfoToRestore(afterSelecting: vfo) else {
             return try await body()
         }
+        let result: T
+        do {
+            result = try await body()
+        } catch {
+            try? await selectVFOInTransaction(restore)
+            throw error
+        }
+        try await selectVFOInTransaction(restore)
+        return result
+    }
+
+    /// Icom-family models with `requiresVFOSelection` false that Hamlib
+    /// flags `RIG_TARGETABLE_FREQ | RIG_TARGETABLE_MODE` and addresses with
+    /// `0x25` / `0x26` instead of a select (X6100 `xiegu.c:588`, X6200
+    /// `xiegu.c:756`, G90 `xiegu.c:956` at `ba5c3640c`). Not modelled here:
+    /// they keep acting on the selected VFO.
+    static let hamlibTargetableXieguModels: Set<IcomRadioModel> = [
+        .xieguG90, .xieguX6100, .xieguX6200,
+    ]
+
+    /// Select-operate-restore on radios without select routing
+    /// (`requiresVFOSelection` false). See "Radios without select routing"
+    /// at the top of this file.
+    private func withOtherVFOSelected<T: Sendable>(
+        _ vfo: VFO, _ body: () async throws -> T
+    ) async throws -> T {
+        guard !Self.hamlibTargetableXieguModels.contains(radioModel),
+              !selectsSameVFO(vfo, currentVFO) else {
+            return try await body()
+        }
+        let restore = currentVFO
+        try await selectVFOInTransaction(vfo)
         let result: T
         do {
             result = try await body()

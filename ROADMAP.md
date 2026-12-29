@@ -2325,13 +2325,20 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
   - [ ] TH-D72A `\dump_state`; split (`S 1 VFOB`, `s`; is `VMC 0,0` accepted?); validator gate.
   - [ ] ID-51 `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
 - [ ] Owner decisions:
-  - [ ] IC-9700 satellite-mode mode set on VFO B / Sub is refused; Hamlib sends `07 Dx`, `04`,
-        `1A 03`, `1A 06`, `06`, `1A 06`.
-  - [ ] IC-9700 `v`: Hamlib answers RPRT -11, ours answers.
+  - [x] IC-9700 satellite-mode mode set on VFO B / Sub is refused; Hamlib sends `07 Dx`, `04`,
+        `1A 03`, `1A 06`, `06`, `1A 06`. Decided 2026-12-28: implement in satellite mode only.
+        Done 2026-12-28 wave 8, mock-tested. Also `1A 03` (width) after the `06`, as Hamlib; not
+        Hamlib's `26 00` attempts (IcomCIVProtocol+SatelliteModeMode).
+    - [x] Bench check on the IC-9700 in satellite mode: `M` after `V VFOB`, then `S 1 Sub`, `I`,
+          `X` (mode and width land on Sub; Main unchanged). Done 2026-12-28 receive only, no
+          operator; see `BENCH_RUN_SHEET_v1.7.0.md`.
+  - [x] IC-9700 `v`: Hamlib answers RPRT -11, ours answers. Decided 2026-12-28: keep ours; the
+        divergence is commented at the bridge's `v` handling (`ic9700.c:492-493` at ba5c3640c).
   - [ ] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib
         list-1 TX ranges are ITU Region 1 band plans).
-  - [ ] The native-channel "one tone setting" refusal is `invalidParameter`, not
-        `unsupportedOperation`.
+  - [x] The native-channel "one tone setting" refusal is `invalidParameter`, not
+        `unsupportedOperation`. Decided 2026-12-28: stays `invalidParameter` (the record carries
+        each setting, not two together); documented in the `setMemoryChannel(_:)` DocC.
 - [ ] Leftovers:
   - [x] Split cache: repeated `S` still sends; `otherVFO` / `currVFO` names; FT-857 / FT-897 /
         FT-100 / TT-550. Done 2026-12-27 wave 6, mock-tested.
@@ -2343,7 +2350,11 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
         the stray bytes make the next exchange retry. A real IC-9700 answers well-formed. Left as a simulator artefact.
   - [x] Kenwood `AI` off at connect is not implemented. Done 2026-12-27 wave 6, mock-tested.
   - [x] Icom DCD has the same VFO-B refusal (`IcomCIVProtocol+DCD.swift`). Done 2026-12-27 wave 6, mock-tested.
-  - [ ] Explicit `.a` with VFO B selected writes the selected VFO on radios without select routing.
+  - [x] Explicit `.a` with VFO B selected writes the selected VFO on radios without select routing.
+        Done 2026-12-28 wave 8, mock-tested. Icom-family radios with `requiresVFOSelection` false select
+        the target, operate and select back (Hamlib `rig.c:2992-3001`, `3094-3100`); the selected VFO is
+        still one bare frame (ID-51 common case unchanged). Xiegu G90 / X6100 / X6200 unchanged (Hamlib
+        `0x25`, not modelled); Kenwood TH-family `FQ` still writes the selected band (Hamlib `th.c:218-221` refuses it).
   - [x] FTX-1 DCS memory read and newcat `MR` P8 values 3/4 are dropped. Done 2026-12-27 wave 6,
         mock-tested. FTX-1 `h` reads `CN01` into `DCS`; P8 3/4 kept as Hamlib, refused in `getMemoryChannel`.
   - [x] Yaesu `NL` receiver digit is always Main. Done 2026-12-27 wave 6, mock-tested, FTDX-101D and
@@ -2353,8 +2364,9 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
 results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-9700 in-session `i` /
 `x` in satellite mode. Still open from it:
 
-- [ ] IC-9700 satellite mode: in-session `I` / `X` after `S 1 Sub` answer RPRT -1; Hamlib master
+- [x] IC-9700 satellite mode: in-session `I` / `X` after `S 1 Sub` answer RPRT -1; Hamlib master
       sends them (the `I` prefix depends on its current-VFO state; `X` writes the mode on Sub).
+      Done 2026-12-28 wave 8, mock-tested.
 - [ ] IC-9100 / IC-910H `i` / `x` in satellite mode follow different Hamlib paths; not modelled.
 - [ ] Hamlib's extra `0F` / `16 5A` reads in `S 0` are not modelled.
 - [ ] `V VFOA` on an IC-9700 in memory or DR mode puts it in VFO mode (`07 00`), as Hamlib; the
@@ -2362,8 +2374,10 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
 - [x] K2 / K3-family `m` reads the filter width as Hamlib (K2: `MD;` `K22;` `FW;` `K20;`; K3, K3S,
       K4, KX2, KX3: `BW;`). Done 2026-12-27; the K2 prints `USB 1600` on the bench, as rigctl 4.7.2.
 - [x] `RigctldEmulator`, `Bench170` and the validators refuse unknown arguments. Done 2026-12-27.
-- [ ] K2 `M <mode> <passband>` sends only `MD`; Hamlib picks `FW0000n` from the filter table
+- [x] K2 `M <mode> <passband>` sends only `MD`; Hamlib picks `FW0000n` from the filter table
       `k2_open` builds by cycling modes and filters at connect (`k2.c:540-720`), which we do not do.
+      Decided 2026-12-28: won't do; the scan changes the radio's mode and filter at connect. An
+      opt-in scan could be revisited.
 - [x] K2 `setIFFilter` sends basic `FWxxxx`, which selects the next filter (KIO2 rev E); it should
       be `K22; FW0000n; K20;`. Done 2026-12-28 wave 7, mock-tested. `.filter1`-`.filter3` are FL1-FL3;
       `getIFFilter` reads the filter number (FL4 reads as `.filter3`; `IFFilter` has no FL4).
@@ -2408,12 +2422,18 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
 
 **Wave 6 (2026-12-27), new open items:**
 
-- [ ] `HamlibLevelManifest` still cites the 2026-12-01 catalog. Regenerating it gives the QCX/QDX
+- [x] `HamlibLevelManifest` still cites the 2026-12-01 catalog. Regenerating it gives the QCX/QDX
       Hamlib's TS-480 level masks (adds SLOPE_LOW / SLOPE_HIGH / BKIN_DLYMS, and METER set), which
       our Kenwood protocol does not serve for that model; the generator has no exclusion. Either
       serve them (unverified on a real QCX/QDX) or add an exclusion. Already wrong today: QCX/QDX
       `dump_state` advertises VOXDELAY but `L`/`l VOXDELAY` is refused. The (tr)uSDX would get a
-      0/0 mask row (every `l`/`L` refused up front).
+      0/0 mask row (every `l`/`L` refused up front). Decided 2026-12-28: exclude. Done 2026-12-28
+      wave 8, mock-tested: the generator has an `EXCLUDED` table (reason per radio and level) and
+      the manifest is regenerated from `HAMLIB_CATALOG_2026-12-27.json`. QCX/QDX gets the TS-480
+      row less VOXDELAY, SLOPE_LOW, SLOPE_HIGH, BKIN_DLYMS and METER; its `dump_state` no longer
+      advertises VOXDELAY or IF, and `l RAWSTR` / `l RFPOWER_METER_WATTS`, which Hamlib does not
+      declare for it, are now refused (RPRT -1). The (tr)uSDX keeps Hamlib's 0/0 row: it serves no
+      level, so only the refusal codes change (`l` RPRT -1, `L` RPRT -11, as rigctld).
 - [ ] TS-590: Hamlib does not resend `S` after a `V VFOB` in between (`kenwood.c:2165-2174`); we resend.
 - [ ] Hamlib accepts a reverse split (`S 1 VFOA`) on the TS-590SG / FT-991 / FTDX-101D / FT-710 / KX3;
       not modelled.
@@ -2424,8 +2444,9 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
 - [x] Icom LAN send errors are not recorded against the socket; Hamlib's `send_raw` records them
       (affects only the reported loss reason). Done 2026-12-28 wave 7, mock-tested: reported as
       `.sendError` on the socket's event stream.
-- [ ] Hamlib fails a CI-V command at once when its send fails or the CI-V socket has an error
+- [x] Hamlib fails a CI-V command at once when its send fails or the CI-V socket has an error
       pending (`network_session.c:2616-2620` at `ba5c3640c`); we send and wait out the timeout.
+      Done 2026-12-28 wave 8, mock-tested: `RigError.serialPortError` (RPRT -6).
 - [x] Pegasus `l RAWSTR` returns the S digit; Hamlib reads RAWSTR with `?X` (`tt550.c:1240`).
       Done 2026-12-28 wave 7, mock-tested.
 - [x] newcat Yaesu `selectVFO` sends `FT2`/`FT3` (TX VFO) where Hamlib's `newcat_set_vfo` sends `VS`;
@@ -2443,12 +2464,15 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
 - [ ] Kenwood connect does not send Hamlib's `PS`, `FV`, `IF` reads; stays lenient where Hamlib fails
       the open (no `ID` answer, or `?`).
 - [ ] Owner decisions:
-  - [ ] FTX-1 `dcsCode` holds Hamlib's raw code number 000-103, not the DCS code (matches rigctl `h`;
-        decode would diverge).
-  - [ ] `exportMemoryChannels` aborts on a channel refused with `unsupportedOperation` (newcat P8 3+,
-        Icom tone-type); should it skip instead?
-- [ ] Behaviour change on verified radios (IC-7100 / IC-7600): with split on, `s` keeps the last TX
+  - [x] FTX-1 `dcsCode` holds Hamlib's raw code number 000-103, not the DCS code (matches rigctl `h`;
+        decode would diverge). Decided 2026-12-28: keep Hamlib's number; documented on
+        `NativeChannel.dcsCode`.
+  - [x] `exportMemoryChannels` aborts on a channel refused with `unsupportedOperation` (newcat P8 3+,
+        Icom tone-type); should it skip instead? Decided 2026-12-28: skip and report. Done 2026-12-28
+        wave 8, mock-tested: listed in `skipped` and the new `MemoryExportReport.unreadable`.
+- [x] Behaviour change on verified radios (IC-7100 / IC-7600): with split on, `s` keeps the last TX
       VFO (sticky, as Hamlib) instead of following the radio when split is toggled at the front panel.
+      Decided 2026-12-28: accepted, as Hamlib; the front-panel retest stays in the bench sheet.
 - [ ] Bench retests for wave 6: see "Retests still needed (operator)" in
       `Documentation/BENCH_RUN_SHEET_v1.7.0.md`.
 

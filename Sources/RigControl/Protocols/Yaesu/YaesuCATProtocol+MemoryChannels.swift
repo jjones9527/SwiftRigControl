@@ -63,8 +63,10 @@ extension YaesuCATProtocol: ReportsMemoryContentAccess {
     /// - Throws: `RigError.unsupportedOperation` on models without a content write
     ///   (FTX-1, unmapped models) or for a field the record does not store (name,
     ///   split, DCS, duplex offset, scan skip); `RigError.invalidParameter` for a
-    ///   channel outside the model's writable rows or a tone outside
-    ///   `common_ctcss_list`. All before any I/O. `RigError.commandFailed` when the
+    ///   channel outside the model's writable rows, a tone outside
+    ///   `common_ctcss_list`, or both a tone and a tone squelch (the record has
+    ///   one tone-mode digit: a combination it cannot hold, not an unsupported
+    ///   field; decided 2026-12-28). All before any I/O. `RigError.commandFailed` when the
     ///   radio answers `?;`.
     public func setMemoryChannel(_ channel: MemoryChannel) async throws {
         guard let rows = memoryContentRows else { throw RigError.unsupportedOperation(Self.noContentAccess) }

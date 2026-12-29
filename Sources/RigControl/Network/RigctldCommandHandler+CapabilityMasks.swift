@@ -48,9 +48,11 @@ extension RigctldCommandHandler {
     /// `has_get_level` and `has_set_level`, as dump_state prints them.
     ///
     /// A catalog radio with a Hamlib model reports its backend's masks
-    /// exactly (`HamlibLevelManifest.masks`), including levels the bridge
-    /// does not serve, as rigctld would. Other radios (QCX/QDX, truSDX, the
-    /// dummy radio, custom definitions) report what the bridge serves.
+    /// (`HamlibLevelManifest.masks`), including levels the bridge does not
+    /// serve, as rigctld would, less the levels the manifest generator
+    /// excludes for that radio (the QCX/QDX's TS-480 VOXDELAY, SLOPE_LOW,
+    /// SLOPE_HIGH, BKIN_DLYMS and METER). Other radios (the dummy radio,
+    /// custom definitions) report what the bridge serves.
     func hamlibLevelMasks() async -> (get: UInt64, set: UInt64) {
         if let declared = Self.hamlibDeclaredLevelMasks[rigController.radio.fullName] { return declared }
         return await servedHamlibLevelMasks()

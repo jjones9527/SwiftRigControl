@@ -135,10 +135,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `supportsNoiseBlankerLevel`. Bridge `L NB` / `l NB` use Hamlib's units (0...10; `L NB 5` sends
   `NL0005;`; FTX-1 x10 clamped, `NL0010;`). Before, `L NB 5` answered RPRT -1. Mock-tested only.
 - **`IcomCIVProtocol.isSatelliteModeRouting`.** Mock-tested only.
+- **IC-9700 in satellite mode: mode set on VFO B / Sub, as Hamlib** (owner decision 2026-12-28,
+  satellite mode only). `setMode(_:vfo: .b)`, `.sub`, and `.a` after `selectVFO(.b)` (Main) send
+  Hamlib's sequence on the band: `07 Dx`, the reads `04`, `1A 03`, `1A 06`, then `06 mode [filter]`,
+  `1A 03 width`, `1A 06 data filter` (`icom_set_mode`, `icom.c:2422-2665` at `ba5c3640c`), then the
+  previous band again: `setMode(.usb, vfo: .b)` sends `07 D1`, `04`, `1A 03`, `1A 06`, `06 01`,
+  `1A 03 28`, `1A 06 00 00`, `07 D0`. Until now `.b` was refused (RPRT -11) and `.sub` sent
+  `07 D1`, `06 mode FIL1`, `1A 06`, `07 D0`. `setMode(_:passband:vfo:)` and the bridge's `M`
+  passband apply there. Hamlib's `26 00` attempts are not sent (the radio NAKs `26` in satellite
+  mode). Mode-set bytes outside satellite mode, and on the IC-7100, IC-7600 and ID-51, are
+  unchanged and now pinned by tests. Mock-tested only; not yet benched.
+- **rigctld bridge, IC-9700 in satellite mode: `I` and `X` write the Sub (uplink) band** after
+  `S 1 Sub` / `S 1 Main`, as Hamlib master: `I` sends `16 5A`, `07 D1`, `03`, `03`, `05 f`, `03`,
+  `03`, `07 D0`, `03`, `03` (first `07 D0`, `03`, `03` twice while Hamlib's current VFO is
+  unknown); `X` sends `16 5A`, `07 D1`, `03`, `03`, the mode set above, `07 D0`, `03`, `03`.
+  `S 0 VFOA` then `s` prints `0 Main`. They answered RPRT -1 (bench recheck 2026-12-27). With the
+  cached split off they still answer RPRT -1 with nothing sent; the IC-9100 is unchanged.
+  Mock-tested only.
 - **`Scripts/generate-hamlib-range-manifest.py`; `hamlib-level-diff.py` INTENTIONAL table.**
 
 
 ### Fixed
+
+- **Icom radios without select routing: an explicit VFO other than the selected one is reached by
+  selecting it, then the selected VFO is selected again.** On the IC-7000, IC-703, IC-718,
+  IC-7200, IC-735, IC-7410, IC-751, IC-R6, IC-R7100, IC-R75, IC-RX7, ID-31, ID-51, ID-52 and
+  ID-52 PLUS, frequency, mode, receiver-setting and DCD commands act on the selected VFO and
+  nothing selected another one, so after `selectVFO(.b)` (rigctld `V VFOB`) `setFrequency(_, vfo:
+  .a)` wrote VFO B, and `.b` with A selected wrote A. Now, as Hamlib's `rig_set_freq` /
+  `rig_set_mode` / `rig_get_freq` / `rig_get_mode` do for these `targetable_vfo = 0` models
+  (`rig.c:2992-3001`, `3094-3100`, `ic7200.c:184`, `id51.c:126` at `ba5c3640c`): select the
+  target (`07 00` / `07 01`, `07 D0` / `07 D1` on the ID-51 / ID-52), operate, select the
+  previous VFO again, also when the operation fails (its error is reported). Writing the selected
+  VFO is still one frame with no select, so the bench-verified ID-51's common-case bytes are
+  unchanged; only a call naming the other VFO changes. The IF filter write (`setIFFilter`) now
+  reads the selected VFO's mode instead of VFO A's. The Xiegu G90, X6100 and X6200 are unchanged
+  (Hamlib addresses them with `0x25`, not modelled). Mock-tested only.
+
+- **QRP Labs QCX/QDX `\dump_state` no longer advertises levels the bridge refuses.** It
+  advertised `VOXDELAY` and `IF`, which `L` / `l` refused. Hamlib gives this radio the TS-480's
+  level masks (`ts480.c:1663-1664` at ba5c3640c); the QCX/QDX now reports them less `VOXDELAY`,
+  `SLOPE_LOW`, `SLOPE_HIGH`, `BKIN_DLYMS` and `METER`, which we do not serve on it (excluded by
+  decision, with the reason in `HamlibLevelManifest.swift`). Levels outside that row are refused
+  as rigctld refuses them: `l RAWSTR` and `l RFPOWER_METER_WATTS`, which used to be read, now
+  answer `RPRT -1` (`l STRENGTH` still reads). The (tr)uSDX, whose Hamlib backend declares no
+  levels, now answers `l` with `RPRT -1` and `L` with `RPRT -11`, as rigctld; it served no
+  level before either. The library API is unchanged. `HamlibLevelManifest` is regenerated from
+  `HAMLIB_CATALOG_2026-12-27.json`; no other radio's row changed. Mock-tested only.
 
 - **TCP, Icom LAN and chunked Icom reads take a reply that already arrived before timing out**,
   the stall fixed for serial reads below. `TCPSerialTransport` checks bytes the connection has
@@ -151,6 +194,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Icom LAN send failures are recorded against the socket**, as Hamlib's `send_raw` does
   (`network_session.c:452-469`). A session that then falls silent is reported lost with
   `.socketError` instead of `.linkTimeout`. Mock- and loopback-tested only.
+- **Icom LAN: a CI-V command fails at once when its send fails or the CI-V socket has an error
+  pending**, as Hamlib's `icom_network_civ_send` (`network_session.c:2616-2620` at `ba5c3640c`),
+  instead of waiting out the reply timeout. It throws `RigError.serialPortError("Icom LAN CI-V
+  socket error: <reason> (<errno>)")` (rigctld `RPRT -6`, Hamlib's `-RIG_EIO`), as the serial and
+  TCP transports report a failed write. The frame is still sent and kept for retransmit; the
+  next packet from the radio clears the error. Mock- and loopback-tested only.
 
 - **Kenwood-protocol queries read past a reply with the wrong prefix**, as Hamlib
   `kenwood_transaction` does (`kenwood.c:680-707` at ba5c3640c), instead of throwing
@@ -413,6 +462,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`exportMemoryChannels` skips a channel it cannot read and reports it, instead of ending the
+  export.** A channel whose read throws `RigError.unsupportedOperation` (a Yaesu newcat channel in
+  a DCS tone mode, P8 3 or above; an Icom tone type its CI-V manual does not list) is left out of
+  the set and listed in `MemoryExportReport.skipped` with its error, like an empty channel. New
+  `MemoryExportReport.unreadable` lists only those channels. A radio that cannot read channel
+  contents at all is still refused before any I/O, and timeouts, port errors, garbled replies and
+  a lost connection still end the export. Owner decision 2026-12-28. Mock-tested only.
+
 - **`RigControlServer.start(port: 0)` lets the system choose a free port**, and `port` now
   reports the chosen port instead of `0`.
 
@@ -502,9 +559,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   select Main / Sub (`07 D0` / `07 D1`) and frequency goes through the selected band. `S 1 Main` /
   `S 1 Sub` turn satellite mode on (also IC-9100, IC-910H); `S 1 VFOB` turns it off. Outside
   satellite mode `V MainA` ... `V SubB` select band and VFO. A mode set on the Sub band through VFO
-  B in satellite mode is refused (RPRT -11) until bench-checked. Mock-tested only.
+  B in satellite mode is refused (RPRT -11) until bench-checked (superseded 2026-12-28: it now
+  follows Hamlib, see Added). Mock-tested only.
 - **IC-9100 / IC-9700 in satellite mode:** `I` and `X` answer RPRT -1 and `s` reports `Sub`, as
-  Hamlib. `v` on the IC-9100 / IC-910H answers RPRT -11. The IC-9700 `v` is unchanged.
+  Hamlib (on the IC-9700 with the cached split on, `I` / `X` write Sub since 2026-12-28, see Added). `v` on the IC-9100 / IC-910H answers RPRT -11. The IC-9700 `v` is unchanged.
   Mock-tested only.
 - **TH-D74, TH-D75, TM-V71(A), TH-F6A, TH-F7E: connect sends `ID` first,** as Hamlib
   `kenwood_open`; a different radio answering still connects. TH-D72 and TM-D710 unchanged.

@@ -22,8 +22,12 @@ import Foundation
 // and `+MemoryChannels.swift`; Kenwood `MR` frequency 0; Yaesu `?;`; the handhelds' `N`).
 // A radio refusing the channel is also `commandFailed`, and the two cannot be told
 // apart without matching message text, so an export skips both and lists them
-// with their errors. Every other error (timeout, port error, garbled reply,
-// disconnect) ends the operation and is thrown.
+// with their errors. A channel the library cannot read or represent
+// (`unsupportedOperation` after the up-front check: newcat P8 DCS tone modes,
+// an Icom tone type outside the CI-V manual) is skipped and listed too (owner
+// decision 2026-12-28; through wave 7 it ended the export). Every other error
+// (timeout, port error, garbled reply, disconnect, a number the radio cannot
+// address) ends the operation and is thrown.
 
 extension RigController {
 
@@ -31,9 +35,11 @@ extension RigController {
     ///
     /// Channels are read one at a time with ``getMemoryChannel(_:)``. A channel
     /// whose read throws ``RigError/commandFailed(_:)`` (an empty channel, or
-    /// one the radio refuses) is left out of the set and listed in
-    /// ``MemoryExportReport/skipped``. Any other error stops the export and is
-    /// thrown.
+    /// one the radio refuses) or ``RigError/unsupportedOperation(_:)`` (it holds
+    /// something this library cannot read or represent) is left out of the set
+    /// and listed in ``MemoryExportReport/skipped`` with that error; the second
+    /// kind is also in ``MemoryExportReport/unreadable``. Any other error stops
+    /// the export and is thrown.
     ///
     /// Cancelling the task stops the export between channels; the channels read
     /// so far are returned, and the rest are listed in
@@ -50,7 +56,10 @@ extension RigController {
     /// let export = try await rig.exportMemoryChannels(1...99) { progress in
     ///     print("read \(progress.completed) of \(progress.total)")
     /// }
-    /// print("\(export.channelSet.count) channels, \(export.skipped.count) empty")
+    /// print("\(export.channelSet.count) channels, \(export.skipped.count) skipped")
+    /// for failure in export.unreadable {
+    ///     print("channel \(failure.number) not saved: \(failure.error.localizedDescription)")
+    /// }
     /// try export.channelSet.jsonData().write(to: backupURL)
     /// ```
     ///
@@ -63,9 +72,10 @@ extension RigController {
     ///   - ``RigError/notConnected`` if not connected
     ///   - ``RigError/unsupportedOperation(_:)`` before any I/O if the radio
     ///     cannot read memory-channel contents
-    ///   - any other error a channel read throws except `commandFailed`
-    ///     (for example ``RigError/timeout`` or ``RigError/invalidParameter(_:)``
-    ///     for a number the radio cannot address)
+    ///   - any other error a channel read throws except `commandFailed` and
+    ///     `unsupportedOperation` (for example ``RigError/timeout``,
+    ///     ``RigError/notConnected`` or ``RigError/invalidParameter(_:)`` for a
+    ///     number the radio cannot address)
     public func exportMemoryChannels(
         _ numbers: ClosedRange<Int>,
         progress: (@Sendable (MemoryTransferProgress) -> Void)? = nil
@@ -91,6 +101,11 @@ extension RigController {
                 return report(notVisitedFrom: number)
             } catch RigError.commandFailed(let message) {
                 skipped.append(MemoryChannelFailure(number: number, error: RigError.commandFailed(message)))
+            } catch RigError.unsupportedOperation(let message) {
+                // This one channel cannot be read or represented; the radio
+                // as a whole was checked before any I/O. Owner decision
+                // 2026-12-28: skip and report instead of aborting.
+                skipped.append(MemoryChannelFailure(number: number, error: RigError.unsupportedOperation(message)))
             }
             completed += 1
             progress?(MemoryTransferProgress(completed: completed, total: numbers.count, channel: number))

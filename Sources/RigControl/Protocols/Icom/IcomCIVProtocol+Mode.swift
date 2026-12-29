@@ -38,7 +38,8 @@ extension IcomCIVProtocol {
     ///     displaying, without selecting `vfo` first (the memory-channel
     ///     path, `IcomCIVProtocol+MemoryChannels.swift`).
     ///   - passband: Hamlib's passband (`IcomCIVProtocol+HamlibPassband.swift`);
-    ///     `nil` is the normal passband. Used only by the IC-9100 / IC-910H.
+    ///     `nil` is the normal passband. Used only by the IC-9100 / IC-910H,
+    ///     and the IC-9700 in satellite mode on B / Sub.
     func setModeInTransaction(
         _ mode: Mode, vfo: VFO, selectingVFO: Bool = true, passband: Int? = nil
     ) async throws {
@@ -63,9 +64,12 @@ extension IcomCIVProtocol {
             }
             return
         }
-        // IC-9700 in satellite mode: only the bytes it always sent
+        // IC-9700 in satellite mode, B / Sub: Hamlib's sequence
         // (IcomCIVProtocol+SatelliteModeMode).
-        if try await refusesSatelliteModeSet(vfo: vfo) { return }
+        if setsModeAsHamlibInSatelliteMode(vfo: vfo) {
+            try await setModeAsHamlibInSatelliteMode(mode, vfo: vfo, passband: passband, selectingVFO: selectingVFO)
+            return
+        }
         // IC-9700 VFO A / B: 0x26 on the selected band, see
         // IcomCIVProtocol+SelectedVFOMode.
         if let number = selectedBandModeNumber(for: vfo) {

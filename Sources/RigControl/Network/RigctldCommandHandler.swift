@@ -174,6 +174,9 @@ public actor RigctldCommandHandler {
         case .getVFO:
             // Hamlib rig_get_vfo: backend readback, else the last set_vfo;
             // -RIG_ENAVAIL without get_vfo (RigctldCommandHandler+SatelliteSplitWrites).
+            // Deliberate divergence: the IC-9700 has no .get_vfo either
+            // (`ic9700.c:492-493` at ba5c3640c), so rigctld answers RPRT -11,
+            // but we answer the current VFO (owner decision 2026-12-28).
             if let icom = await rigController.rawProtocol as? IcomCIVProtocol,
                Self.noGetVFOModels.contains(icom.radioModel) {
                 return .error(.notSupported, command: command)

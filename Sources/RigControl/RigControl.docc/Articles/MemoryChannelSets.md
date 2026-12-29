@@ -24,13 +24,22 @@ let export = try await rig.exportMemoryChannels(1...99) { progress in
     print("\(Int(progress.fractionCompleted * 100)) %")
 }
 try export.channelSet.jsonData().write(to: backupURL)
-print("saved \(export.channelSet.count), \(export.skipped.count) empty")
+print("saved \(export.channelSet.count), \(export.skipped.count) skipped")
+for failure in export.unreadable {
+    print("channel \(failure.number) not saved: \(failure.error.localizedDescription)")
+}
 ```
 
 A channel whose read throws ``RigError/commandFailed(_:)`` is how the
 radio reports an empty channel (or one it refuses); the export leaves it
-out of the set and lists it in ``MemoryExportReport/skipped``. Any other
-error, such as a timeout, ends the export and is thrown.
+out of the set and lists it in ``MemoryExportReport/skipped``. A channel
+whose read throws ``RigError/unsupportedOperation(_:)`` holds something
+this library cannot read or represent (a Yaesu newcat channel in a DCS
+tone mode, P8 3 or above; an Icom tone type its CI-V manual does not
+list); it is skipped and listed the same way, and also in
+``MemoryExportReport/unreadable``, so a backup of the other channels
+still completes. Any other error, such as a timeout, a garbled reply or
+a lost connection, ends the export and is thrown.
 
 ### Restore
 

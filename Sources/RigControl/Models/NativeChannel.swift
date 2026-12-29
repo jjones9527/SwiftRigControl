@@ -41,6 +41,21 @@ public struct NativeChannel: Sendable, Equatable {
     /// Tuning step in Hz.
     public var tuningStep: Int = 0
     /// DCS code as Hamlib prints it (`dcs_code`), 0 when off.
+    ///
+    /// On the Yaesu FTX-1 this is the radio's DCS code *number*, 000-103 (the
+    /// index into its DCS table), not the octal code: Hamlib's
+    /// `ftx1_get_channel` stores the `CN01` field as it stands and
+    /// `ftx1_set_channel` writes it back raw as `CN11%03u` (`ftx1_mem.c:288-296`,
+    /// `478-486` at ba5c3640c). Kept as Hamlib has it so `h` prints what
+    /// rigctl prints and a read round-trips through the write (decided
+    /// 2026-12-28).
+    ///
+    /// ```swift
+    /// // FTX-1 channel 5 stored with DCS 025, the table's second code:
+    /// let reader = await rig.rawProtocol as? any SupportsNativeChannelRead
+    /// let channel = try await reader?.readNativeChannel(5, isMemory: true)
+    /// channel?.dcsCode   // 1, the code number; not 25
+    /// ```
     public var dcsCode: Int = 0
     /// DCS squelch code, 0 when off.
     public var dcsSquelch: Int = 0
