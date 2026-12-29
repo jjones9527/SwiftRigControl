@@ -7,7 +7,11 @@ import Testing
 /// the rigctld bridge's `M`, so the IC-9700 satellite-mode mode set
 /// (IcomCIVProtocol+SatelliteModeMode, 2026-12-28) cannot move them. Every
 /// expected frame was recorded from the code before that change (commit
-/// `6e0a3e5`) and is unchanged after it. Mock ACKs; `26` reads answer USB FIL1.
+/// `6e0a3e5`) and is unchanged after it, except the ID-51 `.b` / `.sub` cases:
+/// with Main selected those wrote the selected VFO, and since the 2026-12-28
+/// select-routing fix (IcomCIVProtocol+VFORestore, owner decision) they select
+/// Sub (`07 D1`), write the same mode frame, and select Main again (`07 D0`).
+/// Mock ACKs; `26` reads answer USB FIL1.
 @Suite struct IcomVerifiedModeSetPinTests {
 
     struct Case: Sendable, CustomStringConvertible {
@@ -162,23 +166,23 @@ import Testing
         Case("ID-51", .a, .fm, ["06 05 01"]),
         Case("ID-51", .a, .lsb, ["06 00 01"]),
         Case("ID-51", .a, .usb, ["06 01 01"]),
-        Case("ID-51", .b, .am, ["06 02 01"]),
-        Case("ID-51", .b, .cw, ["06 03 01"]),
-        Case("ID-51", .b, .dataUSB, ["06 01 00"]),
-        Case("ID-51", .b, .fm, ["06 05 01"]),
-        Case("ID-51", .b, .lsb, ["06 00 01"]),
-        Case("ID-51", .b, .usb, ["06 01 01"]),
+        Case("ID-51", .b, .am, ["07 d1", "06 02 01", "07 d0"]),
+        Case("ID-51", .b, .cw, ["07 d1", "06 03 01", "07 d0"]),
+        Case("ID-51", .b, .dataUSB, ["07 d1", "06 01 00", "07 d0"]),
+        Case("ID-51", .b, .fm, ["07 d1", "06 05 01", "07 d0"]),
+        Case("ID-51", .b, .lsb, ["07 d1", "06 00 01", "07 d0"]),
+        Case("ID-51", .b, .usb, ["07 d1", "06 01 01", "07 d0"]),
         Case("ID-51", .main, .am, ["06 02 01"]),
         Case("ID-51", .main, .cw, ["06 03 01"]),
         Case("ID-51", .main, .dataUSB, ["06 01 00"]),
         Case("ID-51", .main, .fm, ["06 05 01"]),
         Case("ID-51", .main, .lsb, ["06 00 01"]),
         Case("ID-51", .main, .usb, ["06 01 01"]),
-        Case("ID-51", .sub, .am, ["06 02 01"]),
-        Case("ID-51", .sub, .cw, ["06 03 01"]),
-        Case("ID-51", .sub, .dataUSB, ["06 01 00"]),
-        Case("ID-51", .sub, .fm, ["06 05 01"]),
-        Case("ID-51", .sub, .lsb, ["06 00 01"]),
-        Case("ID-51", .sub, .usb, ["06 01 01"]),
+        Case("ID-51", .sub, .am, ["07 d1", "06 02 01", "07 d0"]),
+        Case("ID-51", .sub, .cw, ["07 d1", "06 03 01", "07 d0"]),
+        Case("ID-51", .sub, .dataUSB, ["07 d1", "06 01 00", "07 d0"]),
+        Case("ID-51", .sub, .fm, ["07 d1", "06 05 01", "07 d0"]),
+        Case("ID-51", .sub, .lsb, ["07 d1", "06 00 01", "07 d0"]),
+        Case("ID-51", .sub, .usb, ["07 d1", "06 01 01", "07 d0"]),
     ]
 }
