@@ -19,6 +19,13 @@ extension RigController {
     /// - Throws:
     ///   - `RigError.notConnected` if not connected
     ///   - `RigError.unsupportedOperation` if memory channels not supported
+    ///   - `RigError.invalidParameter` before any I/O for a value the channel
+    ///     record cannot carry. On radios whose record holds one tone setting
+    ///     (Kenwood TS-2000, TX-500, PiHPSDR; newcat Yaesu), a channel that
+    ///     sets more than one of tone, tone squelch and DCS is refused this
+    ///     way: the record can carry each one, just not together, so it is an
+    ///     invalid combination rather than an unsupported field (decided
+    ///     2026-12-28).
     ///   - `RigError.commandFailed` if radio rejects the channel configuration
     ///
     /// # Example
