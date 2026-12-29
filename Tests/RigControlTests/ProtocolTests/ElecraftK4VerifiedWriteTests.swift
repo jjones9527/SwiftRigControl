@@ -102,11 +102,17 @@ import Testing
         ])
         await #expect(throws: RigError.timeout) { try await k4.setFrequency(14_074_000, vfo: .a) }
         let timeouts = await transport.readTimeouts
-        // The confirmation reads are the last two; the second waited only for what was left.
-        let confirmations = Array(timeouts.suffix(2))
-        #expect(confirmations.count == 2)
-        #expect(confirmations[0] <= 1.0)
-        #expect(confirmations[1] < 0.4)
+        // The first two reads are the pre-read and the write's `ID`; the rest are
+        // confirmations. Normally there are two and the second waited only for what
+        // was left. On a stalled runner the first reply can complete past the
+        // deadline, which ends the loop after one read (still a timeout, as Hamlib);
+        // that is not a failure of the shared deadline (Intel CI, 2026-12-28).
+        let confirmations = Array(timeouts.dropFirst(2))
+        #expect((1...2).contains(confirmations.count))
+        #expect(confirmations.allSatisfy { $0 <= 1.0 })
+        if confirmations.count == 2 {
+            #expect(confirmations[1] < 0.4)
+        }
     }
 
     @Test func promptConfirmationStillSucceeds() async throws {
