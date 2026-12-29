@@ -135,6 +135,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `supportsNoiseBlankerLevel`. Bridge `L NB` / `l NB` use Hamlib's units (0...10; `L NB 5` sends
   `NL0005;`; FTX-1 x10 clamped, `NL0010;`). Before, `L NB 5` answered RPRT -1. Mock-tested only.
 - **`IcomCIVProtocol.isSatelliteModeRouting`.** Mock-tested only.
+- **IC-9700 in satellite mode: mode set on VFO B / Sub, as Hamlib** (owner decision 2026-12-28,
+  satellite mode only). `setMode(_:vfo: .b)`, `.sub`, and `.a` after `selectVFO(.b)` (Main) send
+  Hamlib's sequence on the band: `07 Dx`, the reads `04`, `1A 03`, `1A 06`, then `06 mode [filter]`,
+  `1A 03 width`, `1A 06 data filter` (`icom_set_mode`, `icom.c:2422-2665` at `ba5c3640c`), then the
+  previous band again: `setMode(.usb, vfo: .b)` sends `07 D1`, `04`, `1A 03`, `1A 06`, `06 01`,
+  `1A 03 28`, `1A 06 00 00`, `07 D0`. Until now `.b` was refused (RPRT -11) and `.sub` sent
+  `07 D1`, `06 mode FIL1`, `1A 06`, `07 D0`. `setMode(_:passband:vfo:)` and the bridge's `M`
+  passband apply there. Hamlib's `26 00` attempts are not sent (the radio NAKs `26` in satellite
+  mode). Mode-set bytes outside satellite mode, and on the IC-7100, IC-7600 and ID-51, are
+  unchanged and now pinned by tests. Mock-tested only; not yet benched.
+- **rigctld bridge, IC-9700 in satellite mode: `I` and `X` write the Sub (uplink) band** after
+  `S 1 Sub` / `S 1 Main`, as Hamlib master: `I` sends `16 5A`, `07 D1`, `03`, `03`, `05 f`, `03`,
+  `03`, `07 D0`, `03`, `03` (first `07 D0`, `03`, `03` twice while Hamlib's current VFO is
+  unknown); `X` sends `16 5A`, `07 D1`, `03`, `03`, the mode set above, `07 D0`, `03`, `03`.
+  `S 0 VFOA` then `s` prints `0 Main`. They answered RPRT -1 (bench recheck 2026-12-27). With the
+  cached split off they still answer RPRT -1 with nothing sent; the IC-9100 is unchanged.
+  Mock-tested only.
 - **`Scripts/generate-hamlib-range-manifest.py`; `hamlib-level-diff.py` INTENTIONAL table.**
 
 
@@ -151,6 +168,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Icom LAN send failures are recorded against the socket**, as Hamlib's `send_raw` does
   (`network_session.c:452-469`). A session that then falls silent is reported lost with
   `.socketError` instead of `.linkTimeout`. Mock- and loopback-tested only.
+- **Icom LAN: a CI-V command fails at once when its send fails or the CI-V socket has an error
+  pending**, as Hamlib's `icom_network_civ_send` (`network_session.c:2616-2620` at `ba5c3640c`),
+  instead of waiting out the reply timeout. It throws `RigError.serialPortError("Icom LAN CI-V
+  socket error: <reason> (<errno>)")` (rigctld `RPRT -6`, Hamlib's `-RIG_EIO`), as the serial and
+  TCP transports report a failed write. The frame is still sent and kept for retransmit; the
+  next packet from the radio clears the error. Mock- and loopback-tested only.
 
 - **Kenwood-protocol queries read past a reply with the wrong prefix**, as Hamlib
   `kenwood_transaction` does (`kenwood.c:680-707` at ba5c3640c), instead of throwing
@@ -502,9 +525,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   select Main / Sub (`07 D0` / `07 D1`) and frequency goes through the selected band. `S 1 Main` /
   `S 1 Sub` turn satellite mode on (also IC-9100, IC-910H); `S 1 VFOB` turns it off. Outside
   satellite mode `V MainA` ... `V SubB` select band and VFO. A mode set on the Sub band through VFO
-  B in satellite mode is refused (RPRT -11) until bench-checked. Mock-tested only.
+  B in satellite mode is refused (RPRT -11) until bench-checked (superseded 2026-12-28: it now
+  follows Hamlib, see Added). Mock-tested only.
 - **IC-9100 / IC-9700 in satellite mode:** `I` and `X` answer RPRT -1 and `s` reports `Sub`, as
-  Hamlib. `v` on the IC-9100 / IC-910H answers RPRT -11. The IC-9700 `v` is unchanged.
+  Hamlib (on the IC-9700 with the cached split on, `I` / `X` write Sub since 2026-12-28, see Added). `v` on the IC-9100 / IC-910H answers RPRT -11. The IC-9700 `v` is unchanged.
   Mock-tested only.
 - **TH-D74, TH-D75, TM-V71(A), TH-F6A, TH-F7E: connect sends `ID` first,** as Hamlib
   `kenwood_open`; a different radio answering still connects. TH-D72 and TM-D710 unchanged.
