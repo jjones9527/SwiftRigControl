@@ -2029,7 +2029,7 @@ scheduled:
       `Documentation/`.
 - [x] Finish emptying `RadioCapabilitiesDatabase+Icom.swift` into the
       per-family files (612 lines today, over the 500-line cap). Done 2026-12-25 wave 4 (`+Icom.swift` and `+Yaesu.swift` emptied into family files).
-- [ ] Rename the `RigController+*` extensions that are easy to confuse.
+- [x] Rename the `RigController+*` extensions that are easy to confuse. Decided 2026-12-28 (#13). Done 2026-12-29 wave 9 (`+VFO`→`+VFOSelection`, `+LevelControls`→`+ReceiveLevels`, `+SecondaryLevels`→`+TransmitLevels`, `+Power`→`+RFPower`, `+Functions`→`+RigFunctions`, `+CacheInvalidation`→`+CacheOverlap`).
 - [ ] Decide where the `Archived/` tests live.
 
 ### 5.10.7 Backlog recorded 2026-12-24 (after waves 1 to 4)

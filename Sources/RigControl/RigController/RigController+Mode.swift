@@ -21,7 +21,7 @@ extension RigController {
             throw RigError.notConnected
         }
         try await proto.setMode(mode, vfo: vfo)
-        // Every name, not just `vfo`: they overlap (RigController+CacheInvalidation).
+        // Every name, not just `vfo`: they overlap (RigController+CacheOverlap).
         await invalidateModeCache()
         await notePublishedMode(mode, vfo: vfo)
         emit(.modeChanged(vfo: vfo, mode: mode))
