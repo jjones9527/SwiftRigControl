@@ -86,15 +86,17 @@ import Testing
         #expect(Self.rows.count == 43)
     }
 
-    /// Receiver B that is not selected stays unreachable: no select exists
-    /// to reach it, so the write would land on VFO A.
-    @Test func explicitVFOBWhileOnVFOAIsStillRefusedBeforeIO() async throws {
-        let (rig, handler, mock, _) = try await makeIcom("IC-7000")
-        #expect(try await run("N VFOB 5000", handler).returnCode != .ok)
-        await #expect(throws: RigError.self) {
-            try await rig.setReceiverSetting(.tuningStep, value: 5000, vfo: .b)
-        }
-        #expect(await mock.recordedWrites.isEmpty)
+    /// Receiver B while A is selected is selected, written and A selected
+    /// again (decided 2026-12-28, #16; Hamlib `rig_set_ts`,
+    /// `rig.c:7130-7139`). Was refused before any I/O through wave 8.
+    @Test func explicitVFOBWhileOnVFOASelectsBAndRestoresA() async throws {
+        let (rig, handler, mock, address) = try await makeIcom("IC-7000")
+        #expect(try await run("N VFOB 5000", handler).returnCode == .ok)
+        try await rig.setReceiverSetting(.tuningStep, value: 5000, vfo: .b)
+        let routedWrite = [
+            frame(address, [0x07, 0x01]), frame(address, [0x10, 0x03]), frame(address, [0x07, 0x00]),
+        ]
+        #expect(await mock.recordedWrites == routedWrite + routedWrite)
     }
 
     /// The library API reaches the selected VFO B the same way.

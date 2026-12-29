@@ -171,6 +171,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unchanged; only a call naming the other VFO changes. The IF filter write (`setIFFilter`) now
   reads the selected VFO's mode instead of VFO A's. The Xiegu G90, X6100 and X6200 are unchanged
   (Hamlib addresses them with `0x25`, not modelled). Mock-tested only.
+- **Icom radios without select routing: receiver settings and DCD on the other VFO are routed
+  too.** On the same 15 radios, `setReceiverSetting` / `receiverSetting` (rigctld `N`, `C`, `D`,
+  `R`, `O` and their reads) and `dcd(vfo:)` / `\get_dcd` naming VFO B while A is selected were
+  refused before any I/O; they now select B, operate and select A again, also when the operation
+  fails (ID-51: `07 D1`, `15 01`, `07 D0`). Hamlib switches for each of them (`rig_get_dcd`
+  `rig.c:5043-5055`, `rig_set_ts` `rig.c:7130-7139`, the repeater calls and `tones.c:129-137` at
+  `ba5c3640c`). The selected VFO is still one bare frame. Radios with no select for B and the
+  Xiegu G90 / X6100 / X6200 still refuse. Decided 2026-12-28 (#16). Mock-tested only.
 
 - **QRP Labs QCX/QDX `\dump_state` no longer advertises levels the bridge refuses.** It
   advertised `VOXDELAY` and `IF`, which `L` / `l` refused. Hamlib gives this radio the TS-480's

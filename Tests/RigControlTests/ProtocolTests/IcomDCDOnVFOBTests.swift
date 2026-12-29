@@ -69,11 +69,14 @@ import Testing
         #expect(await mock.recordedWrites == [frame(address, [0x15, 0x01])])
     }
 
-    /// Receiver B that is not selected stays unreachable: no select exists
-    /// to reach it, so the read would report VFO A.
-    @Test func explicitVFOBWhileOnVFOAIsStillRefusedBeforeIO() async throws {
-        let (rig, _, mock, _) = try await makeIcom("IC-7000")
-        await #expect(throws: RigError.self) { _ = try await rig.dcd(vfo: .b) }
-        #expect(await mock.recordedWrites.isEmpty)
+    /// Receiver B while A is selected is selected, read and A selected
+    /// again (decided 2026-12-28, #16; Hamlib `rig_get_dcd`,
+    /// `rig.c:5043-5055`). Was refused before any I/O through wave 8.
+    @Test func explicitVFOBWhileOnVFOASelectsBAndRestoresA() async throws {
+        let (rig, _, mock, address) = try await makeIcom("IC-7000")
+        #expect(try await rig.dcd(vfo: .b))
+        #expect(await mock.recordedWrites == [
+            frame(address, [0x07, 0x01]), frame(address, [0x15, 0x01]), frame(address, [0x07, 0x00]),
+        ])
     }
 }
