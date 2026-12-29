@@ -2329,8 +2329,9 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
         `1A 03`, `1A 06`, `06`, `1A 06`. Decided 2026-12-28: implement in satellite mode only.
         Done 2026-12-28 wave 8, mock-tested. Also `1A 03` (width) after the `06`, as Hamlib; not
         Hamlib's `26 00` attempts (IcomCIVProtocol+SatelliteModeMode).
-    - [ ] Operator bench check on the IC-9700 in satellite mode: `setMode` / `M` on VFO B and Sub,
-          then `S 1 Sub`, `I`, `X` (mode and width land on Sub; Main unchanged).
+    - [x] Bench check on the IC-9700 in satellite mode: `M` after `V VFOB`, then `S 1 Sub`, `I`,
+          `X` (mode and width land on Sub; Main unchanged). Done 2026-12-28 receive only, no
+          operator; see `BENCH_RUN_SHEET_v1.7.0.md`.
   - [x] IC-9700 `v`: Hamlib answers RPRT -11, ours answers. Decided 2026-12-28: keep ours; the
         divergence is commented at the bridge's `v` handling (`ic9700.c:492-493` at ba5c3640c).
   - [ ] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib

@@ -215,6 +215,12 @@ unless it says so.
   - TH-D72A: connect still sends `BC 0` and no `ID` / `AI`; `S 1 VFOA` answers `RPRT -1` with nothing sent.
   - If a TM-V71 / TH-F6A is ever available: raw reply to `AI`; `MN 005` on an unnamed channel; TH-F6A `MR 0,005` tone field.
 
+- Wave 8 (2026-12-28, mock-tested only; none key the transmitter):
+  - ID-51: `V VFOB` then `F VFOA 145500000` and `M FM 0` on VFO A: expect `07 D0`, the write, `07 D1`;
+    VFO B is unchanged and stays selected.
+  - IC-9700 LAN: with the cable pulled, a command fails at once (RPRT -6) instead of waiting out the
+    timeout, once the socket reports the error.
+
 ## Rechecked after the fixes (2026-12-25, read only, no operator)
 
 - IC-9700 LAN with the plain-socket layer: 5 connect / read / close cycles in a row, then 152 polls in 20 s with no errors.
@@ -268,3 +274,17 @@ compared).
 - Record the results in `Documentation/RADIO_VERIFICATION_STATUS.md`.
 - Tick the matching boxes in ROADMAP 5.10.7 and replace "Mock-tested only" in CHANGELOG with what
   the bench showed.
+
+## Rechecked on 2026-12-28 (receive only, no operator, branch `wave8/integration` at `9816827`)
+
+PTT read 0 before and after every step. Nothing keyed. IC-9700 over USB only.
+
+- IC-9700 satellite mode, wave 8 item 1: PASS. Starting state: satellite mode off, Main
+  444.100000 USB 3000. `S 1 Sub` turned satellite mode on (Main 145.902920 USB 2400, Sub
+  435.091292 LSB). In one session: `X USB 0` sent `07 D1, 03, 03, 04, 1A 03, 1A 06, 06 01,
+  1A 03 28, 1A 06 00 00, 07 D0, 03, 03`, all ACKed, and `x` then read `USB`; `I 435091292` sent
+  `05 92 12 09 35 04` on Sub and `i` read it back; `X LSB 0` restored Sub to LSB 2400. Main read
+  145.902920 USB 2400 before and after. `V VFOB` then `M LSB 0` sent `04, 1A 03, 1A 06, 06 00,
+  1A 03 28, 1A 06 00 00` with no select, as Hamlib; `V VFOA` `m` read Main unchanged. `S 0 VFOA`
+  turned satellite mode off (`16 5A 00`, `0F 00`); the radio was back at 444.100000 USB 3000.
+
