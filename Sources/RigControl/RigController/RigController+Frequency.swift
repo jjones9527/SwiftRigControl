@@ -24,7 +24,7 @@ extension RigController {
             throw RigError.notConnected
         }
         try await proto.setFrequency(hz, vfo: vfo)
-        // Every name, not just `vfo`: they overlap (RigController+CacheInvalidation).
+        // Every name, not just `vfo`: they overlap (RigController+CacheOverlap).
         await invalidateFrequencyCache()
         await notePublishedFrequency(hz, vfo: vfo)
         emit(.frequencyChanged(vfo: vfo, hz: hz))

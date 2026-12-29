@@ -470,6 +470,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Renamed six confusable `RigController+*` source files** (internal file names only; no API,
+  symbol or behaviour change): `+VFO` → `+VFOSelection`, `+LevelControls` → `+ReceiveLevels`,
+  `+SecondaryLevels` → `+TransmitLevels`, `+Power` → `+RFPower`, `+Functions` →
+  `+RigFunctions`, `+CacheInvalidation` → `+CacheOverlap`.
 - **`exportMemoryChannels` skips a channel it cannot read and reports it, instead of ending the
   export.** A channel whose read throws `RigError.unsupportedOperation` (a Yaesu newcat channel in
   a DCS tone mode, P8 3 or above; an Icom tone type its CI-V manual does not list) is left out of
