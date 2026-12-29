@@ -1811,7 +1811,7 @@ reference and per-command response formats.
 
 ## Additional Resources
 
-- [API Reference](API_REFERENCE.md)
+- [API Reference (DocC)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
 - [Troubleshooting Guide](TROUBLESHOOTING.md)
 - [Serial Port Configuration](SERIAL_PORT_GUIDE.md)
 - [XPC Helper Guide](XPC_HELPER_GUIDE.md)

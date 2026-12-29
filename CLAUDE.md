@@ -204,10 +204,15 @@ extension points (capabilities, command sets, observers) accessible.
   protocols are full of vendor quirks (echo behavior, filter bytes,
   data-mode encoding). Document the quirk and cite the manual or
   Hamlib source line that confirmed it.
-- **User-facing docs live in `Documentation/`.** Keep `README.md`
-  accurate (it is the first thing users see).
-- **DocC catalog is the goal** for the public API — add `.docc`
-  symbol pages as the API stabilizes.
+- **How-to guides live in `Documentation/`** (setup, troubleshooting,
+  migration, contributing). Keep `README.md` accurate (it is the first
+  thing users see).
+- **The DocC catalog is the API reference** (decided 2026-12-28):
+  symbol comments plus articles in `Sources/RigControl/RigControl.docc/`.
+  Usage examples and API tables go there, not in Markdown; do not
+  rebuild a second API reference in `Documentation/` (`API_REFERENCE.md`
+  only points to DocC). Guides link to DocC for symbols, and DocC's
+  `Guides` article links back to the guides.
 
 ---
 

@@ -2,6 +2,8 @@
 
 This guide helps you diagnose and resolve common issues when using SwiftRigControl.
 
+> API reference: the [DocC catalog](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/). This guide covers the how-to.
+
 ## Table of Contents
 
 1. [Connection Issues](#connection-issues)

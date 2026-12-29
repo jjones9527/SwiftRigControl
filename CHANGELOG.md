@@ -462,6 +462,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The DocC catalog is now the only API reference.** `Documentation/API_REFERENCE.md` is a short
+  page pointing to the [hosted DocC site](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
+  and its articles. What it had that DocC lacked moved into new articles (*Controlling a radio*:
+  connection, read-backs, power units, level ranges, capabilities and band checks, the `RigError`
+  table; *Radio catalog*; *Memory channels*: channel ranges and the cross-tone table; *Guides*:
+  links to the how-to guides, which stay in `Documentation/`) and a `BCDEncoding` example. README
+  and the guides now link to DocC. Owner decision 2026-12-28.
+
+- **Archived tests cleaned up.** Of the 16 files in `Tests/RigControlTests/Archived/` (never
+  built), 15 were deleted because the live suites or the `Tools/` validators cover them: the
+  generic `IcomIntegrationTests`, the ten IC-7100 debug programs (PTT `1C 00`, power `14 0A`, mode,
+  raw frequency read, VFO, port and baud diagnostics, interactive and live testers),
+  `IcomInteractiveTester`, `IC7100VFODebug`, the pre-v1.2.19 `IC7600ModeDebug` (filter byte
+  `0x00`), and `main.swift.backup`. `IC7600ComprehensiveTest.swift` stays as a checklist: no live
+  hardware suite exercises IC-7600 noise, gain, meter, function, tuner, scan or memory commands.
+  Owner decision 2026-12-28.
+
 - **`exportMemoryChannels` skips a channel it cannot read and reports it, instead of ending the
   export.** A channel whose read throws `RigError.unsupportedOperation` (a Yaesu newcat channel in
   a DCS tone mode, P8 3 or above; an Icom tone type its CI-V manual does not list) is left out of

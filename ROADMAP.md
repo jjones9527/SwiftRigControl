@@ -2025,12 +2025,15 @@ scheduled:
 - [ ] Split the rigctld bridge into its own library product
       (`RigControlRigctld`), so apps that only need CAT do not carry the
       server.
-- [ ] Choose one home for user documentation: the DocC catalog or
-      `Documentation/`.
+- [x] Choose one home for user documentation: the DocC catalog or
+      `Documentation/`. Decided 2026-12-28: DocC is the API reference, how-to guides stay in
+      `Documentation/`, each links to the other. Done 2026-12-29 wave 9 (`API_REFERENCE.md`
+      now points to DocC; its examples and tables moved into DocC articles).
 - [x] Finish emptying `RadioCapabilitiesDatabase+Icom.swift` into the
       per-family files (612 lines today, over the 500-line cap). Done 2026-12-25 wave 4 (`+Icom.swift` and `+Yaesu.swift` emptied into family files).
 - [ ] Rename the `RigController+*` extensions that are easy to confuse.
-- [ ] Decide where the `Archived/` tests live.
+- [x] Decide where the `Archived/` tests live. Decided 2026-12-28: delete what the live suites
+      cover, keep the rest unbuilt. Done 2026-12-29 wave 9 (one file left, noted in its README).
 
 ### 5.10.7 Backlog recorded 2026-12-24 (after waves 1 to 4)
 
@@ -2334,8 +2337,11 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
           operator; see `BENCH_RUN_SHEET_v1.7.0.md`.
   - [x] IC-9700 `v`: Hamlib answers RPRT -11, ours answers. Decided 2026-12-28: keep ours; the
         divergence is commented at the bridge's `v` handling (`ic9700.c:492-493` at ba5c3640c).
-  - [ ] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib
-        list-1 TX ranges are ITU Region 1 band plans).
+  - [x] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib
+        list-1 TX ranges are ITU Region 1 band plans). Decided 2026-12-28: stays at 8 radios
+        (Hamlib's list-1 TX ranges are ITU Region 1 band plans).
+  - [x] Decided 2026-12-28: QCX/QDX `l RAWSTR` / `l RFPOWER_METER_WATTS` answer RPRT -1, as
+        rigctld; no additions list.
   - [x] The native-channel "one tone setting" refusal is `invalidParameter`, not
         `unsupportedOperation`. Decided 2026-12-28: stays `invalidParameter` (the record carries
         each setting, not two together); documented in the `setMemoryChannel(_:)` DocC.

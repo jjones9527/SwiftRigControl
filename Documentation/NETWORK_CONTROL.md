@@ -2,6 +2,8 @@
 
 SwiftRigControl provides a rigctld-compatible server for its implemented radio operations over TCP/IP networks. Command availability depends on the model, direction and transport; the catalog-wide parity work is ongoing.
 
+> API reference: the [DocC catalog](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/). This guide covers the how-to.
+
 Receiver-setting commands (since v1.5.0) include tuning steps (`N/n`), repeater
 direction/offset (`R/r`, `O/o`), CTCSS/DCS values (`C/c`, `D/d`, and long SQL
 commands) and DCD (`\get_dcd`). Explicit setting VFO tokens are retained.
