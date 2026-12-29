@@ -2331,11 +2331,13 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
         Hamlib's `26 00` attempts (IcomCIVProtocol+SatelliteModeMode).
     - [ ] Operator bench check on the IC-9700 in satellite mode: `setMode` / `M` on VFO B and Sub,
           then `S 1 Sub`, `I`, `X` (mode and width land on Sub; Main unchanged).
-  - [ ] IC-9700 `v`: Hamlib answers RPRT -11, ours answers.
+  - [x] IC-9700 `v`: Hamlib answers RPRT -11, ours answers. Decided 2026-12-28: keep ours; the
+        divergence is commented at the bridge's `v` handling (`ic9700.c:492-493` at ba5c3640c).
   - [ ] Extend `HamlibRangeManifest` beyond 8 radios (128 of 139 radios would change; many Hamlib
         list-1 TX ranges are ITU Region 1 band plans).
-  - [ ] The native-channel "one tone setting" refusal is `invalidParameter`, not
-        `unsupportedOperation`.
+  - [x] The native-channel "one tone setting" refusal is `invalidParameter`, not
+        `unsupportedOperation`. Decided 2026-12-28: stays `invalidParameter` (the record carries
+        each setting, not two together); documented in the `setMemoryChannel(_:)` DocC.
 - [ ] Leftovers:
   - [x] Split cache: repeated `S` still sends; `otherVFO` / `currVFO` names; FT-857 / FT-897 /
         FT-100 / TT-550. Done 2026-12-27 wave 6, mock-tested.
@@ -2371,8 +2373,10 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
 - [x] K2 / K3-family `m` reads the filter width as Hamlib (K2: `MD;` `K22;` `FW;` `K20;`; K3, K3S,
       K4, KX2, KX3: `BW;`). Done 2026-12-27; the K2 prints `USB 1600` on the bench, as rigctl 4.7.2.
 - [x] `RigctldEmulator`, `Bench170` and the validators refuse unknown arguments. Done 2026-12-27.
-- [ ] K2 `M <mode> <passband>` sends only `MD`; Hamlib picks `FW0000n` from the filter table
+- [x] K2 `M <mode> <passband>` sends only `MD`; Hamlib picks `FW0000n` from the filter table
       `k2_open` builds by cycling modes and filters at connect (`k2.c:540-720`), which we do not do.
+      Decided 2026-12-28: won't do; the scan changes the radio's mode and filter at connect. An
+      opt-in scan could be revisited.
 - [x] K2 `setIFFilter` sends basic `FWxxxx`, which selects the next filter (KIO2 rev E); it should
       be `K22; FW0000n; K20;`. Done 2026-12-28 wave 7, mock-tested. `.filter1`-`.filter3` are FL1-FL3;
       `getIFFilter` reads the filter number (FL4 reads as `.filter3`; `IFFilter` has no FL4).
@@ -2417,12 +2421,18 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
 
 **Wave 6 (2026-12-27), new open items:**
 
-- [ ] `HamlibLevelManifest` still cites the 2026-12-01 catalog. Regenerating it gives the QCX/QDX
+- [x] `HamlibLevelManifest` still cites the 2026-12-01 catalog. Regenerating it gives the QCX/QDX
       Hamlib's TS-480 level masks (adds SLOPE_LOW / SLOPE_HIGH / BKIN_DLYMS, and METER set), which
       our Kenwood protocol does not serve for that model; the generator has no exclusion. Either
       serve them (unverified on a real QCX/QDX) or add an exclusion. Already wrong today: QCX/QDX
       `dump_state` advertises VOXDELAY but `L`/`l VOXDELAY` is refused. The (tr)uSDX would get a
-      0/0 mask row (every `l`/`L` refused up front).
+      0/0 mask row (every `l`/`L` refused up front). Decided 2026-12-28: exclude. Done 2026-12-28
+      wave 8, mock-tested: the generator has an `EXCLUDED` table (reason per radio and level) and
+      the manifest is regenerated from `HAMLIB_CATALOG_2026-12-27.json`. QCX/QDX gets the TS-480
+      row less VOXDELAY, SLOPE_LOW, SLOPE_HIGH, BKIN_DLYMS and METER; its `dump_state` no longer
+      advertises VOXDELAY or IF, and `l RAWSTR` / `l RFPOWER_METER_WATTS`, which Hamlib does not
+      declare for it, are now refused (RPRT -1). The (tr)uSDX keeps Hamlib's 0/0 row: it serves no
+      level, so only the refusal codes change (`l` RPRT -1, `L` RPRT -11, as rigctld).
 - [ ] TS-590: Hamlib does not resend `S` after a `V VFOB` in between (`kenwood.c:2165-2174`); we resend.
 - [ ] Hamlib accepts a reverse split (`S 1 VFOA`) on the TS-590SG / FT-991 / FTDX-101D / FT-710 / KX3;
       not modelled.
@@ -2453,13 +2463,15 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
 - [ ] Kenwood connect does not send Hamlib's `PS`, `FV`, `IF` reads; stays lenient where Hamlib fails
       the open (no `ID` answer, or `?`).
 - [ ] Owner decisions:
-  - [ ] FTX-1 `dcsCode` holds Hamlib's raw code number 000-103, not the DCS code (matches rigctl `h`;
-        decode would diverge).
+  - [x] FTX-1 `dcsCode` holds Hamlib's raw code number 000-103, not the DCS code (matches rigctl `h`;
+        decode would diverge). Decided 2026-12-28: keep Hamlib's number; documented on
+        `NativeChannel.dcsCode`.
   - [x] `exportMemoryChannels` aborts on a channel refused with `unsupportedOperation` (newcat P8 3+,
         Icom tone-type); should it skip instead? Decided 2026-12-28: skip and report. Done 2026-12-28
         wave 8, mock-tested: listed in `skipped` and the new `MemoryExportReport.unreadable`.
-- [ ] Behaviour change on verified radios (IC-7100 / IC-7600): with split on, `s` keeps the last TX
+- [x] Behaviour change on verified radios (IC-7100 / IC-7600): with split on, `s` keeps the last TX
       VFO (sticky, as Hamlib) instead of following the radio when split is toggled at the front panel.
+      Decided 2026-12-28: accepted, as Hamlib; the front-panel retest stays in the bench sheet.
 - [ ] Bench retests for wave 6: see "Retests still needed (operator)" in
       `Documentation/BENCH_RUN_SHEET_v1.7.0.md`.
 

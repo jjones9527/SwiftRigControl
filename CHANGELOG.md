@@ -172,6 +172,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reads the selected VFO's mode instead of VFO A's. The Xiegu G90, X6100 and X6200 are unchanged
   (Hamlib addresses them with `0x25`, not modelled). Mock-tested only.
 
+- **QRP Labs QCX/QDX `\dump_state` no longer advertises levels the bridge refuses.** It
+  advertised `VOXDELAY` and `IF`, which `L` / `l` refused. Hamlib gives this radio the TS-480's
+  level masks (`ts480.c:1663-1664` at ba5c3640c); the QCX/QDX now reports them less `VOXDELAY`,
+  `SLOPE_LOW`, `SLOPE_HIGH`, `BKIN_DLYMS` and `METER`, which we do not serve on it (excluded by
+  decision, with the reason in `HamlibLevelManifest.swift`). Levels outside that row are refused
+  as rigctld refuses them: `l RAWSTR` and `l RFPOWER_METER_WATTS`, which used to be read, now
+  answer `RPRT -1` (`l STRENGTH` still reads). The (tr)uSDX, whose Hamlib backend declares no
+  levels, now answers `l` with `RPRT -1` and `L` with `RPRT -11`, as rigctld; it served no
+  level before either. The library API is unchanged. `HamlibLevelManifest` is regenerated from
+  `HAMLIB_CATALOG_2026-12-27.json`; no other radio's row changed. Mock-tested only.
+
 - **TCP, Icom LAN and chunked Icom reads take a reply that already arrived before timing out**,
   the stall fixed for serial reads below. `TCPSerialTransport` checks bytes the connection has
   delivered when a read's timer fires (they used to wait on a task that could be stalled); an Icom

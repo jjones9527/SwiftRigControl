@@ -115,7 +115,10 @@ extension KenwoodProtocol: ReportsMemoryContentAccess {
     /// - Parameter channel: The channel to store.
     /// - Throws: `RigError.unsupportedOperation` on models without a content write,
     ///   or for a field the record does not store; `RigError.invalidParameter` for a
-    ///   channel number outside the model's list or a value the record cannot carry;
+    ///   channel number outside the model's list or a value the record cannot carry,
+    ///   including more than one of tone, tone squelch and DCS on the TS-2000, TX-500
+    ///   and PiHPSDR (one squelch-type digit: a combination the record cannot hold,
+    ///   not an unsupported field; decided 2026-12-28);
     ///   `RigError.modeNotSupported` for a mode it cannot store. All before any I/O.
     public func setMemoryChannel(_ channel: MemoryChannel) async throws {
         guard let channels = memoryContentChannels else { throw RigError.unsupportedOperation(Self.noContentAccess) }
