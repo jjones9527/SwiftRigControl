@@ -2347,7 +2347,11 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
         the stray bytes make the next exchange retry. A real IC-9700 answers well-formed. Left as a simulator artefact.
   - [x] Kenwood `AI` off at connect is not implemented. Done 2026-12-27 wave 6, mock-tested.
   - [x] Icom DCD has the same VFO-B refusal (`IcomCIVProtocol+DCD.swift`). Done 2026-12-27 wave 6, mock-tested.
-  - [ ] Explicit `.a` with VFO B selected writes the selected VFO on radios without select routing.
+  - [x] Explicit `.a` with VFO B selected writes the selected VFO on radios without select routing.
+        Done 2026-12-28 wave 8, mock-tested. Icom-family radios with `requiresVFOSelection` false select
+        the target, operate and select back (Hamlib `rig.c:2992-3001`, `3094-3100`); the selected VFO is
+        still one bare frame (ID-51 common case unchanged). Xiegu G90 / X6100 / X6200 unchanged (Hamlib
+        `0x25`, not modelled); Kenwood TH-family `FQ` still writes the selected band (Hamlib `th.c:218-221` refuses it).
   - [x] FTX-1 DCS memory read and newcat `MR` P8 values 3/4 are dropped. Done 2026-12-27 wave 6,
         mock-tested. FTX-1 `h` reads `CN01` into `DCS`; P8 3/4 kept as Hamlib, refused in `getMemoryChannel`.
   - [x] Yaesu `NL` receiver digit is always Main. Done 2026-12-27 wave 6, mock-tested, FTDX-101D and
@@ -2451,8 +2455,9 @@ row; they are covered by mock tests and single-process `rigctl` measurements onl
 - [ ] Owner decisions:
   - [ ] FTX-1 `dcsCode` holds Hamlib's raw code number 000-103, not the DCS code (matches rigctl `h`;
         decode would diverge).
-  - [ ] `exportMemoryChannels` aborts on a channel refused with `unsupportedOperation` (newcat P8 3+,
-        Icom tone-type); should it skip instead?
+  - [x] `exportMemoryChannels` aborts on a channel refused with `unsupportedOperation` (newcat P8 3+,
+        Icom tone-type); should it skip instead? Decided 2026-12-28: skip and report. Done 2026-12-28
+        wave 8, mock-tested: listed in `skipped` and the new `MemoryExportReport.unreadable`.
 - [ ] Behaviour change on verified radios (IC-7100 / IC-7600): with split on, `s` keeps the last TX
       VFO (sticky, as Hamlib) instead of following the radio when split is toggled at the front panel.
 - [ ] Bench retests for wave 6: see "Retests still needed (operator)" in

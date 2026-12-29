@@ -157,6 +157,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Icom radios without select routing: an explicit VFO other than the selected one is reached by
+  selecting it, then the selected VFO is selected again.** On the IC-7000, IC-703, IC-718,
+  IC-7200, IC-735, IC-7410, IC-751, IC-R6, IC-R7100, IC-R75, IC-RX7, ID-31, ID-51, ID-52 and
+  ID-52 PLUS, frequency, mode, receiver-setting and DCD commands act on the selected VFO and
+  nothing selected another one, so after `selectVFO(.b)` (rigctld `V VFOB`) `setFrequency(_, vfo:
+  .a)` wrote VFO B, and `.b` with A selected wrote A. Now, as Hamlib's `rig_set_freq` /
+  `rig_set_mode` / `rig_get_freq` / `rig_get_mode` do for these `targetable_vfo = 0` models
+  (`rig.c:2992-3001`, `3094-3100`, `ic7200.c:184`, `id51.c:126` at `ba5c3640c`): select the
+  target (`07 00` / `07 01`, `07 D0` / `07 D1` on the ID-51 / ID-52), operate, select the
+  previous VFO again, also when the operation fails (its error is reported). Writing the selected
+  VFO is still one frame with no select, so the bench-verified ID-51's common-case bytes are
+  unchanged; only a call naming the other VFO changes. The IF filter write (`setIFFilter`) now
+  reads the selected VFO's mode instead of VFO A's. The Xiegu G90, X6100 and X6200 are unchanged
+  (Hamlib addresses them with `0x25`, not modelled). Mock-tested only.
+
 - **TCP, Icom LAN and chunked Icom reads take a reply that already arrived before timing out**,
   the stall fixed for serial reads below. `TCPSerialTransport` checks bytes the connection has
   delivered when a read's timer fires (they used to wait on a task that could be stalled); an Icom
@@ -435,6 +450,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Changed
+
+- **`exportMemoryChannels` skips a channel it cannot read and reports it, instead of ending the
+  export.** A channel whose read throws `RigError.unsupportedOperation` (a Yaesu newcat channel in
+  a DCS tone mode, P8 3 or above; an Icom tone type its CI-V manual does not list) is left out of
+  the set and listed in `MemoryExportReport.skipped` with its error, like an empty channel. New
+  `MemoryExportReport.unreadable` lists only those channels. A radio that cannot read channel
+  contents at all is still refused before any I/O, and timeouts, port errors, garbled replies and
+  a lost connection still end the export. Owner decision 2026-12-28. Mock-tested only.
 
 - **`RigControlServer.start(port: 0)` lets the system choose a free port**, and `port` now
   reports the chosen port instead of `0`.

@@ -58,15 +58,38 @@ public struct MemoryChannelFailure: Sendable {
 public struct MemoryExportReport: Sendable {
     /// The channels read, tagged with the radio's name.
     public let channelSet: MemoryChannelSet
-    /// Channels not in ``channelSet`` because reading them threw
-    /// ``RigError/commandFailed(_:)``: the channel is empty, or the radio
-    /// refused it. Ascending.
+    /// Channels not in ``channelSet``, with the error reading them threw.
+    /// Ascending.
+    ///
+    /// - ``RigError/commandFailed(_:)``: the channel is empty, or the radio
+    ///   refused it.
+    /// - ``RigError/unsupportedOperation(_:)``: the channel holds something
+    ///   this library cannot read or represent (for example a Yaesu newcat
+    ///   channel in a DCS tone mode, or an Icom tone type the radio's CI-V
+    ///   manual does not list). These are also in ``unreadable``.
     public let skipped: [MemoryChannelFailure]
     /// Channels not visited because the task was cancelled. Ascending.
     public let notVisited: [Int]
 
     /// Whether the export stopped early because its task was cancelled.
     public var wasCancelled: Bool { !notVisited.isEmpty }
+
+    /// The skipped channels that hold contents this library cannot read or
+    /// represent (their read threw ``RigError/unsupportedOperation(_:)``), as
+    /// opposed to empty channels. Ascending.
+    ///
+    /// ```swift
+    /// let export = try await rig.exportMemoryChannels(1...99)
+    /// for failure in export.unreadable {
+    ///     print("channel \(failure.number) not saved: \(failure.error.localizedDescription)")
+    /// }
+    /// ```
+    public var unreadable: [MemoryChannelFailure] {
+        skipped.filter {
+            if case RigError.unsupportedOperation = $0.error { return true }
+            return false
+        }
+    }
 }
 
 /// How ``RigController/importMemoryChannels(_:options:progress:)`` handles a
