@@ -129,7 +129,11 @@ struct IcomLANSocket: Sendable {
     /// before it, and the radio going away usually shows as silence or a
     /// receive error instead (the kernel reports an ICMP refusal on
     /// whichever call comes next).
-    func send(_ bytes: [UInt8]) {
+    ///
+    /// - Returns: The failure's code (`errno`, or 0 for a short send), also
+    ///   reported on ``events``; `nil` when the datagram went out.
+    @discardableResult
+    func send(_ bytes: [UInt8]) -> Int32? {
         descriptor.send(bytes)
     }
 

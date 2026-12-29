@@ -29,11 +29,11 @@ extension IcomLANSession {
             socket.packetHandled()
             receive(packet, on: role)
             if role == .civ { countOverdueFramePacket() }
-        case .receiveError, .sendError:
+        case .receiveError(let code), .sendError(let code):
             // Hamlib notes send and receive failures alike
             // (`icom_network_session_note_error`, `network_session.c:435`,
             // from `send_raw` at `:466` and the receive at `:552`).
-            receiveFailed(role, localID: localID)
+            receiveFailed(role, localID: localID, code: code)
         }
     }
 
@@ -41,8 +41,12 @@ extension IcomLANSession {
     /// error alone ends nothing: it names the cause if silence follows
     /// (`checkLiveness`), and the next packet clears it, as Hamlib's
     /// `error_since_ms` (`network_session.c:431-448`, cleared at `:1009`).
-    func receiveFailed(_ role: IcomLAN.SocketRole, localID: UInt32) {
-        guard channels[role]?.localID == localID else { return }
+    ///
+    /// - Parameter code: The error's code; the first since the last packet
+    ///   is kept, as Hamlib keeps the first error (`:431-448`).
+    func receiveFailed(_ role: IcomLAN.SocketRole, localID: UInt32, code: Int32? = nil) {
+        guard let channel = channels[role], channel.localID == localID else { return }
+        if !channel.failed { channels[role]?.failureCode = code }
         channels[role]?.failed = true
     }
 
@@ -120,6 +124,7 @@ extension IcomLANSession {
         if !(role == .civ && kind == .ping) { channel.lastHeard = .now }
         // Any packet clears an earlier receive error (`network_session.c:1009`).
         channel.failed = false
+        channel.failureCode = nil
         // The radio's connection id is learned from the first packet it sends.
         if channel.remoteID == 0, let header = try? IcomLANPacket.parseHeader(packet) {
             channel.remoteID = header.localID

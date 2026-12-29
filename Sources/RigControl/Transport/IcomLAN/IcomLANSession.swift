@@ -121,9 +121,12 @@ actor IcomLANSession {
         var reader: Task<Void, Never>?
         /// The radio's own numbering, to spot gaps and drop copies.
         var rx = IcomLANReceiveGapTracker()
-        /// The socket reported a receive error since its last packet, or its
-        /// stream ended.
+        /// The socket reported a receive or send error since its last packet,
+        /// or its stream ended.
         var failed = false
+        /// The first error's code since the last packet (`errno`, 0 for a
+        /// short send), `nil` when only the stream's end was noted.
+        var failureCode: Int32?
         var lastIdle = ContinuousClock.now
         var lastPing = ContinuousClock.now
     }
@@ -323,10 +326,29 @@ actor IcomLANSession {
     // MARK: - CI-V
 
     /// Sends one complete CI-V frame to the radio.
+    ///
+    /// Fails at once when the send fails or the CI-V socket has an error
+    /// pending since its last packet, after sending the frame and keeping it
+    /// for a retransmit request, as Hamlib's `icom_network_civ_send`
+    /// (`network_session.c:2616-2620`, `:475-479` at `ba5c3640c`). Until
+    /// 2026-12-28 the command waited out its reply timeout.
+    ///
+    /// - Throws: ``RigError/serialPortError(_:)`` naming the socket error
+    ///   (rigctld `RPRT -6`, Hamlib `-RIG_EIO`), as the serial and TCP
+    ///   transports report a failed write; or ``requireConnected()``'s errors.
     func sendFrame(_ frame: [UInt8]) throws {
         notePTT(frame)
         try requireConnected()
-        try sendFrameUnchecked(frame)
+        if let code = try sendFrameUnchecked(frame) {
+            throw Self.civSocketError(code)
+        }
+        if let channel = channels[.civ], channel.failed { throw Self.civSocketError(channel.failureCode) }
+    }
+
+    /// The error a CI-V command fails with when its socket fails.
+    static func civSocketError(_ code: Int32?) -> RigError {
+        guard let code else { return .serialPortError("Icom LAN CI-V socket failed") }
+        return .serialPortError("Icom LAN CI-V socket error: \(code == 0 ? "short send" : String(cString: strerror(code))) (\(code))")
     }
 
     /// Records a PTT command (`FE FE <radio> <controller> 1C 00 nn FD`), sent
@@ -339,13 +361,17 @@ actor IcomLANSession {
     }
 
     /// Sends a CI-V frame without checking the session state.
-    func sendFrameUnchecked(_ frame: [UInt8]) throws {
+    ///
+    /// - Returns: The send's failure code (``IcomLANSocket/send(_:)``), or
+    ///   `nil` when it went out.
+    @discardableResult
+    func sendFrameUnchecked(_ frame: [UInt8]) throws -> Int32? {
         let sendSequence = civSendSequence
         civSendSequence &+= 1
         let packet = try IcomLANPacket.civ(
             frame: frame, reply: 0xc1, sendSequence: sendSequence, sequence: nextSequence(.civ),
             localID: id(.civ), remoteID: remote(.civ))
-        sendTracked(packet, on: .civ)
+        return sendTracked(packet, on: .civ)
     }
 
     /// The next CI-V frame from the radio, or nil on timeout or when the
@@ -429,11 +455,15 @@ actor IcomLANSession {
     }
 
     /// Sends a data packet and keeps it for retransmit requests.
-    func sendTracked(_ packet: [UInt8], on role: IcomLAN.SocketRole) {
-        guard var channel = channels[role] else { return }
+    @discardableResult
+    func sendTracked(_ packet: [UInt8], on role: IcomLAN.SocketRole) -> Int32? {
+        guard var channel = channels[role] else { return nil }
         channel.replay.add(sequence: packet.le16(0x06), packet: packet, now: nowMilliseconds())
         channels[role] = channel
-        channel.socket.send(packet)
+        guard let code = channel.socket.send(packet) else { return nil }
+        // Noted at once, not only when the event stream delivers it.
+        receiveFailed(role, localID: channel.localID, code: code)
+        return code
     }
 
     func sendUntracked(_ packet: [UInt8], on role: IcomLAN.SocketRole) {
