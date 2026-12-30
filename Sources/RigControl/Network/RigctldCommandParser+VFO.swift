@@ -9,8 +9,13 @@ extension RigctldCommandParser {
     /// (one argument) and `g`/`scan` (two). Hamlib accepts a VFO on both
     /// (rigctl_parse.c:346-347), but `MEM` is also a scan function, so a
     /// token is a VFO only when the command's own arguments follow it.
+    ///
+    /// `R`/`set_rptr_shift` is checked the same way: `None` is both a VFO
+    /// name and the simplex shift (`rig_parse_rptr_shift`, misc.c:1821-1837).
+    /// Bench 2026-12-30 on the ID-51: `R None` answered RPRT -1 because
+    /// `None` was taken as the VFO; `R VFOB None` worked.
     static let arityCheckedVFOCommands: [String: Int] = [
-        "G": 1, "vfo_op": 1, "g": 2, "scan": 2,
+        "G": 1, "vfo_op": 1, "g": 2, "scan": 2, "R": 1, "set_rptr_shift": 1,
     ]
 
     /// The leading VFO token of `args`, if the command takes one there.

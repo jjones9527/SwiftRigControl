@@ -173,6 +173,8 @@ Subcommands (bench sheet rows in brackets):
   mem-import --in F --confirm-write       [5.2 5.4] WRITES memory channels (never clears)
   mem-read --channel N [--bank a..e | --band vhf144|uhf430|shf1200]
                                           [6.1 8.9] read one channel (read only)
+  mem-cross --channel N --band vhf144|uhf430|shf1200 --confirm-write
+                                          IC-9700: cross tones refused; WRITES tone types 0-3 to a scratch channel, restores it
   listen [--seconds 30] [--enable-transceive] [--poll] [--no-listen]
                                           [8.1 8.2 8.6 8.17] unsolicited updates and polling
   scope [--seconds 30] [--end stop|cancel|disconnect] [--poll] [--amplitudes 475]

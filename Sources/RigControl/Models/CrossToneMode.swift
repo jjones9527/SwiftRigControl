@@ -23,15 +23,16 @@ import Foundation
 /// code used both ways (DTCS).
 ///
 /// Radios that cannot store a cross mode refuse a channel that sets one with
-/// `RigError.unsupportedOperation` before any I/O.
+/// `RigError.unsupportedOperation` before any I/O. That includes the IC-9700:
+/// it reports its split tone types on a read but rejects them in a memory
+/// write, so the library reads them and refuses to write them.
 ///
 /// ```swift
 /// // A repeater that takes 110.9 Hz on the input and sends DCS 023 on the output.
-/// let channel = MemoryChannel(
-///     number: 1, frequency: 146_745_000, mode: .fm, name: "VE2RAO",
-///     toneFrequency: 110.9, dcsCode: 23, crossToneMode: .toneToDCS,
-///     duplexOffset: -600_000)
-/// try await ic9700.setMemoryChannel(channel, band: .vhf144)
+/// let channel = try await ic9700.getMemoryChannel(8, band: .vhf144)
+/// if channel.crossToneMode == .toneToDCS {
+///     print(channel.toneFrequency!, channel.dcsCode!)   // 110.9, 23
+/// }
 /// ```
 public enum CrossToneMode: String, Sendable, Hashable, CaseIterable, Codable {
     /// Transmit DCS (`dcsCode`), receive on carrier squelch.

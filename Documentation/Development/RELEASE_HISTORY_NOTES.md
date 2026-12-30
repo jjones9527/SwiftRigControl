@@ -2,7 +2,38 @@
 
 Per-release narrative that used to sit in CLAUDE.md, moved here on 2026-11-27 so it is no longer loaded into every Claude Code session. `CHANGELOG.md` remains the release record; this file keeps the extra context. Search it (or ask the `scout` agent) rather than reading it whole.
 
-The shipped version is **v1.6.0** (git tag, 2026-12-24), the second Hamlib
+The shipped version is **v1.7.0** (git tag, 2026-12-30): backlog waves 1 to 6
+(memory channel sets with JSON and CSV, IC-7100 bank and IC-9700 band records,
+cross tones, unsolicited updates, the spectrum scope, the Doppler helper,
+`RigControlServer` events, satellite-mode routing as Hamlib, and catalog-wide
+rigctld bridge parity). Benched 2026-12-25 on all six verified radios, rechecked
+receive-only on 2026-12-27, and the operator retests ran on 2026-12-30 on the
+TH-D72A, ID-51A Plus, IC-7600, IC-9700 (USB) and IC-7100. Lessons:
+
+- **The retest day found five defects mock tests had passed.** TH-D72A
+  `\dump_state` advertised RIT and XIT (Hamlib's `thd72.c` has neither) and
+  `TIME` was not readable; `\get_parm` added `RPRT 0` after the value; `R None`
+  was parsed as a VFO name; and the IC-9700 NAKs a `1A 00` memory write whose
+  tone type is a cross tone (6-9), so those are now read-only there. Each was
+  found by comparing with Hamlib's `rigctl` on the same radio. The RIT / XIT
+  default was then removed from the six sibling Kenwood handhelds and mobiles
+  from the Hamlib source alone (mock-tested only).
+- **Read a setting before a step that writes it.** On the ID-51 a `M VFOA FM 0`
+  went out before band A's mode (D-STAR) had been read; it was put back, but
+  only because the operator knew the prior state.
+- **A bench tool that writes needs a unit check of its encoding.** The new
+  `mem-cross` step computed the BCD channel with the wrong precedence
+  (`(n % 100) / 10 << 4`), so its blank write went to IC-9700 2 m channel 09
+  instead of the named scratch channel 99 and erased a stored repeater. The
+  tool now checks the encoded channel against the requested one before sending.
+- **An unexplained link fault:** the IC-7100's USB link returned corrupt frames
+  (to Hamlib's `rigctl` too) through a power cycle and cleared after the USB
+  cable was replugged. Cause not found.
+- **Not benched:** the IC-9700 LAN cable pull (run sheet 6.4, 6.5; owner's
+  decision), `dcd(vfo: .b)` as a library call on the ID-51, and the K2 on
+  2026-12-30 (it was benched on 2026-12-25).
+
+The previously-shipped version was **v1.6.0** (git tag, 2026-12-24), the second Hamlib
 parity release: two upstream digests (`75706af`..`814b01163`, re-measured at
 `ba5c3640c`), the rigctld refusal of out-of-range levels (`L RFPOWER 50` used
 to ask for full power), Icom nearest-code levels, QRP Labs QCX/QDX, rigctld

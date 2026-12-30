@@ -108,4 +108,17 @@ import Testing
         try await rig.setReceiverSetting(.ctcssTone, value: 885, vfo: .b)
         #expect(await mock.recordedWrites == [frame(address, [0x1B, 0x00, 0x00, 0x08, 0x85])])
     }
+
+    /// `None` is a VFO name and also the simplex shift. Bench 2026-12-30 on
+    /// the ID-51: `R None` answered RPRT -1 (taken as a VFO with no shift).
+    @Test(arguments: ["R None", "\\set_rptr_shift None"])
+    func shiftNoneWithoutAVFOIsTheShift(line: String) throws {
+        let request = try RigctldRequest.parse(line, parser: RigctldCommandParser())
+        #expect(request.vfo == nil)
+        #expect(request.arguments == ["None"])
+        #expect(request.command == .setReceiverSetting(.repeaterShift, value: 0, vfo: .a))
+        let targeted = try RigctldRequest.parse("R VFOB None", parser: RigctldCommandParser())
+        #expect(targeted.vfo == "VFOB")
+        #expect(targeted.command == .setReceiverSetting(.repeaterShift, value: 0, vfo: .b))
+    }
 }

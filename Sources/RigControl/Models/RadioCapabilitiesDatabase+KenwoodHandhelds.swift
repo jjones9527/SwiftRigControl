@@ -34,6 +34,12 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasDualReceiver: true,
         hasATU: false,
         supportsSignalStrength: true,
+        // No RIT / XIT: the Hamlib backend has no set_rit / set_xit and its
+        // function masks carry neither (`tmd710.c:101-115` at 2d459f237). Left at the
+        // default (true), `\dump_state` advertised both, as the TH-D72A did on
+        // the 2026-12-30 bench.
+        supportsRIT: false,
+        supportsXIT: false,
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
@@ -83,6 +89,12 @@ extension RadioCapabilitiesDatabase.Kenwood {
         ],
         hasATU: false,
         supportsSignalStrength: true,
+        // No RIT / XIT: the Hamlib backend has no set_rit / set_xit and its
+        // function masks carry neither (`thf6a.c:39` at 2d459f237). Left at the
+        // default (true), `\dump_state` advertised both, as the TH-D72A did on
+        // the 2026-12-30 bench.
+        supportsRIT: false,
+        supportsXIT: false,
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
@@ -120,6 +132,12 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasATU: false,
         supportsSignalStrength: true,
         region: .region1,
+        // No RIT / XIT: the Hamlib backend has no set_rit / set_xit and its
+        // function masks carry neither (`thf7.c:33` at 2d459f237). Left at the
+        // default (true), `\dump_state` advertised both, as the TH-D72A did on
+        // the 2026-12-30 bench.
+        supportsRIT: false,
+        supportsXIT: false,
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,

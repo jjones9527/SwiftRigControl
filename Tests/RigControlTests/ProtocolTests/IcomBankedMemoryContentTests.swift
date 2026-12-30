@@ -58,8 +58,7 @@ import Testing
 
     /// Tone type 7 is TONE(T)/DTCS(R) by the IC-9700's `16 5D` table (CI-V
     /// manual p. 5; the `1A 00` table on p. 14 lists only 0-3): it reads as a
-    /// cross tone, and writing it back gives the radio's bytes except the two
-    /// fields MemoryChannel does not carry.
+    /// cross tone. The radio rejects that type in a write, so it is refused.
     @Test func ic9700BenchRecordsSplitToneTypeRoundTrips() async throws {
         let (proto, mock, address) = try await make(.Icom.ic9700())
         let bench = benchRecord()
@@ -72,19 +71,33 @@ import Testing
             toneFrequency: 110.9, dcsCode: 23, crossToneMode: .toneToDCS,
             duplexOffset: -600_000, filterSelection: 1))
 
+        // Bench 2026-12-30: the radio answers `FA` to a write with tone types
+        // 4-9 (even a copy of this record), so the cross tone is refused unsent.
         await mock.reset()
-        var written = try await proto.bankedRecord(channel, group: 0x01, hasSplit: false)
-        // The unused tone squelch is written as 88.5 Hz (the radio held 110.9)
-        // and the UR call sign as spaces (the radio held CQCQCQ); see the file header.
+        await #expect(throws: RigError.unsupportedOperation(
+            "The IC-9700 rejects a memory write with a cross tone type; set it on the radio")) {
+            try await proto.setMemoryChannel(channel, band: .vhf144)
+        }
+        #expect(await mock.recordedWrites.isEmpty)
+
+        // The same channel with a plain tone writes the radio's bytes except
+        // the tone type, the unused tone squelch (88.5 Hz; the radio held
+        // 110.9) and the UR call sign (spaces; the radio held CQCQCQ).
+        let plain = MemoryChannel(
+            number: 1, frequency: 146_745_000, mode: .fm, name: "VE2RAO Aylmer",
+            toneFrequency: 110.9, duplexOffset: -600_000, filterSelection: 1)
+        var written = try await proto.bankedRecord(plain, group: 0x01, hasSplit: false)
+        #expect(written[12] == 0x11)
         #expect(Array(written[17...19]) == [0x00, 0x08, 0x85])
         #expect(written[27...34].allSatisfy { $0 == 0x20 })
+        written[12] = bench[12]
         written.replaceSubrange(17...19, with: bench[17...19])
         written.replaceSubrange(27...34, with: bench[27...34])
         #expect(written == bench)
 
-        let sent = frame(address, [0x1A, 0x00] + (try await proto.bankedRecord(channel, group: 0x01, hasSplit: false)))
+        let sent = frame(address, [0x1A, 0x00] + (try await proto.bankedRecord(plain, group: 0x01, hasSplit: false)))
         await mock.setResponse(for: sent, response: ack(address))
-        try await proto.setMemoryChannel(channel, band: .vhf144)
+        try await proto.setMemoryChannel(plain, band: .vhf144)
         #expect(await mock.recordedWrites == [sent])
     }
 
@@ -100,9 +113,9 @@ import Testing
 
     /// Each IC-9700 split type reads as its cross mode with exactly the values
     /// that type uses (repeater tone 10-12, tone squelch 13-15, DTCS 16-18 of
-    /// the block), and writes back to the same nibble and values.
+    /// the block), and is refused on a write.
     @Test(arguments: [(UInt8(6), CrossToneMode.dcsTransmitOnly), (7, .toneToDCS), (8, .dcsToTone), (9, .toneToTone)])
-    func ic9700SplitToneTypesReadAndWrite(_ nibble: UInt8, _ cross: CrossToneMode) async throws {
+    func ic9700SplitToneTypesReadButDoNotWrite(_ nibble: UInt8, _ cross: CrossToneMode) async throws {
         let (proto, _, _) = try await make(.Icom.ic9700())
         var record = benchRecord(duplexTone: 0x10 | nibble)
         record.replaceSubrange(17...19, with: [0x00, 0x12, 0x30])   // tone squelch 123.0 Hz
@@ -113,11 +126,10 @@ import Testing
         #expect(channel.toneSqelchFrequency == (nibble == 8 || nibble == 9 ? 123.0 : nil))
         #expect(channel.dcsCode == (nibble == 9 ? nil : 754))
 
-        let written = try await proto.bankedRecord(channel, group: 0x01, hasSplit: false)
-        #expect(written[12] == 0x10 | nibble)
-        for (range, used) in [(14...16, channel.toneFrequency != nil), (17...19, channel.toneSqelchFrequency != nil),
-                              (20...22, channel.dcsCode != nil)] where used {
-            #expect(Array(written[range]) == Array(record[range]), "\(range)")
+        // Read only: the radio rejects these types in a write (bench 2026-12-30).
+        await #expect(throws: RigError.unsupportedOperation(
+            "The IC-9700 rejects a memory write with a cross tone type; set it on the radio")) {
+            _ = try await proto.bankedRecord(channel, group: 0x01, hasSplit: false)
         }
     }
 

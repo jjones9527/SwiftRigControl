@@ -182,8 +182,9 @@ memory API does not read and write channel contents by number:
   by bank (IC-7100, A-E) or band (IC-9700), is read and written one
   channel at a time with `IcomCIVProtocol.getMemoryChannel(_:bank:)` /
   `setMemoryChannel(_:bank:)` and the `band:` forms. The IC-9700's split
-  tone types (TONE(T)/DTCS(R) and the like) read and write as
-  ``MemoryChannel/crossToneMode``; the IC-7100 has none and refuses one.
+  tone types (TONE(T)/DTCS(R) and the like) read as
+  ``MemoryChannel/crossToneMode`` but are refused on a write, because the
+  radio rejects them there; the IC-7100 has none and refuses one.
 - **Yaesu (newcat).** FT-450/450D, FT-710, FT-891, FT-950, FT-991/991A,
   FT-2000 and the FTDX-10, -101D, -101MP, -1200, -3000, -5000 and -9000:
   frequency, mode and one CTCSS tone or tone squelch (`MR`/`MT` read,
@@ -218,8 +219,7 @@ memory API does not read and write channel contents by number:
 - **Other radios without ``SupportsMemoryChannels``.** Refused.
 
 A channel with a ``MemoryChannel/crossToneMode`` is refused on import,
-before any I/O, by every radio above except the Dummy radio (and the
-IC-9700 through its `band:` form).
+before any I/O, by every radio above except the Dummy radio.
 
 Radios normalise what they store, so a set read back after an import can
 differ from the one written in fields the radio fills in (the IC-7600

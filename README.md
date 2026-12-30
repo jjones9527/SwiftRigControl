@@ -2,12 +2,12 @@
 
 [![CI](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml/badge.svg)](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-DocC-blue)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
-[![Release](https://img.shields.io/badge/release-v1.6.0-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.6.0)
-[![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--12--24%2C%205%20radios-lightgrey)](#hardware-verification-status)
+[![Release](https://img.shields.io/badge/release-v1.7.0-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.7.0)
+[![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--12--30%2C%205%20radios-lightgrey)](#hardware-verification-status)
 
 A native Swift library for controlling amateur radio transceivers on macOS.
 
-**Current release:** v1.6.0 (2026-12-24). Changes on `main` since then are
+**Current release:** v1.7.0 (2026-12-30). Changes on `main` since then are
 listed under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 
 Ongoing development targets parity across the full catalog and newly released
@@ -15,6 +15,36 @@ CAT-capable radios. See the [catalog-wide execution plan](Documentation/PARITY_E
 for remaining work, verification requirements and new-radio intake. This is
 an implementation goal; individual model capabilities and hardware verification
 status still apply.
+
+## What's new in v1.7.0
+
+Benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2, ID-51A Plus and TH-D72A, with operator retests on 2026-12-30 on all but the K2
+([results](Documentation/RADIO_VERIFICATION_STATUS.md)); everything else is mock-, fixture- or
+simulator-tested. The IC-9700 LAN cable-pull steps were not run. **Upgrading:** on Kenwood and
+Yaesu (newcat) radios `getMemoryChannel` / `setMemoryChannel` now read and write the channel's
+stored contents instead of recalling it; IF shift throws `unsupportedOperation` on Icom radios
+that have no `14 04` command (all but the IC-703, IC-910H and IC-F8101); the rigctld bridge
+refuses a level the radio's Hamlib backend does not declare (`L` answers `RPRT -11`, `l` answers
+`RPRT -1`); and `\get_parm` prints the value alone, as rigctld does. The full list is under
+`[1.7.0]` in `CHANGELOG.md`.
+
+- **Memory channel sets:** `MemoryChannelSet` backs up, restores, diffs and merges memory channels
+  as JSON or CHIRP-style CSV (`exportMemoryChannels` / `importMemoryChannels`), with full records
+  by bank on the IC-7100 and by band on the IC-9700, and cross tones (`crossToneMode`). The
+  IC-9700 reads cross tones but refuses to write them (found on the bench).
+- **Unsolicited updates and spectrum scope:** `startUnsolicitedUpdates()` publishes Icom CI-V
+  transceive reports on `events`; `startSpectrumScope()` streams `ScopeFrame`s.
+- **Satellite work:** the `DopplerCorrection` helper, and the IC-9700 and IC-9100 follow Hamlib in
+  satellite mode (mode, split frequency and split mode go to the uplink band).
+- **`RigControlServer(eventHandler:)`** reports client connections, every PTT command and slow
+  commands; the server no longer runs on the main queue, and `start(port: 0)` picks a free port.
+- **Hamlib parity across the catalog:** Icom VFO routing and split, CI-V retries as
+  `icom_transaction`, Kenwood connect (`AI`, `ID`, control band), per-radio `\dump_state` ranges,
+  filters, modes and level masks, and many per-model fixes. Measured against Hamlib `ba5c3640c`
+  and `2d459f237`.
+- **Found on the 2026-12-30 bench and fixed:** TH-D72A `\dump_state` advertised RIT and XIT and
+  `TIME` was not readable, `\get_parm` added `RPRT 0`, `R None` was read as a VFO, and the IC-9700
+  rejected a memory write with a cross tone.
 
 ## What's new in v1.6.0
 
@@ -252,8 +282,8 @@ IC-7600, IC-9700, K2, TH-D72A, ID-51); zero runtime dependencies.
 
 ## Hardware verification status
 
-SwiftRigControl v1.6.0 ships with **139 radio definitions** (v1.5.0 had 138; v1.6.0
-adds the QRP Labs QCX/QDX), but only a subset has been
+SwiftRigControl v1.7.0 ships with **139 radio definitions** (v1.5.0 had 138; v1.6.0
+added the QRP Labs QCX/QDX), but only a subset has been
 validated against real hardware. Status categories:
 
 - **Hardware** — exercised against the real radio via the matching
@@ -278,8 +308,9 @@ validated against real hardware. Status categories:
 All six hardware-verified radios were checked on real hardware on
 2026-12-09/10 against the v1.5.0 candidate, with PTT keyed into a dummy
 load (the table above). The IC-7100, IC-7600, IC-9700 (USB and LAN), K2 and
-ID-51A Plus were checked again on 2026-12-24 against the v1.6.0 candidate; the
-TH-D72(A) was last benched on 2026-12-10. Step-by-step results are in
+ID-51A Plus were checked again on 2026-12-24 against the v1.6.0 candidate. All six
+were checked on 2026-12-25 against the v1.7.0 candidate, with operator retests on
+2026-12-30 on all but the K2. Step-by-step results are in
 [`RADIO_VERIFICATION_STATUS.md`](Documentation/RADIO_VERIFICATION_STATUS.md).
 
 Validators live in a separate SwiftPM project so library consumers
@@ -298,8 +329,8 @@ hardware-verified set are recorded in
 
 ## Supported Radios
 
-**139 radio definitions across 11 manufacturers in v1.6.0** (138 in v1.5.0;
-v1.6.0 adds the QCX/QDX). Models tagged **[Hardware]** below — and
+**139 radio definitions across 11 manufacturers in v1.7.0** (138 in v1.5.0;
+v1.6.0 added the QCX/QDX). Models tagged **[Hardware]** below — and
 listed in the Hardware verification status table above — are field-tested;
 all others are definition-only. The authoritative list is
 `RadioDefinition.allSupportedRadios` (or each vendor's `allRadios`).
@@ -513,7 +544,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.6.0")
+    .package(url: "https://github.com/jjones9527/SwiftRigControl.git", from: "1.7.0")
 ]
 ```
 

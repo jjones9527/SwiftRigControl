@@ -1,6 +1,15 @@
 # SwiftRigControl — Roadmap
 
-**Current version:** v1.6.0 (cut 2026-12-24 — the second Hamlib parity release: two upstream
+**Current version:** v1.7.0 (cut 2026-12-30 — backlog waves 1 to 6: memory channel sets (JSON and
+CSV, IC-7100 banks, IC-9700 bands, cross tones), unsolicited updates, the spectrum scope, the
+Doppler helper, `RigControlServer` events, IC-9700 / IC-9100 satellite-mode routing as Hamlib, and
+catalog-wide rigctld bridge parity (levels, ranges, filters, modes, VFO routing). Benched
+2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2, ID-51A Plus and TH-D72A, with
+operator retests on 2026-12-30 on all but the K2
+([results](Documentation/RADIO_VERIFICATION_STATUS.md)). Skipped: the IC-9700 LAN cable-pull
+steps. See the [bench run sheet](Documentation/BENCH_RUN_SHEET_v1.7.0.md).)
+
+Previous release **v1.6.0** (cut 2026-12-24 — the second Hamlib parity release: two upstream
 digests, the rigctld out-of-range level refusal (a safety fix), Icom nearest-code levels, the Icom
 select-then-restore fix found on the bench, QCX/QDX, rigctld `w`/`W` and `\get_modes`, per-model
 `power2mW`, and the `RigControlDynamic` product. Benched 2026-12-24 on the IC-7100, IC-7600,
@@ -2138,7 +2147,7 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
         succeed while the dial is turned.
         Bench 2026-12-25: failed: 22 of 132 polls failed on collisions. Transaction retry added; idle polling clean; dial-turn retest pending.
   - [ ] After the 2026-12-25 bench (retests and open findings, see the sheet):
-    - [ ] 8.17 dial turn on the IC-7100 with transceive on (transaction retry).
+    - [x] 8.17 dial turn on the IC-7100 with transceive on (transaction retry). Bench 2026-12-30: 850 polls, no errors, 244 frequency and 5 mode events.
     - [ ] 6.4 / 6.5 IC-9700 LAN cable pull with auto-reconnect, a plain LAN smoke test and 10 quick close/reopen cycles.
     - [ ] 1.5 IF shift refusal and `h currVFO 0` (no `0E` frame) on the IC-7100 and IC-7600.
     - [ ] TH-D72A control band at connect; `Bench170 sat-tx --uplink-band` refusal; `THD72Validator` power restore.
@@ -2327,9 +2336,9 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
         Passed 2026-12-27; `I` / `X` now write Sub (wave 8), passed 2026-12-28.
   - [ ] IC-7100 `startUnsolicitedUpdates()` with transceive on while polling. Polling passed
         2026-12-29; events need Transceive set in the radio's menu and a dial turn (operator).
-  - [ ] IC-9700 cross-tone channels, types 6, 8, 9.
-  - [ ] TH-D72A `\dump_state`; split (`S 1 VFOB`, `s`; is `VMC 0,0` accepted?); validator gate.
-  - [ ] ID-51 `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
+  - [x] IC-9700 cross-tone channels, types 6, 8, 9. Bench 2026-12-30: the radio rejects types 4-9 in a `1A 00` write (0-3 are stored), so cross tones are read-only and refused unsent on a write.
+  - [x] TH-D72A `\dump_state`; split (`S 1 VFOB`, `s`; is `VMC 0,0` accepted?); validator gate. Bench 2026-12-30: pass; `VMC 0,0` answers `?`; the func and parm masks were wrong (RIT / XIT, TIME) and are fixed.
+  - [x] ID-51 `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`. Bench 2026-12-30: pass, with the wave 6, 8 and 9 VFO B checks; `R None` was refused and is fixed.
 - [ ] Owner decisions:
   - [x] IC-9700 satellite-mode mode set on VFO B / Sub is refused; Hamlib sends `07 Dx`, `04`,
         `1A 03`, `1A 06`, `06`, `1A 06`. Decided 2026-12-28: implement in satellite mode only.
