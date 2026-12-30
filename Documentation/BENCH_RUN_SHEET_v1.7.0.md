@@ -195,6 +195,8 @@ unless it says so.
 
 ## Retests still needed (operator)
 
+Helpers, ports, the K2 stop-bit flag and the safety rules: [`Scripts/bench/README.md`](../Scripts/bench/README.md).
+
 Pruned 2026-12-29: items that passed on the receive-only rechecks (2026-12-27, -28, -29, below)
 are gone. None of these key the transmitter except where marked. Grouped by what each needs.
 
