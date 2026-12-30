@@ -64,7 +64,10 @@ struct RigctldWireFormat {
     ]
 
     /// ARG_OUT commands whose values print without labels.
-    static let unlabeledOutput: Set<String> = ["get_level", "get_func", "dump_state", "get_rig_info"]
+    // `get_parm` is ARG_IN1 | ARG_OUT2 (rigctl_parse.c:345). Bench 2026-12-30:
+    // the bridge ended `\get_parm TIME` with a stray `RPRT 0`; rigctld 4.7.2
+    // prints the value alone.
+    static let unlabeledOutput: Set<String> = ["get_level", "get_func", "get_parm", "dump_state", "get_rig_info"]
 
     /// Non-ARG_OUT commands that still print labeled values in extended mode.
     static let labeledWithoutOutputFlag: [String: [String]] = [

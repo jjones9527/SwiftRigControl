@@ -28,6 +28,7 @@ swift run Bench170 <subcommand> --radio <MODEL> (--serial <PORT> [--baud N] | --
 | `mem-export --channels A...B [--out F] [--diff F [--ignore filterSelection,...]]` | 5.1, 5.3, 5.4, 6.1, 7.1 | Read only |
 | `mem-import --in F --confirm-write` | 5.2, 5.4 | **Writes** memory; never clears |
 | `mem-read --channel N [--bank a..e \| --band vhf144\|uhf430\|shf1200]` | 6.1, 8.9 | Read only |
+| `mem-cross --channel N --band vhf144\|uhf430\|shf1200 --confirm-write` | IC-9700 banded memory write | Cross tones refused unsent; **writes** tone types 0-3 to one scratch channel, then restores it (blank stays blank) |
 | `listen [--seconds N] [--enable-transceive] [--poll] [--no-listen]` | 8.1, 8.2, 8.6, 8.17 | Restores CI-V transceive |
 | `scope [--seconds 30] [--end stop\|cancel\|disconnect] [--poll]` | 8.4, 8.5, 8.6 | Checks `27 11 00` and a quiet port |
 | `doppler [--downlink HZ] [--uplink HZ] [--seconds 30] [--leave-sat-on]` | 8.7 | Turns SAT off after unless `--leave-sat-on` |

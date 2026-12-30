@@ -114,4 +114,102 @@ extension Bench {
             record("refused: \(error)")
         }
     }
+
+    // MARK: - IC-9700 cross tone types (writes one scratch channel)
+
+    /// Checks that each ``CrossToneMode`` (IC-9700 tone types 6-9) is refused
+    /// unsent, then writes tone types 0-3 to one scratch channel of `--band`,
+    /// reads each back, and puts the channel back as it was (a blank channel
+    /// is blanked again with `1A 00 <band> <ch> FF`).
+    func memoryCrossTone() async throws {
+        guard let n = options.string("--channel").flatMap(Int.init) else { throw BenchError.usage("bad --channel") }
+        guard let band = IcomMemoryBand.allCases.first(where: { "\($0)" == options.string("--band") }) else {
+            throw BenchError.usage("--band one of \(IcomMemoryBand.allCases.map { "\($0)" })")
+        }
+        guard let icom = await icom() else { throw BenchError.usage("mem-cross needs an Icom radio") }
+        let frequency: UInt64 = switch band { case .vhf144: 146_520_000; case .uhf430: 446_000_000; case .shf1200: 1_294_500_000 }
+
+        var original: MemoryChannel?
+        do {
+            original = try await icom.getMemoryChannel(n, band: band)
+            record("before: \(describe(original!))")
+        } catch RigError.commandFailed(let message) {
+            record("before: blank (\(message))")
+        }
+
+        // The radio rejects tone types 6-9 in a write (bench 2026-12-30), so the
+        // library must refuse each cross mode without sending anything.
+        let cases: [(CrossToneMode, Double?, Double?, Int?)] = [
+            (.dcsTransmitOnly, nil, nil, 23), (.toneToDCS, 110.9, nil, 23),
+            (.dcsToTone, nil, 88.5, 23), (.toneToTone, 110.9, 88.5, nil),
+        ]
+        for (cross, tone, squelch, dcs) in cases {
+            let channel = MemoryChannel(number: n, frequency: frequency, mode: .fm, name: "XTONE",
+                                        toneFrequency: tone, toneSqelchFrequency: squelch, dcsCode: dcs,
+                                        crossToneMode: cross)
+            do {
+                try await icom.setMemoryChannel(channel, band: band)
+                fail("\(cross.rawValue): the write was sent and accepted")
+            } catch where isUnsupported(error) {
+                pass("\(cross.rawValue) refused: \(error)")
+            } catch {
+                fail("\(cross.rawValue): \(error)")
+            }
+        }
+
+        // Tone types 0-3 through the same write: store, read back, compare.
+        let plain: [(String, Double?, Double?, Int?)] = [
+            ("no tone", nil, nil, nil), ("TONE 110.9", 110.9, nil, nil),
+            ("TSQL 88.5", nil, 88.5, nil), ("DTCS 023", nil, nil, 23),
+        ]
+        for (label, tone, squelch, dcs) in plain {
+            let channel = MemoryChannel(number: n, frequency: frequency, mode: .fm, name: "SCRATCH",
+                                        toneFrequency: tone, toneSqelchFrequency: squelch, dcsCode: dcs,
+                                        duplexOffset: -600_000)
+            do {
+                try await icom.setMemoryChannel(channel, band: band)
+                let back = try await icom.getMemoryChannel(n, band: band)
+                record("\(label): read back \(describe(back))")
+                check(back.crossToneMode == nil && back.toneFrequency == tone
+                      && back.toneSqelchFrequency == squelch && back.dcsCode == dcs
+                      && back.frequency == frequency && back.mode == .fm
+                      && back.name == "SCRATCH" && back.duplexOffset == -600_000,
+                      "\(label) written and read back")
+            } catch {
+                fail("\(label): \(error)")
+            }
+        }
+
+        do {
+            if let original {
+                try await icom.setMemoryChannel(original, band: band)
+                let back = try await icom.getMemoryChannel(n, band: band)
+                check(back == original, "channel \(n) restored to its contents before the run")
+            } else {
+                // No library call blanks a banded channel; send the record by hand.
+                // Parenthesised: `<<` binds tighter than `/` in Swift. On 2026-12-30
+                // the unparenthesised form encoded channel 99 as 09 and blanked the
+                // wrong channel.
+                let bcd = [UInt8(n / 100), UInt8((((n % 100) / 10) << 4) | (n % 10))]
+                guard bcd == [UInt8(n / 100), UInt8(String(format: "%02d", n % 100), radix: 16) ?? 0xEE] else {
+                    fail("restore: channel number did not encode; nothing written")
+                    return
+                }
+                // 0xA2: the IC-9700's default CI-V address (the library's is not public).
+                let frame: [UInt8] = [0xFE, 0xFE, 0xA2, 0xE0, 0x1A, 0x00, band.rawValue] + bcd + [0xFF, 0xFD]
+                try await wire.write(Data(frame))
+                _ = try await wire.readUntil(terminator: 0xFD, timeout: 1)   // echo
+                let reply = try await wire.readUntil(terminator: 0xFD, timeout: 1)
+                check(reply.count >= 6 && reply[reply.count - 2] == 0xFB, "blank write acknowledged")
+                do {
+                    _ = try await icom.getMemoryChannel(n, band: band)
+                    fail("channel \(n) is not blank after the restore")
+                } catch RigError.commandFailed {
+                    pass("channel \(n) is blank again, as before the run")
+                }
+            }
+        } catch {
+            fail("restore: \(error)")
+        }
+    }
 }

@@ -22,8 +22,8 @@ project on real hardware. This includes popular models such as the IC-7300,
 FTX-1, Flex 6000 series, TS-890S, TH-D75, ID-52 PLUS, ID-5100, QMX, QRP Labs QCX/QDX
 (new in v1.6.0), Hamgeek uSDX and DL2MAN (tr)uSDX.
 
-Counts: v1.6.0 ships 139 catalog entries (7 `.hardware`, 132 `.definition`); v1.5.0 had 138
-(131 `.definition`), and v1.6.0 adds the QCX/QDX.
+Counts: v1.7.0 ships 139 catalog entries (7 `.hardware`, 132 `.definition`), the same as v1.6.0;
+v1.5.0 had 138 (131 `.definition`), and v1.6.0 added the QCX/QDX.
 
 `VerificationStatusTests.everyCatalogRadioHasTheExpectedVerificationClassification`
 locks this boundary (and the 139-entry count) in CI. Adding a radio increases the definition-only count
@@ -149,3 +149,27 @@ were partial and 5 were not run. Per-step results are in the sheet.
 Not run: IC-7600 front-panel channel read (6.1), TM-D710GP (6.6), IC-7100 `H 1` channel write (7.5),
 IC-7600 `S 1 VFOA` (8.13), the 5-minute polls. Open findings and the retests still needed are listed
 in the sheet.
+
+## Bench run 2026-12-30 (v1.7.0 candidate, operator retests)
+
+**Result: no radio's status changes.** The retests left open on 2026-12-25 to 29 were run on the
+bench Mac with the operator at the radios, against
+[BENCH_RUN_SHEET_v1.7.0](BENCH_RUN_SHEET_v1.7.0.md) ("Rechecked on 2026-12-30"), with Hamlib 4.7.2
+(Homebrew) for comparison. Nothing was keyed. Five defects were found and fixed the same day and
+rechecked on the radio.
+
+| Radio | Step | Result |
+| --- | --- | --- |
+| IC-7100 | 8.17 dial turn with CI-V Transceive on, polling | Pass: 850 polls, no errors, 244 frequency and 5 mode events, one `FC` jam absorbed by the retry |
+| IC-7100 | Front-panel SPLIT then `s`, `i`, `x` | Pass: `1 VFOA`, the TX VFO name stays the last one set |
+| IC-7100 | CI-V link | Frequency replies arrived corrupted for part of the day (Hamlib's `rigctl` failed the same way); clean after the USB cable was reconnected. Cause not found |
+| IC-7600 | Front-panel SPLIT then `s`, `i`, `x` | Pass: `1 Main` |
+| IC-9700 (USB) | `sat-tx --uplink-band` refusal | Pass: refused with no PTT frame sent |
+| IC-9700 (USB) | Banded memory write (144 MHz channel 99, scratch) | Tone types 0-3 written and read back. Cross tone types 6-9 are rejected by the radio (`FA`); the library now refuses them unsent |
+| IC-9700 (LAN) | 6.4 / 6.5 cable pull | Not run (skipped by the owner) |
+| ID-51A Plus | VFO B receiver settings, `\get_dcd`, VFO-targeted writes from the other band | Pass. `R None` was refused (taken as a VFO name); fixed and rechecked |
+| TH-D72A | Control band at connect, split, `THD72Validator` gate and power restore | Pass; `VMC 0,0` answers `?` |
+| TH-D72A | `\dump_state` against Hamlib model 2033 | Function masks advertised RIT / XIT and `TIME` was missing; fixed and rechecked. `\get_parm` added a stray `RPRT 0`; fixed |
+
+Bench mistake recorded in the sheet: IC-9700 144 MHz memory channel 9 was erased by a tool bug
+(since fixed).

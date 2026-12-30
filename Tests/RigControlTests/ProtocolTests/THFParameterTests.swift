@@ -129,7 +129,83 @@ import Testing
         let (d75, _) = try await connect(.Kenwood.thd75)
         #expect(await d75.readableParameters.isEmpty)
         let (d72, _) = try await connect(.Kenwood.thd72)
-        #expect(await d72.readableParameters == [.autoPowerOff])
+        #expect(await d72.readableParameters == [.autoPowerOff, .time])
+        #expect(await d72.writableParameters == [.autoPowerOff])
+    }
+
+    /// Bench 2026-12-30: the TH-D72A answers `RT yyyymmddhhmmss`
+    /// (`RT 20261230101035`), and rigctl 4.7.2 `get_parm TIME` read 36629.
+    @Test func d72TimeIsReadOnlyAndValidated() async throws {
+        let (rig, mock) = try await connect(.Kenwood.thd72A)
+        await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 20261230101029"))
+        let time = try await rig.parameter(.time)
+        #expect(time == 36629)
+        // The TH-D74's 12-digit layout, and an impossible hour, are refused.
+        await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 261230101029"))
+        await #expect(throws: RigError.invalidResponse) { _ = try await rig.parameter(.time) }
+        await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 20261230251029"))
+        await #expect(throws: RigError.invalidResponse) { _ = try await rig.parameter(.time) }
+        await #expect(throws: RigError.self) { try await rig.setParameter(.time, value: 100) }
+    }
+
+    /// `\dump_state` capability masks against Hamlib model 2033 (bench
+    /// 2026-12-30): func TSQL | AIP | TONE | ARO = 0x8430 (thd72.c:40-43), no
+    /// RIT / XIT; get parm APO | TIME = 0x22 (thd72.c:51-52). The set mask
+    /// stays 0x2: Hamlib declares TIME but thd72_set_parm refuses it.
+    @Test(arguments: [RadioDefinition.Kenwood.thd72A, RadioDefinition.Kenwood.thd72])
+    func d72DumpStateMasksMatchHamlib(radio: RadioDefinition) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let handler = RigctldCommandHandler(rigController: rig)
+        let functions = await handler.hamlibFunctionMasks()
+        #expect(functions.get == 0x8430)
+        #expect(functions.set == 0x8430)
+        let parms = await handler.hamlibParameterMasks()
+        #expect(parms.get == 0x22)
+        #expect(parms.set == 0x2)
+        #expect(await rig.capabilities.supportsRIT == false)
+        #expect(await rig.capabilities.supportsXIT == false)
+    }
+
+    /// The other Kenwood handhelds and mobiles have no RIT / XIT in Hamlib
+    /// either (no set_rit / set_xit; 2d459f237): `\dump_state` function masks
+    /// are THD74_FUNC_ALL TSQL | TONE, THD75 that | VOX (thd74.c:44-47),
+    /// TMD710_FUNC_GET / _SET (tmd710.c:101-115) and THF6 / THF7_FUNC_ALL
+    /// ARO | LOCK | BC, set | TBURST (thf6a.c:39, 139; thf7.c:33, 133).
+    @Test(arguments: [
+        (RadioDefinition.Kenwood.thd74, UInt64(0x30), UInt64(0x30)),
+        (.Kenwood.thd75, 0x38, 0x38),
+        (.Kenwood.tmD710, 0x1009_8430, 0x3009_8430),
+        (.Kenwood.tmV71, 0x1009_8430, 0x3009_8430),
+        (.Kenwood.thF6A, 0x41_8000, 0x2041_8000),
+        (.Kenwood.thF7E, 0x41_8000, 0x2041_8000),
+    ])
+    func handheldDumpStateFunctionMasksMatchHamlib(radio: RadioDefinition, get: UInt64, set: UInt64) async throws {
+        let rig = try RigController(radio: radio, connection: .mock)
+        try await rig.connect()
+        let masks = await RigctldCommandHandler(rigController: rig).hamlibFunctionMasks()
+        #expect(masks.get == get, "\(radio.fullName) get 0x\(String(masks.get, radix: 16))")
+        // Hamlib's set masks also carry TBURST (bit 29) on the TM and TH-F
+        // models; the bridge does not serve the tone burst, so it is left out.
+        let toneBurst: UInt64 = 1 << 29
+        #expect(masks.set == set & ~toneBurst, "\(radio.fullName) set 0x\(String(masks.set, radix: 16))")
+        #expect(await rig.capabilities.supportsRIT == false)
+        #expect(await rig.capabilities.supportsXIT == false)
+    }
+
+    /// `get_parm` is an ARG_OUT command: the value alone, no `RPRT 0`
+    /// (rigctl_parse.c:345). `?` lists the names in bit order, each followed
+    /// by a space; `set_parm ?` has no output flag, so it ends `RPRT 0`.
+    @Test func d72GetParmRepliesAsRigctld() async throws {
+        let (rig, mock) = try await connect(.Kenwood.thd72A)
+        let handler = RigctldCommandHandler(rigController: rig)
+        await mock.setResponse(for: Self.cr("RT"), response: Self.cr("RT 20261230101331"))
+        let time = await handler.handle(.getParm(name: "TIME"))
+        #expect(RigctldWireFormat.format(time, request: nil, vfoMode: false) == "36811\n")
+        let readable = await handler.handle(.getParm(name: "?"))
+        #expect(RigctldWireFormat.format(readable, request: nil, vfoMode: false) == "APO TIME \n")
+        let writable = await handler.handle(.setParm(name: "?", value: "0"))
+        #expect(RigctldWireFormat.format(writable, request: nil, vfoMode: false) == "APO \nRPRT 0\n")
     }
 }
 

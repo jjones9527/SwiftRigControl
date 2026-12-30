@@ -175,15 +175,17 @@ extension IcomCIVProtocol {
     }
 
     /// Stores an IC-9700 memory channel in `band` with `1A 00`. The record has
-    /// no split setting, so a split channel is refused. A
-    /// ``MemoryChannel/crossToneMode`` is stored as the matching split tone type.
+    /// no split setting, so a split channel is refused. A channel with a
+    /// ``MemoryChannel/crossToneMode`` is refused too, before any I/O: the
+    /// radio reports its split tone types (6-9) on a read but rejects them in
+    /// a write (bench 2026-12-30), so set those on the radio.
     ///
     /// ```swift
     /// try await ic9700.setMemoryChannel(
     ///     MemoryChannel(number: 3, frequency: 432_100_000, mode: .usb), band: .uhf430)
     /// try await ic9700.setMemoryChannel(
     ///     MemoryChannel(number: 4, frequency: 146_745_000, mode: .fm, toneFrequency: 110.9,
-    ///                   dcsCode: 23, crossToneMode: .toneToDCS, duplexOffset: -600_000),
+    ///                   duplexOffset: -600_000),
     ///     band: .vhf144)
     /// ```
     ///
@@ -247,7 +249,16 @@ extension IcomCIVProtocol {
         if channel.skipScan == true { unsupported.append("scan skip") }
         if channel.lockout == true { unsupported.append("lockout") }
         if channel.powerLevel != nil { unsupported.append("power level") }
-        if channel.crossToneMode != nil && radioModel != .ic9700 { unsupported.append("cross tone") }
+        // The IC-9700 reports tone types 6-9 but takes only 0-3 in a `1A 00`
+        // write, as its manual's `1A 00` table lists (p. 14). Bench 2026-12-30,
+        // 144 MHz channel 99: a byte-for-byte copy of a stored type 7 record
+        // was answered `FA`, in memory and in VFO mode; the same record with
+        // the nibble set to 0, 1, 2 or 3 was stored, and 4-9 were all `FA`.
+        if channel.crossToneMode != nil, radioModel == .ic9700 {
+            throw RigError.unsupportedOperation(
+                "The IC-9700 rejects a memory write with a cross tone type; set it on the radio")
+        }
+        if channel.crossToneMode != nil { unsupported.append("cross tone") }
         let tones = [channel.toneFrequency != nil, channel.toneSqelchFrequency != nil, channel.dcsCode != nil]
         if channel.crossToneMode == nil, tones.filter({ $0 }).count > 1 { unsupported.append("more than one tone type") }
         guard unsupported.isEmpty else {

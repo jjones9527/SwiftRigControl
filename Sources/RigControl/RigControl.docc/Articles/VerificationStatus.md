@@ -5,8 +5,8 @@ against real hardware versus which are paper-only definitions.
 
 ## Overview
 
-SwiftRigControl ships **138 radio definitions** (v1.5.0; the
-unreleased QRP Labs QCX/QDX is the 139th) across 11 manufacturers,
+SwiftRigControl ships **139 radio definitions** (v1.6.0 added the
+QRP Labs QCX/QDX as the 139th) across 11 manufacturers,
 but only six radios have been validated against
 the corresponding real transceiver. The library is honest about
 this distinction — apps built on top can surface it to users.

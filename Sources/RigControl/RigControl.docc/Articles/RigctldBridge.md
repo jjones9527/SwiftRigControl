@@ -132,7 +132,7 @@ declares it.
 
 ### New in v1.6.0
 
-Not in v1.5.0, on `main` only:
+Not in v1.5.0:
 
 - `\get_modes` and `\get_mode_bandwidths`.
 - `w` / `\send_cmd` and `W` / `\send_cmd_rx` raw passthrough,

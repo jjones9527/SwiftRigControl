@@ -178,6 +178,11 @@ extension RadioCapabilitiesDatabase.Kenwood {
         // showed `SM 0` returns `?` (unknown command). `BY <band>`
         // is available but reports a 0/1 busy flag, not S-units.
         supportsSignalStrength: false,
+        // No RIT / XIT: thd72.c has no set_rit / set_xit and THD72_FUNC_ALL is
+        // TSQL | AIP | TONE | ARO (thd72.c:40-43). Bench 2026-12-30: with the
+        // defaults (true) `\dump_state` printed func 0x81008430 for Hamlib's 0x8430.
+        supportsRIT: false,
+        supportsXIT: false,
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,

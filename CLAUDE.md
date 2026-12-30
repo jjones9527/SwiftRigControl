@@ -74,9 +74,10 @@ master and on the newest `Hamlib-X.Y` release branch and its tags.
 
 ## Current release
 
-The shipped version is **v1.6.0** (git tag, 2026-12-24), benched on 2026-12-24 on the
-IC-7100, IC-7600, IC-9700 (USB and LAN), K2 and ID-51A Plus; the TH-D72A was last benched on
-2026-12-10. Everything else since v1.2.17 is mock-, fixture- or simulator-tested only. For what
+The shipped version is **v1.7.0** (git tag, 2026-12-30), benched on 2026-12-25 on the
+IC-7100, IC-7600, IC-9700 (USB and LAN), K2, ID-51A Plus and TH-D72A, with operator retests on
+2026-12-30 on all but the K2 (the IC-9700 LAN cable pull was not run). Everything else since
+v1.2.17 is mock-, fixture- or simulator-tested only. For what
 shipped when, see `CHANGELOG.md` (the release record) and
 `Documentation/Development/RELEASE_HISTORY_NOTES.md` (per-release narrative and lessons). Don't
 read either whole: grep, or ask the `scout` agent. Work merged to `main` since the tag is under

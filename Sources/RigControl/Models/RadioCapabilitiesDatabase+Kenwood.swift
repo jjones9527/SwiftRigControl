@@ -448,6 +448,12 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasDualReceiver: true,  // Full duplex capable + dual-receive per band
         hasATU: false,
         supportsSignalStrength: true,
+        // No RIT / XIT: the Hamlib backend has no set_rit / set_xit and its
+        // function masks carry neither (`thd74.c:44-47` at 2d459f237). Left at the
+        // default (true), `\dump_state` advertised both, as the TH-D72A did on
+        // the 2026-12-30 bench.
+        supportsRIT: false,
+        supportsXIT: false,
         supportsCTCSS: true,
         supportsDCS: true,
         supportsDuplex: true,
@@ -483,6 +489,12 @@ extension RadioCapabilitiesDatabase.Kenwood {
         hasDualReceiver: true,  // Full duplex capable
         hasATU: false,
         supportsSignalStrength: true,
+        // No RIT / XIT: the Hamlib backend has no set_rit / set_xit and its
+        // function masks carry neither (`thd74.c:44-45` at 2d459f237). Left at the
+        // default (true), `\dump_state` advertised both, as the TH-D72A did on
+        // the 2026-12-30 bench.
+        supportsRIT: false,
+        supportsXIT: false,
         supportedFunctions: [.ctcssSquelch, .ctcssTone]  // Hamlib set_func/get_func
     )
 

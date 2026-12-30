@@ -162,6 +162,13 @@ struct Bench170Main {
                 throw BenchError.refused("mem-import WRITES memory channels; add --confirm-write")
             }
             guard options.string("--in") != nil else { throw BenchError.usage("mem-import needs --in <file.json>") }
+        case "mem-cross":
+            guard options.has("--confirm-write") else {
+                throw BenchError.refused("mem-cross WRITES one memory channel (and puts it back); add --confirm-write")
+            }
+            guard options.string("--channel") != nil, options.string("--band") != nil else {
+                throw BenchError.usage("mem-cross needs --channel N --band vhf144|uhf430|shf1200")
+            }
         case "mem-export":
             _ = try options.range("--channels")
         case "mem-read":
@@ -183,6 +190,7 @@ struct Bench170Main {
         case "mem-export": try await bench.memoryExport()
         case "mem-import": try await bench.memoryImport()
         case "mem-read": try await bench.memoryRead()
+        case "mem-cross": try await bench.memoryCrossTone()
         case "listen": try await bench.listen()
         case "scope": try await bench.scope()
         case "doppler": try await bench.doppler()

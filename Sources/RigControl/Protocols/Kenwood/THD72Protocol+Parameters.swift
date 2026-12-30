@@ -7,10 +7,12 @@ import Foundation
 //        read through thd72apo[] = 0, 15, 30, 60 minutes. The whole `MU`
 //        string is read, one digit changed and written back (the same
 //        read-modify-write as the other menu items here).
-//   TIME Hamlib's setter returns -RIG_EINVAL, so TIME is read-only; and its
-//        getter parses `RT` at offset 11, which assumes a reply layout this
-//        port has no evidence for. TIME is therefore not served on the
-//        TH-D72.
+//   TIME Hamlib's setter returns -RIG_EINVAL, so TIME is read-only. Its
+//        getter parses `RT` at offset 11 as hhmmss (thd72.c:1206-1216). Bench
+//        2026-12-30: the TH-D72A answers `RT yyyymmddhhmmss` (a 4-digit year,
+//        `RT 20261230101035`), so offset 11 is the hour and rigctl 4.7.2 read
+//        36629 at 10:10:29. We require that 14-digit layout and reject
+//        anything else, where Hamlib would scan whatever is there.
 // TH-D74 (thd74.c:1690-1725, THD74_PARMS = TIME): read-only, for the same
 //   setter reason. Hamlib's TIME getter parses at offset 11 of `RT`, which
 //   reads minutes and seconds if the reply is the 12-digit `RT yymmddhhmmss`
@@ -27,7 +29,7 @@ extension THD72Protocol: SupportsHamlibParameters {
     /// - Parameter model: The radio's full catalog name.
     public func supportedParameters(model: String) async -> (readable: Set<HamlibParameter>, writable: Set<HamlibParameter>) {
         switch model {
-        case "Kenwood TH-D72", "Kenwood TH-D72A": return family == .thd72 ? ([.autoPowerOff], [.autoPowerOff]) : ([], [])
+        case "Kenwood TH-D72", "Kenwood TH-D72A": return family == .thd72 ? ([.autoPowerOff, .time], [.autoPowerOff]) : ([], [])
         case "Kenwood TH-D74": return family == .thd74 ? ([.time], []) : ([], [])
         default: return ([], [])
         }
@@ -68,6 +70,19 @@ extension THD72Protocol: SupportsHamlibParameters {
                     throw RigError.invalidResponse
                 }
                 return Double(Self.apoMinutes[index])
+            }
+        case (.time, .thd72):
+            return try await withCATTransaction {
+                try await sendCommand("RT")
+                let digits = Array(try await receiveResponse())
+                guard digits.count == 17, String(digits[0..<3]) == "RT ",
+                      digits[3...].allSatisfy({ $0.isASCII && $0.isNumber }) else { throw RigError.invalidResponse }
+                let pair = { (i: Int) in Int(String(digits[i..<i + 2]))! }
+                let (hour, minute, second) = (pair(11), pair(13), pair(15))
+                guard pair(7) >= 1, pair(7) <= 12, pair(9) >= 1, pair(9) <= 31, hour < 24, minute < 60, second < 60 else {
+                    throw RigError.invalidResponse
+                }
+                return Double(hour * 3600 + minute * 60 + second)
             }
         case (.time, .thd74):
             return try await withCATTransaction {

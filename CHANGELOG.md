@@ -21,10 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-> Still planned as v1.7.0 (this wave adds public API); covers backlog waves 1 to 4 (2026-12-24 and
-> 25). Waves 1 to 4 were benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2,
+## [1.7.0] - 2026-12-30
+
+> Released as v1.7.0: new public API (memory channel sets, cross tones, unsolicited updates, the
+> spectrum scope, the Doppler helper, server events) makes this a minor release. Covers backlog
+> waves 1 to 6 (2026-12-24 to 27). Waves 1 to 4 were benched on 2026-12-25 on the IC-7100, IC-7600, IC-9700 (USB and LAN), K2,
 > ID-51A Plus and TH-D72A (see `Documentation/BENCH_RUN_SHEET_v1.7.0.md`). Waves 5 and 6 (2026-12-26 and
-> 27) are mock-tested only. 3085 tests pass. Items say "Mock-tested only" unless the bench exercised them.
+> 27) are mock-tested only but for the operator retests of 2026-12-30 (TH-D72A, ID-51A Plus, IC-7600,
+> IC-9700 over USB, IC-7100; the IC-9700 LAN cable pull was not run). 3261 tests pass. Items say
+> "Mock-tested only" unless the bench exercised them.
 
 ### Added
 
@@ -120,8 +125,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hamlib `thd74_channel_tones` (`thd74.c:2234`, `ba5c3640c`) and CHIRP `CrossMode`. Additive:
   defaulted init parameter, old JSON decodes. `validate(for:)` refuses a cross mode without exactly
   the values it names. Mock-tested only.
-- **IC-9700 split tone types 6-9** read and write through `crossToneMode` (numbering inferred from
-  the CI-V manual `16 5D` table and one bench record, type 7). Mock-tested only.
+- **IC-9700 split tone types 6-9** read through `crossToneMode` (numbering inferred from the CI-V
+  manual `16 5D` table and bench records of type 7). They are not written:
+  `setMemoryChannel(_:band:)` refuses a channel with a `crossToneMode` before any I/O, because the
+  radio rejects those types in a `1A 00` write. Bench 2026-12-30 on 144 MHz channel 99: a
+  byte-for-byte copy of a stored type 7 record was answered `FA`, as were types 4-9, while 0-3 were
+  stored; through the library, no tone, TONE, TSQL and DTCS channels were written and read back,
+  and the channel was blanked again. This is the first bench run of the IC-9700 banded write.
 - **TH-D74/D75 memory reads report cross tones.** Mock-tested only.
 - **Memory sets carry cross tones:** JSON key `crossToneMode`, `MemoryChannelField.crossToneMode`,
   CHIRP CSV `Cross` rows (`DTCS->`, `Tone->DTCS`, `DTCS->Tone`, `Tone->Tone`; receive code from
@@ -160,6 +170,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **rigctld: `R None` / `\set_rptr_shift None` set simplex.** `None` is also a VFO name, so the
+  bridge took it as the VFO and answered RPRT -1 with nothing sent; a leading token is now a VFO
+  only when the shift follows it (`R VFOB None`). Hamlib reads anything but `+` / `-` as no shift
+  (`misc.c:1821-1837`). Bench 2026-12-30 on the ID-51A Plus: both forms send `0F 10`.
+- **TH-D72 / TH-D72A: `\dump_state` no longer advertises RIT and XIT, and `TIME` is readable.**
+  The capabilities left `supportsRIT` / `supportsXIT` at their default (true), so the bridge
+  printed function masks `0x81008430` for Hamlib's `0x8430` (`thd72.c:40-43`; the backend has no
+  `set_rit` / `set_xit`); `setRIT` / `setXIT` are now refused before any I/O. `parameter(.time)`
+  reads `RT`: the radio answers `RT yyyymmddhhmmss`, which is the layout Hamlib's offset-11 parse
+  assumes (`thd72.c:1206-1216`); any other layout is refused. `has_get_parm` is now `0x22` as
+  Hamlib; `has_set_parm` stays `0x2` (Hamlib declares `TIME` but `thd72_set_parm` refuses it).
+  Bench 2026-12-30 on the TH-D72A: masks match `rigctl -m 2033 dump_state` (4.7.2) but for that
+  set bit; `\get_parm TIME` read 36974 against `RT 20261230101614`.
+- **TH-D74, TH-D75, TM-D710, TM-V71, TH-F6A and TH-F7E: no RIT / XIT.** The same default as on the
+  TH-D72: `\dump_state` advertised RIT and XIT, which none of these Hamlib backends has
+  (`thd74.c:44-47`, `tmd710.c:101-115`, `thf6a.c:39`, `thf7.c:33` at `2d459f237`; no `set_rit` /
+  `set_xit`). The function masks now equal Hamlib's, but for TBURST on the TM and TH-F set masks
+  (the bridge does not serve the tone burst). `setRIT` / `setXIT` are refused before any I/O.
+  Mock-tested only.
+- **rigctld: `\get_parm` prints the value alone**, as rigctld does (`get_parm` is an ARG_OUT
+  command, `rigctl_parse.c:345`); the bridge added a stray `RPRT 0` line, which a client would
+  read as the next command's reply. `\get_parm ?` / `\set_parm ?` list the names in mask-bit
+  order, each followed by a space, as `rig_sprintf_parm` prints them. Bench 2026-12-30 on the
+  TH-D72A.
 - **`RigControlServer` no longer runs on the main queue.** Its listener and client connections
   ran on `DispatchQueue.main`, so while the host app's main thread was busy no client was admitted
   or answered, not even `T 0`, and a radio keyed by one client could not be unkeyed from another

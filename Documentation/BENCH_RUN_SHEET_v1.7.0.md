@@ -4,6 +4,12 @@
 `bench/v170-driver` (PR #119). Of 51 rows, 41 passed, 3 failed (1.5, 6.4, 8.17; each since fixed, retest pending), 2 were
 partial (2.1, 3.1) and 5 were not run (6.1, 6.5, 6.6, 7.5, 8.13). Findings are listed below the tables.
 
+**Operator retests closed on 2026-12-30** on the bench Mac itself, with the operator at the radios
+(see "Rechecked on 2026-12-30" at the end): the TH-D72A, ID-51A Plus, IC-7600, IC-9700 and IC-7100
+items all ran. Five defects were found and fixed that day (TH-D72 `dump_state` masks and `TIME`,
+the `get_parm` reply, `R None`, IC-9700 cross-tone memory writes). The IC-9700 LAN cable pull
+(6.4, 6.5) was skipped by the owner and is the one item not run.
+
 This sheet lists the changes since v1.6.0 that reach a **hardware-verified** radio (IC-7100,
 IC-7600, IC-9700 USB and LAN, K2, ID-51A Plus, TH-D72A), plus the v1.6.0 items that were not run.
 The reasoning behind each row is in CHANGELOG `[Unreleased]` and in ROADMAP 5.10.7. The v1.6.0
@@ -202,39 +208,14 @@ are gone. None of these key the transmitter except where marked. Grouped by what
 
 **Hands on the radio**
 
-- IC-7100 (8.17 and wave 5): set CI-V Transceive ON in the radio's menu (the library cannot:
-  `civTransceive` is refused on the IC-7100), run `Bench170 listen --radio IC-7100 --serial
-  /dev/cu.usbserial-14610 --baud 19200 --seconds 30 --poll`, and turn the dial and change mode
-  during it. Expect `frequencyChanged` / `modeChanged` events and no polling errors.
-- IC-7100 / IC-7600 (wave 6): `V VFOA`, toggle SPLIT on the front panel, then `s`; the TX VFO
-  printed stays the last one set (sticky, as Hamlib; decision 3).
-- `Bench170 sat-tx --uplink-band`: refusal when the band does not match. KEYS if the refusal
-  fails: operator present with a dummy load.
-- IC-9700 LAN, physical cable pull (6.4, 6.5, waves 6 and 8): pull for less than the liveness
-  timeout and the session stays connected; for longer, the loss reason is socket error,
-  auto-reconnect recovers, and a command meanwhile fails at once (RPRT -6) instead of waiting out
-  the timeout.
+- IC-9700 LAN, physical cable pull (6.4, 6.5, waves 6 and 8): **skipped for v1.7.0 by the owner
+  on 2026-12-30**; not run. Pull for less than the liveness timeout and the session stays
+  connected; for longer, the loss reason is socket error, auto-reconnect recovers, and a command
+  meanwhile fails at once (RPRT -6) instead of waiting out the timeout.
 
-**Plug the ID-51 into the bench Mac** (then these run unattended)
+**Optional**
 
-- Wave 5: `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
-- Wave 6: `V VFOB` then `\get_dcd` answers (was refused).
-- Wave 8: `V VFOB` then `F VFOA 145500000` and `M FM 0`: `07 D0`, the write, `07 D1`; VFO B
-  unchanged and still selected.
-- Wave 9: on VFO A, `C VFOB 885`: `07 D1`, `1B 00 00 08 85`, `07 D0`; VFO A stays selected.
-  `dcd(vfo: .b)` routes the same way (library call; rigctld `\get_dcd` takes no VFO).
-
-**Plug the TH-D72A into the bench Mac** (then these run unattended; memories stay read-only)
-
-- Control band at connect; connect sends `BC 0` and no `ID` / `AI` (wave 6).
-- `\dump_state`; split `S 1 VFOB`, `s` (is `VMC 0,0` accepted?); `S 1 VFOA` answers RPRT -1
-  with nothing sent (waves 5 and 6).
-- `THD72Validator`: power level restored; the validator gate.
-
-**Needs a permission**
-
-- IC-9700 memory tone types 6, 8, 9 (`crossToneMode`): name a scratch channel that may be written.
-- Optional: `sudo pfctl` on the bench Mac to rehearse the LAN loss without pulling the cable.
+- `sudo pfctl` on the bench Mac to rehearse the LAN loss without pulling the cable.
 
 **No radio here**
 
@@ -322,3 +303,104 @@ PTT read 0 before and after every step. Nothing keyed. Includes the #841 server 
 - Bridge smoke on IC-7100, IC-7600, IC-9700 (USB) and K2: `f`, `m`, `s`, `t`, `l STRENGTH` all
   answered; `t` 0 on each. IC-9700 LAN: 10 polls in 20 s, all answered, no errors.
 
+
+## Rechecked on 2026-12-30 (receive only, main at `b52da15`, then with the same day's TH-D72 fixes)
+
+Nothing keyed. PTT read 0 before and after on the Icoms and the K2 (the TH-D72A cannot report
+PTT; `RIGCONTROL_PTT_CONFIRM` was unset).
+
+- Bridge smoke (`t`, `f`, `m`, `s`, `t`) on the IC-7600, IC-9700 (USB, 115200) and K2
+  (`-C stop_bits=1`): PASS.
+- **IC-7100 link fault (cleared later the same day, cause not found).** With CI-V Transceive ON (set by the operator for 8.17), before
+  and after a power cycle, frequency replies arrive corrupted: `03` answers
+  `FE FE E0 88 03 00 40 02 06 00` with no `FD` (the dial is at 7.234.000, so `23 07` became
+  `02 06`), often followed by `FC FC FC FC FC`. Short replies (`1C 00`, `04`, `FB`) are intact.
+  Hamlib 4.7.2 `rigctl -m 3070 f` fails the same way on the same port (timed out, then bus
+  collision on `25 00`), so this is not the library. No other process on the bench Mac had a
+  radio port open, and 10 s of passive listening saw 0 bytes. The sources are unchanged since the
+  2026-12-29 recheck (172 clean polls). The fault survived a power cycle and was gone after the radio was turned off and its USB
+  cable unplugged and reconnected (below).
+- TH-D72A control band at connect (wave 6): PASS. Connect sends `BC 0` only; no `ID` / `AI`.
+- TH-D72A split (waves 5 and 6): PASS. `S 1 VFOB` sends `VMC 0,0` and `VMC 1,0`, the radio
+  answers `?` to both (so `VMC 0,0` is not accepted), then `BC 1`; RPRT 0 and `s` prints
+  `1 VFOB`. `S 1 VFOA` answers RPRT -1 with nothing sent. `S 0 VFOA` sends `BC 0`; `s` prints
+  `0 VFOA`.
+- TH-D72A `\dump_state` against `rigctl -m 2033 dump_state` (4.7.2) on the radio: ranges, tuning
+  steps and filters identical. FAIL as merged on two masks, fixed the same day and rechecked:
+  get / set func was `0x81008430` (RIT and XIT left at the capability default) and is now
+  `0x8430` as Hamlib; get parm was `0x2` and is now `0x22` (APO | TIME). Set parm stays `0x2`
+  against Hamlib's `0x22`, on purpose: `thd72_set_parm` refuses TIME.
+- TH-D72A `\get_parm TIME` (new): PASS. `RT` answers `RT 20261230101614` and the bridge prints
+  36974; rigctl 4.7.2 read 36817 six seconds after our 36811 on the earlier pass. `\get_parm APO`
+  prints 0, as rigctl. `\set_parm TIME 100` and `J 100` answer RPRT -11 with nothing sent.
+- `\get_parm` reply framing: FAIL as merged (the value was followed by a stray `RPRT 0`), fixed
+  the same day and rechecked: the value alone, as rigctld 4.7.2 prints for its dummy rig.
+  `\get_parm ?` prints `APO TIME ` and `\set_parm ? 0` prints `APO ` then `RPRT 0`.
+- `THD72Validator` without `RIGCONTROL_PTT_CONFIRM`: PASS, 5/5 with the PTT test skipped (the
+  gate holds); power read 5 W before and was restored to 5 W. Afterwards VFO A 144.390000 FM,
+  split off, as at the start.
+- ID-51A Plus (`/dev/cu.usbserial-AI03LPZZ`, 9600). Starting state: band B selected, 145.030000
+  FM, tone 88.5, DCS 023, shift none, offset 600 kHz; band A 444.400000 D-STAR, shift +, offset
+  5 MHz. PTT read 0 before and after every session.
+  - Wave 5: PASS. After `V VFOB`, `C 885` sends `1B 00 00 08 85`, `D 23` `1B 02 00 00 23`, `R +`
+    `0F 12`, `O 600000` `0D 00 60 00`; each ACKed and read back, with no `07` select.
+  - Wave 6: PASS. `V VFOB` then `\get_dcd` sends `15 01` and prints 0.
+  - Wave 8: PASS. With B selected, `F VFOA 145500000` sends `07 D0`, `05 00 00 50 45 01`,
+    `07 D1`; `f` still reads B 145030000 and `f VFOA` reads 145500000. `M VFOA FM 0` sends
+    `07 D0`, `06 05 01`, `07 D1`.
+  - Wave 9: PASS. On A, `C VFOB 885` sends `07 D1`, `1B 00 00 08 85`, `07 D0`; `f` still reads
+    A. `c VFOB` routes the same way. `dcd(vfo: .b)` (library call) was not run.
+  - `R None`: FAIL as merged (RPRT -1 with nothing sent: `None` was taken as a VFO name), fixed
+    the same day and rechecked: `R None` and `\set_rptr_shift None` send `0F 10`.
+  - Bench procedure mistake: `M VFOA FM 0` was sent before band A's mode had been read, so
+    band A went from D-STAR to FM. Put back with `M VFOA D-STAR 0` (`06 17 01`) and read back
+    D-STAR 6000. Band A's frequency was put back to 444.400000 and B's shift to none; the end
+    state matches the starting state above.
+- IC-7600 front-panel SPLIT (wave 6, operator at the radio, nothing keyed): PASS. Starting state
+  10.147.130 PKTUSB 3000, split off. `V VFOA` sent `07 D0`; `s` printed `0 Main`. With SPLIT
+  pressed on the panel, `s` re-read `0F` (`0F 01`) and printed `1 Main`: the TX VFO name stayed
+  the last one set. In that state `i` read Sub 14.164.190 (`07 D1`, `03`, `07 D0`), `x` read
+  LSB 2400 (`07 B0`, `04`, `1A 06`, `07 B0`) and `f` still read Main. With SPLIT pressed again,
+  `s` read `0F 00` and printed `0 Main`; frequency and mode as at the start. PTT 0 throughout.
+- IC-9700 `sat-tx --uplink-band` refusal (operator present, dummy load on the 430 MHz port):
+  PASS. Starting state Main 444.100000 D-STAR DUP+, satellite mode off. `doppler --seconds 3
+  --leave-sat-on` turned satellite mode on (Main 145.902920, Sub 435.091292). `sat-tx
+  --uplink-band vhf144` with `RIGCONTROL_PTT_CONFIRM=IC-9700` answered "refused: Sub (transmit)
+  reads 435.091292 MHz, not in --uplink-band vhf144; not keying" and sent no `1C` frame at all.
+  `U SATMODE 0` turned satellite mode off; the radio read 444.100000 D-STAR, `0F 12`, PTT 0.
+- IC-9700 cross tone types 6 to 9 (`crossToneMode`), 144 MHz band channel 99 as scratch (blank
+  before; owner's permission): FAIL as merged, fixed the same day and rechecked. The radio
+  answered `FA` to all four cross-tone `setMemoryChannel(_:band:)` writes. Raw trials on channel
+  99 only: a byte-for-byte copy of channel 8's record (tone type 7) was `FA`, in memory mode and
+  in VFO mode, with the echo intact; 114-byte, no-select-byte and no-name layouts were `FA`; the
+  copy with the tone-type nibble set to 0, 1, 2 or 3 was stored and 4 to 9 were `FA`. So the
+  radio reports types 6 to 9 but takes only 0 to 3 in a write, as its manual's `1A 00` table
+  lists. The library now refuses a cross tone before any I/O. Recheck with `Bench170 mem-cross`:
+  the four cross modes refused with nothing sent; no tone, TONE 110.9, TSQL 88.5 and DTCS 023
+  channels (146.520 FM, DUP- 600 kHz, name SCRATCH, blank call sign fields) each written and
+  read back; channel 99 blanked again (`1A 00 01 00 99 FF`, `FB`). First bench run of the
+  IC-9700 banded write. Side effect: the raw trial sent `07`, so the radio is in VFO mode
+  (444.100000 FM); press MEMO or DR to go back.
+- **Bench procedure mistake: 144 MHz memory channel 9 was erased.** The first version of
+  `mem-cross` restored a blank scratch channel by sending `1A 00 01 <ch> FF` and encoded the
+  channel number wrongly (`(n % 100) / 10 << 4` is `(n % 100) / 160` in Swift), so the blank
+  write went to channel 09 instead of 99 and the radio acknowledged it. Channels 8 and 10 hold
+  Ottawa repeaters, so channel 9 very likely held one too; its contents were not read first and
+  no copy exists on the bench Mac (the 2026-12-27 export is the 430 MHz band). The operator was
+  told. Fixed in the tool (parenthesised, and the encoding is checked before anything is sent).
+- IC-7100 after the USB cable was unplugged and reconnected: the link is clean. `listen --poll`,
+  12 s: 70 polls, no errors, no `FC` bytes, frequency replies intact (`03 00 40 23 07 00`).
+- IC-7100 dial turn with CI-V Transceive ON (8.17 and wave 5, operator at the radio): PASS.
+  `Bench170 listen --poll --seconds 150` while the dial was turned and the mode changed: 850
+  polls, no errors; 244 `frequencyChanged` and 5 `modeChanged` events; 250 transceive frames on
+  the wire and one `FC` jam, absorbed by the transaction retry.
+- IC-7100 front-panel SPLIT (wave 6, operator at the radio, nothing keyed): PASS. Starting state
+  7.095.900 LSB 2400, split off. `V VFOA` sent `07 00`; `s` printed `0 VFOA`. With SPLIT pressed
+  on the panel, `s` re-read `0F` (`0F 01`) and printed `1 VFOA`: the TX VFO name stayed the last
+  one set. In that state `i` read VFO B 14.300.000 (`07 01`, `03`, `07 00`), `x` read LSB 2400
+  (`07 B0`, `04`, `1A 06`, `07 B0`; the same as `m VFOB`) and `f` still read VFO A. With SPLIT
+  pressed again, `s` read `0F 00` and printed `0 VFOA`; frequency and mode as at the start.
+  PTT 0 throughout.
+
+Left for after v1.7.0: the IC-9700 LAN cable pull (skipped by the owner), `dcd(vfo: .b)` on the
+ID-51 as a library call, and the radios the bench does not have.
