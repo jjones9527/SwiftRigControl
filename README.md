@@ -2,12 +2,12 @@
 
 [![CI](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml/badge.svg)](https://github.com/jjones9527/SwiftRigControl/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-DocC-blue)](https://jjones9527.github.io/SwiftRigControl/documentation/rigcontrol/)
-[![Release](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.5.0)
+[![Release](https://img.shields.io/badge/release-v1.5.1-blue)](https://github.com/jjones9527/SwiftRigControl/releases/tag/v1.5.1)
 [![Last bench run](https://img.shields.io/badge/last%20bench%20run-2026--12--10%2C%206%20radios-lightgrey)](#hardware-verification-status)
 
 A native Swift library for controlling amateur radio transceivers on macOS.
 
-**Current release:** v1.5.0
+**Current release:** v1.5.1
 
 Ongoing development targets parity across the full catalog and newly released
 CAT-capable radios. See the [catalog-wide execution plan](Documentation/PARITY_EXECUTION_PLAN.md)

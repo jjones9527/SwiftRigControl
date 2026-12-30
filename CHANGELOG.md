@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > v1.0.6. From this release forward, CHANGELOG version headings
 > match the git tag they ship under.
 
-## [Unreleased]
+## [1.5.1] — 2026-12-29
 
 ### Fixed
 
