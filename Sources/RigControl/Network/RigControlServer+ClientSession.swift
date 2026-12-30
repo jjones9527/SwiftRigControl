@@ -39,12 +39,23 @@ actor ClientSession {
     /// the same read as the last bytes, and no read may follow it.
     private var peerFinished = false
 
+    /// The server's network queue (not the main queue; MacWinlink #841).
+    private let queue: DispatchQueue
+
+    private let clientID: Int
+    private let eventHandler: (@Sendable (RigControlServerEvent) -> Void)?
+
     init(connection: NWConnection, handler: RigctldCommandHandler, vfoMode: Bool,
-         sendTimeout: Duration = RigControlServer.clientSendTimeout) {
+         sendTimeout: Duration = RigControlServer.clientSendTimeout,
+         queue: DispatchQueue, clientID: Int = 0,
+         eventHandler: (@Sendable (RigControlServerEvent) -> Void)? = nil) {
         self.connection = connection
         self.handler = handler
         self.vfoMode = vfoMode
         self.sendTimeout = sendTimeout
+        self.queue = queue
+        self.clientID = clientID
+        self.eventHandler = eventHandler
     }
 
     func start() async {
@@ -56,7 +67,7 @@ actor ClientSession {
             }
         }
 
-        connection.start(queue: .main)
+        connection.start(queue: queue)
 
         // Start receiving commands
         await receiveCommands()
@@ -151,7 +162,14 @@ actor ClientSession {
             vfoMode = enabled
             response = .ok(command: request.command)
         default:
+            let clock = ContinuousClock()
+            let started = clock.now
             response = await handler.handle(request)
+            if let eventHandler, let event = RigControlServerEvent.forCommand(
+                request.command, line: line, response: response, client: clientID,
+                duration: clock.now - started) {
+                eventHandler(event)
+            }
         }
         return response.format(request: effective, vfoMode: vfoMode)
     }

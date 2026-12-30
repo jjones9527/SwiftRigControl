@@ -55,6 +55,14 @@ public actor RigControlServer {
     /// Shared by all client sessions to serialize complete commands.
     private let commandHandler: RigctldCommandHandler
 
+    /// Network queue. Not `.main`: while the host's main thread was busy,
+    /// no client was answered, not even `T 0` (v1.6.0, MacWinlink #841).
+    nonisolated let queue = DispatchQueue(label: "RigControlServer.network")
+
+    /// Receives ``RigControlServerEvent``s.
+    public nonisolated let eventHandler: (@Sendable (RigControlServerEvent) -> Void)?
+    private var nextClientID = 1
+
     /// TCP listener
     private var listener: NWListener?
 
@@ -136,8 +144,12 @@ public actor RigControlServer {
     ///   - allowsRawCommands: Serve `w` / `W`, which send arbitrary bytes
     ///     to the radio (default `false`, unlike Hamlib `rigctld`). See
     ///     ``allowsRawCommands``.
+    ///   - eventHandler: Called, on the server's queue, when a client connects,
+    ///     is turned away or leaves, sets PTT, or sends a command slower than
+    ///     ``slowCommandThreshold``; for the host app's log. `nil` by default.
     public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients,
-                vfoMode: Bool = false, listenAddress: String? = nil, allowsRawCommands: Bool = false) {
+                vfoMode: Bool = false, listenAddress: String? = nil, allowsRawCommands: Bool = false,
+                eventHandler: (@Sendable (RigControlServerEvent) -> Void)? = nil) {
         precondition(maxClients > 0, "maxClients must be at least 1")
         self.commandHandler = RigctldCommandHandler(rigController: rigController,
                                                     allowsRawCommands: allowsRawCommands)
@@ -145,6 +157,7 @@ public actor RigControlServer {
         self.vfoMode = vfoMode
         self.listenAddress = listenAddress
         self.allowsRawCommands = allowsRawCommands
+        self.eventHandler = eventHandler
     }
 
     /// Whether clients may send raw CAT bytes with `w` / `\send_cmd` and
@@ -231,7 +244,7 @@ public actor RigControlServer {
 
         // `NWListener.start` returns before the port is bound; a failure, and
         // any client that connects too early, only show up later.
-        listener.start(queue: .main)
+        listener.start(queue: queue)
         let bound = await Self.becomesReady(states)
 
         // `stop()` may have run while the port was being bound.
@@ -295,26 +308,35 @@ public actor RigControlServer {
         // client could open sessions without bound.
         // The listener accepts as soon as it is ready, which can be just
         // before `start` has resumed to mark the server running.
+        let endpoint = "\(connection.endpoint)"
         guard state == .running || state == .starting, sessions.count < maxClients else {
-            connection.start(queue: .main)
+            connection.start(queue: queue)
             connection.cancel()
+            eventHandler?(.clientRejected(endpoint: endpoint))
             return
         }
 
+        let clientID = nextClientID
+        nextClientID += 1
         let session = ClientSession(
             connection: connection,
             handler: commandHandler,
             vfoMode: vfoMode,
-            sendTimeout: sessionSendTimeout
+            sendTimeout: sessionSendTimeout,
+            queue: queue,
+            clientID: clientID,
+            eventHandler: eventHandler
         )
 
         sessions.append(session)
+        eventHandler?(.clientConnected(client: clientID, endpoint: endpoint))
 
         Task {
             await session.start()
 
             // Remove session when it closes
             removeSession(session)
+            eventHandler?(.clientDisconnected(client: clientID))
         }
     }
 
