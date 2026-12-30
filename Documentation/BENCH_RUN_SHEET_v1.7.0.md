@@ -195,34 +195,49 @@ unless it says so.
 
 ## Retests still needed (operator)
 
-- 8.17: dial turn on the IC-7100 with CI-V transceive on (transaction retry).
-- 6.4 and 6.5: cable pull on the IC-9700 LAN.
-- 1.5: IF shift refusal on the IC-7600 (its port was in use by another app during the recheck).
-- TH-D72A: control band at connect.
-- `Bench170 sat-tx --uplink-band`: refusal when the band does not match.
-- `THD72Validator`: power level restored.
-- IC-9700 memory tone types: channels with types 6, 8, 9 (`crossToneMode`).
-- Wave 5 (2026-12-26, mock-tested only):
-  - IC-7600 and IC-7100: `X` now sends split on (`0F 01`), then `s`.
-  - IC-9700: satellite mode read at connect, `V VFOA` / `V VFOB`, `F`, `S 1 Sub`, and `I` / `X` answer RPRT -1.
-  - IC-7100: `startUnsolicitedUpdates()` with transceive on while polling.
-  - TH-D72A: `\dump_state`, split (`S 1 VFOB`, `s`; is `VMC 0,0` accepted?), and the validator gate.
-  - ID-51: `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
-- Wave 6 (2026-12-27, mock-tested only; none key the transmitter):
-  - IC-9700 LAN: pull the cable for less than the liveness timeout and the session stays connected; for longer, the loss reason is socket error and auto-reconnect recovers.
-  - ID-51: `V VFOB` then `\get_dcd` answers (was refused).
-  - IC-7100 / IC-7600: `V VFOA`, toggle split at the radio, `s`; note the TX VFO printed (sticky, as Hamlib).
-  - TH-D72A: connect still sends `BC 0` and no `ID` / `AI`; `S 1 VFOA` answers `RPRT -1` with nothing sent.
-  - If a TM-V71 / TH-F6A is ever available: raw reply to `AI`; `MN 005` on an unnamed channel; TH-F6A `MR 0,005` tone field.
+Pruned 2026-12-29: items that passed on the receive-only rechecks (2026-12-27, -28, -29, below)
+are gone. None of these key the transmitter except where marked. Grouped by what each needs.
 
-- Wave 8 (2026-12-28, mock-tested only; none key the transmitter):
-  - ID-51: `V VFOB` then `F VFOA 145500000` and `M FM 0` on VFO A: expect `07 D0`, the write, `07 D1`;
-    VFO B is unchanged and stays selected.
-  - IC-9700 LAN: with the cable pulled, a command fails at once (RPRT -6) instead of waiting out the
-    timeout, once the socket reports the error.
-- Wave 9 (2026-12-29, mock-tested only; none key the transmitter):
-  - ID-51: on VFO A, `C VFOB 885`: expect `07 D1`, `1B 00 00 08 85`, `07 D0`; VFO A stays selected
-    and its tone is unchanged. `dcd(vfo: .b)` routes the same way (library call; rigctld `\get_dcd` takes no VFO).
+**Hands on the radio**
+
+- IC-7100 (8.17 and wave 5): set CI-V Transceive ON in the radio's menu (the library cannot:
+  `civTransceive` is refused on the IC-7100), run `Bench170 listen --radio IC-7100 --serial
+  /dev/cu.usbserial-14610 --baud 19200 --seconds 30 --poll`, and turn the dial and change mode
+  during it. Expect `frequencyChanged` / `modeChanged` events and no polling errors.
+- IC-7100 / IC-7600 (wave 6): `V VFOA`, toggle SPLIT on the front panel, then `s`; the TX VFO
+  printed stays the last one set (sticky, as Hamlib; decision 3).
+- `Bench170 sat-tx --uplink-band`: refusal when the band does not match. KEYS if the refusal
+  fails: operator present with a dummy load.
+- IC-9700 LAN, physical cable pull (6.4, 6.5, waves 6 and 8): pull for less than the liveness
+  timeout and the session stays connected; for longer, the loss reason is socket error,
+  auto-reconnect recovers, and a command meanwhile fails at once (RPRT -6) instead of waiting out
+  the timeout.
+
+**Plug the ID-51 into the bench Mac** (then these run unattended)
+
+- Wave 5: `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
+- Wave 6: `V VFOB` then `\get_dcd` answers (was refused).
+- Wave 8: `V VFOB` then `F VFOA 145500000` and `M FM 0`: `07 D0`, the write, `07 D1`; VFO B
+  unchanged and still selected.
+- Wave 9: on VFO A, `C VFOB 885`: `07 D1`, `1B 00 00 08 85`, `07 D0`; VFO A stays selected.
+  `dcd(vfo: .b)` routes the same way (library call; rigctld `\get_dcd` takes no VFO).
+
+**Plug the TH-D72A into the bench Mac** (then these run unattended; memories stay read-only)
+
+- Control band at connect; connect sends `BC 0` and no `ID` / `AI` (wave 6).
+- `\dump_state`; split `S 1 VFOB`, `s` (is `VMC 0,0` accepted?); `S 1 VFOA` answers RPRT -1
+  with nothing sent (waves 5 and 6).
+- `THD72Validator`: power level restored; the validator gate.
+
+**Needs a permission**
+
+- IC-9700 memory tone types 6, 8, 9 (`crossToneMode`): name a scratch channel that may be written.
+- Optional: `sudo pfctl` on the bench Mac to rehearse the LAN loss without pulling the cable.
+
+**No radio here**
+
+- TM-V71 / TH-F6A: raw reply to `AI`; `MN 005` on an unnamed channel; TH-F6A `MR 0,005` tone field.
+- TM-D710GP (PC jack unverified), K3 / KX3, CHIRP export: see ROADMAP.
 
 ## Rechecked after the fixes (2026-12-25, read only, no operator)
 
@@ -290,4 +305,18 @@ PTT read 0 before and after every step. Nothing keyed. IC-9700 over USB only.
   145.902920 USB 2400 before and after. `V VFOB` then `M LSB 0` sent `04, 1A 03, 1A 06, 06 00,
   1A 03 28, 1A 06 00 00` with no select, as Hamlib; `V VFOA` `m` read Main unchanged. `S 0 VFOA`
   turned satellite mode off (`16 5A 00`, `0F 00`); the radio was back at 444.100000 USB 3000.
+
+## Rechecked on 2026-12-29 (receive only, no operator, main at `7bcd32d`)
+
+PTT read 0 before and after every step. Nothing keyed. Includes the #841 server queue change.
+
+- IC-7100 `Bench170 listen --enable-transceive --poll`, 30 s: PASS for polling (172 polls, no
+  `invalidResponse` / `commandFailed`). `civTransceive` is refused on the IC-7100, and no one
+  turned the dial, so no events arrived; that half stays an operator retest.
+- K2 `setIFFilter` (wave 7): PASS. Starting at FL4 (`FW160040`); `.filter1`, `.filter2`, `.filter3`
+  each set and read back through the library; the extended reply after FL3 was `FW170030`. The
+  radio was put back on FL4 with the same extended form (`K22;` `FW00004;` `K20;`) and read
+  `FW160040` again.
+- Bridge smoke on IC-7100, IC-7600, IC-9700 (USB) and K2: `f`, `m`, `s`, `t`, `l STRENGTH` all
+  answered; `t` 0 on each. IC-9700 LAN: 10 polls in 20 s, all answered, no errors.
 

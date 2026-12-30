@@ -2322,9 +2322,11 @@ Waves 1 to 4 were mock-tested (2959 tests pass) and benched on 2026-12-25 on the
 **Wave 5 (2026-12-26), new open items:**
 
 - [ ] Bench retests for wave 5:
-  - [ ] IC-7600 / IC-7100 `X` now sends split on, then `s`.
-  - [ ] IC-9700 satellite mode at connect, `V VFOA` / `V VFOB`, `F`, `S 1 Sub`, `I` / `X` answer RPRT -1.
-  - [ ] IC-7100 `startUnsolicitedUpdates()` with transceive on while polling.
+  - [x] IC-7600 / IC-7100 `X` now sends split on, then `s`. Passed 2026-12-27 (receive only).
+  - [x] IC-9700 satellite mode at connect, `V VFOA` / `V VFOB`, `F`, `S 1 Sub`, `I` / `X` answer RPRT -1.
+        Passed 2026-12-27; `I` / `X` now write Sub (wave 8), passed 2026-12-28.
+  - [ ] IC-7100 `startUnsolicitedUpdates()` with transceive on while polling. Polling passed
+        2026-12-29; events need Transceive set in the radio's menu and a dial turn (operator).
   - [ ] IC-9700 cross-tone channels, types 6, 8, 9.
   - [ ] TH-D72A `\dump_state`; split (`S 1 VFOB`, `s`; is `VMC 0,0` accepted?); validator gate.
   - [ ] ID-51 `V VFOB` then `C 885`, `D 23`, `R +`, `O 600000`.
@@ -2396,8 +2398,8 @@ results are in `Documentation/BENCH_RUN_SHEET_v1.7.0.md`. Found and fixed: IC-97
       disconnect sends the saved `K2n;`. A K2 that doesn't answer `K2;` still connects (Hamlib fails).
   - [x] Bench-check the new K2 connect / close bytes on the real K2. Done 2026-12-28, receive only:
         connect `K2;` → `K20;`, `m` still `USB 1600`, close `K20;` `AI0;`.
-  - [ ] Bench-check `setIFFilter` on the real K2 (operator: it sits on FL4, which `IFFilter` cannot
-        select back).
+  - [x] Bench-check `setIFFilter` on the real K2. Done 2026-12-29 receive only: FL1-FL3 set and
+        read back; the radio was put back on FL4 with the extended `FW00004;`.
 - [x] Kenwood single-read queries throw `invalidResponse` on a reply with the wrong prefix;
       Hamlib skips it and reads again (`kenwood.c:680-707` at ba5c3640c), which also covers a late
       reply still on its way when the next command is written. Done 2026-12-28 wave 7, mock-tested:
