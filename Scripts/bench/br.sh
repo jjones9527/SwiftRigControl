@@ -3,7 +3,6 @@
 # Runs the RigctldEmulator bridge on TCP 4533 with --trace, sends each rigctld command with nc,
 # and prints the wire (TX / RX) per command, then the close. 4533, not 4532: the owner's app
 # (QTC Link) may hold 4532 on the bench Mac. Receive-only unless you send a keying command.
-set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TOOLS="$ROOT/Tools/SwiftRigControlTools"
 LOG="${BENCH_LOG_DIR:-/tmp/bench-v170}/bridge.log"; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
