@@ -23,9 +23,12 @@ jobs:
   ci:
     needs: changelog
     # A called workflow cannot hold more than its caller grants. ci.yml's
-    # deploy-docs job asks for these, though it is skipped on tags.
+    # deploy-docs job asks for pages and id-token, though it is skipped on
+    # tags, and its gate job asks for actions: read. Without that one the
+    # v1.7.0 tag run ended in startup_failure and nothing was published.
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     uses: ./.github/workflows/ci.yml
