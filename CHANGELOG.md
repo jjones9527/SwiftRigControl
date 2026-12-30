@@ -21,6 +21,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `RigControlServer` no longer runs its listener and client connections on the main
+  dispatch queue. While the host app's main thread was busy, no client was admitted or
+  answered, not even `T 0`, so a radio keyed by one client could not be unkeyed from
+  another (MacWinlink #841, IC-9700 on the air). They now run on a queue of the server's
+  own. Regression tests: `RigControlServerMainThreadTests`.
+
+### Added
+
+- `RigControlServer(eventHandler:)` reports clients connecting, being turned away and
+  leaving, every `T` (PTT) command with its reply and duration, and any other command
+  slower than `RigControlServer.slowCommandThreshold` (1 s), for the host app's log.
+
 ## [1.5.0] - 2026-12-10
 
 > The IC-7100, IC-7600, IC-9700, Elecraft K2, TH-D72A and ID-51A Plus were checked on hardware on

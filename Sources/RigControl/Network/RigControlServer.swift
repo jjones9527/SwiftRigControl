@@ -55,6 +55,18 @@ public actor RigControlServer {
     /// Shared by all client sessions to serialize complete commands.
     private let commandHandler: RigctldCommandHandler
 
+    /// The queue the listener and every client connection run on. Not the
+    /// main queue: through v1.6.0 they ran there, so while the host app's main
+    /// thread was busy no client was answered, not even `T 0` (MacWinlink
+    /// #841). An unkey must not depend on the app's UI.
+    private nonisolated let queue = DispatchQueue(label: "RigControlServer.network")
+
+    /// Receives connection and keying events, for the host app's log.
+    public nonisolated let eventHandler: (@Sendable (RigControlServerEvent) -> Void)?
+
+    /// Numbers the clients for ``RigControlServerEvent``.
+    private var nextClientID = 1
+
     /// TCP listener
     private var listener: NWListener?
 
@@ -112,14 +124,24 @@ public actor RigControlServer {
     ///     every interface, as before. An address that is not numeric, or
     ///     not on this Mac, makes ``start(port:)`` throw
     ///     ``RigControlServerError/cannotBind(port:)``.
+    ///   - eventHandler: Called, on a queue of the server's, when a client
+    ///     connects, is turned away or leaves, when a client sets PTT, and when
+    ///     a command takes longer than ``slowCommandThreshold``. `nil` (the
+    ///     default) reports nothing.
     public init(rigController: RigController, maxClients: Int = RigControlServer.defaultMaxClients,
-                vfoMode: Bool = false, listenAddress: String? = nil) {
+                vfoMode: Bool = false, listenAddress: String? = nil,
+                eventHandler: (@Sendable (RigControlServerEvent) -> Void)? = nil) {
         precondition(maxClients > 0, "maxClients must be at least 1")
         self.commandHandler = RigctldCommandHandler(rigController: rigController)
         self.maxClients = maxClients
         self.vfoMode = vfoMode
         self.listenAddress = listenAddress
+        self.eventHandler = eventHandler
     }
+
+    /// A command that takes longer than this is reported as
+    /// ``RigControlServerEvent/slowCommand(client:command:duration:)``.
+    public static let slowCommandThreshold: Duration = .seconds(1)
 
     /// Start the server
     ///
@@ -170,7 +192,7 @@ public actor RigControlServer {
 
         // `NWListener.start` returns before the port is bound; a failure, and
         // any client that connects too early, only show up later.
-        listener.start(queue: .main)
+        listener.start(queue: queue)
         let bound = await Self.becomesReady(states)
 
         // `stop()` may have run while the port was being bound.
@@ -232,25 +254,34 @@ public actor RigControlServer {
         // client could open sessions without bound.
         // The listener accepts as soon as it is ready, which can be just
         // before `start` has resumed to mark the server running.
+        let endpoint = "\(connection.endpoint)"
         guard state == .running || state == .starting, sessions.count < maxClients else {
-            connection.start(queue: .main)
+            connection.start(queue: queue)
             connection.cancel()
+            eventHandler?(.clientRejected(endpoint: endpoint))
             return
         }
 
+        let clientID = nextClientID
+        nextClientID += 1
         let session = ClientSession(
             connection: connection,
             handler: commandHandler,
-            vfoMode: vfoMode
+            vfoMode: vfoMode,
+            queue: queue,
+            clientID: clientID,
+            eventHandler: eventHandler
         )
 
         sessions.append(session)
+        eventHandler?(.clientConnected(client: clientID, endpoint: endpoint))
 
         Task {
             await session.start()
 
             // Remove session when it closes
             removeSession(session)
+            eventHandler?(.clientDisconnected(client: clientID))
         }
     }
 
@@ -406,10 +437,21 @@ private actor ClientSession {
     /// the same read as the last bytes, and no read may follow it.
     private var peerFinished = false
 
-    init(connection: NWConnection, handler: RigctldCommandHandler, vfoMode: Bool) {
+    /// The server's network queue (see ``RigControlServer``).
+    private let queue: DispatchQueue
+
+    private let clientID: Int
+    private let eventHandler: (@Sendable (RigControlServerEvent) -> Void)?
+
+    init(connection: NWConnection, handler: RigctldCommandHandler, vfoMode: Bool,
+         queue: DispatchQueue, clientID: Int,
+         eventHandler: (@Sendable (RigControlServerEvent) -> Void)?) {
         self.connection = connection
         self.handler = handler
         self.vfoMode = vfoMode
+        self.queue = queue
+        self.clientID = clientID
+        self.eventHandler = eventHandler
     }
 
     func start() async {
@@ -421,7 +463,7 @@ private actor ClientSession {
             }
         }
 
-        connection.start(queue: .main)
+        connection.start(queue: queue)
 
         // Start receiving commands
         await receiveCommands()
@@ -499,9 +541,23 @@ private actor ClientSession {
             vfoMode = enabled
             response = .ok(command: request.command)
         default:
+            let clock = ContinuousClock()
+            let started = clock.now
             response = await handler.handle(request)
+            report(request.command, line: line, response: response, duration: clock.now - started)
         }
         return response.format(request: effective, vfoMode: vfoMode)
+    }
+
+    private func report(_ command: RigctldCommand, line: String, response: RigctldResponse,
+                        duration: Duration) {
+        guard let eventHandler else { return }
+        if case .setPTT(let enabled) = command {
+            let reply = response.formatDefault().trimmingCharacters(in: .whitespacesAndNewlines)
+            eventHandler(.ptt(client: clientID, enabled: enabled, reply: reply, duration: duration))
+        } else if duration > RigControlServer.slowCommandThreshold {
+            eventHandler(.slowCommand(client: clientID, command: line, duration: duration))
+        }
     }
 
     // MARK: - I/O
@@ -589,6 +645,24 @@ private actor ClientSession {
             break
         }
     }
+}
+
+// MARK: - Events
+
+/// What a ``RigControlServer`` reports to its `eventHandler`. Clients are
+/// numbered from 1 in the order they connect.
+public enum RigControlServerEvent: Sendable, Equatable {
+    /// A client connected from `endpoint`.
+    case clientConnected(client: Int, endpoint: String)
+    /// A connection was closed unanswered: the server was full or stopping.
+    case clientRejected(endpoint: String)
+    /// A client's connection closed.
+    case clientDisconnected(client: Int)
+    /// A client set PTT (`T`); `reply` is the Hamlib reply, such as `RPRT 0`.
+    case ptt(client: Int, enabled: Bool, reply: String, duration: Duration)
+    /// Any other command took longer than
+    /// ``RigControlServer/slowCommandThreshold``.
+    case slowCommand(client: Int, command: String, duration: Duration)
 }
 
 // MARK: - Errors
